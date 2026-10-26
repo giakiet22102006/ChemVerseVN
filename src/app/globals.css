@@ -1,0 +1,146 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+:root {
+  --chem-bg-deep: #0A0F1D;
+  --chem-cyan-sulfate: #00F5D4;
+  --chem-pink-phenol: #FF2A85;
+  --chem-purple-kmno4: #8B5CF6;
+  --chem-amber-sodium: #F59E0B;
+}
+
+body {
+  background-color: #0A0F1D;
+  color: #F1F5F9;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Lưới lục giác vòng Benzen (Hexagonal Benzene Grid) mờ tinh tế */
+.benzene-hex-bg {
+  background-color: #0A0F1D;
+  background-image: 
+    radial-gradient(circle at 15% 15%, rgba(0, 245, 212, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 85% 80%, rgba(139, 92, 246, 0.09) 0%, transparent 45%),
+    radial-gradient(circle at 50% 50%, rgba(255, 42, 133, 0.05) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='98' viewBox='0 0 56 98'%3E%3Cg fill-rule='evenodd'%3E%3Cg fill='%2300F5D4' fill-opacity='0.045'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 98' stroke='%2300F5D4' stroke-opacity='0.08' stroke-width='1'/%3E%3Ccircle cx='28' cy='33' r='12' fill='none' stroke='%2300F5D4' stroke-opacity='0.05' stroke-width='1' stroke-dasharray='2,2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Hiệu ứng kính mờ bề mặt ống nghiệm thủy tinh (Test-Tube Frosted Glass) */
+.lab-glass-card {
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(0, 245, 212, 0.18);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.45);
+}
+
+.lab-glass-card-pink {
+  background: rgba(26, 11, 28, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 42, 133, 0.25);
+  box-shadow: 0 8px 32px 0 rgba(255, 42, 133, 0.15);
+}
+
+.lab-glass-card-purple {
+  background: rgba(22, 13, 36, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(139, 92, 246, 0.25);
+  box-shadow: 0 8px 32px 0 rgba(139, 92, 246, 0.15);
+}
+
+/* Custom scrollbar mang phong cách ống nghiệm */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #0A0F1D;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 245, 212, 0.25);
+  border-radius: 9999px;
+  border: 1px solid rgba(0, 245, 212, 0.4);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 245, 212, 0.5);
+}
+
+/* Hiệu ứng tia sáng phản quang bề mặt thủy tinh */
+.glass-reflection {
+  position: relative;
+  overflow: hidden;
+}
+.glass-reflection::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -150%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 50%,
+    transparent 100%
+  );
+  transform: skewX(-25deg);
+  transition: 0.75s ease;
+  pointer-events: none;
+}
+.glass-reflection:hover::before {
+  left: 150%;
+}
+
+/* KaTeX custom style cho hiển thị hóa học chuẩn trên Desktop & Mobile */
+.chem-formula-container {
+  display: inline-block;
+  vertical-align: middle;
+  max-width: 100%;
+  word-break: normal;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+.katex {
+  font-size: 1.05em;
+  text-rendering: optimizeLegibility;
+}
+
+.katex-display {
+  margin: 0.6em 0 !important;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 640px) {
+  .chem-formula-container .katex {
+    font-size: 0.95em;
+  }
+  .katex-display {
+    margin: 0.4em 0 !important;
+  }
+}
+
+/* Hiệu ứng bọt khí dâng lên (Liquid bubbles) */
+@keyframes bubbleFloat {
+  0% {
+    transform: translateY(0) scale(0.8);
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(-40px) scale(1.2);
+    opacity: 0;
+  }
+}
+
+.animate-chem-bubble {
+  animation: bubbleFloat 3s infinite ease-in;
+}
