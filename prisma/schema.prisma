@@ -1,0 +1,274 @@
+// ============================================================================
+// CHEMVERSE VN — PRISMA DATABASE SCHEMA
+// Chương trình GDPT 2018 (Lớp 10, 11, 12) & Đề thi Tốt nghiệp THPT chuẩn 2025
+// Bảo mật 4 lớp: OTP Gmail + Single-Device Lock + Realtime Kick-out Alert
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ----------------------------------------------------------------------------
+// ENUMS (Chuẩn hóa Phân luồng, Bộ sách, Bảo mật & Cấu trúc Đề thi 2025)
+// ----------------------------------------------------------------------------
+
+enum Role {
+  STUDENT
+  TEACHER
+  ADMIN
+}
+
+enum TextbookSeries {
+  KNTT // Kết nối tri thức với cuộc sống
+  CTST // Chân trời sáng tạo
+  CD   // Cánh diều
+}
+
+enum VerificationTokenType {
+  REGISTER_VERIFY
+  PASSWORD_RESET
+}
+
+enum SessionStatus {
+  ACTIVE
+  REVOKED_BY_NEW_DEVICE
+  LOGGED_OUT
+}
+
+enum QuestionType {
+  MULTIPLE_CHOICE  // Phần I: 18 câu trắc nghiệm 4 lựa chọn A/B/C/D (0.25đ/câu)
+  TRUE_FALSE_GROUP // Phần II: 4 câu Đúng/Sai chùm 4 mệnh đề a,b,c,d (Lũy tiến: 0.1 - 0.25 - 0.5 - 1.0đ)
+  SHORT_ANSWER     // Phần III: 6 câu trả lời ngắn điền số, dung sai dấu chấm/phẩy (0.25đ/câu)
+}
+
+// ----------------------------------------------------------------------------
+// 1. USER — Tài khoản Học sinh, Giáo viên & Quản trị viên (@gmail.com bắt buộc)
+// ----------------------------------------------------------------------------
+
+model User {
+  id                      String         @id @default(cuid())
+  email                   String         @unique // Chỉ chấp nhận @gmail.com
+  passwordHash            String
+  fullName                String
+  role                    Role           @default(STUDENT)
+  grade                   Int            @default(12) // Khối lớp: 10, 11, 12
+  textbookSeries          TextbookSeries @default(KNTT)
+  isEmailVerified         Boolean        @default(false)
+  activeSessionId         String?        // Khóa phiên 1 thiết bị duy nhất (Single-Device Active Session Lock)
+  activeDeviceFingerprint String?        // Dấu vân tay thiết bị đang giữ phiên hợp lệ
+  isLocked                Boolean        @default(false)
+  createdAt               DateTime       @default(now())
+  updatedAt               DateTime       @updatedAt
+
+  // Relations
+  verificationTokens VerificationToken[]
+  sessionLogs        SessionLog[]
+  createdExams       Exam[]              @relation("TeacherCreatedExams")
+  examSubmissions    ExamSubmission[]
+  simulatedEmails    SimulatedEmail[]
+
+  @@index([email])
+  @@index([role, grade])
+}
+
+// ----------------------------------------------------------------------------
+// 2. VERIFICATION TOKEN — Mã OTP 6 số Xác thực Đăng ký & Khôi phục Mật khẩu
+// ----------------------------------------------------------------------------
+
+model VerificationToken {
+  id          String                @id @default(cuid())
+  userId      String
+  email       String
+  otpCodeHash String                // Băm SHA-256/bcrypt của mã OTP 6 chữ số
+  type        VerificationTokenType
+  expiresAt   DateTime
+  attempts    Int                   @default(0) // Giới hạn số lần nhập sai OTP (tối đa 5 lần)
+  createdAt   DateTime              @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@index([email, type])
+}
+
+// ----------------------------------------------------------------------------
+// 3. SESSION LOG — Nhật ký Phiên đăng nhập & Cảnh báo Đá thiết bị tức thời
+// ----------------------------------------------------------------------------
+
+model SessionLog {
+  id         String        @id @default(cuid())
+  userId     String
+  sessionId  String        @unique
+  deviceName String        // VD: "Windows Desktop - Chrome 134"
+  browser    String        // VD: "Chrome", "Edge", "Safari"
+  os         String        // VD: "Windows 11", "macOS", "iOS", "Android"
+  ipAddress  String        // VD: "127.0.0.1" hoặc IP thực tế
+  loginAt    DateTime      @default(now())
+  logoutAt   DateTime?
+  status     SessionStatus @default(ACTIVE)
+  alertSent  Boolean       @default(false) // Đã gửi cảnh báo thiết bị lạ về Gmail và màn hình hay chưa
+  revokedByDevice String?  // Thông tin thiết bị mới đã chiếm quyền phiên này
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status])
+  @@index([sessionId])
+}
+
+// ----------------------------------------------------------------------------
+// 4. TOPIC & LESSON — Chuyên đề & Bài giảng Hóa học THPT (Chuẩn IUPAC mới)
+// ----------------------------------------------------------------------------
+
+model Topic {
+  id             String         @id @default(cuid())
+  code           String         @unique // VD: "CHEM12-CH1-ESTER", "CHEM10-CH1-ATOM"
+  elementSymbol  String         // Ký hiệu hiển thị trên Periodic Element Card: "Es", "Fe", "Na", "At", "En"
+  atomicNumber   Int            // Số thứ tự chuyên đề trên thẻ nguyên tố (VD: 1, 2, 26...)
+  atomicMass     String         // Chỉ số khối lượng kiến thức hiển thị góc phải thẻ (VD: "108.4 u")
+  title          String         // Tên chuyên đề theo GDPT 2018 (VD: "Ester - Lipid. Xà phòng và Chất giặt rửa")
+  grade          Int            // Khối lớp: 10, 11, 12
+  textbookSeries TextbookSeries @default(KNTT)
+  colorAccent    String         @default("#00F5D4") // Mã màu Molecular Lab UI (#00F5D4, #FF2A85, #8B5CF6, #F59E0B)
+  description    String
+  iupacTermsJson String         // JSON danh pháp IUPAC mới: [{"symbol":"Na","oldName":"Natri","iupacName":"Sodium"}]
+  orderIndex     Int            @default(1)
+  createdAt      DateTime       @default(now())
+
+  lessons   Lesson[]
+  questions Question[]
+
+  @@index([grade, textbookSeries])
+}
+
+model Lesson {
+  id                     String   @id @default(cuid())
+  topicId                String
+  title                  String
+  slug                   String   @unique
+  summary                String
+  contentMarkdown        String   // Nội dung bài giảng tích hợp công thức KaTeX + mhchem (\ce{...})
+  keyEquationsJson       String   // JSON danh sách phương trình hóa học trọng tâm (\ce{...})
+  iupacGlossaryJson      String   // JSON bảng tra cứu danh pháp IUPAC mới trong bài
+  conservationTipsJson   String   // JSON phương pháp giải nhanh bằng Định luật Bảo toàn (e, khối lượng, nguyên tố, điện tích)
+  durationMinutes        Int      @default(45)
+  orderIndex             Int      @default(1)
+  createdAt              DateTime @default(now())
+
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+
+  @@index([topicId, orderIndex])
+}
+
+// ----------------------------------------------------------------------------
+// 5. EXAM & QUESTION — Đề thi & Ngân hàng Câu hỏi Chuẩn Cấu trúc THPT 2025
+// ----------------------------------------------------------------------------
+
+model Exam {
+  id              String         @id @default(cuid())
+  code            String         @unique // VD: "THPT2025-HOA-001"
+  title           String
+  description     String
+  grade           Int            @default(12)
+  textbookSeries  TextbookSeries @default(KNTT)
+  durationMinutes Int            @default(50) // Chuẩn 50 phút thi Tốt nghiệp THPT môn Hóa
+  totalScore      Float          @default(10.0)
+  isPublished     Boolean        @default(true)
+  isAiGenerated   Boolean        @default(false)
+  createdById     String?
+  createdAt       DateTime       @default(now())
+
+  createdBy   User?            @relation("TeacherCreatedExams", fields: [createdById], references: [id], onDelete: SetNull)
+  questions   Question[]
+  submissions ExamSubmission[]
+
+  @@index([grade, isPublished])
+}
+
+model Question {
+  id                  String       @id @default(cuid())
+  examId              String?
+  topicId             String?
+  type                QuestionType
+  partNumber          Int          // 1 (Trắc nghiệm 18 câu), 2 (Đúng/Sai 4 câu), 3 (Trả lời ngắn 6 câu)
+  orderIndex          Int          // Thứ tự câu trong đề (1 -> 28)
+  cognitiveLevel      String       @default("THONG_HIEU") // NHAN_BIET, THONG_HIEU, VAN_DUNG
+  stem                String       // Nội dung câu dẫn (hỗ trợ KaTeX + mhchem \ce{...})
+
+  // Dành cho MULTIPLE_CHOICE (Phần I - 18 câu, 0.25đ/câu):
+  optionsJson         String?      // JSON: {"A": "...", "B": "...", "C": "...", "D": "..."}
+  correctOption       String?      // "A" | "B" | "C" | "D"
+
+  // Dành cho TRUE_FALSE_GROUP (Phần II - 4 câu, mỗi câu 4 mệnh đề a, b, c, d):
+  // Chấm điểm lũy tiến: 1 ý đúng = 0.1đ, 2 ý = 0.25đ, 3 ý = 0.5đ, 4 ý = 1.0đ
+  statementsJson      String?      // JSON: [{"key":"a","text":"...","isTrue":true,"trapExplanation":"..."}, ...]
+
+  // Dành cho SHORT_ANSWER (Phần III - 6 câu trả lời ngắn điền số, 0.25đ/câu):
+  shortAnswerValue    Float?       // Giá trị số chuẩn xác (VD: 12.5)
+  shortAnswerTolerance Float?      @default(0.05) // Dung sai làm tròn cho phép (hỗ trợ cả "12.5" và "12,5")
+  shortAnswerUnit     String?      // Đơn vị hiển thị (VD: "gam", "ml", "%", "kJ/mol")
+
+  // Giải thích chi tiết & Phương pháp Bảo toàn (Socratic AI & Misconception Trap):
+  explanation         String       // Lời giải chi tiết có công thức \ce{...}
+  conservationMethod  String?      // VD: "Bảo toàn electron & Bảo toàn nguyên tố Iron (Fe)"
+  commonMisconception String?      // Phân tích lỗi sai phổ biến học sinh hay mắc phải
+  createdAt           DateTime     @default(now())
+
+  exam  Exam?  @relation(fields: [examId], references: [id], onDelete: Cascade)
+  topic Topic? @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  @@index([examId, partNumber, orderIndex])
+  @@index([type, cognitiveLevel])
+}
+
+// ----------------------------------------------------------------------------
+// 6. EXAM SUBMISSION — Bài làm, Điểm từng phần & Phân tích Lỗi sai (Misconception)
+// ----------------------------------------------------------------------------
+
+model ExamSubmission {
+  id                    String   @id @default(cuid())
+  examId                String
+  userId                String
+  answersJson           String   // JSON lưu toàn bộ câu trả lời của học sinh ở cả 3 phần
+  part1Score            Float    @default(0) // Điểm Phần I (Tối đa 4.5đ - 18 câu x 0.25đ)
+  part2Score            Float    @default(0) // Điểm Phần II (Tối đa 4.0đ - 4 câu Đúng/Sai lũy tiến)
+  part3Score            Float    @default(0) // Điểm Phần III (Tối đa 1.5đ - 6 câu Trả lời ngắn x 0.25đ)
+  totalScore            Float    @default(0) // Tổng điểm (Tối đa 10.0đ)
+  correctCountPart1     Int      @default(0)
+  correctStatementsPart2 Int     @default(0) // Tổng số mệnh đề a/b/c/d làm đúng trên 16 mệnh đề
+  correctCountPart3     Int      @default(0)
+  timeSpentSeconds      Int      @default(0)
+  misconceptionAnalysis String   // JSON phân tích lỗi sai Hóa học & Gợi ý ôn tập từ Socratic AI
+  submittedAt           DateTime @default(now())
+
+  exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, submittedAt])
+  @@index([examId, totalScore])
+}
+
+// ----------------------------------------------------------------------------
+// 7. SIMULATED EMAIL — Hộp thư Gmail Giả lập In-App phục vụ Kiểm thử OTP & Cảnh báo
+// ----------------------------------------------------------------------------
+
+model SimulatedEmail {
+  id             String   @id @default(cuid())
+  userId         String?
+  toEmail        String   // Địa chỉ @gmail.com nhận thư
+  subject        String
+  category       String   // "REGISTER_OTP" | "RESET_PASSWORD_OTP" | "SECURITY_NEW_DEVICE_ALERT"
+  otpCodeDisplay String?  // Mã OTP 6 số hiển thị trực tiếp trong Hộp thư Gmail Giả lập In-App khi test
+  htmlContent    String   // Nội dung HTML chuẩn giao diện thư bảo mật ChemVerse VN
+  deviceMetaJson String?  // Thông tin thiết bị lạ (Device, Browser, OS, IP, Time) nếu là cảnh báo bảo mật
+  isRead         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([toEmail, createdAt])
+}

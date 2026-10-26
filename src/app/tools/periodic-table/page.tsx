@@ -1,0 +1,701 @@
+"use client";
+
+import React, { useState, useMemo, useEffect } from "react";
+import Link from "next/link";
+import {
+  Atom,
+  ChevronLeft,
+  Flame,
+  Info,
+  Layers,
+  Search,
+  Sparkles,
+  Volume2,
+  X,
+  Zap,
+} from "lucide-react";
+import {
+  ALL_118_ELEMENTS,
+  CATEGORY_LABELS,
+  ChemicalElement,
+} from "@/lib/chem-data/elements";
+import { ChemFormula } from "@/components/chem/ChemFormula";
+
+export default function PeriodicTablePage() {
+  const [selectedElement, setSelectedElement] = useState<ChemicalElement | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [selectedState, setSelectedState] = useState<string>("all");
+  const [displayProperty, setDisplayProperty] = useState<"mass" | "electronegativity" | "config">("mass");
+  const [isSpeaking, setIsSpeaking] = useState(false);
+
+  // Mở modal Sodium (Na) làm mẫu ban đầu nếu muốn hoặc để null
+  useEffect(() => {
+    // Mặc định chọn Sodium (Na) để người dùng thấy ngay tính năng
+    const na = ALL_118_ELEMENTS.find((e) => e.symbol === "Na");
+    if (na) setSelectedElement(na);
+  }, []);
+
+  // Web Speech API phát âm chuẩn tiếng Anh bản ngữ
+  const handleSpeak = (text: string) => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "en-US";
+      utterance.rate = 0.85;
+      utterance.pitch = 1.0;
+      utterance.onstart = () => setIsSpeaking(true);
+      utterance.onend = () => setIsSpeaking(false);
+      utterance.onerror = () => setIsSpeaking(false);
+      window.speechSynthesis.speak(utterance);
+    }
+  };
+
+  // Lọc nguyên tố theo từ khóa tìm kiếm & danh mục
+  const filteredElementsMap = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const map = new Map<number, boolean>();
+
+    ALL_118_ELEMENTS.forEach((el) => {
+      const matchSearch =
+        !q ||
+        el.symbol.toLowerCase().includes(q) ||
+        el.iupacName.toLowerCase().includes(q) ||
+        el.vietnameseOldName.toLowerCase().includes(q) ||
+        el.z.toString() === q;
+
+      const matchCategory =
+        selectedCategory === "all" || el.category === selectedCategory;
+
+      const matchState =
+        selectedState === "all" || el.state === selectedState;
+
+      map.set(el.z, matchSearch && matchCategory && matchState);
+    });
+
+    return map;
+  }, [searchQuery, selectedCategory, selectedState]);
+
+  // Phân chia layout Bảng tuần hoàn:
+  // Hàng chính 1 -> 7 (ngoại trừ Lanthanides 57-71 và Actinides 89-103)
+  const mainGrid = useMemo(() => {
+    const grid: Array<Array<ChemicalElement | null>> = Array.from({ length: 7 }, () =>
+      Array.from({ length: 18 }, () => null)
+    );
+
+    ALL_118_ELEMENTS.forEach((el) => {
+      // Họ Lantan (57-71) và Họ Actini (89-103) sẽ đưa vào 2 hàng riêng bên dưới
+      if (el.z >= 57 && el.z <= 71) return;
+      if (el.z >= 89 && el.z <= 103) return;
+
+      const rowIndex = el.period - 1;
+      const colIndex = el.group - 1;
+      if (rowIndex >= 0 && rowIndex < 7 && colIndex >= 0 && colIndex < 18) {
+        grid[rowIndex][colIndex] = el;
+      }
+    });
+
+    return grid;
+  }, []);
+
+  const lanthanides = useMemo(
+    () => ALL_118_ELEMENTS.filter((el) => el.z >= 57 && el.z <= 71),
+    []
+  );
+
+  const actinides = useMemo(
+    () => ALL_118_ELEMENTS.filter((el) => el.z >= 89 && el.z <= 103),
+    []
+  );
+
+  return (
+    <div className="min-h-screen pb-20">
+      {/* Top Header Bar */}
+      <div className="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md sticky top-16 z-30">
+        <div className="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <Link
+              href="/"
+              className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </Link>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
+                Bảng Tuần Hoàn Các Nguyên Tố Hóa Học
+                <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40 font-mono font-bold">
+                  GDPT 2018 • 118 NGUYÊN TỐ
+                </span>
+              </h1>
+              <p className="text-xs text-slate-400">
+                Chuẩn hóa Danh pháp IUPAC mới, tích hợp phát âm tiếng Anh chuẩn Web Speech API & Phản ứng đặc trưng THPT.
+              </p>
+            </div>
+          </div>
+
+          {/* Quick Stats & Tools switch */}
+          <div className="flex items-center gap-2">
+            <Link
+              href="/tools/chem-reference"
+              className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 hover:text-[#00F5D4] transition"
+            >
+              Xem Bảng Tính Tan & Dãy Điện Hóa →
+            </Link>
+          </div>
+        </div>
+
+        {/* Search & Filter Controls */}
+        <div className="max-w-7xl mx-auto px-4 pb-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+          {/* Ô tìm kiếm tức thì */}
+          <div className="relative flex-1 min-w-[220px] max-w-md">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm theo ký hiệu (Na, Fe), IUPAC (Sodium), tiếng Việt (Natri) hoặc số Z..."
+              className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-900/90 border border-slate-700/80 text-white placeholder-slate-500 focus:outline-none focus:border-[#00F5D4]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Chọn thông số hiển thị */}
+          <div className="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800 font-mono text-[11px]">
+            <span className="text-slate-400 px-2">Hiển thị ô:</span>
+            <button
+              type="button"
+              onClick={() => setDisplayProperty("mass")}
+              className={`px-2 py-1 rounded-lg transition ${
+                displayProperty === "mass"
+                  ? "bg-[#00F5D4]/20 text-[#00F5D4] font-bold"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              Khối lượng (Ar)
+            </button>
+            <button
+              type="button"
+              onClick={() => setDisplayProperty("electronegativity")}
+              className={`px-2 py-1 rounded-lg transition ${
+                displayProperty === "electronegativity"
+                  ? "bg-[#00F5D4]/20 text-[#00F5D4] font-bold"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              Độ âm điện (χ)
+            </button>
+            <button
+              type="button"
+              onClick={() => setDisplayProperty("config")}
+              className={`px-2 py-1 rounded-lg transition ${
+                displayProperty === "config"
+                  ? "bg-[#00F5D4]/20 text-[#00F5D4] font-bold"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              Cấu hình e
+            </button>
+          </div>
+
+          {/* Lọc Trạng thái */}
+          <div className="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800 font-mono text-[11px]">
+            <button
+              type="button"
+              onClick={() => setSelectedState("all")}
+              className={`px-2 py-1 rounded-lg ${
+                selectedState === "all" ? "bg-slate-800 text-white font-bold" : "text-slate-400"
+              }`}
+            >
+              Tất cả thể
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedState("solid")}
+              className={`px-2 py-1 rounded-lg ${
+                selectedState === "solid" ? "bg-slate-800 text-white font-bold" : "text-slate-400"
+              }`}
+            >
+              Rắn
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedState("liquid")}
+              className={`px-2 py-1 rounded-lg ${
+                selectedState === "liquid" ? "bg-cyan-500/20 text-[#00F5D4] font-bold" : "text-slate-400"
+              }`}
+            >
+              Lỏng (Br, Hg)
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedState("gas")}
+              className={`px-2 py-1 rounded-lg ${
+                selectedState === "gas" ? "bg-purple-500/20 text-purple-300 font-bold" : "text-slate-400"
+              }`}
+            >
+              Khí
+            </button>
+          </div>
+        </div>
+
+        {/* Category Legend Bar */}
+        <div className="max-w-7xl mx-auto px-4 pb-3 flex items-center gap-1.5 overflow-x-auto text-[11px] font-mono no-scrollbar">
+          <button
+            type="button"
+            onClick={() => setSelectedCategory("all")}
+            className={`px-2.5 py-1 rounded-full whitespace-nowrap transition cursor-pointer border ${
+              selectedCategory === "all"
+                ? "bg-[#00F5D4] text-slate-950 font-black border-[#00F5D4]"
+                : "bg-slate-900/80 text-slate-300 border-slate-800 hover:border-slate-600"
+            }`}
+          >
+            Tất cả 118 nguyên tố
+          </button>
+          {Object.entries(CATEGORY_LABELS).map(([catKey, info]) => {
+            const isSelected = selectedCategory === catKey;
+            return (
+              <button
+                key={catKey}
+                type="button"
+                onClick={() => setSelectedCategory(isSelected ? "all" : catKey)}
+                className={`px-2.5 py-1 rounded-full whitespace-nowrap transition cursor-pointer border flex items-center gap-1.5 ${
+                  isSelected
+                    ? "text-white font-bold"
+                    : "bg-slate-900/80 text-slate-300 border-slate-800 hover:border-slate-700"
+                }`}
+                style={{
+                  backgroundColor: isSelected ? `${info.color}33` : undefined,
+                  borderColor: isSelected ? info.color : undefined,
+                }}
+              >
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ backgroundColor: info.color }}
+                />
+                <span>{info.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Main Content Layout */}
+      <main className="max-w-7xl mx-auto px-2 sm:px-4 py-6 space-y-6">
+        {/* Table View Container */}
+        <div className="overflow-x-auto pb-4">
+          <div className="min-w-[1080px] space-y-2">
+            {/* 18 Cột Header */}
+            <div className="grid grid-cols-18 gap-1 text-center font-mono text-[10px] text-slate-400 pb-1">
+              {Array.from({ length: 18 }, (_, idx) => (
+                <div key={idx} className="py-1">
+                  Nhóm {idx + 1}
+                </div>
+              ))}
+            </div>
+
+            {/* 7 Chu Kỳ Grid */}
+            {mainGrid.map((row, rowIdx) => (
+              <div key={rowIdx} className="grid grid-cols-18 gap-1.5 relative">
+                {/* Số thứ tự chu kỳ ở góc trái */}
+                {row.map((cell, colIdx) => {
+                  if (!cell) {
+                    // Ô đặc biệt đánh dấu chỗ cho Lantan và Actini ở cột 3
+                    if (rowIdx === 5 && colIdx === 2) {
+                      return (
+                        <div
+                          key={colIdx}
+                          className="h-16 rounded-xl border border-dashed border-indigo-500/40 bg-indigo-500/10 flex flex-col items-center justify-center p-1 text-[10px] font-mono text-indigo-300"
+                        >
+                          <span>57-71</span>
+                          <span className="font-bold text-[9px]">Lantan</span>
+                        </div>
+                      );
+                    }
+                    if (rowIdx === 6 && colIdx === 2) {
+                      return (
+                        <div
+                          key={colIdx}
+                          className="h-16 rounded-xl border border-dashed border-fuchsia-500/40 bg-fuchsia-500/10 flex flex-col items-center justify-center p-1 text-[10px] font-mono text-fuchsia-300"
+                        >
+                          <span>89-103</span>
+                          <span className="font-bold text-[9px]">Actini</span>
+                        </div>
+                      );
+                    }
+                    return <div key={colIdx} className="h-16" />;
+                  }
+
+                  const isVisible = filteredElementsMap.get(cell.z);
+                  const isSelected = selectedElement?.z === cell.z;
+                  const catInfo = CATEGORY_LABELS[cell.category];
+
+                  return (
+                    <button
+                      key={cell.z}
+                      type="button"
+                      onClick={() => setSelectedElement(cell)}
+                      className={`h-16 rounded-xl p-1.5 flex flex-col justify-between text-left transition-all duration-200 relative group cursor-pointer ${
+                        isSelected
+                          ? "ring-2 ring-white scale-105 z-20 shadow-lg shadow-[#00F5D4]/30"
+                          : "hover:scale-105 hover:z-10"
+                      } ${
+                        !isVisible
+                          ? "opacity-20 grayscale pointer-events-none"
+                          : "opacity-100"
+                      }`}
+                      style={{
+                        backgroundColor: isSelected
+                          ? `${catInfo.color}35`
+                          : "rgba(15, 23, 42, 0.75)",
+                        borderColor: isSelected
+                          ? "#FFFFFF"
+                          : `${catInfo.color}40`,
+                        borderWidth: "1px",
+                      }}
+                    >
+                      {/* Top Row: Z and secondary info */}
+                      <div className="flex items-center justify-between text-[10px] font-mono leading-none">
+                        <span className="text-slate-400 group-hover:text-white font-bold">
+                          {cell.z}
+                        </span>
+                        <span className="text-[9px] text-slate-300 truncate max-w-[34px]">
+                          {displayProperty === "mass"
+                            ? typeof cell.atomicMass === "number"
+                              ? cell.atomicMass.toFixed(1)
+                              : cell.atomicMass
+                            : displayProperty === "electronegativity"
+                            ? cell.electronegativity ?? "-"
+                            : cell.electronConfig.split(" ").pop()}
+                        </span>
+                      </div>
+
+                      {/* Element Symbol */}
+                      <div className="my-auto text-center">
+                        <span
+                          className="text-base sm:text-lg font-black tracking-tight"
+                          style={{
+                            color: catInfo.color,
+                            textShadow: `0 0 10px ${catInfo.color}50`,
+                          }}
+                        >
+                          {cell.symbol}
+                        </span>
+                      </div>
+
+                      {/* Bottom IUPAC Name */}
+                      <div className="text-[9px] font-semibold text-slate-300 truncate text-center leading-none">
+                        {cell.iupacName}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+
+            {/* 2 Hàng Họ Lantan & Actini */}
+            <div className="pt-6 space-y-1.5 pl-28">
+              {/* Họ Lantan */}
+              <div className="flex items-center gap-1.5">
+                <div className="w-24 text-[11px] font-mono font-bold text-indigo-400 shrink-0 text-right pr-2">
+                  Họ Lantan:
+                </div>
+                <div className="grid grid-cols-15 gap-1.5 flex-1">
+                  {lanthanides.map((cell) => {
+                    const isVisible = filteredElementsMap.get(cell.z);
+                    const isSelected = selectedElement?.z === cell.z;
+                    const catInfo = CATEGORY_LABELS[cell.category];
+                    return (
+                      <button
+                        key={cell.z}
+                        type="button"
+                        onClick={() => setSelectedElement(cell)}
+                        className={`h-14 rounded-xl p-1 flex flex-col justify-between text-left transition relative cursor-pointer ${
+                          isSelected
+                            ? "ring-2 ring-white scale-105 z-20"
+                            : "hover:scale-105 hover:z-10"
+                        } ${!isVisible ? "opacity-20 grayscale" : "opacity-100"}`}
+                        style={{
+                          backgroundColor: isSelected
+                            ? `${catInfo.color}35`
+                            : "rgba(15, 23, 42, 0.75)",
+                          borderColor: `${catInfo.color}40`,
+                          borderWidth: "1px",
+                        }}
+                      >
+                        <div className="flex justify-between text-[9px] font-mono leading-none">
+                          <span className="text-slate-400">{cell.z}</span>
+                          <span className="text-slate-300">{cell.atomicMass.toFixed(0)}</span>
+                        </div>
+                        <div className="text-center font-black text-sm" style={{ color: catInfo.color }}>
+                          {cell.symbol}
+                        </div>
+                        <div className="text-[8px] text-slate-300 truncate text-center leading-none">
+                          {cell.iupacName}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Họ Actini */}
+              <div className="flex items-center gap-1.5">
+                <div className="w-24 text-[11px] font-mono font-bold text-fuchsia-400 shrink-0 text-right pr-2">
+                  Họ Actini:
+                </div>
+                <div className="grid grid-cols-15 gap-1.5 flex-1">
+                  {actinides.map((cell) => {
+                    const isVisible = filteredElementsMap.get(cell.z);
+                    const isSelected = selectedElement?.z === cell.z;
+                    const catInfo = CATEGORY_LABELS[cell.category];
+                    return (
+                      <button
+                        key={cell.z}
+                        type="button"
+                        onClick={() => setSelectedElement(cell)}
+                        className={`h-14 rounded-xl p-1 flex flex-col justify-between text-left transition relative cursor-pointer ${
+                          isSelected
+                            ? "ring-2 ring-white scale-105 z-20"
+                            : "hover:scale-105 hover:z-10"
+                        } ${!isVisible ? "opacity-20 grayscale" : "opacity-100"}`}
+                        style={{
+                          backgroundColor: isSelected
+                            ? `${catInfo.color}35`
+                            : "rgba(15, 23, 42, 0.75)",
+                          borderColor: `${catInfo.color}40`,
+                          borderWidth: "1px",
+                        }}
+                      >
+                        <div className="flex justify-between text-[9px] font-mono leading-none">
+                          <span className="text-slate-400">{cell.z}</span>
+                          <span className="text-slate-300">{cell.atomicMass.toFixed(0)}</span>
+                        </div>
+                        <div className="text-center font-black text-sm" style={{ color: catInfo.color }}>
+                          {cell.symbol}
+                        </div>
+                        <div className="text-[8px] text-slate-300 truncate text-center leading-none">
+                          {cell.iupacName}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Modal / Bảng chi tiết Nguyên tố được chọn (Molecular Lab Detail Drawer) */}
+        {selectedElement && (
+          <section className="lab-glass-card rounded-3xl p-6 md:p-8 border border-[#00F5D4]/40 relative overflow-hidden transition-all duration-300">
+            {/* Background Glow */}
+            <div
+              className="absolute -right-20 -top-20 w-80 h-80 rounded-full blur-3xl pointer-events-none opacity-20"
+              style={{
+                backgroundColor: CATEGORY_LABELS[selectedElement.category].color,
+              }}
+            />
+
+            <div className="flex flex-col lg:flex-row items-start justify-between gap-8 relative z-10">
+              {/* Cột 1: Thẻ nguyên tố phóng to & Phát âm chuẩn IUPAC */}
+              <div className="flex flex-col sm:flex-row items-center gap-6">
+                <div
+                  className="w-36 h-44 rounded-2xl p-4 flex flex-col justify-between border-2 shadow-2xl relative"
+                  style={{
+                    backgroundColor: "rgba(10, 15, 29, 0.95)",
+                    borderColor: CATEGORY_LABELS[selectedElement.category].color,
+                    boxShadow: `0 0 30px ${CATEGORY_LABELS[selectedElement.category].color}30`,
+                  }}
+                >
+                  <div className="flex justify-between text-xs font-mono font-bold text-slate-300">
+                    <span>Z = {selectedElement.z}</span>
+                    <span>
+                      {typeof selectedElement.atomicMass === "number"
+                        ? selectedElement.atomicMass.toFixed(2)
+                        : selectedElement.atomicMass}
+                    </span>
+                  </div>
+                  <div className="text-center my-auto">
+                    <span
+                      className="text-6xl font-black tracking-tight"
+                      style={{
+                        color: CATEGORY_LABELS[selectedElement.category].color,
+                        textShadow: `0 0 25px ${CATEGORY_LABELS[selectedElement.category].color}80`,
+                      }}
+                    >
+                      {selectedElement.symbol}
+                    </span>
+                  </div>
+                  <div className="text-center">
+                    <div className="text-xs font-bold text-white truncate">
+                      {selectedElement.iupacName}
+                    </div>
+                    <div className="text-[10px] text-slate-400 font-mono">
+                      {selectedElement.vietnameseOldName}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Thông tin tên IUPAC & Nút Web Speech API */}
+                <div className="space-y-3 text-center sm:text-left">
+                  <div className="flex flex-wrap items-center gap-2 justify-center sm:justify-start">
+                    <span
+                      className="px-3 py-1 rounded-full text-xs font-mono font-bold border"
+                      style={{
+                        backgroundColor: `${CATEGORY_LABELS[selectedElement.category].color}20`,
+                        color: CATEGORY_LABELS[selectedElement.category].color,
+                        borderColor: `${CATEGORY_LABELS[selectedElement.category].color}40`,
+                      }}
+                    >
+                      {CATEGORY_LABELS[selectedElement.category].name}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 text-xs font-mono text-slate-300">
+                      Chu kỳ {selectedElement.period} • Nhóm {selectedElement.group}
+                    </span>
+                    <span className="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 text-xs font-mono text-slate-300 capitalize">
+                      Thể {selectedElement.state}
+                    </span>
+                  </div>
+
+                  <div>
+                    <div className="text-2xl sm:text-3xl font-black text-white flex items-center gap-3 justify-center sm:justify-start">
+                      <span>{selectedElement.iupacName}</span>
+                      <span className="text-base text-slate-400 font-normal">
+                        ({selectedElement.vietnameseOldName})
+                      </span>
+                      {/* Nút phát âm Web Speech API */}
+                      <button
+                        type="button"
+                        onClick={() => handleSpeak(selectedElement.iupacName)}
+                        title="Nghe phát âm tiếng Anh bản ngữ chuẩn IUPAC (Web Speech API)"
+                        className={`p-2 rounded-xl transition cursor-pointer flex items-center gap-1 text-xs font-mono font-bold ${
+                          isSpeaking
+                            ? "bg-[#00F5D4] text-slate-950 animate-pulse"
+                            : "bg-slate-900 hover:bg-slate-800 text-[#00F5D4] border border-[#00F5D4]/40"
+                        }`}
+                      >
+                        <Volume2 className="w-4 h-4" />
+                        <span>Phát âm</span>
+                      </button>
+                    </div>
+                    <p className="text-xs sm:text-sm text-slate-300 mt-2 max-w-xl leading-relaxed">
+                      {selectedElement.description}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Cột 2: Bảng thông số Hóa Lý chuẩn */}
+              <div className="w-full lg:w-auto grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs font-mono">
+                <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                  <div className="text-slate-400 text-[10px]">Cấu hình electron</div>
+                  <div className="text-sm font-bold text-[#00F5D4] mt-1">
+                    {selectedElement.electronConfig}
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                  <div className="text-slate-400 text-[10px]">Độ âm điện (Pauling)</div>
+                  <div className="text-sm font-bold text-amber-400 mt-1">
+                    {selectedElement.electronegativity ?? "Không xác định"}
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                  <div className="text-slate-400 text-[10px]">Số oxi hóa phổ biến</div>
+                  <div className="text-sm font-bold text-purple-300 mt-1">
+                    {selectedElement.oxidationStates || "0"}
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                  <div className="text-slate-400 text-[10px]">Số proton / electron</div>
+                  <div className="text-sm font-bold text-white mt-1">
+                    {selectedElement.z} e⁻ / {selectedElement.z} p⁺
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                  <div className="text-slate-400 text-[10px]">Khối lượng mol nguyên tử</div>
+                  <div className="text-sm font-bold text-white mt-1">
+                    {selectedElement.atomicMass} g/mol
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                  <div className="text-slate-400 text-[10px]">Phân loại chương trình</div>
+                  <div className="text-sm font-bold text-white mt-1 truncate">
+                    GDPT 2018
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Cột 3: Các phản ứng Hóa học đặc trưng trong chương trình THPT */}
+            {selectedElement.typicalReactions && selectedElement.typicalReactions.length > 0 && (
+              <div className="mt-8 pt-6 border-t border-slate-800/80">
+                <div className="flex items-center gap-2 mb-4">
+                  <FlaskConical className="w-5 h-5 text-[#00F5D4]" />
+                  <h3 className="text-base font-bold text-white">
+                    Các Phản Ứng Đặc Trưng Trong Chương Trình THPT (GDPT 2018)
+                  </h3>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {selectedElement.typicalReactions.map((rx, idx) => (
+                    <div
+                      key={idx}
+                      className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 hover:border-[#00F5D4]/40 transition space-y-2"
+                    >
+                      <div className="text-xs font-mono font-bold text-[#00F5D4] flex items-center gap-1.5">
+                        <Zap className="w-3.5 h-3.5" />
+                        <span>{rx.title}</span>
+                      </div>
+                      <div className="text-sm py-1.5 px-3 rounded-xl bg-slate-900/90 border border-slate-800/80 overflow-x-auto text-white">
+                        <ChemFormula content={rx.equation} />
+                      </div>
+                      <div className="text-xs text-slate-300">
+                        <strong className="text-amber-400 font-mono">Hiện tượng: </strong>
+                        {rx.phenomenon}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
+
+// Định nghĩa bổ sung icon FlaskConical nếu chưa import
+function FlaskConical(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+    >
+      <path d="M10 2v7.31L4.75 18.1A2 2 0 0 0 6.46 21h11.08a2 2 0 0 0 1.71-2.9L14 9.31V2" />
+      <path d="M8.5 2h7" />
+      <path d="M7 16h10" />
+    </svg>
+  );
+}
