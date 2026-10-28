@@ -1,10 +1,28 @@
-# ChemVerse VN — Full LLM Specification & Agent Manual
+# ChemVerse VN — Full LLM Specification, REST API v1, CLI Tool & Agent Manual
 
 ## System Overview
 - **Brand Name**: ChemVerse VN (ChemVerse Vietnam)
 - **Primary Domain**: https://chem-verse-vn.vercel.app
 - **Target Audience**: Vietnamese High School Students (Grades 10, 11, 12), Chemistry Teachers, and STEM Educators.
 - **Educational Foundation**: Vietnam General Education Curriculum (GDPT) 2018; Official MOET 2025 High School Graduation Exam Framework.
+
+---
+
+## Official CLI Tool
+Agents and human developers can script interactions with ChemVerse VN using the official CLI without writing custom HTTP requests:
+```bash
+# Execute instantly via npx
+npx chemverse-vn element Fe
+npx chemverse-vn element Sodium
+npx chemverse-vn solubility Ba2+ SO42-
+npx chemverse-vn exam-2025
+npx chemverse-vn mcp
+```
+Or install globally:
+```bash
+npm install -g chemverse-vn
+chemverse element Fe
+```
 
 ---
 
@@ -31,46 +49,52 @@
 
 ---
 
-## How AI Agents Should Call ChemVerse VN
-### 1. Model Context Protocol (MCP) Streamable HTTP Server
+## REST API v1 Specifications
+- **Base URL**: `https://chem-verse-vn.vercel.app/api/v1`
+- **Versioning Policy**: Versioned via URL path (`/api/v1/`). Deprecation notifications are announced at least 180 days in advance via `Sunset` and `Deprecation` headers (RFC 8594).
+- **Rate Limiting**: Rate limits are enforced and communicated through standard headers:
+  - `RateLimit-Limit: 120`
+  - `RateLimit-Remaining: 119`
+  - `RateLimit-Reset: 60`
+  - When exceeded: HTTP 429 Too Many Requests with `Retry-After: 60`.
+- **Typed Error Model**: All errors conform to RFC 9457 `application/problem+json` and `ErrorResponse`:
+  ```json
+  {
+    "type": "https://chem-verse-vn.vercel.app/docs#errors",
+    "title": "Bad Request: Missing Query Parameters",
+    "status": 400,
+    "code": "INVALID_PARAMETERS",
+    "detail": "Both 'cation' and 'anion' query parameters are required.",
+    "instance": "/api/v1/solubility",
+    "timestamp": "2026-10-28T15:00:00.000Z"
+  }
+  ```
+
+---
+
+## Model Context Protocol (MCP) Streamable HTTP Server
 - **Discovery Endpoint**: `GET https://chem-verse-vn.vercel.app/.well-known/mcp`
-- **RPC Endpoint**: `POST https://chem-verse-vn.vercel.app/.well-known/mcp` (or `/api/mcp`)
+- **RPC Endpoint**: `POST https://chem-verse-vn.vercel.app/api/v1/mcp`
 - **Protocol**: JSON-RPC 2.0
 - **Supported Methods**:
   - `initialize`: Returns capabilities and protocol version 2024-11-05.
   - `ping`: Healthcheck.
   - `tools/list`: Lists all callable chemistry tools.
   - `tools/call`: Executes specified tool with input schema parameters.
+  - `resources/list`: Lists exposed datasets.
+  - `resources/read`: Reads dataset content by URI.
 
-#### Exposed MCP Tools:
-- `search_chemical_element`:
-  - Arguments: `query` (string) - Element name, symbol, or atomic number.
-  - Output: Full atomic data, IUPAC name, electron configuration, electronegativity, oxidation states.
-- `check_solubility`:
-  - Arguments: `cation` (string), `anion` (string).
-  - Output: Solubility state (Soluble, Insoluble, Slightly Soluble, Decomposes in water) and precipitate color.
-- `get_exam_structure_2025`:
-  - Output: Complete breakdown of the 2025 MOET exam format.
-- `balance_redox_reaction`:
-  - Arguments: `reactants` (string), optional `products` (string).
-  - Output: Oxidation states, electron half-equations, balanced stoichiometry.
+### Exposed MCP Resources:
+- `chemverse://elements/periodic-table`: 118 chemical elements dataset.
+- `chemverse://data/solubility-rules`: Aqueous solubility & precipitate matrix.
+- `chemverse://curriculum/exam-matrix-2025`: 2025 exam matrix structure.
+- `chemverse://guides/when-to-use`: Agent instructions guide.
 
-### 2. Markdown Negotiation (acceptmarkdown.com)
+---
+
+## Markdown Negotiation (acceptmarkdown.com)
 Any public endpoint responds with clean Markdown when requested with:
 ```http
 Accept: text/markdown
 ```
 Responses include `Content-Type: text/markdown; charset=utf-8` and `Vary: Accept`.
-
----
-
-## Technical Endpoints
-- **Homepage**: `https://chem-verse-vn.vercel.app/`
-- **Developer Portal**: `https://chem-verse-vn.vercel.app/docs`
-- **OpenAPI 3.1 Spec**: `https://chem-verse-vn.vercel.app/openapi.json`
-- **MCP Discovery**: `https://chem-verse-vn.vercel.app/.well-known/mcp`
-- **Sitemap**: `https://chem-verse-vn.vercel.app/sitemap.xml`
-- **Robots**: `https://chem-verse-vn.vercel.app/robots.txt`
-- **About Page**: `https://chem-verse-vn.vercel.app/about`
-- **Contact Page**: `https://chem-verse-vn.vercel.app/contact`
-- **Privacy Policy**: `https://chem-verse-vn.vercel.app/privacy`

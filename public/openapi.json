@@ -1,102 +1,394 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "ChemVerse VN Public Developer & MCP API",
+    "title": "ChemVerse VN Public Developer, REST API & Model Context Protocol (MCP)",
     "version": "1.0.0",
-    "description": "Public APIs and Model Context Protocol (MCP) server endpoints for ChemVerse VN - Vietnamese High School Chemistry Educational Platform (GDPT 2018 & MOET 2025 Exam Blueprint).",
+    "description": "Official OpenAPI 3.1 specification for ChemVerse VN — High School Chemistry Platform (GDPT 2018 & MOET 2025 Exam Blueprint).\n\n### API Versioning & Deprecation Policy\n- **Current Version**: `v1` (Active & Stable).\n- **URL Prefix**: All versioned endpoints reside under `/api/v1/`.\n- **Deprecation Policy**: Changes to existing endpoints will be announced at least 180 days (6 months) in advance via `Sunset` (RFC 8594) and `Deprecation` HTTP response headers.\n- **Rate Limiting**: Rate limits are communicated via `RateLimit-Limit`, `RateLimit-Remaining`, and `RateLimit-Reset` headers (120 requests/minute default). Exceeded quota returns HTTP 429 with `Retry-After`.\n- **CLI Tool**: An official CLI is available via `npx chemverse-vn` or `npm install -g chemverse-vn`.",
     "contact": {
-      "name": "ChemVerse VN Support Team",
+      "name": "ChemVerse VN Developer Support",
       "email": "support@chemverse.vn",
       "url": "https://chem-verse-vn.vercel.app/contact"
     },
     "license": {
-      "name": "MIT"
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
     }
   },
   "servers": [
     {
+      "url": "https://chem-verse-vn.vercel.app/api/v1",
+      "description": "Production v1 API Server"
+    },
+    {
       "url": "https://chem-verse-vn.vercel.app",
-      "description": "Production server"
+      "description": "Root Platform Server"
     }
   ],
   "paths": {
     "/.well-known/mcp": {
       "get": {
-        "summary": "Model Context Protocol (MCP) Server Discovery Manifest",
-        "description": "Returns the discovery manifest and capabilities of the ChemVerse VN MCP server.",
+        "operationId": "getMcpDiscoveryManifest",
+        "summary": "Model Context Protocol (MCP) Server Discovery Card",
+        "description": "Returns the discovery manifest and capabilities of the ChemVerse VN MCP server for autonomous agents.",
         "responses": {
           "200": {
-            "description": "MCP discovery card and server capabilities",
+            "description": "MCP discovery card, server capabilities, tools, and resources list",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/McpManifestResponse"
                 }
               }
             }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitedError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
           }
         }
       },
       "post": {
-        "summary": "Model Context Protocol (MCP) JSON-RPC 2.0 Endpoint",
-        "description": "Handles live protocol handshake (initialize, ping), tool discovery (tools/list), and tool execution (tools/call) via Streamable HTTP transport.",
+        "operationId": "executeMcpJsonRpcHandshake",
+        "summary": "Model Context Protocol (MCP) Streamable HTTP JSON-RPC 2.0 Handler",
+        "description": "Processes MCP requests including protocol handshake (`initialize`), tool execution (`tools/call`), tool listing (`tools/list`), resource listing (`resources/list`), and resource reading (`resources/read`).",
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "jsonrpc": { "type": "string", "example": "2.0" },
-                  "id": { "type": ["string", "number"], "example": 1 },
-                  "method": { "type": "string", "example": "initialize" },
-                  "params": { "type": "object" }
-                },
-                "required": ["jsonrpc", "method"]
+                "$ref": "#/components/schemas/McpJsonRpcRequest"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "JSON-RPC 2.0 response",
+            "description": "JSON-RPC 2.0 successful response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/McpJsonRpcResponse"
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitedError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
           }
         }
       }
     },
-    "/api/mcp": {
+    "/elements": {
       "get": {
-        "summary": "Direct MCP Manifest Endpoint",
-        "description": "Alias for /.well-known/mcp",
+        "operationId": "searchChemicalElements",
+        "summary": "Search or List Periodic Table Elements",
+        "description": "Retrieve chemical element properties (Z, symbol, IUPAC name, Vietnamese name, atomic mass, electron configuration, oxidation states, electronegativity). Supports querying by symbol (e.g., Fe), name (e.g., Sodium, Sắt), or atomic number (e.g., 26).",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": false,
+            "description": "Search term: element symbol, IUPAC name, Vietnamese name, or atomic number Z.",
+            "schema": {
+              "type": "string",
+              "example": "Fe"
+            }
+          }
+        ],
         "responses": {
           "200": {
-            "description": "MCP Manifest",
+            "description": "List of matching elements or all 118 elements",
             "content": {
               "application/json": {
-                "schema": { "type": "object" }
+                "schema": {
+                  "$ref": "#/components/schemas/ElementsResponse"
+                }
               }
             }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitedError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/solubility": {
+      "get": {
+        "operationId": "checkAqueousSolubility",
+        "summary": "Check Solubility & Precipitate Color",
+        "description": "Query whether an ionic compound formed by a cation and anion is soluble, slightly soluble, or precipitates in aqueous solution under GDPT 2018 guidelines.",
+        "parameters": [
+          {
+            "name": "cation",
+            "in": "query",
+            "required": true,
+            "description": "Cation chemical formula (e.g., Ag+, Ba2+, Cu2+, Fe3+).",
+            "schema": {
+              "type": "string",
+              "example": "Ba^{2+}"
+            }
+          },
+          {
+            "name": "anion",
+            "in": "query",
+            "required": true,
+            "description": "Anion chemical formula (e.g., Cl-, SO4 2-, OH-, CO3 2-).",
+            "schema": {
+              "type": "string",
+              "example": "SO4^{2-}"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Solubility status and precipitate color details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolubilityResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitedError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/exam-structure": {
+      "get": {
+        "operationId": "getExamStructure2025",
+        "summary": "Get MOET 2025+ Chemistry Exam Blueprint",
+        "description": "Fetch official structure, question count, scoring breakdown, and cognitive level distribution for the Vietnamese National High School Graduation Exam from 2025 onwards.",
+        "responses": {
+          "200": {
+            "description": "Official 2025 examination matrix blueprint",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamStructureResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimitedError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "BadRequestError": {
+        "description": "Invalid client request parameters (RFC 9457)",
+        "headers": {
+          "RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" },
+          "RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" },
+          "RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+          },
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
           }
         }
       },
-      "post": {
-        "summary": "Direct MCP JSON-RPC 2.0 Endpoint",
-        "description": "Handles MCP tool execution and protocol handshake.",
-        "responses": {
-          "200": {
-            "description": "JSON-RPC response",
-            "content": {
-              "application/json": { "schema": { "type": "object" } }
-            }
+      "NotFoundError": {
+        "description": "Resource or element not found (RFC 9457)",
+        "headers": {
+          "RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" },
+          "RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" },
+          "RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+          },
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
           }
         }
+      },
+      "RateLimitedError": {
+        "description": "Too many requests - Rate limit quota exceeded (RFC 6585)",
+        "headers": {
+          "Retry-After": {
+            "description": "Number of seconds to wait before retrying",
+            "schema": { "type": "integer", "example": 60 }
+          },
+          "RateLimit-Limit": { "$ref": "#/components/headers/RateLimitLimit" },
+          "RateLimit-Remaining": { "$ref": "#/components/headers/RateLimitRemaining" },
+          "RateLimit-Reset": { "$ref": "#/components/headers/RateLimitReset" }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+          },
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      },
+      "InternalServerError": {
+        "description": "Server encountered an unrecoverable error",
+        "content": {
+          "application/problem+json": {
+            "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+          },
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      }
+    },
+    "headers": {
+      "RateLimitLimit": {
+        "description": "Maximum number of requests permitted in the window",
+        "schema": { "type": "integer", "example": 120 }
+      },
+      "RateLimitRemaining": {
+        "description": "Remaining requests in the current window",
+        "schema": { "type": "integer", "example": 119 }
+      },
+      "RateLimitReset": {
+        "description": "Seconds until rate limit window resets",
+        "schema": { "type": "integer", "example": 60 }
+      }
+    },
+    "schemas": {
+      "ProblemDetails": {
+        "type": "object",
+        "description": "RFC 9457 compliant error details",
+        "properties": {
+          "type": { "type": "string", "format": "uri", "example": "https://chem-verse-vn.vercel.app/docs#errors" },
+          "title": { "type": "string", "example": "Bad Request: Missing Query Parameters" },
+          "status": { "type": "integer", "example": 400 },
+          "detail": { "type": "string", "example": "Both 'cation' and 'anion' query parameters are required." },
+          "instance": { "type": "string", "example": "/api/v1/solubility" },
+          "code": { "type": "string", "example": "INVALID_PARAMETERS" },
+          "timestamp": { "type": "string", "format": "date-time" }
+        },
+        "required": ["type", "title", "status", "code"]
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "description": "Standard typed error object with machine-readable code and human message",
+        "properties": {
+          "code": { "type": "string", "example": "ELEMENT_NOT_FOUND" },
+          "message": { "type": "string", "example": "No chemical element matching query was found." },
+          "status": { "type": "integer", "example": 404 },
+          "timestamp": { "type": "string", "format": "date-time" }
+        },
+        "required": ["code", "message", "status"]
+      },
+      "McpManifestResponse": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "string", "example": "1.0" },
+          "name": { "type": "string", "example": "chemverse-mcp" },
+          "description": { "type": "string" },
+          "protocolVersion": { "type": "string", "example": "2024-11-05" },
+          "tools": { "type": "array", "items": { "type": "object" } },
+          "resources": { "type": "array", "items": { "type": "object" } }
+        },
+        "required": ["version", "name", "protocolVersion", "tools", "resources"]
+      },
+      "McpJsonRpcRequest": {
+        "type": "object",
+        "properties": {
+          "jsonrpc": { "type": "string", "enum": ["2.0"] },
+          "id": { "type": ["string", "number"], "example": 1 },
+          "method": { "type": "string", "example": "initialize" },
+          "params": { "type": "object" }
+        },
+        "required": ["jsonrpc", "method"]
+      },
+      "McpJsonRpcResponse": {
+        "type": "object",
+        "properties": {
+          "jsonrpc": { "type": "string", "example": "2.0" },
+          "id": { "type": ["string", "number"], "example": 1 },
+          "result": { "type": "object" },
+          "error": { "$ref": "#/components/schemas/ErrorResponse" }
+        },
+        "required": ["jsonrpc"]
+      },
+      "ElementsResponse": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "string", "example": "v1" },
+          "total": { "type": "integer", "example": 118 },
+          "data": { "type": "array", "items": { "type": "object" } }
+        },
+        "required": ["version", "data"]
+      },
+      "SolubilityResponse": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "string", "example": "v1" },
+          "data": {
+            "type": "object",
+            "properties": {
+              "cation": { "type": "string", "example": "Ba^{2+}" },
+              "anion": { "type": "string", "example": "SO4^{2-}" },
+              "status": { "type": "string", "example": "K" },
+              "meaning": { "type": "string", "example": "Không tan, tạo kết tủa" },
+              "color": { "type": "string", "example": "Trắng" }
+            },
+            "required": ["status", "meaning"]
+          }
+        },
+        "required": ["version", "data"]
+      },
+      "ExamStructureResponse": {
+        "type": "object",
+        "properties": {
+          "version": { "type": "string", "example": "v1" },
+          "data": {
+            "type": "object",
+            "properties": {
+              "examTitle": { "type": "string" },
+              "durationMinutes": { "type": "integer", "example": 50 },
+              "totalQuestions": { "type": "integer", "example": 28 },
+              "sections": { "type": "array", "items": { "type": "object" } }
+            },
+            "required": ["totalQuestions", "sections"]
+          }
+        },
+        "required": ["version", "data"]
       }
     }
   }

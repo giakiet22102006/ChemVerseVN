@@ -29,6 +29,19 @@ export const metadata: Metadata = {
   },
   description:
     "ChemVerse VN — Nền tảng học tập, ôn tập và luyện thi môn Hóa học cấp 3 (Lớp 10, 11, 12) theo Chương trình GDPT 2018 và cấu trúc đề thi Tốt nghiệp THPT từ 2025.",
+  keywords: [
+    "ChemVerse VN",
+    "ChemVerse Vietnam",
+    "Hóa học THPT",
+    "Luyện thi Hóa 2025",
+    "Đề thi Hóa 2025",
+    "Bảng tuần hoàn",
+    "GDPT 2018",
+    "Phòng thí nghiệm ảo",
+    "Gia sư AI Hóa học",
+    "Model Context Protocol",
+    "MCP",
+  ],
   alternates: {
     canonical: "https://chem-verse-vn.vercel.app",
   },

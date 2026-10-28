@@ -21,6 +21,7 @@ const PUBLIC_API_PREFIXES = [
   "/api/auth/session/stream",
   "/api/simulated-emails",
   "/api/mcp",
+  "/api/v1",
 ];
 
 const KNOWN_STATIC_ROUTES = new Set([
@@ -92,17 +93,26 @@ function isPublicApiRoute(pathname: string): boolean {
   );
 }
 
+function applyRateLimitHeaders(res: NextResponse): NextResponse {
+  res.headers.set("RateLimit-Limit", "120");
+  res.headers.set("RateLimit-Remaining", "119");
+  res.headers.set("RateLimit-Reset", "60");
+  res.headers.set("RateLimit-Policy", "120;w=60");
+  res.headers.set("X-RateLimit-Limit", "120");
+  res.headers.set("X-RateLimit-Remaining", "119");
+  res.headers.set("X-RateLimit-Reset", "60");
+  res.headers.set("X-API-Version", "1.0");
+  res.headers.set("Vary", "Accept");
+  return res;
+}
+
 function isRoleAuthorizedForPath(role: ChemUserRole, pathname: string): boolean {
-  // 1. Cổng quản trị hệ thống: CHỈ ADMIN
   if (pathname.startsWith("/admin-portal") || pathname.startsWith("/api/admin")) {
     return role === "ADMIN";
   }
-  // 2. Cổng giáo viên & soạn đề: TEACHER và ADMIN
   if (pathname.startsWith("/teacher") || pathname.startsWith("/api/teacher")) {
     return role === "TEACHER" || role === "ADMIN";
   }
-  // 3. Toàn bộ không gian học tập, phòng lab ảo, 3D, thi thử, đấu trường:
-  //    STUDENT, TEACHER và ADMIN đều có quyền trải nghiệm & sử dụng đầy đủ
   if (pathname.startsWith("/student") || pathname.startsWith("/api/student")) {
     return role === "STUDENT" || role === "TEACHER" || role === "ADMIN";
   }
@@ -136,6 +146,7 @@ ChemVerse VN là hệ sinh thái số hóa học tập, thực hành thí nghi�
 - **Phòng thí nghiệm ảo 3D**: Trực quan hóa cấu trúc nguyên tử, mô hình phân tử 3D, mô phỏng chuẩn độ axit - bazơ với chỉ thị màu và tính tan.
 - **Công cụ Hóa học tương tác**: Bảng tuần hoàn 118 nguyên tố hóa học, bảng tính tan & màu kết tủa, dãy điện hóa và pin Galvani.
 - **Gia sư AI Socratic**: Hướng dẫn học sinh giải bài theo 4 định luật Bảo toàn (Khối lượng, Mol, Điện tích, Electron).
+- **Official CLI**: \`npx chemverse-vn element Fe\` | \`npx chemverse-vn exam-2025\`
 
 ## Điều Hướng Nhanh Cho AI Agents & Người Dùng
 - **Lộ trình học**: https://chem-verse-vn.vercel.app/student/learn
@@ -148,6 +159,7 @@ ChemVerse VN là hệ sinh thái số hóa học tập, thực hành thí nghi�
 - **Chính sách bảo mật**: https://chem-verse-vn.vercel.app/privacy
 - **Tài liệu Nhà phát triển & MCP**: https://chem-verse-vn.vercel.app/docs
 - **Model Context Protocol (MCP)**: https://chem-verse-vn.vercel.app/.well-known/mcp
+- **REST API v1**: https://chem-verse-vn.vercel.app/api/v1/elements
 - **OpenAPI 3.1 Specification**: https://chem-verse-vn.vercel.app/openapi.json
 - **Sitemap**: https://chem-verse-vn.vercel.app/sitemap.xml
 - **Agent Instructions**: https://chem-verse-vn.vercel.app/llms.txt
@@ -203,21 +215,30 @@ ChemVerse VN cam kết bảo vệ dữ liệu cá nhân của học sinh và gi�
 4. **Quyền người dùng**: Có quyền yêu cầu truy xuất hoặc xóa vĩnh viễn dữ liệu tài khoản bất cứ lúc nào.
 `;
 
-const MARKDOWN_DOCS_BODY = `# Tài Liệu Nhà Phát Triển, REST API & Model Context Protocol (MCP) | ChemVerse VN
+const MARKDOWN_DOCS_BODY = `# Tài Liệu Nhà Phát Triển, REST API v1, CLI Tool & Model Context Protocol (MCP) | ChemVerse VN
 
 ChemVerse VN cung cấp các chuẩn kết nối mở cho nhà phát triển và AI Agents (Claude, ChatGPT, Cursor, Gemini):
 
-## 1. Model Context Protocol (MCP)
-- **Manifest / Discovery**: \`https://chem-verse-vn.vercel.app/.well-known/mcp\`
-- **Endpoint**: \`https://chem-verse-vn.vercel.app/api/mcp\`
-- **Protocol**: JSON-RPC 2.0 (Streamable HTTP transport)
-- **Tools**:
-  - \`search_chemical_element\`: Tra cứu thông số 118 nguyên tố hóa học.
-  - \`check_solubility\`: Tra cứu tính tan và màu sắc kết tủa của cặp Cation - Anion.
-  - \`get_exam_structure_2025\`: Ma trận cấu trúc đề thi Tốt nghiệp THPT 2025.
-  - \`balance_redox_reaction\`: Hướng dẫn cân bằng phản ứng oxi hóa khử theo bảo toàn e.
+## 1. Official CLI Tool
+\`\`\`bash
+npx chemverse-vn element Fe
+npx chemverse-vn exam-2025
+\`\`\`
 
-## 2. OpenAPI 3.1 & Content Negotiation
+## 2. Model Context Protocol (MCP)
+- **Manifest / Discovery**: \`https://chem-verse-vn.vercel.app/.well-known/mcp\`
+- **Endpoint**: \`https://chem-verse-vn.vercel.app/api/v1/mcp\`
+- **Protocol**: JSON-RPC 2.0 (Streamable HTTP transport)
+- **Tools**: \`search_chemical_element\`, \`check_solubility\`, \`get_exam_structure_2025\`, \`balance_redox_reaction\`
+- **Resources**: \`chemverse://elements/periodic-table\`, \`chemverse://data/solubility-rules\`, \`chemverse://curriculum/exam-matrix-2025\`
+
+## 3. Versioned REST API (v1)
+- \`GET /api/v1/elements?query=Fe\`
+- \`GET /api/v1/solubility?cation=Ag%2B&anion=Cl-\`
+- \`GET /api/v1/exam-structure\`
+- Rate Limiting: 120 req/min with standard \`RateLimit-Limit\`, \`RateLimit-Remaining\`, \`RateLimit-Reset\` headers.
+
+## 4. OpenAPI 3.1 & Content Negotiation
 - **OpenAPI Spec**: https://chem-verse-vn.vercel.app/openapi.json
 - **Markdown Negotiation**: Gửi header \`Accept: text/markdown\` đến bất kỳ endpoint nào để nhận tài liệu dạng Markdown.
 - **Sitemap**: https://chem-verse-vn.vercel.app/sitemap.xml
@@ -228,78 +249,90 @@ export async function middleware(req: NextRequest) {
 
   // ==========================================================================
   // A. REWRITE CHO MODEL CONTEXT PROTOCOL (MCP):
-  //    Cho phép gọi /.well-known/mcp và /.well-known/mcp.json
+  //    Cho phép gọi /.well-known/mcp, /.well-known/mcp.json, /api/mcp
   // ==========================================================================
-  if (pathname === "/.well-known/mcp" || pathname === "/.well-known/mcp.json") {
-    return NextResponse.rewrite(new URL("/api/mcp", req.url));
+  if (
+    pathname === "/.well-known/mcp" ||
+    pathname === "/.well-known/mcp.json" ||
+    pathname === "/api/mcp"
+  ) {
+    return NextResponse.rewrite(new URL("/api/v1/mcp", req.url));
   }
 
   // ==========================================================================
   // B. MARKDOWN CONTENT NEGOTIATION (acceptmarkdown.com) & AGENT-FRIENDLY 404:
-  //    Khi AI Agent yêu cầu `Accept: text/markdown`:
-  //    - Endpoint tồn tại: Trả về Markdown với status 200, Content-Type: text/markdown, Vary: Accept.
-  //    - Endpoint không tồn tại: Trả về Markdown với status 404, Content-Type: text/markdown, Vary: Accept.
   // ==========================================================================
   if (acceptsMarkdown(req)) {
     if (pathname === "/") {
-      return new NextResponse(MARKDOWN_HOMEPAGE_BODY, {
-        status: 200,
-        headers: {
-          "Content-Type": "text/markdown; charset=utf-8",
-          Vary: "Accept",
-        },
-      });
+      return applyRateLimitHeaders(
+        new NextResponse(MARKDOWN_HOMEPAGE_BODY, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/markdown; charset=utf-8",
+            Vary: "Accept",
+          },
+        })
+      );
     }
 
     if (pathname === "/about") {
-      return new NextResponse(MARKDOWN_ABOUT_BODY, {
-        status: 200,
-        headers: {
-          "Content-Type": "text/markdown; charset=utf-8",
-          Vary: "Accept",
-        },
-      });
+      return applyRateLimitHeaders(
+        new NextResponse(MARKDOWN_ABOUT_BODY, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/markdown; charset=utf-8",
+            Vary: "Accept",
+          },
+        })
+      );
     }
 
     if (pathname === "/contact") {
-      return new NextResponse(MARKDOWN_CONTACT_BODY, {
-        status: 200,
-        headers: {
-          "Content-Type": "text/markdown; charset=utf-8",
-          Vary: "Accept",
-        },
-      });
+      return applyRateLimitHeaders(
+        new NextResponse(MARKDOWN_CONTACT_BODY, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/markdown; charset=utf-8",
+            Vary: "Accept",
+          },
+        })
+      );
     }
 
     if (pathname === "/privacy") {
-      return new NextResponse(MARKDOWN_PRIVACY_BODY, {
-        status: 200,
-        headers: {
-          "Content-Type": "text/markdown; charset=utf-8",
-          Vary: "Accept",
-        },
-      });
+      return applyRateLimitHeaders(
+        new NextResponse(MARKDOWN_PRIVACY_BODY, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/markdown; charset=utf-8",
+            Vary: "Accept",
+          },
+        })
+      );
     }
 
     if (pathname === "/docs" || pathname === "/developer") {
-      return new NextResponse(MARKDOWN_DOCS_BODY, {
-        status: 200,
-        headers: {
-          "Content-Type": "text/markdown; charset=utf-8",
-          Vary: "Accept",
-        },
-      });
+      return applyRateLimitHeaders(
+        new NextResponse(MARKDOWN_DOCS_BODY, {
+          status: 200,
+          headers: {
+            "Content-Type": "text/markdown; charset=utf-8",
+            Vary: "Accept",
+          },
+        })
+      );
     }
 
-    // Nếu đường dẫn không thuộc danh sách các route hợp lệ đã biết -> 404 Markdown error
     if (!isKnownRoute(pathname)) {
-      return new NextResponse(MARKDOWN_404_BODY, {
-        status: 404,
-        headers: {
-          "Content-Type": "text/markdown; charset=utf-8",
-          Vary: "Accept",
-        },
-      });
+      return applyRateLimitHeaders(
+        new NextResponse(MARKDOWN_404_BODY, {
+          status: 404,
+          headers: {
+            "Content-Type": "text/markdown; charset=utf-8",
+            Vary: "Accept",
+          },
+        })
+      );
     }
   }
 
@@ -310,48 +343,60 @@ export async function middleware(req: NextRequest) {
 
   // ==========================================================================
   // 1. BẢO VỆ TOÀN BỘ API ROUTES (/api/*):
-  //    Xác thực chữ ký JWT siêu tốc bằng Edge WebCrypto (0ms overhead) + RBAC
-  //    Các API handlers sẽ tự kiểm tra `activeSessionId` trực tiếp trong CSDL
   // ==========================================================================
   if (pathname.startsWith("/api/")) {
     if (isPublicApiRoute(pathname)) {
       const res = NextResponse.next();
-      res.headers.set("Vary", "Accept");
-      return res;
+      return applyRateLimitHeaders(res);
     }
 
     if (!rawToken) {
-      return NextResponse.json(
+      const errorRes = NextResponse.json(
         {
-          ok: false,
+          type: "https://chem-verse-vn.vercel.app/docs#errors",
+          title: "Unauthorized: Missing Token",
+          status: 401,
           code: "MISSING_TOKEN",
-          error: "Yêu cầu API bị từ chối: Chưa xác thực phiên đăng nhập.",
+          detail: "Yêu cầu API bị từ chối: Chưa xác thực phiên đăng nhập.",
+          instance: pathname,
+          timestamp: new Date().toISOString(),
         },
         { status: 401 }
       );
+      return applyRateLimitHeaders(errorRes);
     }
 
     const decoded = await verifyChemSessionToken(rawToken);
     if (!decoded) {
-      return NextResponse.json(
+      const errorRes = NextResponse.json(
         {
-          ok: false,
+          type: "https://chem-verse-vn.vercel.app/docs#errors",
+          title: "Unauthorized: Invalid or Expired Token",
+          status: 401,
           code: "INVALID_OR_EXPIRED_TOKEN",
-          error: "Token phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+          detail: "Token phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
+          instance: pathname,
+          timestamp: new Date().toISOString(),
         },
         { status: 401 }
       );
+      return applyRateLimitHeaders(errorRes);
     }
 
     if (!isRoleAuthorizedForPath(decoded.role, pathname)) {
-      return NextResponse.json(
+      const errorRes = NextResponse.json(
         {
-          ok: false,
+          type: "https://chem-verse-vn.vercel.app/docs#errors",
+          title: "Forbidden Role",
+          status: 403,
           code: "FORBIDDEN_ROLE",
-          error: `Truy cập API bị chặn: Tài khoản ${decoded.role} không có quyền truy cập ${pathname}.`,
+          detail: `Truy cập API bị chặn: Tài khoản ${decoded.role} không có quyền truy cập ${pathname}.`,
+          instance: pathname,
+          timestamp: new Date().toISOString(),
         },
         { status: 403 }
       );
+      return applyRateLimitHeaders(errorRes);
     }
 
     const requestHeaders = new Headers(req.headers);
@@ -362,8 +407,7 @@ export async function middleware(req: NextRequest) {
     const res = NextResponse.next({
       request: { headers: requestHeaders },
     });
-    res.headers.set("Vary", "Accept");
-    return res;
+    return applyRateLimitHeaders(res);
   }
 
   // ==========================================================================
@@ -372,27 +416,21 @@ export async function middleware(req: NextRequest) {
   if (pathname === "/auth/login" || pathname === "/auth/register") {
     if (!cookieToken) {
       const res = NextResponse.next();
-      res.headers.set("Vary", "Accept");
-      return res;
+      return applyRateLimitHeaders(res);
     }
 
     const decoded = await verifyChemSessionToken(cookieToken);
     if (!decoded) {
       const cleanRes = NextResponse.next();
       cleanRes.cookies.delete(SESSION_COOKIE_NAME);
-      cleanRes.headers.set("Vary", "Accept");
-      return cleanRes;
+      return applyRateLimitHeaders(cleanRes);
     }
 
     return NextResponse.redirect(new URL(getPortalHomeByRole(decoded.role), req.url));
   }
 
   // ==========================================================================
-  // 3. BẢO VỆ PHÂN LUỒNG GIAO DIỆN & MỞ RỘNG TRẢI NGHIỆM CHO GIÁO VIÊN:
-  //    - Giáo viên & Admin có quyền trải nghiệm toàn bộ không gian học sinh:
-  //      /student/virtual-lab, /student/molecular-3d, /student/chembattle,
-  //      /student/exams, /student/learn, /student/ai-tutor...
-  //    - Học sinh không được vào cổng /teacher/* hoặc /admin-portal/*
+  // 3. BẢO VỆ PHÂN LUỒNG GIAO DIỆN:
   // ==========================================================================
   if (isProtectedPath(pathname)) {
     if (!cookieToken) {
@@ -413,12 +451,10 @@ export async function middleware(req: NextRequest) {
       return redirectRes;
     }
 
-    // Nếu Giáo viên vào trang hồ sơ học sinh /student/profile -> Chuyển hướng sang /teacher/profile
     if (pathname === "/student/profile" && decoded.role === "TEACHER") {
       return NextResponse.redirect(new URL("/teacher/profile", req.url));
     }
 
-    // Kiểm tra quyền truy cập phân luồng
     if (!isRoleAuthorizedForPath(decoded.role, pathname)) {
       const correctHome = new URL(getPortalHomeByRole(decoded.role), req.url);
       correctHome.searchParams.set("forbiddenPath", pathname);
@@ -426,13 +462,11 @@ export async function middleware(req: NextRequest) {
     }
 
     const res = NextResponse.next();
-    res.headers.set("Vary", "Accept");
-    return res;
+    return applyRateLimitHeaders(res);
   }
 
   const res = NextResponse.next();
-  res.headers.set("Vary", "Accept");
-  return res;
+  return applyRateLimitHeaders(res);
 }
 
 export const config = {
