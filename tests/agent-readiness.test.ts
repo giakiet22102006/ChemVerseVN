@@ -366,5 +366,203 @@ describe("Agent Readiness & Ora Audit Fixes", () => {
       assert.equal(content.totalQuestions, 28);
       assert.equal(content.sections.length, 3);
     });
+
+    it("handles resources/list and returns at least one exposed resource (Essential Check)", async () => {
+      const req = new NextRequest("https://chem-verse-vn.vercel.app/api/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 6,
+          method: "resources/list",
+          params: {},
+        }),
+      });
+
+      const res = await postMcp(req);
+      assert.equal(res.status, 200);
+      const data = await res.json();
+      assert.ok(data.result, "Must return result for resources/list");
+      assert.ok(Array.isArray(data.result.resources), "resources must be an array");
+      assert.ok(data.result.resources.length >= 4, "Must expose at least 4 MCP resources");
+      const uris = data.result.resources.map((r: { uri: string }) => r.uri);
+      assert.ok(uris.includes("chemverse://elements/periodic-table"));
+      assert.ok(uris.includes("chemverse://data/solubility-rules"));
+    });
+
+    it("handles resources/read for a specific resource URI", async () => {
+      const req = new NextRequest("https://chem-verse-vn.vercel.app/api/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 7,
+          method: "resources/read",
+          params: {
+            uri: "chemverse://guides/when-to-use",
+          },
+        }),
+      });
+
+      const res = await postMcp(req);
+      assert.equal(res.status, 200);
+      const data = await res.json();
+      assert.ok(data.result.contents, "Must return contents array");
+      assert.equal(data.result.contents[0].uri, "chemverse://guides/when-to-use");
+      assert.ok(data.result.contents[0].text.includes("ChemVerse VN"));
+      assert.ok(data.result.contents[0].text.includes("When to Use"));
+    });
+  });
+
+  // =========================================================================
+  // 13. REST Typed Error Model & Function Calling (OpenAPI 3.1 Spec)
+  // =========================================================================
+  describe("13. OpenAPI 3.1 Spec, Operation IDs & Typed Error Model", () => {
+    it("ensures 100% of operations have unique operationIds and typed schemas", () => {
+      const openapiPath = path.join(process.cwd(), "public/openapi.json");
+      const openapi = JSON.parse(fs.readFileSync(openapiPath, "utf-8"));
+
+      assert.equal(openapi.openapi, "3.1.0");
+      assert.ok(openapi.paths, "Paths must exist");
+
+      const operationIds: string[] = [];
+      let totalOps = 0;
+
+      for (const [pathKey, pathItem] of Object.entries(openapi.paths)) {
+        for (const [method, op] of Object.entries(pathItem as Record<string, any>)) {
+          if (["get", "post", "put", "delete", "patch"].includes(method.toLowerCase())) {
+            totalOps++;
+            assert.ok(
+              op.operationId,
+              `Operation ${method.toUpperCase()} ${pathKey} is missing an operationId`
+            );
+            assert.ok(
+              !operationIds.includes(op.operationId),
+              `Duplicate operationId: ${op.operationId}`
+            );
+            operationIds.push(op.operationId);
+            assert.ok(
+              op.description && op.description.length > 10,
+              `Operation ${op.operationId} must have a descriptive description for LLM function calling`
+            );
+
+            // Verify error responses have schema
+            assert.ok(
+              op.responses && (op.responses["400"] || op.responses["500"]),
+              `Operation ${op.operationId} must document 4xx/5xx error responses`
+            );
+          }
+        }
+      }
+
+      assert.ok(totalOps >= 5, "Must document at least 5 operations across REST and MCP");
+      assert.equal(operationIds.length, totalOps, "100% of operations must have unique operationIds");
+
+      // Verify RFC 9457 ProblemDetails schema exists
+      assert.ok(
+        openapi.components?.schemas?.ProblemDetails,
+        "Components must define RFC 9457 ProblemDetails schema"
+      );
+      assert.ok(
+        openapi.components?.schemas?.ErrorResponse,
+        "Components must define ErrorResponse schema"
+      );
+    });
+  });
+
+  // =========================================================================
+  // 14. CLI Tool Availability
+  // =========================================================================
+  describe("14. CLI Tool Availability", () => {
+    it("ensures package.json registers official bin CLI executable", () => {
+      const pkgPath = path.join(process.cwd(), "package.json");
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf-8"));
+
+      assert.ok(pkg.bin, "package.json must contain bin field");
+      assert.ok(pkg.bin.chemverse, "bin must register 'chemverse'");
+      assert.ok(pkg.bin["chemverse-vn"], "bin must register 'chemverse-vn'");
+
+      const cliPath = path.join(process.cwd(), pkg.bin.chemverse);
+      assert.ok(fs.existsSync(cliPath), `CLI binary file ${cliPath} must exist`);
+      const cliContent = fs.readFileSync(cliPath, "utf-8");
+      assert.ok(cliContent.startsWith("#!/usr/bin/env node"), "CLI must have node shebang");
+    });
+  });
+
+  // =========================================================================
+  // 15. REST v1 Endpoints & Rate Limit Headers
+  // =========================================================================
+  describe("15. REST v1 Endpoints & Rate Limit Headers", () => {
+    it("serves /api/v1/elements with rate limit and version headers", async () => {
+      const { GET: getElements } = await import("../src/app/api/v1/elements/route");
+      const req = new NextRequest("https://chem-verse-vn.vercel.app/api/v1/elements?query=Fe");
+      const res = await getElements(req);
+
+      assert.equal(res.status, 200);
+      assert.equal(res.headers.get("X-API-Version"), "1.0");
+      assert.ok(res.headers.get("RateLimit-Limit"), "Must return RateLimit-Limit header");
+      assert.ok(res.headers.get("RateLimit-Remaining"), "Must return RateLimit-Remaining header");
+      assert.ok(res.headers.get("RateLimit-Reset"), "Must return RateLimit-Reset header");
+
+      const data = await res.json();
+      assert.equal(data.version, "v1");
+      assert.ok(data.totalMatches >= 1);
+      assert.equal(data.data[0].symbol, "Fe");
+      assert.equal(data.data[0].z, 26);
+    });
+
+    it("returns RFC 9457 typed 404 ProblemDetails when element is not found", async () => {
+      const { GET: getElements } = await import("../src/app/api/v1/elements/route");
+      const req = new NextRequest("https://chem-verse-vn.vercel.app/api/v1/elements?query=UnknownElement999");
+      const res = await getElements(req);
+
+      assert.equal(res.status, 404);
+      assert.ok(
+        res.headers.get("content-type")?.includes("application/problem+json"),
+        "Content-Type must be application/problem+json"
+      );
+      const problem = await res.json();
+      assert.equal(problem.type, "https://chem-verse-vn.vercel.app/docs#errors");
+      assert.equal(problem.status, 404);
+      assert.equal(problem.code, "ELEMENT_NOT_FOUND");
+    });
+
+    it("serves /api/v1/solubility with valid parameters", async () => {
+      const { GET: getSolubility } = await import("../src/app/api/v1/solubility/route");
+      const req = new NextRequest("https://chem-verse-vn.vercel.app/api/v1/solubility?cation=Ba^{2+}&anion=SO4^{2-}");
+      const res = await getSolubility(req);
+
+      assert.equal(res.status, 200);
+      const data = await res.json();
+      assert.equal(data.version, "v1");
+      assert.equal(data.data.status, "K"); // Insoluble
+    });
+
+    it("returns RFC 9457 typed 400 ProblemDetails when parameters are missing on /solubility", async () => {
+      const { GET: getSolubility } = await import("../src/app/api/v1/solubility/route");
+      const req = new NextRequest("https://chem-verse-vn.vercel.app/api/v1/solubility");
+      const res = await getSolubility(req);
+
+      assert.equal(res.status, 400);
+      assert.ok(
+        res.headers.get("content-type")?.includes("application/problem+json"),
+        "Content-Type must be application/problem+json"
+      );
+      const problem = await res.json();
+      assert.equal(problem.status, 400);
+      assert.equal(problem.code, "INVALID_PARAMETERS");
+    });
+
+    it("serves /api/v1/exam-structure", async () => {
+      const { GET: getExamStructure } = await import("../src/app/api/v1/exam-structure/route");
+      const req = new NextRequest("https://chem-verse-vn.vercel.app/api/v1/exam-structure");
+      const res = await getExamStructure(req);
+
+      assert.equal(res.status, 200);
+      const data = await res.json();
+      assert.equal(data.version, "v1");
+      assert.equal(data.data.totalQuestions, 28);
+      assert.equal(data.data.sections.length, 3);
+    });
   });
 });

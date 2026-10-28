@@ -1,19 +1,19 @@
 import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Terminal, Code, Cpu, BookOpen, Layers, ArrowRight, ExternalLink, Sparkles } from "lucide-react";
+import { Terminal, Code, Cpu, BookOpen, Layers, ArrowRight, ExternalLink, Sparkles, ShieldCheck, Box } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Tài Liệu Nhà Phát Triển & Model Context Protocol (MCP) | ChemVerse VN",
+  title: "ChemVerse VN — Tài Liệu Nhà Phát Triển, REST API v1, CLI Tool & MCP Server",
   description:
-    "Cổng tài liệu kỹ thuật dành cho nhà phát triển và AI Agents. Tích hợp dữ liệu Hóa học THPT qua REST API, Model Context Protocol (MCP) và OpenAPI 3.1.",
+    "Cổng tài liệu kỹ thuật dành cho nhà phát triển và AI Agents. Tích hợp dữ liệu Hóa học THPT qua REST API v1, CLI Tool, Model Context Protocol (MCP) và OpenAPI 3.1.",
   alternates: {
     canonical: "/docs",
   },
   openGraph: {
-    title: "ChemVerse VN Developer Portal & MCP Documentation",
+    title: "ChemVerse VN Developer Hub, REST API v1 & MCP Documentation",
     description:
-      "Tài liệu kết nối API và MCP Server cho Claude, ChatGPT và các Agent tự động truy xuất dữ liệu Hóa học GDPT 2018.",
+      "Tài liệu kết nối API v1, CLI Tool và MCP Server cho Claude, ChatGPT và các Agent tự động truy xuất dữ liệu Hóa học GDPT 2018.",
     url: "https://chem-verse-vn.vercel.app/docs",
     type: "website",
   },
@@ -26,13 +26,13 @@ export default function DocsPage() {
       <section className="lab-glass-card rounded-3xl p-8 sm:p-12 space-y-4">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#00F5D4]/10 text-[#00F5D4] border border-[#00F5D4]/20">
           <Terminal className="w-4 h-4" />
-          <span>ChemVerse VN Developer Hub &amp; AI Integration</span>
+          <span>ChemVerse VN Developer Hub &amp; Agent Infrastructure</span>
         </div>
         <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
-          Tài Liệu Nhà Phát Triển &amp; Model Context Protocol (MCP)
+          Tài Liệu Nhà Phát Triển, CLI Tool &amp; Model Context Protocol (MCP)
         </h1>
         <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-3xl font-normal">
-          ChemVerse VN cung cấp các giao diện lập trình máy tính (REST API) và giao thức Model Context Protocol (MCP) mở, giúp các trợ lý AI (như Claude, ChatGPT, Cursor, Gemini) và các nhà phát triển phần mềm giáo dục kết nối trực tiếp với tri thức Hóa học THPT chuẩn hóa GDPT 2018.
+          ChemVerse VN cung cấp hệ sinh thái kết nối đa dạng gồm: Công cụ CLI chính thức, REST API phiên bản v1 có kiểm soát Rate Limit và mô hình lỗi chuẩn hóa RFC 9457, cùng máy chủ Model Context Protocol (MCP) hỗ trợ cả Tools và Resources cho AI Agents (Claude, ChatGPT, Cursor, Gemini).
         </p>
         <div className="flex flex-wrap items-center gap-3 pt-2">
           <a
@@ -68,87 +68,113 @@ export default function DocsPage() {
         </div>
       </section>
 
-      {/* 2. Model Context Protocol (MCP) Integration */}
+      {/* 2. Official CLI Tool */}
       <section className="space-y-6">
-        <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-          1. Giao Thức Model Context Protocol (MCP) Cho AI Agents
+        <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-2">
+          <Box className="w-6 h-6 text-[#00F5D4]" />
+          <span>1. Công Cụ Dòng Lệnh Chính Thức (Official CLI Tool)</span>
         </h2>
         <p className="text-sm text-slate-300 leading-relaxed">
-          ChemVerse VN triển khai máy chủ MCP tuân thủ phiên bản đặc tả <code>2024-11-05</code> với cơ chế truyền tải <strong>Streamable HTTP</strong> qua định dạng JSON-RPC 2.0. AI Agent có thể truy vấn siêu dữ liệu tại <code>/.well-known/mcp</code> hoặc trực tiếp thực hiện lệnh <code>tools/call</code> tại <code>/api/mcp</code>.
+          ChemVerse VN phát hành công cụ CLI cho phép các AI Agent và lập trình viên tra cứu dữ liệu hóa học tức thì trên Terminal mà không cần viết mã gọi HTTP API thủ công:
         </p>
 
         <div className="bg-slate-900/80 border border-white/10 rounded-2xl p-6 font-mono text-xs space-y-4">
-          <div className="text-slate-400 font-sans font-semibold text-sm">Cấu hình kết nối cho Cursor / Claude Desktop (mcp.json):</div>
-          <pre className="text-emerald-400 overflow-x-auto p-4 bg-slate-950/70 rounded-xl border border-white/5">
+          <div className="text-slate-400 font-sans font-semibold text-sm">Chạy trực tiếp qua NPX:</div>
+          <pre className="text-emerald-400 overflow-x-auto p-4 bg-slate-950/70 rounded-xl border border-white/5 space-y-1">
+{`# 1. Tra cứu nguyên tố theo tên IUPAC, tiếng Việt hoặc ký hiệu:
+npx chemverse-vn element Fe
+npx chemverse-vn element Sodium
+
+# 2. Kiểm tra tính tan và màu sắc kết tủa:
+npx chemverse-vn solubility Ba2+ SO42-
+
+# 3. Xem cấu trúc đề thi Tốt nghiệp THPT 2025:
+npx chemverse-vn exam-2025`}
+          </pre>
+        </div>
+      </section>
+
+      {/* 3. Model Context Protocol (MCP) Integration */}
+      <section className="space-y-6">
+        <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-2">
+          <Cpu className="w-6 h-6 text-purple-400" />
+          <span>2. Giao Thức Model Context Protocol (MCP) Cho AI Agents</span>
+        </h2>
+        <p className="text-sm text-slate-300 leading-relaxed">
+          ChemVerse VN triển khai máy chủ MCP tuân thủ phiên bản đặc tả <code>2024-11-05</code> với cơ chế truyền tải <strong>Streamable HTTP</strong> qua định dạng JSON-RPC 2.0. Hỗ trợ đầy đủ cả <strong>Tools</strong> và <strong>Resources</strong>.
+        </p>
+
+        <div className="bg-slate-900/80 border border-white/10 rounded-2xl p-6 font-mono text-xs space-y-4">
+          <div className="text-slate-400 font-sans font-semibold text-sm">Cấu hình kết nối cho Claude Desktop / Cursor (mcp.json):</div>
+          <pre className="text-purple-300 overflow-x-auto p-4 bg-slate-950/70 rounded-xl border border-white/5">
 {`{
   "mcpServers": {
     "chemverse-vn": {
-      "endpoint": "https://chem-verse-vn.vercel.app/api/mcp"
+      "endpoint": "https://chem-verse-vn.vercel.app/api/v1/mcp"
     }
   }
 }`}
           </pre>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-slate-900/60 border border-white/10 rounded-2xl p-5 space-y-2">
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#00F5D4]" />
-              <span>search_chemical_element</span>
-            </h3>
-            <p className="text-xs text-slate-300">
-              Tra cứu thông số 118 nguyên tố hóa học: số hiệu Z, ký hiệu, phiên âm quốc tế IUPAC, khối lượng nguyên tử, cấu hình electron, độ âm điện và trạng thái oxy hóa.
-            </p>
-          </div>
-
-          <div className="bg-slate-900/60 border border-white/10 rounded-2xl p-5 space-y-2">
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-purple-400" />
-              <span>check_solubility</span>
-            </h3>
-            <p className="text-xs text-slate-300">
-              Kiểm tra tính tan và màu sắc kết tủa thực tế của cặp Cation và Anion trong dung dịch nước (AgCl trắng, Cu(OH)₂ xanh lam, BaSO₄ trắng, Fe(OH)₃ nâu đỏ).
-            </p>
-          </div>
-
-          <div className="bg-slate-900/60 border border-white/10 rounded-2xl p-5 space-y-2">
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-sky-400" />
-              <span>get_exam_structure_2025</span>
-            </h3>
-            <p className="text-xs text-slate-300">
-              Cung cấp ma trận cấu trúc đề thi Tốt nghiệp THPT 2025 chính thức từ Bộ Giáo dục &amp; Đào tạo gồm 3 phần (Trắc nghiệm 1 đáp án, Đúng/Sai đa lệnh, Trả lời ngắn).
-            </p>
-          </div>
-
-          <div className="bg-slate-900/60 border border-white/10 rounded-2xl p-5 space-y-2">
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-400" />
-              <span>balance_redox_reaction</span>
-            </h3>
-            <p className="text-xs text-slate-300">
-              Hướng dẫn cân bằng phản ứng oxi hóa - khử theo phương pháp thăng bằng electron từng bước, xác định chất khử, chất oxi hóa và quá trình cho/nhận e.
-            </p>
-          </div>
+        <div className="space-y-3">
+          <h3 className="text-lg font-bold text-white">Tài nguyên MCP (MCP Resources) Được Cung Cấp:</h3>
+          <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-300 font-mono">
+            <li className="p-3 bg-white/5 rounded-xl border border-white/10">
+              <span className="text-[#00F5D4] font-bold block mb-1">chemverse://elements/periodic-table</span>
+              Dữ liệu toàn diện 118 nguyên tố hóa học, Z, ký hiệu, IUPAC và khối lượng.
+            </li>
+            <li className="p-3 bg-white/5 rounded-xl border border-white/10">
+              <span className="text-purple-400 font-bold block mb-1">chemverse://data/solubility-rules</span>
+              Bảng quy tắc tính tan và màu sắc kết tủa ion chuẩn GDPT 2018.
+            </li>
+            <li className="p-3 bg-white/5 rounded-xl border border-white/10">
+              <span className="text-sky-400 font-bold block mb-1">chemverse://curriculum/exam-matrix-2025</span>
+              Đặc tả chi tiết ma trận đề thi 3 phần chuẩn Bộ GD&amp;ĐT 2025.
+            </li>
+            <li className="p-3 bg-white/5 rounded-xl border border-white/10">
+              <span className="text-amber-400 font-bold block mb-1">chemverse://guides/when-to-use</span>
+              Tài liệu hướng dẫn trường hợp nên tham khảo ChemVerse VN cho Agent.
+            </li>
+          </ul>
         </div>
       </section>
 
-      {/* 3. Markdown Content Negotiation */}
+      {/* 4. Versioned REST API (v1) */}
       <section className="space-y-6">
-        <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-          2. Cơ Chế Thương Thảo Định Dạng Markdown (acceptmarkdown.com)
+        <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight flex items-center gap-2">
+          <Code className="w-6 h-6 text-sky-400" />
+          <span>3. REST API Phiên Bản v1 (Versioning &amp; Rate Limits)</span>
         </h2>
         <p className="text-sm text-slate-300 leading-relaxed">
-          Mọi đường dẫn trên ChemVerse VN đều hỗ trợ cơ chế thương thảo nội dung chuẩn RFC 7231. Khi AI Agent gửi tiêu đề <code>Accept: text/markdown</code>, máy chủ sẽ trả về tài liệu Markdown trực tiếp thay vì mã nguồn HTML, giúp tiết kiệm đến 85% số lượng token.
+          Tất cả các endpoint công khai đều được quản lý phiên bản qua tiền tố URL <code>/api/v1/</code> kèm chính sách kiểm soát lưu lượng chuẩn RFC:
         </p>
 
-        <div className="bg-slate-900/80 border border-white/10 rounded-2xl p-6 font-mono text-xs space-y-3">
-          <div className="text-slate-400 font-sans font-semibold text-sm">Kiểm tra qua cURL:</div>
-          <pre className="text-cyan-300 overflow-x-auto p-4 bg-slate-950/70 rounded-xl border border-white/5">
-curl -sS -L -i -H &quot;Accept: text/markdown&quot; https://chem-verse-vn.vercel.app/
-          </pre>
-          <p className="text-[11px] text-slate-400 font-sans">
-            Phản hồi sẽ bao gồm tiêu đề HTTP <code>Content-Type: text/markdown; charset=utf-8</code> và <code>Vary: Accept</code>.
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs font-mono">
+          <div className="bg-slate-900/60 border border-white/10 rounded-2xl p-4 space-y-2">
+            <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">GET</span>
+            <div className="text-white font-bold">/api/v1/elements</div>
+            <p className="text-slate-400 font-sans">Tra cứu danh sách hoặc tìm kiếm nguyên tố hóa học theo query.</p>
+          </div>
+          <div className="bg-slate-900/60 border border-white/10 rounded-2xl p-4 space-y-2">
+            <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">GET</span>
+            <div className="text-white font-bold">/api/v1/solubility</div>
+            <p className="text-slate-400 font-sans">Kiểm tra tính tan và màu kết tủa của cation và anion.</p>
+          </div>
+          <div className="bg-slate-900/60 border border-white/10 rounded-2xl p-4 space-y-2">
+            <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 font-bold">GET</span>
+            <div className="text-white font-bold">/api/v1/exam-structure</div>
+            <p className="text-slate-400 font-sans">Lấy ma trận cấu trúc đề thi Tốt nghiệp THPT 2025.</p>
+          </div>
+        </div>
+
+        <div className="bg-slate-900/60 border border-white/10 rounded-2xl p-6 space-y-3">
+          <h3 className="text-base font-bold text-white flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-[#00F5D4]" />
+            <span>Tiêu Chuẩn Giới Hạn Lưu Lượng (Rate Limiting) &amp; Mô Hình Lỗi Định Danh (RFC 9457)</span>
+          </h3>
+          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            Mỗi phản hồi API đều mang tiêu đề <code>RateLimit-Limit: 120</code>, <code>RateLimit-Remaining</code>, <code>RateLimit-Reset</code> và <code>X-API-Version: 1.0</code>. Khi vượt ngưỡng, hệ thống trả về mã trạng thái <strong>HTTP 429 Too Many Requests</strong> kèm tiêu đề <code>Retry-After: 60</code> và thân lỗi <code>application/problem+json</code> theo chuẩn RFC 9457.
           </p>
         </div>
       </section>

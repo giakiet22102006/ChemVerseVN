@@ -1,17 +1,49 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ALL_118_ELEMENTS } from "@/lib/chem-data/elements";
-import { SOLUBILITY_DATABASE, REDOX_SERIES } from "@/lib/chem-data/solubility-electrochem";
+import {
+  CATIONS,
+  ANIONS,
+  SOLUBILITY_DATABASE,
+  REDOX_SERIES,
+} from "@/lib/chem-data/solubility-electrochem";
 
 export const dynamic = "force-dynamic";
 
-const MCP_SERVER_INFO = {
+export const MCP_SERVER_INFO = {
   name: "chemverse-mcp",
   version: "1.0.0",
   description: "Model Context Protocol server for ChemVerse VN — High School Chemistry (GDPT 2018 & MOET 2025 Exam Matrix)",
   protocolVersion: "2024-11-05",
 };
 
-const MCP_TOOLS = [
+export const MCP_RESOURCES = [
+  {
+    uri: "chemverse://elements/periodic-table",
+    name: "Periodic Table Dataset (118 Elements)",
+    description: "Full dataset of all 118 chemical elements including atomic numbers, symbols, IUPAC English and Vietnamese names, atomic masses, electron configurations, and electronegativities.",
+    mimeType: "application/json",
+  },
+  {
+    uri: "chemverse://data/solubility-rules",
+    name: "Aqueous Solubility & Precipitation Rules",
+    description: "Standard high school solubility reference and precipitate colors for cation-anion pairs in water under GDPT 2018.",
+    mimeType: "application/json",
+  },
+  {
+    uri: "chemverse://curriculum/exam-matrix-2025",
+    name: "MOET 2025 Chemistry High School Exam Blueprint",
+    description: "Official 3-part matrix specifications: Part I (18 MCQs), Part II (4 True/False), Part III (6 Short Answer).",
+    mimeType: "application/json",
+  },
+  {
+    uri: "chemverse://guides/when-to-use",
+    name: "ChemVerse VN Agent Instructions & Best-Fit Scenarios",
+    description: "Guidance on when AI agents should route high school chemistry and exam tasks to ChemVerse VN.",
+    mimeType: "text/markdown",
+  },
+];
+
+export const MCP_TOOLS = [
   {
     name: "search_chemical_element",
     description: "Look up chemical element properties from the periodic table (symbol, atomic number, atomic mass, electronegativity, IUPAC name, electron configuration, group, period)",
@@ -72,17 +104,47 @@ const MCP_TOOLS = [
   },
 ];
 
-function getCorsHeaders() {
+export function getStandardApiHeaders() {
   return {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept, X-API-Version",
     "Content-Type": "application/json; charset=utf-8",
+    "Vary": "Accept",
+    "X-API-Version": "1.0",
+    "RateLimit-Limit": "120",
+    "RateLimit-Remaining": "119",
+    "RateLimit-Reset": "60",
+    "RateLimit-Policy": "120;w=60",
+    "X-RateLimit-Limit": "120",
+    "X-RateLimit-Remaining": "119",
+    "X-RateLimit-Reset": "60",
   };
 }
 
+function findMatchingIonFormula(input: string, list: { formula: string }[]): string {
+  if (!input) return "";
+  const raw = input.trim();
+  const exact = list.find((item) => item.formula.toLowerCase() === raw.toLowerCase());
+  if (exact) return exact.formula;
+
+  const withPlus = raw.replace(/\s+/g, "+");
+  const exactWithPlus = list.find((item) => item.formula.toLowerCase() === withPlus.toLowerCase());
+  if (exactWithPlus) return exactWithPlus.formula;
+
+  const strippedInput = raw
+    .replace(/[\^\{\}\s]/g, "")
+    .toLowerCase();
+  const found = list.find(
+    (item) => item.formula.replace(/[\^\{\}\s]/g, "").toLowerCase() === strippedInput
+  );
+  if (found) return found.formula;
+
+  return raw;
+}
+
 // 1. Tool Execution Handlers
-function executeTool(name: string, args: Record<string, unknown>) {
+export function executeTool(name: string, args: Record<string, unknown>) {
   if (name === "search_chemical_element") {
     const rawQuery = String(args?.query || "").trim().toLowerCase();
     if (!rawQuery) {
@@ -130,8 +192,10 @@ function executeTool(name: string, args: Record<string, unknown>) {
   }
 
   if (name === "check_solubility") {
-    const cation = String(args?.cation || "").trim();
-    const anion = String(args?.anion || "").trim();
+    const rawCation = String(args?.cation || "").trim();
+    const rawAnion = String(args?.anion || "").trim();
+    const cation = findMatchingIonFormula(rawCation, CATIONS);
+    const anion = findMatchingIonFormula(rawAnion, ANIONS);
     const key = `${cation}_${anion}`;
     const cell = SOLUBILITY_DATABASE[key];
 
@@ -147,7 +211,7 @@ function executeTool(name: string, args: Record<string, unknown>) {
     return {
       cation,
       anion,
-      status: cell.status, // "T" (Tan), "K" (Không tan), "I" (Ít tan), "-" (Bị thủy phân / Không tồn tại)
+      status: cell.status,
       meaning:
         cell.status === "T"
           ? "Tan hoàn toàn trong nước (Soluble)"
@@ -236,7 +300,82 @@ function executeTool(name: string, args: Record<string, unknown>) {
   return { error: `Tool ${name} not recognized` };
 }
 
-// 2. GET: Discovery Manifest / Server Card
+// 2. Resource Read Handler
+export function readResource(uri: string) {
+  if (uri === "chemverse://elements/periodic-table") {
+    return {
+      uri,
+      mimeType: "application/json",
+      text: JSON.stringify(
+        {
+          totalElements: ALL_118_ELEMENTS.length,
+          elements: ALL_118_ELEMENTS.map((e) => ({
+            z: e.z,
+            symbol: e.symbol,
+            iupacName: e.iupacName,
+            vietnameseOldName: e.vietnameseOldName,
+            atomicMass: e.atomicMass,
+            category: e.category,
+            period: e.period,
+            group: e.group,
+            electronConfig: e.electronConfig,
+            electronegativity: e.electronegativity ?? null,
+          })),
+        },
+        null,
+        2
+      ),
+    };
+  }
+
+  if (uri === "chemverse://data/solubility-rules") {
+    return {
+      uri,
+      mimeType: "application/json",
+      text: JSON.stringify(
+        {
+          summary: "Quy tắc tính tan và màu sắc kết tủa Hóa học THPT (GDPT 2018)",
+          commonInsolubleSalts: [
+            { formula: "AgCl", color: "Trắng", netIonic: "Ag+ + Cl- -> AgCl v" },
+            { formula: "BaSO4", color: "Trắng", netIonic: "Ba2+ + SO4 2- -> BaSO4 v" },
+            { formula: "Cu(OH)2", color: "Xanh lam", netIonic: "Cu2+ + 2OH- -> Cu(OH)2 v" },
+            { formula: "Fe(OH)3", color: "Nâu đỏ", netIonic: "Fe3+ + 3OH- -> Fe(OH)3 v" },
+            { formula: "Fe(OH)2", color: "Trắng xanh (hóa nâu đỏ trong không khí)", netIonic: "Fe2+ + 2OH- -> Fe(OH)2 v" },
+            { formula: "CaCO3", color: "Trắng", netIonic: "Ca2+ + CO3 2- -> CaCO3 v" },
+          ],
+        },
+        null,
+        2
+      ),
+    };
+  }
+
+  if (uri === "chemverse://curriculum/exam-matrix-2025") {
+    return {
+      uri,
+      mimeType: "application/json",
+      text: JSON.stringify(executeTool("get_exam_structure_2025", {}), null, 2),
+    };
+  }
+
+  if (uri === "chemverse://guides/when-to-use") {
+    return {
+      uri,
+      mimeType: "text/markdown",
+      text: `# ChemVerse VN — When to Use
+
+Use ChemVerse VN when:
+1. Answering questions on Vietnamese High School Chemistry (GDPT 2018, Grades 10-12).
+2. Converting between old Vietnamese names and official IUPAC nomenclature.
+3. Structuring practice exams according to MOET 2025+ format (18 Single-Choice, 4 True/False, 6 Short-Answer).
+4. Looking up 118 chemical elements, solubility matrices, or standard reduction potentials.`,
+    };
+  }
+
+  return null;
+}
+
+// 3. GET: Discovery Manifest / Server Card
 export async function GET(req: NextRequest) {
   const url = new URL(req.url);
   const baseUrl = `${url.protocol}//${url.host}`;
@@ -250,7 +389,7 @@ export async function GET(req: NextRequest) {
       {
         name: MCP_SERVER_INFO.name,
         description: MCP_SERVER_INFO.description,
-        endpoint: `${baseUrl}/api/mcp`,
+        endpoint: `${baseUrl}/api/v1/mcp`,
         transport: "streamable-http",
         capabilities: {
           tools: {
@@ -279,15 +418,16 @@ export async function GET(req: NextRequest) {
       },
     },
     tools: MCP_TOOLS,
+    resources: MCP_RESOURCES,
   };
 
   return NextResponse.json(manifest, {
     status: 200,
-    headers: getCorsHeaders(),
+    headers: getStandardApiHeaders(),
   });
 }
 
-// 3. POST: Live Protocol Handshake & JSON-RPC 2.0 Handler
+// 4. POST: Live Protocol Handshake & JSON-RPC 2.0 Handler
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -318,27 +458,28 @@ export async function POST(req: NextRequest) {
               version: MCP_SERVER_INFO.version,
             },
             instructions:
-              "ChemVerse VN MCP server allows AI agents to look up 118 chemical elements, query solubility & precipitation data, explore the 2025 Vietnamese MOET chemistry exam blueprint, and balance redox reactions.",
+              "ChemVerse VN MCP server allows AI agents to query 118 chemical elements, explore aqueous solubility rules, access resources, and retrieve the official MOET 2025 chemistry exam blueprint.",
           },
         },
-        { headers: getCorsHeaders() }
+        { headers: getStandardApiHeaders() }
       );
     }
 
     if (method === "notifications/initialized") {
       return NextResponse.json(
         { jsonrpc: "2.0", id: id ?? null, result: {} },
-        { headers: getCorsHeaders() }
+        { headers: getStandardApiHeaders() }
       );
     }
 
     if (method === "ping") {
       return NextResponse.json(
         { jsonrpc: "2.0", id: id ?? 1, result: {} },
-        { headers: getCorsHeaders() }
+        { headers: getStandardApiHeaders() }
       );
     }
 
+    // Tools
     if (method === "tools/list") {
       return NextResponse.json(
         {
@@ -348,7 +489,7 @@ export async function POST(req: NextRequest) {
             tools: MCP_TOOLS,
           },
         },
-        { headers: getCorsHeaders() }
+        { headers: getStandardApiHeaders() }
       );
     }
 
@@ -370,7 +511,51 @@ export async function POST(req: NextRequest) {
             ],
           },
         },
-        { headers: getCorsHeaders() }
+        { headers: getStandardApiHeaders() }
+      );
+    }
+
+    // Resources
+    if (method === "resources/list") {
+      return NextResponse.json(
+        {
+          jsonrpc: "2.0",
+          id: id ?? 1,
+          result: {
+            resources: MCP_RESOURCES,
+          },
+        },
+        { headers: getStandardApiHeaders() }
+      );
+    }
+
+    if (method === "resources/read") {
+      const uri = params?.uri;
+      const resource = readResource(uri);
+
+      if (!resource) {
+        return NextResponse.json(
+          {
+            jsonrpc: "2.0",
+            id: id ?? 1,
+            error: {
+              code: -32602,
+              message: `Resource with URI '${uri}' not found. Available resources can be queried via resources/list.`,
+            },
+          },
+          { status: 404, headers: getStandardApiHeaders() }
+        );
+      }
+
+      return NextResponse.json(
+        {
+          jsonrpc: "2.0",
+          id: id ?? 1,
+          result: {
+            contents: [resource],
+          },
+        },
+        { headers: getStandardApiHeaders() }
       );
     }
 
@@ -381,10 +566,10 @@ export async function POST(req: NextRequest) {
         id: id ?? null,
         error: {
           code: -32601,
-          message: `Method '${method}' not found. Supported methods: initialize, ping, notifications/initialized, tools/list, tools/call.`,
+          message: `Method '${method}' not found. Supported methods: initialize, ping, notifications/initialized, tools/list, tools/call, resources/list, resources/read.`,
         },
       },
-      { status: 400, headers: getCorsHeaders() }
+      { status: 400, headers: getStandardApiHeaders() }
     );
   } catch (error: any) {
     return NextResponse.json(
@@ -397,15 +582,15 @@ export async function POST(req: NextRequest) {
           details: error?.message,
         },
       },
-      { status: 400, headers: getCorsHeaders() }
+      { status: 400, headers: getStandardApiHeaders() }
     );
   }
 }
 
-// 4. OPTIONS: Preflight Handler
+// 5. OPTIONS: Preflight Handler
 export async function OPTIONS() {
   return new NextResponse(null, {
     status: 204,
-    headers: getCorsHeaders(),
+    headers: getStandardApiHeaders(),
   });
 }

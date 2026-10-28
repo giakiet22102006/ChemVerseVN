@@ -3,6 +3,20 @@
   "version": "1.0.0",
   "private": true,
   "description": "ChemVerse VN - Nền tảng Học tập, Ôn tập và Luyện thi Hóa học THPT (GDPT 2018 & Đề thi chuẩn 2025)",
+  "bin": {
+    "chemverse": "./bin/chemverse.js",
+    "chemverse-vn": "./bin/chemverse.js"
+  },
+  "keywords": [
+    "chemverse",
+    "chemverse-vn",
+    "chemistry",
+    "hoa-hoc",
+    "gdpt-2018",
+    "thpt-2025",
+    "mcp",
+    "cli"
+  ],
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",

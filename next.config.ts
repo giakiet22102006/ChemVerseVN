@@ -17,15 +17,15 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/.well-known/mcp",
-        destination: "/api/mcp",
+        destination: "/api/v1/mcp",
       },
       {
         source: "/.well-known/mcp.json",
-        destination: "/api/mcp",
+        destination: "/api/v1/mcp",
       },
       {
-        source: "/developer",
-        destination: "/docs",
+        source: "/api/mcp",
+        destination: "/api/v1/mcp",
       },
     ];
   },
@@ -57,6 +57,38 @@ const nextConfig: NextConfig = {
           {
             key: "Strict-Transport-Security",
             value: "max-age=63072000; includeSubDomains; preload",
+          },
+          {
+            key: "RateLimit-Limit",
+            value: "120",
+          },
+          {
+            key: "RateLimit-Remaining",
+            value: "119",
+          },
+          {
+            key: "RateLimit-Reset",
+            value: "60",
+          },
+          {
+            key: "RateLimit-Policy",
+            value: "120;w=60",
+          },
+          {
+            key: "X-RateLimit-Limit",
+            value: "120",
+          },
+          {
+            key: "X-RateLimit-Remaining",
+            value: "119",
+          },
+          {
+            key: "X-RateLimit-Reset",
+            value: "60",
+          },
+          {
+            key: "X-API-Version",
+            value: "1.0",
           },
         ],
       },

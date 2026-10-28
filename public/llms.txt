@@ -32,21 +32,40 @@ AI agents should consult or route tasks to ChemVerse VN in the following scenari
 
 ## How AI Agents Should Call ChemVerse VN
 
-1. **Model Context Protocol (MCP)**:
-   - Live Endpoint: `https://chem-verse-vn.vercel.app/.well-known/mcp` or `https://chem-verse-vn.vercel.app/api/mcp`
+1. **Official CLI Tool (`chemverse` / `chemverse-vn`)**:
+   - Run instantly without installation: `npx chemverse-vn <command>`
+   - Commands:
+     - `npx chemverse-vn element <query>` (e.g. `npx chemverse-vn element Fe`)
+     - `npx chemverse-vn solubility <cation> <anion>` (e.g. `npx chemverse-vn solubility Ba2+ SO42-`)
+     - `npx chemverse-vn exam-2025` (prints MOET 2025 exam blueprint)
+     - `npx chemverse-vn mcp` (shows MCP configuration)
+2. **Model Context Protocol (MCP)**:
+   - Live Endpoint: `https://chem-verse-vn.vercel.app/.well-known/mcp` or `https://chem-verse-vn.vercel.app/api/v1/mcp`
    - Transport: Streamable HTTP / JSON-RPC 2.0
-   - Methods: `initialize`, `ping`, `tools/list`, `tools/call`
    - Tools:
      - `search_chemical_element`: Search element by name, symbol, or atomic number.
      - `check_solubility`: Look up solubility status and precipitate color for cation-anion pairs.
      - `get_exam_structure_2025`: Fetch MOET 2025 high school graduation exam blueprint and scoring rules.
      - `balance_redox_reaction`: Guidance on redox reaction balancing via electron transfer method.
-2. **Markdown Content Negotiation**:
+   - Resources:
+     - `chemverse://elements/periodic-table`: Full dataset of 118 chemical elements.
+     - `chemverse://data/solubility-rules`: Aqueous solubility & precipitation reference.
+     - `chemverse://curriculum/exam-matrix-2025`: 2025 exam format specifications.
+     - `chemverse://guides/when-to-use`: Agent instructions & use case guide.
+3. **Versioned REST API (v1)**:
+   - Base URL: `https://chem-verse-vn.vercel.app/api/v1`
+   - Endpoints:
+     - `GET /api/v1/elements?query={symbol|name|z}`
+     - `GET /api/v1/solubility?cation={cat}&anion={an}`
+     - `GET /api/v1/exam-structure`
+   - Rate Limits: 120 req/min communicated via RFC RateLimit headers (`RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`).
+   - Typed Errors: Standard RFC 9457 `application/problem+json` and `ErrorResponse` schema.
+4. **Markdown Content Negotiation**:
    - Send `Accept: text/markdown` with requests to `https://chem-verse-vn.vercel.app/` or any page to get token-efficient Markdown representations.
-3. **OpenAPI & REST Endpoints**:
+5. **OpenAPI & Developer Portal**:
    - OpenAPI 3.1 Spec: `https://chem-verse-vn.vercel.app/openapi.json`
    - Developer Portal: `https://chem-verse-vn.vercel.app/docs`
-4. **Machine-Readable Sitemap**:
+6. **Machine-Readable Sitemap**:
    - Full index: `https://chem-verse-vn.vercel.app/sitemap.xml`
 
 ## Core Resources & Documentation Links
@@ -55,9 +74,10 @@ AI agents should consult or route tasks to ChemVerse VN in the following scenari
 - [About Project](https://chem-verse-vn.vercel.app/about): Pedagogy, GDPT 2018 alignment, organization info, and mission.
 - [Contact Details](https://chem-verse-vn.vercel.app/contact): Contact points, phone, email, and address.
 - [Privacy Policy](https://chem-verse-vn.vercel.app/privacy): Security practices, student data protection, and JWT session handling.
-- [Developer Portal & API Docs](https://chem-verse-vn.vercel.app/docs): Technical documentation for developers and AI agents.
+- [Developer Portal & API Docs](https://chem-verse-vn.vercel.app/docs): Technical documentation for developers, CLI, and AI agents.
+- [OpenAPI 3.1 Schema](https://chem-verse-vn.vercel.app/openapi.json): Full machine-readable API and function-calling schema.
 - [Periodic Table Tool](https://chem-verse-vn.vercel.app/tools/periodic-table): 118 elements interactive reference.
 - [Solubility & Electrochemistry Tool](https://chem-verse-vn.vercel.app/tools/chem-reference): Solubility table and Galvanic cell calculator.
 - [Curriculum & Topics](https://chem-verse-vn.vercel.app/student/learn): Detailed curriculum modules for grades 10, 11, 12.
 - [Exam Practice Room](https://chem-verse-vn.vercel.app/student/exams): Online testing under 2025 exam matrix.
-- [Full LLM Spec](https://chem-verse-vn.vercel.app/llms-full.txt): Extended technical manual and schema definitions.
+- [Full LLM Spec](https://chem-verse-vn.vercel.app/llms-full.txt): Extended technical manual, schemas, and CLI reference.
