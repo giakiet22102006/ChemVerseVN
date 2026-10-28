@@ -294,11 +294,11 @@ function ExamsManagementContent() {
       <section className="p-6 rounded-3xl bg-[#0B1120]/90 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#8B5CF6]/20 text-[#8B5CF6] border border-[#8B5CF6]/40">
-              MODULE 4
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#8B5CF6]/20 text-[#8B5CF6] border border-[#8B5CF6]/40">
+              HỌC LIỆU &amp; KHẢO THÍ
             </span>
-            <span className="text-xs font-mono text-slate-400">
-              EXAM BANK &amp; CURRICULUM SOC
+            <span className="text-xs text-slate-400">
+              NGÂN HÀNG ĐỀ THI CHUẨN GDPT 2018
             </span>
           </div>
           <h1 className="text-2xl font-black text-white mt-1">

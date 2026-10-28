@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import {
   Activity,
   AlertCircle,
+  AlertTriangle,
   Ban,
   CheckCircle2,
   ChevronDown,
@@ -13,6 +14,7 @@ import {
   GraduationCap,
   KeyRound,
   Laptop,
+  Loader2,
   Lock,
   Mail,
   Plus,
@@ -29,6 +31,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { useSessionGuard } from "@/components/security/SessionGuardProvider";
 import { triggerOpenSimulatedGmail } from "@/lib/client-device";
 
 interface UserItem {
@@ -74,6 +77,7 @@ interface UserDetailData {
 }
 
 function UsersManagementContent() {
+  const { user: currentAdmin } = useSessionGuard();
   const searchParams = useSearchParams();
   const initialStatus = searchParams.get("status") || "ALL";
 
@@ -96,6 +100,9 @@ function UsersManagementContent() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeviceModalOpen, setIsDeviceModalOpen] = useState(false);
   const [isResetPwdModalOpen, setIsResetPwdModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<UserItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const [selectedUser, setSelectedUser] = useState<UserItem | null>(null);
   const [userDetail, setUserDetail] = useState<UserDetailData | null>(null);
@@ -196,6 +203,37 @@ function UsersManagementContent() {
     setIsResetPwdModalOpen(true);
   };
 
+  // Open Delete Modal
+  const handleOpenDelete = (user: UserItem) => {
+    setUserToDelete(user);
+    setIsDeleteModalOpen(true);
+  };
+
+  // Confirm Delete User
+  const handleConfirmDelete = async () => {
+    if (!userToDelete) return;
+    setIsDeleting(true);
+    setActionMessage(null);
+    try {
+      const res = await fetch(`/api/admin/users/${userToDelete.id}`, {
+        method: "DELETE",
+      });
+      const json = await res.json();
+      if (json.ok) {
+        setActionMessage({ type: "success", text: json.message });
+        setIsDeleteModalOpen(false);
+        setUserToDelete(null);
+        await loadUsers();
+      } else {
+        setActionMessage({ type: "error", text: json.error || "Xóa tài khoản thất bại." });
+      }
+    } catch {
+      setActionMessage({ type: "error", text: "Lỗi kết nối máy chủ khi xóa tài khoản." });
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   // User Actions
   const executeUserAction = async (
     userId: string,
@@ -292,10 +330,10 @@ function UsersManagementContent() {
       <section className="flex flex-wrap items-center justify-between gap-4 p-6 rounded-3xl bg-[#0B1120]/90 border border-slate-800">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#38BDF8]/20 text-[#38BDF8] border border-[#38BDF8]/40">
-              MODULE 2
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#38BDF8]/20 text-[#38BDF8] border border-[#38BDF8]/40">
+              QUẢN TRỊ TÀI KHOẢN
             </span>
-            <span className="text-xs font-mono text-slate-400">USERS &amp; ROLES SOC</span>
+            <span className="text-xs text-slate-400">DANH SÁCH NGƯỜI DÙNG</span>
           </div>
           <h1 className="text-2xl font-black text-white mt-1">
             Quản Trị Tài Khoản Học Sinh &amp; Giáo Viên
@@ -640,6 +678,21 @@ function UsersManagementContent() {
                           >
                             <KeyRound className="w-3.5 h-3.5" />
                           </button>
+
+                          {/* Xóa tài khoản */}
+                          <button
+                            type="button"
+                            disabled={u.id === currentAdmin?.id}
+                            onClick={() => handleOpenDelete(u)}
+                            className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 font-bold transition cursor-pointer disabled:opacity-25 disabled:cursor-not-allowed"
+                            title={
+                              u.id === currentAdmin?.id
+                                ? "Không thể tự xóa tài khoản Quản trị viên đang đăng nhập"
+                                : "Xóa vĩnh viễn tài khoản"
+                            }
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -679,8 +732,8 @@ function UsersManagementContent() {
             </div>
 
             {deviceLoading ? (
-              <div className="py-12 text-center text-slate-400 font-mono text-xs">
-                Đang lấy thông số thiết bị từ SOC...
+              <div className="py-12 text-center text-slate-400 text-xs">
+                Đang tải thông tin thiết bị và phiên hoạt động...
               </div>
             ) : (
               <div className="space-y-4">
@@ -888,7 +941,7 @@ function UsersManagementContent() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-slate-300 font-semibold mb-1">
-                    Vai trò (Phân luồng):
+                    Vai trò tài khoản:
                   </label>
                   <select
                     value={createForm.role}
@@ -970,7 +1023,7 @@ function UsersManagementContent() {
                       }
                       className="w-4 h-4 rounded text-amber-400 focus:ring-0"
                     />
-                    <span>Tự động phát hành mã OTP 6 số gửi tới Gmail &amp; Hộp thư giả lập</span>
+                    <span>Tự động phát hành mã OTP 6 số gửi tới hộp thư Gmail</span>
                   </label>
                 )}
               </div>
@@ -1164,7 +1217,7 @@ function UsersManagementContent() {
                   Cách 1: Gửi Mã OTP Khôi Phục Về Gmail
                 </div>
                 <p className="text-slate-400 text-[11px] leading-relaxed">
-                  Hệ thống sẽ phát hành mã OTP 6 số băm SHA-256, gửi tới <strong>{selectedUser.email}</strong> và lưu vào Hộp thư giả lập để người dùng tự đặt mật khẩu mới.
+                  Hệ thống sẽ phát hành mã OTP 6 số băm SHA-256 gửi tới hộp thư Gmail <strong>{selectedUser.email}</strong> để người dùng tự đặt mật khẩu mới.
                 </p>
                 <button
                   type="button"
@@ -1208,6 +1261,91 @@ function UsersManagementContent() {
                   Lưu &amp; Cập Nhật Mật Khẩu Mới
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 6. MODAL XÁC NHẬN XÓA TÀI KHOẢN */}
+      {isDeleteModalOpen && userToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
+          <div className="max-w-md w-full bg-[#0D1322] border-2 border-rose-500/60 rounded-3xl p-6 shadow-2xl shadow-rose-950/50 space-y-5">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400">
+                  <Trash2 className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-black text-white">
+                    Xác Nhận Xóa Tài Khoản
+                  </h3>
+                  <p className="text-[11px] text-rose-400 font-medium">
+                    HÀNH ĐỘNG NÀY KHÔNG THỂ HOÀN TÁC
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsDeleteModalOpen(false)}
+                className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400">Họ và tên:</span>
+                <span className="text-white font-bold">{userToDelete.fullName}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400">Địa chỉ Gmail:</span>
+                <span className="text-[#00F5D4] font-mono font-semibold">{userToDelete.email}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-400">Vai trò:</span>
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-200">
+                  {userToDelete.role === "STUDENT" ? `Học sinh Lớp ${userToDelete.grade}` : userToDelete.role}
+                </span>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-200 space-y-1">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                <span>
+                  Hệ thống sẽ lập tức thu hồi mọi phiên đăng nhập, xóa hồ sơ người dùng và toàn bộ dữ liệu bài nộp liên quan khỏi cơ sở dữ liệu.
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={() => setIsDeleteModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer disabled:opacity-50"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="button"
+                disabled={isDeleting}
+                onClick={handleConfirmDelete}
+                className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-black text-xs shadow-lg shadow-rose-600/30 cursor-pointer transition"
+              >
+                {isDeleting ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Đang xóa...</span>
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Xác Nhận Xóa Vĩnh Viễn</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>

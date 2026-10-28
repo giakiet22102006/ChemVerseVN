@@ -123,7 +123,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       ok: true,
-      message: `Đã gửi mã OTP 6 chữ số mới tới ${user.email} (hiệu lực ${OTP_EXPIRY_MINUTES} phút).`,
+      message: `Đã gửi mã OTP 6 chữ số mới tới ${user.email} (hiệu lực trong ${OTP_EXPIRY_MINUTES} phút).`,
       expiresInSeconds: OTP_EXPIRY_MINUTES * 60,
     });
   } catch (err) {

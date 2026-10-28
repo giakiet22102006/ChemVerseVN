@@ -16,9 +16,23 @@ import {
   Sparkles,
   TrendingUp,
   Users,
+  UploadCloud,
+  FileText,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  Trash2,
+  Plus,
+  FileUp,
+  Check,
+  BookOpen,
+  GraduationCap,
+  Pencil,
+  X,
 } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 import { MisconceptionCategory } from "@/lib/ai-exam-generator";
+import { TeacherClassroomManager } from "@/components/classroom/TeacherClassroomManager";
 
 // ============================================================================
 // TYPES
@@ -157,6 +171,51 @@ interface GeneratedExamState {
   savedExam?: { id: string; code: string };
 }
 
+const SAMPLE_EXAM_TEXT = `ĐỀ THI KHẢO SÁT CHẤT LƯỢNG HÓA HỌC THPT 2025
+Thời gian làm bài: 50 phút
+
+PHẦN I: Câu trắc nghiệm nhiều phương án lựa chọn (Thí sinh trả lời từ câu 1 đến câu 18)
+
+Câu 1: Chất nào sau đây là ester no, đơn chức, mạch hở?
+A. C2H5COOCH3
+B. CH2=CHCOOCH3
+C. CH3COOH
+D. C6H5COOCH3
+Đáp án: A
+Lời giải: Methyl propionate (C2H5COOCH3) có công thức phân tử C4H8O2, thuộc dãy đồng đẳng ester no, đơn chức, mạch hở.
+
+Câu 2: Thủy phân hoàn toàn ethyl acetate trong dung dịch NaOH đun nóng thu được muối có công thức là
+A. HCOONa.
+B. CH3COONa.
+C. C2H5COONa.
+D. CH3ONa.
+Đáp án: B
+Lời giải: Phương trình: \\ce{CH3COOC2H5 + NaOH ->[t^\\circ] CH3COONa + C2H5OH}. Muối thu được là CH3COONa.
+
+Câu 3: Kim loại nào sau đây có tính khử mạnh nhất trong dãy điện hóa?
+A. Fe
+B. Cu
+C. Na
+D. Ag
+Đáp án: C
+Lời giải: Sodium (Na) thuộc nhóm IA, có thế điện cực chuẩn âm nhất và tính khử mạnh nhất trong các kim loại trên.
+
+PHẦN II: Câu trắc nghiệm Đúng/Sai (Thí sinh trả lời từ câu 1 đến câu 4)
+
+Câu 19: Tiến hành thí nghiệm xà phòng hóa chất béo trong phòng thí nghiệm: Cho 2 ml dầu thực vật và 5 ml dung dịch NaOH 40% vào bát sứ, đun sôi nhẹ và khuấy đều trong 10 phút. Sau đó thêm 5 ml dung dịch NaCl bão hòa nóng, để nguội.
+a) Phản ứng xảy ra trong bát sứ là phản ứng thủy phân ester trong môi trường kiềm (Đúng)
+b) Thêm dung dịch NaCl bão hòa để tách muối của acid béo (xà phòng) nổi lên trên (Đúng)
+c) Phần chất lỏng phía dưới bát sứ chứa glycerol và NaCl (Đúng)
+d) Nếu thay dầu thực vật bằng dầu nhờn bôi trơn máy móc thì hiện tượng tương tự (Sai)
+Lời giải: Dầu nhờn bôi trơn là hỗn hợp hydrocarbon không phản ứng với dung dịch kiềm nên phát biểu d sai.
+
+PHẦN III: Câu trắc nghiệm trả lời ngắn (Thí sinh trả lời từ câu 23 đến câu 28)
+
+Câu 23: Thủy phân hoàn toàn 8.8 gam ethyl acetate bằng 100 ml dung dịch NaOH 1.2M. Sau phản ứng cô cạn dung dịch thu được m gam chất rắn khan. Giá trị của m là bao nhiêu?
+Đáp số: 9.0
+Đơn vị: gam
+Lời giải: n(ester) = 0.1 mol; n(NaOH) = 0.12 mol. Chất rắn gồm 0.1 mol CH3COONa (8.2g) và 0.02 mol NaOH dư (0.8g). Tổng m = 9.0 gam.`;
+
 // ============================================================================
 // MAIN COMPONENT
 // ============================================================================
@@ -165,8 +224,32 @@ function TeacherDashboardContent() {
   const searchParams = useSearchParams();
   const forbiddenPortal = searchParams.get("forbiddenPortal");
 
-  // Tab State: "HEATMAP" | "AI_GENERATOR" | "OVERVIEW"
-  const [activeTab, setActiveTab] = useState<"HEATMAP" | "AI_GENERATOR" | "OVERVIEW">("HEATMAP");
+  // Tab State: "HEATMAP" | "AI_GENERATOR" | "OVERVIEW" | "UPLOAD_EXAM" | "CLASSROOMS"
+  const [activeTab, setActiveTab] = useState<
+    "HEATMAP" | "AI_GENERATOR" | "OVERVIEW" | "UPLOAD_EXAM" | "CLASSROOMS"
+  >("OVERVIEW");
+
+  // Đồng bộ Tab với URL Search Params & Custom Events từ thanh Navbar
+  useEffect(() => {
+    const tabParam = searchParams.get("tab")?.toUpperCase();
+    if (
+      tabParam === "AI_GENERATOR" ||
+      tabParam === "HEATMAP" ||
+      tabParam === "OVERVIEW" ||
+      tabParam === "UPLOAD_EXAM" ||
+      tabParam === "CLASSROOMS"
+    ) {
+      setActiveTab(tabParam as any);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    const handleSwitch = (e: any) => {
+      if (e.detail) setActiveTab(e.detail);
+    };
+    window.addEventListener("teacher-switch-tab", handleSwitch);
+    return () => window.removeEventListener("teacher-switch-tab", handleSwitch);
+  }, []);
 
   // Overview Data
   const [data, setData] = useState<TeacherOverviewResponse | null>(null);
@@ -190,6 +273,157 @@ function TeacherDashboardContent() {
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [generatedExam, setGeneratedExam] = useState<GeneratedExamState | null>(null);
   const [examPartFilter, setExamPartFilter] = useState<number>(0); // 0 = all, 1 = P1, 2 = P2, 3 = P3
+  const [genCustomTitle, setGenCustomTitle] = useState<string>("");
+  const [genCustomDesc, setGenCustomDesc] = useState<string>("");
+
+  // Rename Exam State
+  const [editingExam, setEditingExam] = useState<{ id: string; title: string; description: string } | null>(null);
+  const [renameLoading, setRenameLoading] = useState(false);
+  const [renameToast, setRenameToast] = useState<string | null>(null);
+
+  // Upload Exam State (Tính năng Tải lên đề thi & Xuất bản online)
+  const [uploadRawText, setUploadRawText] = useState("");
+  const [uploadFileName, setUploadFileName] = useState("");
+  const [uploadTitle, setUploadTitle] = useState("Đề Khảo Sát Năng Lực Hóa Học THPT 2025");
+  const [uploadDesc, setUploadDesc] = useState("Đề thi trắc nghiệm Hóa học cấu trúc 3 phần chuẩn Bộ Giáo dục & Đào tạo 2025");
+  const [uploadGrade, setUploadGrade] = useState<number>(12);
+  const [uploadSeries, setUploadSeries] = useState<"KNTT" | "CTST" | "CD">("KNTT");
+  const [uploadDuration, setUploadDuration] = useState<number>(50);
+  const [isParsing, setIsParsing] = useState(false);
+  const [isPublishing, setIsPublishing] = useState(false);
+  const [parsedQuestions, setParsedQuestions] = useState<any[]>([]);
+  const [publishedExamResult, setPublishedExamResult] = useState<any | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  // Danh Sách Đề Thi Do Giáo Viên Tạo
+  const [myExams, setMyExams] = useState<any[]>([]);
+  const [loadingMyExams, setLoadingMyExams] = useState(false);
+
+  const fetchMyExams = async () => {
+    setLoadingMyExams(true);
+    try {
+      const res = await fetch("/api/teacher/my-exams");
+      const json = await res.json();
+      if (json.ok) {
+        setMyExams(json.exams || []);
+      }
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoadingMyExams(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === "UPLOAD_EXAM" || activeTab === "AI_GENERATOR") {
+      fetchMyExams();
+    }
+  }, [activeTab]);
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const content = ev.target?.result as string;
+      if (content) {
+        setUploadRawText(content);
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const handleLoadSample = () => {
+    setUploadFileName("Mau_De_Thi_THPT_2025.txt");
+    setUploadTitle("Đề Thi Thử Hóa Học THPT 2025 — Chuyên Đề Ester & Hóa Học Hữu Cơ");
+    setUploadRawText(SAMPLE_EXAM_TEXT);
+  };
+
+  const handleParseExam = async () => {
+    if (!uploadRawText.trim()) {
+      alert("Vui lòng chọn file hoặc dán nội dung đề thi trước khi bấm phân tích.");
+      return;
+    }
+    setIsParsing(true);
+    setPublishedExamResult(null);
+    try {
+      const res = await fetch("/api/teacher/upload-exam", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "parse", rawText: uploadRawText }),
+      });
+      const json = await res.json();
+      if (json.ok) {
+        setParsedQuestions(json.questions || []);
+        if (json.suggestedTitle) setUploadTitle(json.suggestedTitle);
+        if (json.suggestedGrade) setUploadGrade(json.suggestedGrade);
+        if (json.suggestedSeries) setUploadSeries(json.suggestedSeries);
+      } else {
+        alert("Lỗi phân tích đề thi: " + (json.error || "Không xác định"));
+      }
+    } catch (e: any) {
+      alert("Lỗi kết nối máy chủ: " + e.message);
+    } finally {
+      setIsParsing(false);
+    }
+  };
+
+  const handlePublishExam = async () => {
+    if (parsedQuestions.length === 0) {
+      alert("Vui lòng phân tích đề thi để trích xuất ít nhất 1 câu hỏi trước khi xuất bản.");
+      return;
+    }
+    setIsPublishing(true);
+    try {
+      const res = await fetch("/api/teacher/upload-exam", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "publish",
+          title: uploadTitle,
+          description: uploadDesc,
+          grade: uploadGrade,
+          textbookSeries: uploadSeries,
+          durationMinutes: uploadDuration,
+          questions: parsedQuestions,
+        }),
+      });
+      const json = await res.json();
+      if (json.ok) {
+        setPublishedExamResult(json.exam);
+        fetchMyExams();
+      } else {
+        alert("Lỗi xuất bản đề thi: " + (json.error || "Không xác định"));
+      }
+    } catch (e: any) {
+      alert("Lỗi kết nối: " + e.message);
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
+  const handleDeleteExam = async (id: string) => {
+    if (!confirm("Bạn có chắc chắn muốn xóa đề thi này không? Học sinh sẽ không thể làm đề này nữa.")) return;
+    try {
+      const res = await fetch(`/api/teacher/my-exams?id=${id}`, { method: "DELETE" });
+      const json = await res.json();
+      if (json.ok) {
+        fetchMyExams();
+      } else {
+        alert(json.error || "Không thể xóa đề thi.");
+      }
+    } catch (e: any) {
+      alert("Lỗi xóa đề thi: " + e.message);
+    }
+  };
+
+  const copyShareLink = (examId: string) => {
+    const url = `${window.location.origin}/student/exam/${examId}`;
+    navigator.clipboard.writeText(url);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2000);
+  };
 
   // Load Overview Data
   useEffect(() => {
@@ -235,12 +469,15 @@ function TeacherDashboardContent() {
             thongHieu: ratioThongHieu,
             vanDung: ratioVanDung,
           },
+          title: genCustomTitle.trim() || undefined,
+          description: genCustomDesc.trim() || undefined,
           saveToDatabase: autoSaveToDb,
         }),
       });
       const result = await res.json();
       if (result.ok) {
         setGeneratedExam(result);
+        fetchMyExams();
       } else {
         alert("Lỗi sinh đề: " + (result.error || "Không xác định"));
       }
@@ -248,6 +485,49 @@ function TeacherDashboardContent() {
       alert("Lỗi kết nối máy chủ: " + err.message);
     } finally {
       setIsGenerating(false);
+    }
+  };
+
+  const handleRenameExam = async () => {
+    if (!editingExam || !editingExam.title.trim()) {
+      alert("Tiêu đề đề thi không được để trống!");
+      return;
+    }
+    setRenameLoading(true);
+    try {
+      const res = await fetch("/api/teacher/my-exams", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editingExam.id,
+          title: editingExam.title.trim(),
+          description: editingExam.description.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setMyExams((prev) =>
+          prev.map((e) =>
+            e.id === editingExam.id
+              ? { ...e, title: editingExam.title.trim(), description: editingExam.description.trim() }
+              : e
+          )
+        );
+        if (generatedExam?.savedExam?.id === editingExam.id) {
+          setGeneratedExam((prev) =>
+            prev ? { ...prev, title: editingExam.title.trim(), description: editingExam.description.trim() } : prev
+          );
+        }
+        setEditingExam(null);
+        setRenameToast("Đã đổi tên đề thi thành công!");
+        setTimeout(() => setRenameToast(null), 3000);
+      } else {
+        alert("Lỗi đổi tên đề thi: " + (data.error || "Không xác định"));
+      }
+    } catch (e: any) {
+      alert("Lỗi kết nối máy chủ: " + e.message);
+    } finally {
+      setRenameLoading(false);
     }
   };
 
@@ -266,7 +546,7 @@ function TeacherDashboardContent() {
         <div className="flex items-center gap-3 p-4 rounded-2xl bg-rose-500/15 border border-[#FF2A85]/50 text-xs text-rose-200">
           <ShieldAlert className="w-5 h-5 text-[#FF2A85] shrink-0" />
           <span>
-            <strong>Middleware RBAC Guard:</strong> Phân luồng Giáo viên (<code>TEACHER</code>) không có quyền truy cập <code>{forbiddenPortal}</code>.
+            <strong>Thông báo:</strong> Bạn không có quyền truy cập khu vực {forbiddenPortal}.
           </span>
         </div>
       )}
@@ -275,16 +555,16 @@ function TeacherDashboardContent() {
       <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-[#8B5CF6]/40 space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-[#8B5CF6]/20 text-purple-300 border border-[#8B5CF6]/40">
-              <ShieldCheck className="w-3.5 h-3.5 text-[#00F5D4]" />
-              TEACHER PORTAL • AI EDTECH ARCHITECT ACTIVE
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-[#8B5CF6]/20 text-purple-300 border border-[#8B5CF6]/40">
+              <Sparkles className="w-3.5 h-3.5 text-[#00F5D4]" />
+              KHÔNG GIAN GIẢNG DẠY • CHEMVERSE VN
             </span>
             <h1 className="text-2xl sm:text-3xl font-black text-white">
-              Phòng Thí Nghiệm Giảng Dạy &amp; AI Engine — {data?.user.fullName}
+              Phòng Nghiên Cứu Giảng Dạy &amp; AI Soạn Đề — {data?.user.fullName}
             </h1>
             <p className="text-xs sm:text-sm text-slate-300">
-              Tài khoản: <strong className="text-purple-300">{data?.user.email}</strong> • Phiên làm việc:{" "}
-              <code className="text-[#00F5D4] font-mono">{data?.user.activeSessionId}</code>
+              Tài khoản giáo viên: <strong className="text-purple-300">{data?.user.email}</strong> • Chuyên môn:{" "}
+              <strong className="text-[#00F5D4]">Hóa học THPT (GDPT 2018)</strong>
             </p>
           </div>
 
@@ -322,42 +602,78 @@ function TeacherDashboardContent() {
         {/* TABS SWITCHER */}
         <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80">
           <button
-            onClick={() => setActiveTab("HEATMAP")}
+            onClick={() => setActiveTab("OVERVIEW")}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-              activeTab === "HEATMAP"
-                ? "bg-[#FF2A85] text-white shadow-lg shadow-[#FF2A85]/20"
+              activeTab === "OVERVIEW"
+                ? "bg-purple-600 text-white shadow-lg shadow-purple-600/25"
                 : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700"
             }`}
           >
-            <Flame className="w-4 h-4 text-amber-300" />
-            <span>Bản Đồ Nhiệt Lỗ Hổng Kiến Thức (Heatmap)</span>
+            <Activity className="w-4 h-4 text-[#00F5D4]" />
+            <span>Bảng Điều Khiển &amp; Bài Nộp</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("CLASSROOMS")}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+              activeTab === "CLASSROOMS"
+                ? "bg-gradient-to-r from-[#00F5D4] to-cyan-400 text-slate-950 shadow-lg shadow-[#00F5D4]/25"
+                : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700"
+            }`}
+          >
+            <GraduationCap className="w-4 h-4 text-purple-900" />
+            <span>Quản Lý Lớp Học Trực Tuyến</span>
           </button>
 
           <button
             onClick={() => setActiveTab("AI_GENERATOR")}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
               activeTab === "AI_GENERATOR"
-                ? "bg-[#00F5D4] text-slate-950 shadow-lg shadow-[#00F5D4]/20"
+                ? "bg-[#00F5D4] text-slate-950 shadow-lg shadow-[#00F5D4]/25"
                 : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700"
             }`}
           >
             <Sparkles className="w-4 h-4 text-purple-900" />
-            <span>AI Sinh Đề Chuẩn 2025 (/api/ai/generate-exam)</span>
+            <span>Soạn Đề &amp; Tạo Đề AI</span>
           </button>
 
           <button
-            onClick={() => setActiveTab("OVERVIEW")}
+            onClick={() => setActiveTab("UPLOAD_EXAM")}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
-              activeTab === "OVERVIEW"
-                ? "bg-purple-600 text-white shadow-lg shadow-purple-600/20"
+              activeTab === "UPLOAD_EXAM"
+                ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/25"
                 : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700"
             }`}
           >
-            <Activity className="w-4 h-4 text-[#00F5D4]" />
-            <span>Bảng Phổ Điểm &amp; Bài Nộp</span>
+            <UploadCloud className="w-4 h-4 text-emerald-300" />
+            <span>Tải Lên File Đề Thi (Word / PDF / TXT)</span>
+            <span className="px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black uppercase">
+              Mới
+            </span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("HEATMAP")}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+              activeTab === "HEATMAP"
+                ? "bg-[#FF2A85] text-white shadow-lg shadow-[#FF2A85]/25"
+                : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700"
+            }`}
+          >
+            <Flame className="w-4 h-4 text-amber-300" />
+            <span>Bản Đồ Nhiệt Lỗ Hổng Kiến Thức</span>
           </button>
         </div>
       </section>
+
+      {/* ==================================================================== */}
+      {/* TAB 0: QUẢN LÝ LỚP HỌC TRỰC TUYẾN (CLASSROOM MANAGEMENT)             */}
+      {/* ==================================================================== */}
+      {activeTab === "CLASSROOMS" && (
+        <div className="animate-fadeIn">
+          <TeacherClassroomManager />
+        </div>
+      )}
 
       {/* ==================================================================== */}
       {/* TAB 1: BẢN ĐỒ NHIỆT LỖ HỔNG KIẾN THỨC LỚP HỌC                       */}
@@ -736,7 +1052,21 @@ function TeacherDashboardContent() {
                   </select>
                 </div>
 
-                <div className="flex items-center gap-2 pt-2">
+                <div>
+                  <label className="text-xs font-bold text-slate-300 block mb-1.5 flex items-center justify-between">
+                    <span>3. Tên Đề Thi Tùy Chọn:</span>
+                    <span className="text-[10px] text-[#00F5D4] font-normal">Dễ nhận biết khi giao bài</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={genCustomTitle}
+                    onChange={(e) => setGenCustomTitle(e.target.value)}
+                    placeholder={`VD: Kiểm tra 15 phút Este - Lớp ${genGrade}A1`}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#00F5D4]"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
                   <input
                     type="checkbox"
                     id="autoSave"
@@ -894,7 +1224,26 @@ function TeacherDashboardContent() {
                       </span>
                     )}
                   </div>
-                  <h3 className="text-xl font-bold text-white">{generatedExam.title}</h3>
+                  <div className="flex items-center gap-2.5 mt-1">
+                    <h3 className="text-xl font-bold text-white">{generatedExam.title}</h3>
+                    {generatedExam.savedExam && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditingExam({
+                            id: generatedExam.savedExam!.id,
+                            title: generatedExam.title,
+                            description: generatedExam.description || "",
+                          })
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-[#00F5D4] border border-slate-700 transition flex items-center gap-1 cursor-pointer"
+                        title="Đổi tên đề thi này"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>Đổi tên đề</span>
+                      </button>
+                    )}
+                  </div>
                   <p className="text-xs text-slate-400 mt-1">{generatedExam.description}</p>
                 </div>
 
@@ -1069,25 +1418,568 @@ function TeacherDashboardContent() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
-                {data?.recentSubmissions.map((sub) => (
-                  <tr key={sub.id} className="text-slate-200">
-                    <td className="py-3 pr-4">
-                      <div className="font-bold">{sub.user.fullName}</div>
-                      <div className="text-[11px] text-slate-400 font-mono">{sub.user.email}</div>
-                    </td>
-                    <td className="py-3 pr-4 font-mono text-[#00F5D4]">{sub.exam.code}</td>
-                    <td className="py-3 pr-4 font-mono">{sub.part1Score.toFixed(2)}</td>
-                    <td className="py-3 pr-4 font-mono">{sub.part2Score.toFixed(2)}</td>
-                    <td className="py-3 pr-4 font-mono">{sub.part3Score.toFixed(2)}</td>
-                    <td className="py-3 font-mono font-black text-emerald-400 text-sm">
-                      {sub.totalScore.toFixed(2)} / 10
+                {(!data?.recentSubmissions || data.recentSubmissions.length === 0) ? (
+                  <tr>
+                    <td colSpan={6} className="py-10 text-center text-slate-400">
+                      <div className="flex flex-col items-center justify-center gap-2">
+                        <Users className="w-8 h-8 text-slate-500 opacity-60" />
+                        <span className="font-bold text-slate-300 text-sm">Chưa có bài thi nào được nộp</span>
+                        <span className="text-slate-400 text-xs max-w-md">
+                          Khi học sinh trong lớp học của bạn làm đề thi hoặc bài tập trực tuyến, bảng kết quả điểm số và phân tích sẽ xuất hiện tại đây.
+                        </span>
+                      </div>
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  data.recentSubmissions.map((sub) => (
+                    <tr key={sub.id} className="text-slate-200">
+                      <td className="py-3 pr-4">
+                        <div className="font-bold">{sub.user.fullName}</div>
+                        <div className="text-[11px] text-slate-400 font-mono">{sub.user.email}</div>
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-[#00F5D4]">{sub.exam.code}</td>
+                      <td className="py-3 pr-4 font-mono">{sub.part1Score.toFixed(2)}</td>
+                      <td className="py-3 pr-4 font-mono">{sub.part2Score.toFixed(2)}</td>
+                      <td className="py-3 pr-4 font-mono">{sub.part3Score.toFixed(2)}</td>
+                      <td className="py-3 font-mono font-black text-emerald-400 text-sm">
+                        {sub.totalScore.toFixed(2)} / 10
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
         </section>
+      )}
+
+      {/* ==================================================================== */}
+      {/* TAB 4: TẢI LÊN FILE ĐỀ THI & XUẤT BẢN ĐỀ THI CHO HỌC SINH LÀM ONLINE */}
+      {/* ==================================================================== */}
+      {activeTab === "UPLOAD_EXAM" && (
+        <div className="space-y-8 animate-fadeIn">
+          {/* Banner thông báo khi vừa xuất bản thành công */}
+          {publishedExamResult && (
+            <div className="p-6 rounded-3xl bg-emerald-500/15 border-2 border-emerald-500/50 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="flex items-start gap-3">
+                  <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0 mt-1" />
+                  <div>
+                    <h3 className="text-lg font-black text-white">
+                      🎉 Xuất Bản Đề Thi Thành Công Cho Học Sinh!
+                    </h3>
+                    <p className="text-xs text-slate-300 mt-1">
+                      Đề thi <strong>{publishedExamResult.title}</strong> (Mã đề:{" "}
+                      <span className="font-mono text-[#00F5D4] font-bold">
+                        {publishedExamResult.code}
+                      </span>
+                      ) gồm <strong>{publishedExamResult.questionCount} câu hỏi</strong> đã được mở trên hệ thống. Học sinh có thể làm online ngay.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => copyShareLink(publishedExamResult.id)}
+                    className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white transition flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {copiedLink ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Đã copy link!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5 text-[#00F5D4]" />
+                        <span>Copy Link Cho Học Sinh</span>
+                      </>
+                    )}
+                  </button>
+
+                  <a
+                    href={`/student/exam/${publishedExamResult.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-4 py-2 rounded-xl bg-[#00F5D4] hover:brightness-110 text-slate-950 text-xs font-black transition flex items-center gap-1.5 shadow"
+                  >
+                    <span>Làm thử đề thi</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* KHỐI 1: FORM TẢI LÊN & CÀI ĐẶT ĐỀ THI */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-5 space-y-6">
+              <section className="lab-glass-card rounded-3xl p-6 border border-emerald-500/35 space-y-5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
+                    <UploadCloud className="w-5 h-5" />
+                    <span>Nạp File Hoặc Dán Nội Dung</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleLoadSample}
+                    className="text-[11px] text-[#00F5D4] hover:underline font-semibold cursor-pointer"
+                  >
+                    + Nạp đề mẫu chuẩn Bộ GD
+                  </button>
+                </div>
+
+                {/* File Upload Box */}
+                <div className="relative border-2 border-dashed border-slate-700 hover:border-emerald-500/70 rounded-2xl p-6 text-center transition bg-slate-950/60 group">
+                  <input
+                    type="file"
+                    accept=".txt,.json,.docx,.pdf"
+                    onChange={handleFileUpload}
+                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                  />
+                  <FileUp className="w-10 h-10 mx-auto text-emerald-400 group-hover:scale-110 transition" />
+                  <div className="text-xs font-bold text-white mt-2">
+                    {uploadFileName ? (
+                      <span className="text-emerald-400">{uploadFileName}</span>
+                    ) : (
+                      "Kéo thả hoặc bấm để chọn file đề thi"
+                    )}
+                  </div>
+                  <div className="text-[11px] text-slate-400 mt-1">
+                    Hỗ trợ định dạng: <strong>.txt</strong>, <strong>.json</strong>, <strong>.docx</strong>, <strong>.pdf</strong>
+                  </div>
+                </div>
+
+                {/* Textarea nhập liệu */}
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-slate-300">
+                    Hoặc dán nội dung văn bản đề thi vào đây:
+                  </label>
+                  <textarea
+                    rows={8}
+                    value={uploadRawText}
+                    onChange={(e) => setUploadRawText(e.target.value)}
+                    placeholder="Dán nội dung đề thi (Ví dụ: Câu 1: ... A. ... B. ... C. ... D. ... Đáp án: A)..."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono focus:outline-none focus:border-emerald-400"
+                  />
+                </div>
+
+                {/* Nút bấm Phân tích */}
+                <button
+                  type="button"
+                  disabled={isParsing || !uploadRawText.trim()}
+                  onClick={handleParseExam}
+                  className="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 disabled:opacity-50 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  {isParsing ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      <span>Đang phân tích cấu trúc đề thi bằng AI...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="w-4 h-4 text-purple-950" />
+                      <span>Phân Tích Cấu Trúc Đề Thi Bằng AI</span>
+                    </>
+                  )}
+                </button>
+              </section>
+
+              {/* Thông tin xuất bản */}
+              <section className="lab-glass-card rounded-3xl p-6 border border-slate-800 space-y-4">
+                <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-[#00F5D4]" />
+                  <span>Cài Đặt Đề Thi Cho Học Sinh</span>
+                </h3>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-slate-300">Tiêu đề đề thi</label>
+                  <input
+                    type="text"
+                    required
+                    value={uploadTitle}
+                    onChange={(e) => setUploadTitle(e.target.value)}
+                    className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-400"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-semibold text-slate-300">Khối lớp</label>
+                    <select
+                      value={uploadGrade}
+                      onChange={(e) => setUploadGrade(Number(e.target.value))}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-400"
+                    >
+                      <option value={10}>Lớp 10 (GDPT 2018)</option>
+                      <option value={11}>Lớp 11 (GDPT 2018)</option>
+                      <option value={12}>Lớp 12 (Ôn THPT 2025)</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-semibold text-slate-300">Thời gian (phút)</label>
+                    <input
+                      type="number"
+                      min={10}
+                      max={180}
+                      value={uploadDuration}
+                      onChange={(e) => setUploadDuration(Number(e.target.value))}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-400"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-slate-300">Bộ sách giáo khoa</label>
+                  <select
+                    value={uploadSeries}
+                    onChange={(e) => setUploadSeries(e.target.value as any)}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-400"
+                  >
+                    <option value="KNTT">Kết nối tri thức (KNTT)</option>
+                    <option value="CTST">Chân trời sáng tạo (CTST)</option>
+                    <option value="CD">Cánh diều (CD)</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-slate-300">Mô tả hướng dẫn làm bài</label>
+                  <textarea
+                    rows={2}
+                    value={uploadDesc}
+                    onChange={(e) => setUploadDesc(e.target.value)}
+                    className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-400"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  disabled={isPublishing || parsedQuestions.length === 0}
+                  onClick={handlePublishExam}
+                  className="w-full py-3 rounded-2xl bg-[#00F5D4] hover:brightness-110 disabled:opacity-50 text-slate-950 font-black text-xs shadow-lg shadow-[#00F5D4]/25 flex items-center justify-center gap-2 transition cursor-pointer"
+                >
+                  {isPublishing ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 animate-spin" />
+                      <span>Đang xuất bản đề thi online...</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle2 className="w-4 h-4" />
+                      <span>Xuất Bản Đề Thi Cho Học Sinh Làm Online ({parsedQuestions.length} câu)</span>
+                    </>
+                  )}
+                </button>
+              </section>
+            </div>
+
+            {/* KHỐI 2: XEM TRƯỚC DANH SÁCH CÂU HỎI ĐÃ TRÍCH XUẤT */}
+            <div className="lg:col-span-7 space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-extrabold text-white flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-emerald-400" />
+                    <span>Xem Trước Câu Hỏi ({parsedQuestions.length} câu)</span>
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Hệ thống tự động phân loại chuẩn 3 phần theo định dạng đề thi Tốt nghiệp THPT 2025.
+                  </p>
+                </div>
+              </div>
+
+              {parsedQuestions.length === 0 ? (
+                <div className="p-12 text-center rounded-3xl bg-slate-900/60 border border-slate-800 text-slate-400 text-xs space-y-3">
+                  <UploadCloud className="w-10 h-10 mx-auto text-slate-600" />
+                  <p>
+                    Chưa có câu hỏi nào. Vui lòng nạp file hoặc dán nội dung rồi bấm{" "}
+                    <strong className="text-[#00F5D4]">"Phân Tích Cấu Trúc Đề Thi Bằng AI"</strong> hoặc{" "}
+                    <button type="button" onClick={handleLoadSample} className="text-[#00F5D4] underline font-bold cursor-pointer">nạp đề mẫu</button>.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4 max-h-[750px] overflow-y-auto pr-1">
+                  {parsedQuestions.map((q, idx) => (
+                    <div
+                      key={idx}
+                      className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3 text-xs"
+                    >
+                      <div className="flex items-center justify-between text-slate-400">
+                        <span className="font-bold text-white flex items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono text-[11px]">
+                            Câu {q.orderIndex || idx + 1}
+                          </span>
+                          <span className="text-[11px] font-semibold text-slate-300">
+                            {q.partNumber === 1
+                              ? "Phần I: Trắc nghiệm 4 lựa chọn"
+                              : q.partNumber === 2
+                              ? "Phần II: Trắc nghiệm Đúng/Sai"
+                              : "Phần III: Trả lời ngắn điền số"}
+                          </span>
+                        </span>
+                        <span className="text-[11px] text-purple-400 font-semibold">{q.cognitiveLevel}</span>
+                      </div>
+
+                      <div className="text-slate-200 text-xs leading-relaxed font-medium">
+                        <ChemFormula content={q.stem} />
+                      </div>
+
+                      {/* Options Phần I */}
+                      {q.partNumber === 1 && q.options && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                          {Object.entries(q.options).map(([optKey, optText]) => (
+                            <div
+                              key={optKey}
+                              className={`p-2.5 rounded-xl border flex items-start gap-2 ${
+                                q.correctOption === optKey
+                                  ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-200 font-bold"
+                                  : "bg-slate-950/60 border-slate-800 text-slate-300"
+                              }`}
+                            >
+                              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-800 shrink-0">
+                                {optKey}
+                              </span>
+                              <div className="text-[11px]">
+                                <ChemFormula content={String(optText)} />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Statements Phần II */}
+                      {q.partNumber === 2 && Array.isArray(q.statements) && (
+                        <div className="space-y-1.5 text-xs">
+                          {q.statements.map((st: any, sIdx: number) => (
+                            <div
+                              key={sIdx}
+                              className="p-2 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between text-[11px]"
+                            >
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono font-bold text-slate-400">{st.key})</span>
+                                <span className="text-slate-300">{st.text}</span>
+                              </div>
+                              <span
+                                className={`px-2 py-0.5 rounded font-black text-[10px] ${
+                                  st.isTrue ? "bg-emerald-500/20 text-emerald-400" : "bg-rose-500/20 text-rose-400"
+                                }`}
+                              >
+                                {st.isTrue ? "ĐÚNG" : "SAI"}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Value Phần III */}
+                      {q.partNumber === 3 && (
+                        <div className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 text-xs flex items-center justify-between">
+                          <span className="text-slate-400">Đáp số chuẩn điền số:</span>
+                          <span className="font-mono font-black text-sm text-[#00F5D4]">
+                            {q.shortAnswerValue} {q.shortAnswerUnit}
+                          </span>
+                        </div>
+                      )}
+
+                      {q.explanation && (
+                        <div className="text-[11px] text-slate-400 border-t border-slate-800/80 pt-2 leading-relaxed">
+                          <strong className="text-slate-300">Lời giải:</strong> <ChemFormula content={q.explanation} />
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* KHỐI 3: DANH SÁCH ĐỀ THI DO BẠN QUẢN LÝ & XUẤT BẢN */}
+          <section className="lab-glass-card rounded-3xl p-6 border border-slate-800 space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-extrabold text-white flex items-center gap-2">
+                  <FileSpreadsheet className="w-5 h-5 text-purple-400" />
+                  <span>Kho Đề Thi Do Giáo Viên Quản Lý ({myExams.length} đề)</span>
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Học sinh có thể truy cập trực tiếp bằng mã đề hoặc link chia sẻ để làm online.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={fetchMyExams}
+                className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition flex items-center gap-1 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingMyExams ? "animate-spin" : ""}`} />
+                <span>Làm mới</span>
+              </button>
+            </div>
+
+            {loadingMyExams ? (
+              <div className="p-8 text-center text-slate-400 text-xs">Đang tải danh sách đề thi...</div>
+            ) : myExams.length === 0 ? (
+              <div className="p-8 text-center text-slate-500 text-xs">
+                Chưa có đề thi nào được tạo. Hãy tải file lên hoặc dùng AI để tạo đề đầu tiên của bạn!
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {myExams.map((ex) => (
+                  <div
+                    key={ex.id}
+                    className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-purple-500/40 transition space-y-3.5 flex flex-col justify-between"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                          {ex.code}
+                        </span>
+                        <span className="text-[11px] text-slate-400">
+                          Khối {ex.grade} • {ex.durationMinutes} phút
+                        </span>
+                      </div>
+                      <h4 className="font-bold text-sm text-white line-clamp-2">{ex.title}</h4>
+                      <p className="text-xs text-slate-400 line-clamp-2">{ex.description}</p>
+                    </div>
+
+                    <div className="space-y-3 pt-2 border-t border-slate-800/80">
+                      <div className="flex items-center justify-between text-[11px] text-slate-400">
+                        <span>Câu hỏi: <strong className="text-white">{ex.questionCount}</strong></span>
+                        <span>Đã nộp bài: <strong className="text-[#00F5D4]">{ex.submissionCount}</strong></span>
+                      </div>
+
+                      <div className="flex items-center gap-2 pt-1">
+                        {ex.isMine && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEditingExam({
+                                id: ex.id,
+                                title: ex.title,
+                                description: ex.description || "",
+                              })
+                            }
+                            className="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-amber-400 hover:text-amber-300 transition flex items-center justify-center gap-1 cursor-pointer"
+                            title="Đổi tên đề thi"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Đổi tên</span>
+                          </button>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={() => copyShareLink(ex.id)}
+                          className="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition flex items-center justify-center gap-1 cursor-pointer"
+                        >
+                          <Copy className="w-3.5 h-3.5 text-[#00F5D4]" />
+                          <span>Copy link</span>
+                        </button>
+
+                        <a
+                          href={`/student/exam/${ex.id}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="py-1.5 px-3 rounded-lg bg-[#00F5D4]/15 hover:bg-[#00F5D4]/25 text-[#00F5D4] border border-[#00F5D4]/30 text-xs font-bold transition flex items-center gap-1"
+                        >
+                          <span>Làm thử</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+
+                        {ex.isMine && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteExam(ex.id)}
+                            className="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 transition cursor-pointer"
+                            title="Xóa đề thi"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* RENAME EXAM MODAL */}
+      {editingExam && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-fadeIn">
+          <div className="w-full max-w-md p-6 rounded-3xl bg-slate-900 border border-[#00F5D4]/40 shadow-2xl space-y-5">
+            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+              <h3 className="font-bold text-white text-base flex items-center gap-2">
+                <Pencil className="w-4 h-4 text-[#00F5D4]" />
+                Đổi Tên &amp; Ghi Chú Đề Thi
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingExam(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4 text-xs">
+              <div>
+                <label className="text-slate-300 font-bold block mb-1.5">
+                  Tiêu đề đề thi mới *
+                </label>
+                <input
+                  type="text"
+                  value={editingExam.title}
+                  onChange={(e) => setEditingExam({ ...editingExam, title: e.target.value })}
+                  placeholder="VD: Đề kiểm tra 15 phút Este - Lớp 12A1"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
+                  autoFocus
+                />
+              </div>
+
+              <div>
+                <label className="text-slate-300 font-bold block mb-1.5">
+                  Mô tả / Ghi chú (Tùy chọn)
+                </label>
+                <textarea
+                  rows={2}
+                  value={editingExam.description}
+                  onChange={(e) => setEditingExam({ ...editingExam, description: e.target.value })}
+                  placeholder="VD: Đề dành riêng cho lớp 12A1 làm trước thứ 6..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4] resize-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+              <button
+                type="button"
+                onClick={() => setEditingExam(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+              >
+                Hủy bỏ
+              </button>
+              <button
+                type="button"
+                disabled={renameLoading || !editingExam.title.trim()}
+                onClick={handleRenameExam}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-[#00F5D4] hover:bg-[#00F5D4]/90 text-slate-950 transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              >
+                {renameLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                <span>Lưu thay đổi</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* RENAME SUCCESS TOAST */}
+      {renameToast && (
+        <div className="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-xs shadow-xl flex items-center gap-2 animate-fadeIn">
+          <CheckCircle2 className="w-4 h-4 text-slate-950" />
+          <span>{renameToast}</span>
+        </div>
       )}
     </main>
   );

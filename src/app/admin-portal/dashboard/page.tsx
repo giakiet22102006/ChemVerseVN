@@ -11,7 +11,6 @@ import {
   BookOpen,
   CheckCircle2,
   FileCheck2,
-  Flame,
   GraduationCap,
   KeyRound,
   Lock,
@@ -21,12 +20,10 @@ import {
   Shield,
   ShieldAlert,
   ShieldCheck,
-  Smartphone,
   Sparkles,
   UserCheck,
   Users,
 } from "lucide-react";
-import { triggerOpenSimulatedGmail } from "@/lib/client-device";
 
 interface DashboardData {
   ok: boolean;
@@ -97,7 +94,6 @@ function AdminDashboardContent() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [simulationBanner, setSimulationBanner] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -120,42 +116,14 @@ function AdminDashboardContent() {
     return () => clearInterval(timer);
   }, [loadData]);
 
-  const handleSimulateQuick = async () => {
-    setSimulationBanner("Đang kích hoạt mô phỏng thiết bị thứ 2 đăng nhập...");
-    try {
-      const res = await fetch("/api/admin/security/simulate-concurrent-login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          deviceName: "iPhone 16 Pro Max — Apple Safari 18.2",
-          browser: "Safari Mobile 18.2",
-          os: "iOS 18.2",
-          ipAddress: "113.161.45.22 (TP. Hồ Chí Minh)",
-        }),
-      });
-      const json = await res.json();
-      if (json.ok) {
-        setSimulationBanner(`⚡ ${json.message}`);
-        setTimeout(() => {
-          triggerOpenSimulatedGmail();
-        }, 1200);
-      } else {
-        setSimulationBanner(`❌ ${json.error}`);
-      }
-    } catch {
-      setSimulationBanner("❌ Không thể kết nối API mô phỏng.");
-    }
-    loadData();
-  };
-
   if (loading && !data) {
     return (
       <div className="py-24 text-center space-y-4">
         <div className="w-12 h-12 mx-auto rounded-2xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4] animate-spin">
           <Atom className="w-6 h-6" />
         </div>
-        <p className="text-sm font-mono text-slate-400">
-          Đang khởi tạo Trung tâm Điều hành An ninh ChemVerse VN (SOC)...
+        <p className="text-sm text-slate-400">
+          Đang tải dữ liệu Trung tâm Quản trị ChemVerse VN...
         </p>
       </div>
     );
@@ -169,27 +137,27 @@ function AdminDashboardContent() {
 
   return (
     <div className="space-y-8">
-      {/* 1. HERO BANNER CHỦ ĐẠO - CHEMICAL CONTROL ROOM */}
+      {/* 1. HERO BANNER CHỦ ĐẠO */}
       <section className="relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-[#0E1626] via-[#0A0F1D] to-[#160B1F] border border-slate-800 shadow-2xl">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-[#FF2A85]/10 via-[#00F5D4]/5 to-transparent rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-[#8B5CF6]/10 via-[#00F5D4]/5 to-transparent rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-black bg-[#FF2A85]/20 text-[#FF2A85] border border-[#FF2A85]/40 tracking-wider">
-                <Radio className="w-3.5 h-3.5 text-[#FF2A85] animate-pulse" />
-                ADMIN COMMAND CENTER
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#8B5CF6]/20 text-purple-300 border border-[#8B5CF6]/40 tracking-wider">
+                <Radio className="w-3.5 h-3.5 text-[#00F5D4] animate-pulse" />
+                BẢNG ĐIỀU KHIỂN HỆ THỐNG
               </span>
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-mono bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                SINGLE-DEVICE LOCK ENFORCED
+                PHIÊN ĐĂNG NHẬP 1 THIẾT BỊ: ACTIVE
               </span>
             </div>
             <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
-              Tổng Quan Hệ Thống &amp; Giám Sát An Ninh SOC
+              Tổng Quan Hoạt Động &amp; Quản Trị Hệ Thống
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-              Quản trị toàn diện tài khoản Học sinh, Giáo viên và giám sát thời gian thực phiên hoạt động đơn thiết bị theo chuẩn GDPT 2018 &amp; Cấu trúc Đề thi THPT 2025.
+              Theo dõi số liệu người dùng, tiến độ ôn thi THPT 2025 và trạng thái hoạt động của nền tảng theo chuẩn GDPT 2018.
             </p>
           </div>
 
@@ -209,31 +177,8 @@ function AdminDashboardContent() {
               />
               <span>Cập nhật số liệu</span>
             </button>
-
-            <button
-              type="button"
-              onClick={handleSimulateQuick}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#FF2A85] to-rose-600 hover:brightness-110 text-xs font-black text-white shadow-lg shadow-[#FF2A85]/25 transition cursor-pointer"
-              title="Kích hoạt ngay một thiết bị lạ đăng nhập để test kick-out và email cảnh báo"
-            >
-              <Flame className="w-4 h-4" />
-              <span>Mô Phỏng Đá Phiên (Demo)</span>
-            </button>
           </div>
         </div>
-
-        {simulationBanner && (
-          <div className="mt-4 p-3.5 rounded-2xl bg-[#00F5D4]/10 border border-[#00F5D4]/40 text-xs text-[#00F5D4] font-semibold flex items-center justify-between">
-            <span>{simulationBanner}</span>
-            <button
-              type="button"
-              onClick={() => setSimulationBanner(null)}
-              className="text-slate-400 hover:text-white font-mono ml-3"
-            >
-              ✕
-            </button>
-          </div>
-        )}
       </section>
 
       {/* 2. CÁC THẺ THỐNG KÊ BẮT BUỘC (KPI STAT CARDS) */}
@@ -299,11 +244,11 @@ function AdminDashboardContent() {
           </div>
         </div>
 
-        {/* Thẻ 4: Phiên đăng nhập đang hoạt động (Active Single-Sessions) */}
+        {/* Thẻ 4: Phiên đăng nhập đang hoạt động */}
         <div className="p-5 rounded-3xl bg-[#0B1120]/90 border border-slate-800 shadow-xl space-y-3 relative overflow-hidden group hover:border-sky-500/40 transition-colors">
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono text-slate-400 font-bold uppercase">
-              Active Single-Sessions
+              Phiên Đang Hoạt Động
             </span>
             <div className="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-500/40 flex items-center justify-center text-sky-400">
               <Activity className="w-4 h-4 animate-pulse" />
@@ -314,27 +259,27 @@ function AdminDashboardContent() {
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
           </div>
           <div className="pt-2 border-t border-slate-800/80 text-[11px] font-mono text-slate-400 flex items-center justify-between">
-            <span>Khóa 1 Thiết Bị</span>
-            <span className="text-sky-400 font-bold">Heartbeat 3s</span>
+            <span>Bảo vệ phiên đơn</span>
+            <span className="text-sky-400 font-bold">Thời gian thực</span>
           </div>
         </div>
 
-        {/* Thẻ 5: Cảnh báo đăng nhập đa thiết bị 24h qua (REVOKED_BY_NEW_DEVICE) */}
+        {/* Thẻ 5: Thu hồi phiên do đăng nhập mới trong 24h */}
         <div className="p-5 rounded-3xl bg-gradient-to-br from-slate-900 to-[#1F0A15] border border-[#FF2A85]/50 shadow-xl space-y-3 relative overflow-hidden group">
           <div className="flex items-center justify-between">
             <span className="text-xs font-mono text-[#FF2A85] font-black uppercase">
-              Đá Thiết Bị (24h)
+              Thu Hồi Phiên (24h)
             </span>
             <div className="w-8 h-8 rounded-xl bg-[#FF2A85]/20 border border-[#FF2A85]/60 flex items-center justify-center text-[#FF2A85]">
-              <ShieldAlert className="w-4 h-4 animate-bounce" />
+              <ShieldAlert className="w-4 h-4" />
             </div>
           </div>
           <div className="text-3xl font-black text-[#FF2A85] font-mono">
             {data?.stats.security.revokedLast24h ?? 0}
           </div>
           <div className="pt-2 border-t border-[#FF2A85]/30 text-[11px] font-mono text-rose-300 flex items-center justify-between">
-            <span>Xung đột phiên</span>
-            <span className="font-bold underline">REVOKED</span>
+            <span>Xung đột thiết bị</span>
+            <span className="font-bold">ĐÃ THU HỒI</span>
           </div>
         </div>
       </section>
@@ -431,8 +376,8 @@ function AdminDashboardContent() {
               <Shield className="w-4 h-4 text-[#FF2A85]" />
               Kiểm Soát Rủi Ro &amp; Khẩn Cấp
             </h2>
-            <span className="text-xs font-mono text-rose-400 font-bold">
-              SOC STATUS
+            <span className="text-xs text-rose-400 font-bold">
+              TRẠNG THÁI KHẨN CẤP
             </span>
           </div>
 
@@ -473,7 +418,7 @@ function AdminDashboardContent() {
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
               <Activity className="w-4 h-4 text-[#00F5D4]" />
-              Hoạt Động An Ninh Thời Gian Thực (SessionLog Stream)
+              Nhật Ký Phiên Đăng Nhập Gần Đây
             </h2>
             <Link
               href="/admin-portal/security-logs"

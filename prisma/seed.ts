@@ -1,4 +1,4 @@
-import { PrismaClient, Role, TextbookSeries, QuestionType, SessionStatus } from "@prisma/client";
+import { PrismaClient, Role, TextbookSeries, QuestionType, SessionStatus, ClassroomMemberStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { seedTopics } from "./seed-data-topics";
 import { seedExam2 } from "./seed-exam2";
@@ -9,6 +9,10 @@ async function main() {
   console.log("🧪 [ChemVerse VN] Bắt đầu khởi tạo dữ liệu mẫu Hóa học THPT (GDPT 2018 & Cấu trúc Đề thi 2025)...");
 
   // Xóa dữ liệu cũ theo thứ tự khóa ngoại để đảm bảo idempotent
+  await prisma.classroomAnnouncement.deleteMany();
+  await prisma.classroomAssignment.deleteMany();
+  await prisma.classroomMember.deleteMany();
+  await prisma.classroom.deleteMany();
   await prisma.simulatedEmail.deleteMany();
   await prisma.examSubmission.deleteMany();
   await prisma.question.deleteMany();
@@ -1015,7 +1019,34 @@ $$\\ce{Cu + 2Fe(NO3)3 -> Cu(NO3)2 + 2Fe(NO3)2}$$`,
 
   // Khởi tạo thêm chuyên đề GDPT 2018 và Đề thi số 02
   await seedTopics(prisma);
-  await seedExam2(prisma, teacherUser.id);
+  const exam2 = await seedExam2(prisma, teacherUser.id);
+
+  // Tạo thêm học sinh để danh sách lớp và bảng xếp hạng phong phú, thực tế
+  const student12BUser = await prisma.user.create({
+    data: {
+      email: "thaovy12a1.chemverse@gmail.com",
+      passwordHash: defaultPasswordHash,
+      fullName: "Nguyễn Thảo Vy (Lớp 12A1 - Chuyên Hóa)",
+      role: Role.STUDENT,
+      grade: 12,
+      textbookSeries: TextbookSeries.KNTT,
+      isEmailVerified: true,
+      isLocked: false,
+    },
+  });
+
+  const student12CUser = await prisma.user.create({
+    data: {
+      email: "giahuy12a1.chemverse@gmail.com",
+      passwordHash: defaultPasswordHash,
+      fullName: "Trần Gia Huy (Lớp 12A1 - Chuyên Hóa)",
+      role: Role.STUDENT,
+      grade: 12,
+      textbookSeries: TextbookSeries.KNTT,
+      isEmailVerified: true,
+      isLocked: false,
+    },
+  });
 
   // ==========================================================================
   // 4. KHỞI TẠO EMAIL GIẢ LẬP IN-APP MẪU & BÀI NỘP MẪU (EXAM SUBMISSION)
@@ -1102,10 +1133,206 @@ $$\\ce{Cu + 2Fe(NO3)3 -> Cu(NO3)2 + 2Fe(NO3)2}$$`,
     },
   });
 
+  // Bài nộp của các học sinh khác trong lớp 12A1 để phục vụ Bảng điểm & Bảng xếp hạng
+  await prisma.examSubmission.create({
+    data: {
+      examId: exam2025.id,
+      userId: student12BUser.id,
+      answersJson: JSON.stringify({
+        part1: { "1": "A", "2": "B", "3": "C", "4": "B", "5": "B", "6": "B", "7": "B", "8": "B", "9": "B", "10": "B", "11": "C", "12": "B", "13": "B", "14": "A", "15": "A", "16": "A", "17": "A", "18": "A" },
+        part2: {
+          "19": { a: true, b: true, c: false, d: false },
+          "20": { a: true, b: false, c: true, d: true },
+          "21": { a: true, b: true, c: false, d: false },
+          "22": { a: true, b: false, c: true, d: true },
+        },
+        part3: { "23": "10,25", "24": "0,47", "25": "4.6", "26": "32,4", "27": "12,5", "28": "890" },
+      }),
+      part1Score: 4.25,
+      part2Score: 3.0,
+      part3Score: 1.5,
+      totalScore: 8.75,
+      correctCountPart1: 17,
+      correctStatementsPart2: 14,
+      correctCountPart3: 6,
+      timeSpentSeconds: 2680,
+      misconceptionAnalysis: JSON.stringify({
+        strengths: ["Kỹ năng giải toán vận dụng Phần III bằng phương pháp bảo toàn rất chính xác."],
+        misconceptions: ["Nhầm lẫn ester của phenol ở câu 16 và phản ứng Iodoform của Ethanal ở câu 21c."],
+        recommendedTopics: ["CHEM12-CH1-ESTER", "CHEM11-CH6-CARBONYL"],
+      }),
+    },
+  });
+
+  await prisma.examSubmission.create({
+    data: {
+      examId: exam2.id,
+      userId: student12User.id,
+      answersJson: JSON.stringify({}),
+      part1Score: 4.25,
+      part2Score: 3.5,
+      part3Score: 1.25,
+      totalScore: 9.0,
+      correctCountPart1: 17,
+      correctStatementsPart2: 15,
+      correctCountPart3: 5,
+      timeSpentSeconds: 2510,
+      misconceptionAnalysis: JSON.stringify({
+        strengths: ["Nắm chắc điện phân dung dịch và quy tắc bảo vệ kim loại bằng phương pháp điện hóa."],
+        misconceptions: ["Tính thiếu lượng nước tạo thành trong thủy phân peptide với kiềm."],
+        recommendedTopics: ["CHEM12-CH6-METAL"],
+      }),
+    },
+  });
+
+  // ==========================================================================
+  // 5. KHỞI TẠO HỆ THỐNG LỚP HỌC TRỰC TUYẾN MẪU (2 LỚP HỌC)
+  // ==========================================================================
+  const classroom12 = await prisma.classroom.create({
+    data: {
+      name: "Hóa 12A1 - Luyện thi THPT 2025",
+      classCode: "CHEM12",
+      grade: 12,
+      textbookSeries: TextbookSeries.KNTT,
+      description:
+        "Lớp mũi nhọn luyện thi Tốt nghiệp THPT 2025 môn Hóa học theo cấu trúc 3 phần Bộ GD&ĐT. Trọng tâm: Ester - Lipid, Kim loại chuyển tiếp và 4 Định luật Bảo toàn.",
+      teacherId: teacherUser.id,
+      isActive: true,
+    },
+  });
+
+  const classroom11 = await prisma.classroom.create({
+    data: {
+      name: "Hóa 11B2 - Chuyên đề Hữu cơ & Carbonyl",
+      classCode: "CHEM11",
+      grade: 11,
+      textbookSeries: TextbookSeries.CTST,
+      description:
+        "Lớp học tăng cường Hóa học Hữu cơ lớp 11 (Chân trời sáng tạo): Hydrocarbon, Dẫn xuất Halogen, Alcohol - Phenol, Aldehyde - Ketone và Carboxylic acid.",
+      teacherId: teacherUser.id,
+      isActive: true,
+    },
+  });
+
+  // Thành viên trong Lớp 12A1 (CHEM12)
+  await prisma.classroomMember.createMany({
+    data: [
+      {
+        classroomId: classroom12.id,
+        studentId: student12User.id,
+        status: ClassroomMemberStatus.APPROVED,
+        joinedAt: new Date(Date.now() - 86400 * 1000 * 14),
+      },
+      {
+        classroomId: classroom12.id,
+        studentId: student12BUser.id,
+        status: ClassroomMemberStatus.APPROVED,
+        joinedAt: new Date(Date.now() - 86400 * 1000 * 12),
+      },
+      {
+        classroomId: classroom12.id,
+        studentId: student12CUser.id,
+        status: ClassroomMemberStatus.PENDING,
+        joinedAt: new Date(Date.now() - 3600 * 1000 * 6),
+      },
+    ],
+  });
+
+  // Thành viên trong Lớp 11B2 (CHEM11)
+  await prisma.classroomMember.createMany({
+    data: [
+      {
+        classroomId: classroom11.id,
+        studentId: student11User.id,
+        status: ClassroomMemberStatus.APPROVED,
+        joinedAt: new Date(Date.now() - 86400 * 1000 * 10),
+      },
+      {
+        classroomId: classroom11.id,
+        studentId: student12User.id,
+        status: ClassroomMemberStatus.APPROVED,
+        joinedAt: new Date(Date.now() - 86400 * 1000 * 8),
+      },
+      {
+        classroomId: classroom11.id,
+        studentId: student10User.id,
+        status: ClassroomMemberStatus.PENDING,
+        joinedAt: new Date(Date.now() - 3600 * 1000 * 3),
+      },
+    ],
+  });
+
+  // Bài kiểm tra đã giao cho 2 lớp (ClassroomAssignment)
+  await prisma.classroomAssignment.createMany({
+    data: [
+      {
+        classroomId: classroom12.id,
+        examId: exam2025.id,
+        title: "Bài Kiểm Tra Định Kỳ Số 01 — Tổng Ôn Ester, Kim Loại & Bảo Toàn Electron",
+        instructions:
+          "Các em hoàn thành đủ 28 câu trong 50 phút. Chú ý kiểm tra kỹ các mệnh đề Đúng/Sai ở Phần II (chấm điểm lũy tiến) và điền đúng định dạng số ở Phần III.",
+        startTime: new Date(Date.now() - 86400 * 1000 * 7),
+        dueDate: new Date(Date.now() + 86400 * 1000 * 7),
+        allowLateSubmission: true,
+        showAnswerAfterSubmit: true,
+      },
+      {
+        classroomId: classroom12.id,
+        examId: exam2.id,
+        title: "Bài Kiểm Tra Chuyên Đề Số 02 — Điện Hóa Học, Polymer & Amine - Amino Acid",
+        instructions:
+          "Đề rèn luyện kỹ năng giải nhanh bằng Định luật Faraday và Bảo toàn khối lượng. Khuyến khích làm bài nghiêm túc trước hạn nộp.",
+        startTime: new Date(Date.now() - 86400 * 1000 * 2),
+        dueDate: new Date(Date.now() + 86400 * 1000 * 10),
+        allowLateSubmission: true,
+        showAnswerAfterSubmit: true,
+      },
+      {
+        classroomId: classroom11.id,
+        examId: exam2025.id,
+        title: "Đề Khảo Sát Năng Lực Hóa Hữu Cơ & Nhiệt Hóa Học Chuẩn THPT 2025",
+        instructions:
+          "Các em lớp 11 tập trung làm kỹ các câu thuộc chuyên đề Enthalpy, Hợp chất Carbonyl (Aldehyde - Ketone) và Ester cơ bản.",
+        startTime: new Date(Date.now() - 86400 * 1000 * 5),
+        dueDate: new Date(Date.now() + 86400 * 1000 * 14),
+        allowLateSubmission: true,
+        showAnswerAfterSubmit: true,
+      },
+    ],
+  });
+
+  // Bảng tin / Thông báo lớp học (ClassroomAnnouncement)
+  await prisma.classroomAnnouncement.createMany({
+    data: [
+      {
+        classroomId: classroom12.id,
+        authorId: teacherUser.id,
+        content:
+          "Chào các em lớp Hóa 12A1! Cô đã giao Đề Thi Thử Tốt Nghiệp THPT 2025 Số 01 và Số 02 lên lớp. Các em lưu ý ôn kỹ phần Danh pháp IUPAC của Ester (Ethyl ethanoate, Vinyl ethanoate, Phenyl ethanoate) và quy tắc Alpha trong Pin điện hóa Galvani trước khi làm bài nhé.",
+        attachmentUrl: "/tools/chem-reference",
+      },
+      {
+        classroomId: classroom12.id,
+        authorId: teacherUser.id,
+        content:
+          "Tài liệu tóm tắt 4 Định luật Bảo toàn (Bảo toàn khối lượng, Bảo toàn nguyên tố, Bảo toàn điện tích, Bảo toàn electron) và bảng tra cứu Thế điện cực chuẩn đã được cập nhật. Các em có thể sử dụng Phòng Thí Nghiệm Ảo để quan sát trực tiếp màu kết tủa trước buổi học chiều thứ Sáu.",
+        attachmentUrl: "/student/virtual-lab",
+      },
+      {
+        classroomId: classroom11.id,
+        authorId: teacherUser.id,
+        content:
+          "Thông báo lớp Hóa 11B2: Tuần này chúng ta trọng tâm vào phản ứng tráng bạc (Thuốc thử Tollens) và phản ứng tạo kết tủa vàng Iodoform (CHI3) của hợp chất chứa nhóm CH3CO-. Các em hoàn thành bài khảo sát đúng hạn nhé!",
+        attachmentUrl: "/student/reaction-chains",
+      },
+    ],
+  });
+
   console.log("✅ [ChemVerse VN] Hoàn tất khởi tạo dữ liệu mẫu!");
   console.log("   - Tài khoản Học sinh : hocsinh12.chemverse@gmail.com | Mật khẩu: ChemVerse@2025");
   console.log("   - Tài khoản Giáo viên: gv.hoahoc.thpt@gmail.com      | Mật khẩu: ChemVerse@2025");
   console.log("   - Tài khoản Admin    : admin.chemverse@gmail.com     | Mật khẩu: ChemVerse@2025");
+  console.log("   - Mã lớp học mẫu     : CHEM12 (Lớp 12A1) & CHEM11 (Lớp 11B2)");
 }
 
 main()

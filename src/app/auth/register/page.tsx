@@ -15,11 +15,13 @@ import {
   Lock,
   Mail,
   ShieldCheck,
+  Sparkles,
   User,
 } from "lucide-react";
 import { GMAIL_ONLY_REGEX } from "@/lib/auth-shared";
 import { notifySimulatedGmailRefresh } from "@/lib/client-device";
 import { ChemFormula } from "@/components/chem/ChemFormula";
+import { GoogleAuthModal, GoogleSignInButton } from "@/components/auth/GoogleAuthModal";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -32,6 +34,7 @@ export default function RegisterPage() {
   const [grade, setGrade] = useState<number>(12);
   const [textbookSeries, setTextbookSeries] = useState<"KNTT" | "CTST" | "CD">("KNTT");
   const [showPassword, setShowPassword] = useState(false);
+  const [isGoogleModalOpen, setIsGoogleModalOpen] = useState(false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -108,41 +111,45 @@ export default function RegisterPage() {
   return (
     <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Cột trái: Giới thiệu Bảo mật Lớp 1 */}
+        {/* Cột trái: Giới thiệu Quyền lợi Học tập */}
         <section className="lg:col-span-5 space-y-5">
           <div className="lab-glass-card rounded-3xl p-6 space-y-4 border border-[#00F5D4]/30">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40">
-              <FlaskConical className="w-3.5 h-3.5" />
-              SECURITY LAYER 01 • GMAIL OTP
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40">
+              <Sparkles className="w-3.5 h-3.5" />
+              GIA NHẬP CHEMVERSE VN • THPT 2025
             </span>
 
             <h1 className="text-2xl sm:text-3xl font-black text-white leading-tight">
-              Đăng Ký Tài Khoản Học Tập <span className="text-[#00F5D4]">ChemVerse VN</span>
+              Đăng Ký Tài Khoản <span className="text-[#00F5D4]">ChemVerse VN</span>
             </h1>
 
             <p className="text-sm text-slate-300 leading-relaxed">
-              Mọi tài khoản trên nền tảng bắt buộc xác thực chính chủ qua địa chỉ{" "}
-              <strong className="text-[#00F5D4]">@gmail.com</strong> nhằm bảo vệ dữ liệu ôn thi Tốt nghiệp THPT 2025 và nhận cảnh báo đăng nhập thiết bị lạ tức thời.
+              Tham gia cùng cộng đồng học sinh &amp; giáo viên trên toàn quốc. Trải nghiệm phương pháp học tập tương tác trực quan, an toàn và cá nhân hóa.
             </p>
 
-            <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2.5 text-xs text-slate-300">
+            <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-3 text-xs text-slate-300">
               <div className="flex items-start gap-2.5">
-                <ShieldCheck className="w-4 h-4 text-[#00F5D4] shrink-0 mt-0.5" />
+                <GraduationCap className="w-4 h-4 text-[#00F5D4] shrink-0 mt-0.5" />
                 <span>
-                  Sinh mã <strong>OTP 6 chữ số</strong>, băm một chiều <code>SHA-256</code> lưu vào{" "}
-                  <code>VerificationToken</code> (hiệu lực đúng <strong>5 phút</strong>).
+                  <strong>Lộ trình học theo chuẩn GDPT 2018:</strong> Bám sát 3 bộ SGK (Kết nối tri thức, Cánh diều, Chân trời sáng tạo).
                 </span>
               </div>
               <div className="flex items-start gap-2.5">
-                <Mail className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
+                <FlaskConical className="w-4 h-4 text-[#8B5CF6] shrink-0 mt-0.5" />
                 <span>
-                  Gửi đồng thời qua <strong>Gmail SMTP</strong> và <strong>Hộp thư Gmail Giả lập In-App</strong> ở góc phải màn hình để lấy mã kiểm thử ngay lập tức.
+                  <strong>Phòng thí nghiệm ảo trực quan:</strong> Thực hành pha chế và quan sát hiện tượng kết tủa, bay hơi an toàn tuyệt đối.
+                </span>
+              </div>
+              <div className="flex items-start gap-2.5">
+                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                <span>
+                  <strong>Xác thực tài khoản chính chủ:</strong> Mã kích hoạt an toàn được gửi trực tiếp đến hộp thư Gmail của bạn.
                 </span>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs font-mono">
-              <div className="text-slate-400 mb-1">Phản ứng Xúc tác Khởi tạo:</div>
+            <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs">
+              <div className="text-slate-400 mb-1 font-medium">Phản ứng Este hóa kinh điển:</div>
               <div className="text-[#00F5D4] text-sm">
                 <ChemFormula content="$\ce{C2H5OH + CH3COOH <=>[H2SO4, t^\circ] CH3COOC2H5 + H2O}$" />
               </div>
@@ -159,7 +166,7 @@ export default function RegisterPage() {
             <div>
               <h2 className="text-xl font-extrabold text-white">Thông Tin Khởi Tạo Tài Khoản</h2>
               <p className="text-xs text-slate-400 mt-1">
-                Tài khoản sẽ ở trạng thái <code>isEmailVerified = false</code> cho đến khi hoàn tất xác thực mã OTP 6 số.
+                Mã xác thực OTP 6 số sẽ được gửi về địa chỉ Gmail để hoàn tất kích hoạt tài khoản của bạn.
               </p>
             </div>
 
@@ -170,10 +177,10 @@ export default function RegisterPage() {
               </div>
             )}
 
-            {/* Chọn Phân luồng: Học sinh / Giáo viên */}
+            {/* Chọn Vai trò: Học sinh / Giáo viên */}
             <div className="space-y-2">
               <label className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-                Phân luồng người dùng
+                Bạn là (Học sinh / Giáo viên)
               </label>
               <div className="grid grid-cols-2 gap-3">
                 <button
@@ -355,6 +362,20 @@ export default function RegisterPage() {
               )}
             </button>
 
+            {/* Hoặc đăng ký nhanh bằng Google */}
+            <div className="relative flex py-1 items-center">
+              <div className="flex-grow border-t border-slate-800"></div>
+              <span className="flex-shrink mx-3 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
+                hoặc đăng ký bằng
+              </span>
+              <div className="flex-grow border-t border-slate-800"></div>
+            </div>
+
+            <GoogleSignInButton
+              mode="register"
+              onClick={() => setIsGoogleModalOpen(true)}
+            />
+
             <p className="text-center text-xs text-slate-400 pt-1">
               Đã có tài khoản ChemVerse VN?{" "}
               <Link href="/auth/login" className="text-[#00F5D4] font-bold hover:underline">
@@ -362,6 +383,14 @@ export default function RegisterPage() {
               </Link>
             </p>
           </form>
+
+          {/* Modal Đăng ký bằng Google */}
+          <GoogleAuthModal
+            isOpen={isGoogleModalOpen}
+            onClose={() => setIsGoogleModalOpen(false)}
+            mode="register"
+            defaultRole={role}
+          />
         </section>
       </div>
     </main>

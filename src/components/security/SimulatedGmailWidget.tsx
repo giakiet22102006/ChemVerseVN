@@ -260,20 +260,20 @@ export function SimulatedGmailWidget() {
           setIsOpen((prev) => !prev);
           if (!isOpen) fetchInbox(true);
         }}
-        className="fixed bottom-5 right-5 z-[9100] flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900/95 hover:bg-slate-800 border border-[#00F5D4]/50 shadow-[0_8px_30px_rgba(0,245,212,0.28)] text-slate-100 transition-all hover:scale-[1.02] cursor-pointer"
+        className="fixed bottom-6 right-6 z-[9100] flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-900/95 hover:bg-slate-800/95 border border-[#00F5D4]/40 shadow-[0_8px_32px_rgba(0,0,0,0.5),0_0_20px_rgba(0,245,212,0.2)] text-slate-100 transition-all hover:scale-[1.03] active:scale-[0.98] cursor-pointer backdrop-blur-xl"
         title="Mở Hộp thư Gmail Giả lập In-App (Xem OTP & Cảnh báo Bảo mật)"
       >
-        <div className="relative">
+        <div className="relative flex items-center justify-center">
           <Mail className="w-5 h-5 text-[#00F5D4]" />
           {unreadCount > 0 && (
-            <span className="absolute -top-2 -right-2 min-w-5 h-5 px-1 rounded-full bg-[#FF2A85] text-white text-[10px] font-black flex items-center justify-center shadow">
+            <span className="absolute -top-2 -right-2.5 min-w-5 h-5 px-1 rounded-full bg-[#FF2A85] text-white text-[10px] font-black flex items-center justify-center shadow-lg shadow-[#FF2A85]/50 animate-pulse">
               {unreadCount}
             </span>
           )}
         </div>
         <div className="text-left hidden sm:block">
-          <div className="text-xs font-bold leading-none text-white">Hộp thư Gmail Giả lập</div>
-          <div className="text-[10px] text-[#00F5D4] font-mono mt-0.5">
+          <div className="text-xs font-bold tracking-tight text-white">Hộp thư Gmail Giả lập</div>
+          <div className="text-[11px] text-[#00F5D4] font-medium tracking-tight">
             OTP &amp; Security Alert
           </div>
         </div>

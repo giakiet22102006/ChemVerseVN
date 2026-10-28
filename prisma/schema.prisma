@@ -46,6 +46,11 @@ enum QuestionType {
   SHORT_ANSWER     // Phần III: 6 câu trả lời ngắn điền số, dung sai dấu chấm/phẩy (0.25đ/câu)
 }
 
+enum ClassroomMemberStatus {
+  PENDING
+  APPROVED
+}
+
 // ----------------------------------------------------------------------------
 // 1. USER — Tài khoản Học sinh, Giáo viên & Quản trị viên (@gmail.com bắt buộc)
 // ----------------------------------------------------------------------------
@@ -59,6 +64,10 @@ model User {
   grade                   Int            @default(12) // Khối lớp: 10, 11, 12
   textbookSeries          TextbookSeries @default(KNTT)
   isEmailVerified         Boolean        @default(false)
+  phoneNumber             String?        // Số điện thoại liên hệ
+  province                String?        // Tỉnh / Thành phố (Hà Nội, TP.HCM, Đà Nẵng, Cần Thơ...)
+  school                  String?        // Trường THPT / Đơn vị giảng dạy
+  bio                     String?        // Giới thiệu bản thân / Mục tiêu học tập / Chuyên môn
   activeSessionId         String?        // Khóa phiên 1 thiết bị duy nhất (Single-Device Active Session Lock)
   activeDeviceFingerprint String?        // Dấu vân tay thiết bị đang giữ phiên hợp lệ
   isLocked                Boolean        @default(false)
@@ -66,11 +75,15 @@ model User {
   updatedAt               DateTime       @updatedAt
 
   // Relations
-  verificationTokens VerificationToken[]
-  sessionLogs        SessionLog[]
-  createdExams       Exam[]              @relation("TeacherCreatedExams")
-  examSubmissions    ExamSubmission[]
-  simulatedEmails    SimulatedEmail[]
+  verificationTokens     VerificationToken[]
+  sessionLogs            SessionLog[]
+  createdExams           Exam[]                  @relation("TeacherCreatedExams")
+  examSubmissions        ExamSubmission[]
+  simulatedEmails        SimulatedEmail[]
+  taughtClassrooms       Classroom[]             @relation("TeacherClassrooms")
+  classroomMemberships   ClassroomMember[]       @relation("StudentClassroomMemberships")
+  classroomAnnouncements ClassroomAnnouncement[] @relation("UserClassroomAnnouncements")
+  liveProctorSessions    LiveProctorSession[]
 
   @@index([email])
   @@index([role, grade])
@@ -182,9 +195,10 @@ model Exam {
   createdById     String?
   createdAt       DateTime       @default(now())
 
-  createdBy   User?            @relation("TeacherCreatedExams", fields: [createdById], references: [id], onDelete: SetNull)
-  questions   Question[]
-  submissions ExamSubmission[]
+  createdBy            User?                 @relation("TeacherCreatedExams", fields: [createdById], references: [id], onDelete: SetNull)
+  questions            Question[]
+  submissions          ExamSubmission[]
+  classroomAssignments ClassroomAssignment[]
 
   @@index([grade, isPublished])
 }
@@ -243,6 +257,9 @@ model ExamSubmission {
   correctCountPart3     Int      @default(0)
   timeSpentSeconds      Int      @default(0)
   misconceptionAnalysis String   // JSON phân tích lỗi sai Hóa học & Gợi ý ôn tập từ Socratic AI
+  proctoringLogJson     String?  // JSON lưu nhật ký giám sát gian lận (rời tab, ảnh snapshot, mất camera)
+  violationsCount       Int      @default(0) // Số lần vi phạm quy chế thi
+  integrityScore        Int      @default(100) // Điểm tin cậy trung thực (0 - 100)
   submittedAt           DateTime @default(now())
 
   exam Exam @relation(fields: [examId], references: [id], onDelete: Cascade)
@@ -271,4 +288,110 @@ model SimulatedEmail {
   user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([toEmail, createdAt])
+}
+
+// ----------------------------------------------------------------------------
+// 8. CLASSROOM MANAGEMENT — Hệ thống Lớp học Trực tuyến (Giáo viên & Học sinh)
+// ----------------------------------------------------------------------------
+
+model Classroom {
+  id             String         @id @default(cuid())
+  name           String         // Ví dụ: "Hóa 12A1 - Luyện thi THPT 2025"
+  classCode      String         @unique // Mã lớp 6 ký tự duy nhất viết hoa, ví dụ: "CHEM12"
+  grade          Int            @default(12) // 10, 11, 12
+  textbookSeries TextbookSeries @default(KNTT)
+  description    String         @default("")
+  teacherId      String         // Liên kết với User role TEACHER
+  isActive       Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+
+  teacher       User                    @relation("TeacherClassrooms", fields: [teacherId], references: [id], onDelete: Cascade)
+  members       ClassroomMember[]
+  assignments   ClassroomAssignment[]
+  announcements ClassroomAnnouncement[]
+
+  @@index([teacherId, isActive])
+  @@index([classCode])
+}
+
+model ClassroomMember {
+  id          String                @id @default(cuid())
+  classroomId String
+  studentId   String                // Liên kết với User role STUDENT
+  status      ClassroomMemberStatus @default(PENDING) // PENDING, APPROVED
+  joinedAt    DateTime              @default(now())
+
+  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  student   User      @relation("StudentClassroomMemberships", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([classroomId, studentId])
+  @@index([classroomId, status])
+  @@index([studentId, status])
+}
+
+model ClassroomAssignment {
+  id                    String   @id @default(cuid())
+  classroomId           String
+  examId                String   // Liên kết với bảng Exam
+  title                 String
+  instructions          String   @default("")
+  startTime             DateTime @default(now())
+  dueDate               DateTime // Hạn nộp bài
+  allowLateSubmission   Boolean  @default(true)
+  showAnswerAfterSubmit Boolean  @default(true)
+  maxAttempts           Int      @default(1) // Số lần làm bài tối đa: 1 = 1 lần duy nhất, 2, 3, 0 = không giới hạn
+  gradingMethod         String   @default("HIGHEST") // "HIGHEST" (lấy điểm cao nhất) | "LATEST" (lấy điểm lần cuối)
+  createdAt             DateTime @default(now())
+
+  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  exam      Exam      @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@index([classroomId, dueDate])
+  @@index([examId])
+}
+
+model ClassroomAnnouncement {
+  id            String   @id @default(cuid())
+  classroomId   String
+  authorId      String
+  content       String
+  attachmentUrl String?
+  createdAt     DateTime @default(now())
+
+  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  author    User      @relation("UserClassroomAnnouncements", fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([classroomId, createdAt])
+}
+
+// ----------------------------------------------------------------------------
+// 9. LIVE PROCTOR SESSION — Giám sát Phòng thi Trực tiếp Thời gian thực (Camera & Chống gian lận)
+// ----------------------------------------------------------------------------
+
+model LiveProctorSession {
+  id              String   @id @default(cuid())
+  classroomId     String?  // Gắn với Lớp học trực tuyến nếu là bài tập của lớp
+  assignmentId    String?  // Gắn với bài tập cụ thể
+  examId          String   // Gắn với mã đề thi
+  studentId       String   // ID học sinh
+  studentName     String
+  studentEmail    String
+  status          String   @default("ACTIVE") // "ACTIVE" | "SUBMITTED" | "DISQUALIFIED"
+  currentQuestion Int      @default(1)
+  totalQuestions  Int      @default(28)
+  timeLeftSeconds Int      @default(3000)
+  violationsCount Int      @default(0)
+  integrityScore  Int      @default(100)
+  cameraActive    Boolean  @default(false)
+  latestSnapshot  String?  // Data URL ảnh WebP/JPEG thumbnail
+  eventsLogJson   String   @default("[]") // Lịch sử: Rời tab, mất camera, quay trở lại
+  teacherAction   String?  // "WARNING" | "FORCE_SUBMIT"
+  teacherMessage  String?
+  updatedAt       DateTime @updatedAt
+  createdAt       DateTime @default(now())
+
+  student User @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([classroomId, examId])
+  @@index([studentId, status])
 }

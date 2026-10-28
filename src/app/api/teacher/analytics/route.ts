@@ -22,6 +22,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const analytics = await generateClassroomAnalytics({
+      teacherId: auth.user.role === "TEACHER" ? auth.user.id : undefined,
       examId,
       grade: [10, 11, 12].includes(grade as number) ? grade : undefined,
     });
@@ -64,6 +65,7 @@ export async function POST(req: NextRequest) {
     const numericGrade = grade ? Number(grade) : undefined;
 
     const analytics = await generateClassroomAnalytics({
+      teacherId: auth.user.role === "TEACHER" ? auth.user.id : undefined,
       examId: examId ? String(examId) : undefined,
       grade: [10, 11, 12].includes(numericGrade as number) ? numericGrade : undefined,
     });

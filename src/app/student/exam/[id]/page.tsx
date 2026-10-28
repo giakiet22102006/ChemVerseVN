@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useEffect, useState, useMemo, useRef } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { useSessionGuard } from "@/components/security/SessionGuardProvider";
+import { ExamProctorGuard } from "@/components/security/ExamProctorGuard";
 import {
   Clock,
   AlertTriangle,
@@ -20,10 +22,12 @@ import {
   Check,
   ShieldAlert,
   Flame,
+  Printer,
 } from "lucide-react";
 import { TitrationProgressBar } from "@/components/chem/TitrationProgressBar";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 import { FullGradingResult } from "@/lib/exam-grading";
+import { ExamExportModal } from "@/components/exam/ExamExportModal";
 
 interface QuestionData {
   id: string;
@@ -53,16 +57,32 @@ interface ExamData {
   durationMinutes: number;
   totalScore: number;
   questions: QuestionData[];
+  assignedClassroomId?: string | null;
+  assignmentInfo?: any;
+  attemptsCount?: number;
+  maxAttempts?: number;
+  canRetake?: boolean;
+  remainingAttempts?: number | null;
+  submissions?: any[];
 }
 
 export default function ExamTakingPage() {
   const params = useParams();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const queryClassroomId = searchParams.get("classroomId") || searchParams.get("class");
+  const [activeClassroomId, setActiveClassroomId] = useState<string | null>(queryClassroomId);
+  const { user } = useSessionGuard();
   const examId = params.id as string;
 
   const [exam, setExam] = useState<ExamData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Anti-cheat & Proctoring state
+  const [violationsCount, setViolationsCount] = useState<number>(0);
+  const [integrityScore, setIntegrityScore] = useState<number>(100);
+  const [proctoringLog, setProctoringLog] = useState<any[]>([]);
 
   // Active question index (1-based orderIndex: 1 to 28)
   const [activeQuestionNumber, setActiveQuestionNumber] = useState<number>(1);
@@ -83,6 +103,7 @@ export default function ExamTakingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [gradingResult, setGradingResult] = useState<FullGradingResult | null>(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
 
   // Load Exam
   useEffect(() => {
@@ -94,6 +115,9 @@ export default function ExamTakingPage() {
         if (json.ok) {
           setExam(json.exam);
           setTimeLeftSeconds((json.exam.durationMinutes || 50) * 60);
+          if (!queryClassroomId && json.exam.assignedClassroomId) {
+            setActiveClassroomId(json.exam.assignedClassroomId);
+          }
         } else {
           setError(json.error || "Không tìm thấy đề thi.");
         }
@@ -231,6 +255,9 @@ export default function ExamTakingPage() {
             part3: part3Answers,
           },
           timeSpentSeconds: timeSpent,
+          violationsCount,
+          integrityScore,
+          proctoringLog,
         }),
       });
 
@@ -253,6 +280,10 @@ export default function ExamTakingPage() {
   };
 
   const handleRetakeExam = () => {
+    if (exam?.canRetake === false) {
+      alert(`Bài kiểm tra này chỉ cho phép làm tối đa ${exam?.maxAttempts} lần. Bạn đã dùng hết số lượt quy định.`);
+      return;
+    }
     setGradingResult(null);
     setPart1Answers({});
     setPart2Answers({});
@@ -316,6 +347,27 @@ export default function ExamTakingPage() {
           </div>
         </div>
 
+        {/* Live Proctoring & Anti-Cheat Status */}
+        {!gradingResult && (
+          <div className="hidden lg:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-xs font-mono">
+            <span className="flex items-center gap-1.5 text-emerald-400 font-semibold">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              </span>
+              Camera &amp; Giám Sát AI
+            </span>
+            <span className="text-slate-600">|</span>
+            <span className={violationsCount > 0 ? "text-rose-400 font-bold" : "text-slate-400"}>
+              Vi phạm: {violationsCount}/3
+            </span>
+            <span className="text-slate-600">|</span>
+            <span className={integrityScore < 70 ? "text-amber-400 font-bold" : "text-cyan-400"}>
+              Điểm trung thực: {integrityScore}%
+            </span>
+          </div>
+        )}
+
         {/* Đồng hồ đếm ngược & Nút nộp bài */}
         <div className="flex items-center gap-3">
           {!gradingResult ? (
@@ -342,6 +394,16 @@ export default function ExamTakingPage() {
                 <Send className="w-3.5 h-3.5" />
                 <span>Nộp Bài Thi</span>
               </button>
+
+              {/* Nút In / Xuất Đề Chuẩn Bộ */}
+              <button
+                type="button"
+                onClick={() => setShowExportModal(true)}
+                className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-amber-400 transition cursor-pointer"
+                title="In / Xuất Đề Thi Chuẩn Bộ GD&ĐT (A4/Word)"
+              >
+                <Printer className="w-4 h-4" />
+              </button>
             </>
           ) : (
             <div className="flex items-center gap-2">
@@ -350,15 +412,41 @@ export default function ExamTakingPage() {
               </div>
               <button
                 type="button"
-                onClick={handleRetakeExam}
-                className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                onClick={() => setShowExportModal(true)}
+                className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-amber-400 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                title="In Đề & Đáp Án Chi Tiết"
               >
-                <RotateCcw className="w-3.5 h-3.5 text-[#00F5D4]" /> Làm Lại
+                <Printer className="w-3.5 h-3.5" /> Xuất Đề &amp; Lời Giải
               </button>
+              {exam?.canRetake === false ? (
+                <span className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 text-xs font-semibold">
+                  Đã hết lượt thi ({exam.maxAttempts}/{exam.maxAttempts} lần)
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleRetakeExam}
+                  className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5 text-[#00F5D4]" /> Làm Lại {exam?.remainingAttempts !== null && exam?.remainingAttempts !== undefined ? `(Còn ${exam.remainingAttempts} lượt)` : ""}
+                </button>
+              )}
             </div>
           )}
         </div>
       </section>
+
+      {/* Banner thông báo hết lượt làm bài nếu đã hoàn thành */}
+      {exam?.canRetake === false && (exam?.attemptsCount || 0) > 0 && !gradingResult && (
+        <div className="p-4 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-200 text-xs flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-[#00F5D4] shrink-0" />
+            <span>
+              Em đã hoàn thành đủ số lượt làm bài của bài kiểm tra này ({exam.attemptsCount}/{exam.maxAttempts} lần). Hệ thống mở khóa toàn bộ đáp án chuẩn và phân tích bẫy sai bên dưới để em ôn luyện.
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Titration Burette Progress Bar */}
       <TitrationProgressBar
@@ -727,15 +815,23 @@ export default function ExamTakingPage() {
                   </div>
 
                   <div className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                    <ChemFormula content={currentQuestion.explanation} />
+                    <ChemFormula
+                      content={
+                        gradingResult.questionResults[currentQuestion.orderIndex]?.explanation ||
+                        currentQuestion.explanation ||
+                        ""
+                      }
+                    />
                   </div>
 
-                  {currentQuestion.conservationMethod && (
+                  {(gradingResult.questionResults[currentQuestion.orderIndex]?.conservationMethod ||
+                    currentQuestion.conservationMethod) && (
                     <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs text-amber-300 flex items-start gap-2">
                       <Flame className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                       <div>
                         <strong>Phương pháp bảo toàn cốt lõi:</strong>{" "}
-                        {currentQuestion.conservationMethod}
+                        {gradingResult.questionResults[currentQuestion.orderIndex]?.conservationMethod ||
+                          currentQuestion.conservationMethod}
                       </div>
                     </div>
                   )}
@@ -954,6 +1050,35 @@ export default function ExamTakingPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Live Webcam & Smart Anti-Cheating Guardian */}
+      {!gradingResult && exam && (
+        <ExamProctorGuard
+          examId={exam.id}
+          examCode={exam.code}
+          classroomId={activeClassroomId}
+          studentName={user?.fullName || "Học sinh"}
+          studentEmail={user?.email || "student@gmail.com"}
+          currentQuestionNumber={activeQuestionNumber}
+          totalQuestions={exam.questions?.length || 28}
+          timeLeftSeconds={timeLeftSeconds}
+          onViolation={(vCount, iScore, log) => {
+            setViolationsCount(vCount);
+            setIntegrityScore(iScore);
+            setProctoringLog(log);
+          }}
+          onForceSubmit={handleAutoSubmit}
+          maxViolationsAllowed={3}
+        />
+      )}
+
+      {/* Export Modal */}
+      {showExportModal && exam && (
+        <ExamExportModal
+          exam={exam}
+          onClose={() => setShowExportModal(false)}
+        />
       )}
     </main>
   );

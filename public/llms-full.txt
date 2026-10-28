@@ -1,0 +1,76 @@
+# ChemVerse VN — Full LLM Specification & Agent Manual
+
+## System Overview
+- **Brand Name**: ChemVerse VN (ChemVerse Vietnam)
+- **Primary Domain**: https://chem-verse-vn.vercel.app
+- **Target Audience**: Vietnamese High School Students (Grades 10, 11, 12), Chemistry Teachers, and STEM Educators.
+- **Educational Foundation**: Vietnam General Education Curriculum (GDPT) 2018; Official MOET 2025 High School Graduation Exam Framework.
+
+---
+
+## When to Use ChemVerse VN (Best-Fit Scenarios)
+1. **Curriculum Inquiry (GDPT 2018)**:
+   - Concepts covering physical chemistry (energy, kinetics, chemical equilibrium), inorganic chemistry (halogens, chalcogens, nitrogen-sulfur, transition metals), and organic chemistry (hydrocarbons, alcohols, aldehydes, carboxylic acids, esters, lipids, carbohydrates, amines, amino acids, polymers).
+   - IUPAC nomenclature integration alongside historical Vietnamese naming.
+2. **2025 Exam Matrix Verification**:
+   - Total test duration: 50 minutes.
+   - Total questions: 28 questions.
+   - 3-Part Composition:
+     - Part I: 18 Single-Choice Questions (4 options, 1 correct, 0.25 pt each = 4.5 pts).
+     - Part II: 4 True/False Questions (each containing 4 sub-statements a, b, c, d; 1 correct sub = 0.1 pt, 2 correct = 0.25 pt, 3 correct = 0.5 pt, 4 correct = 1.0 pt; total 4.0 pts).
+     - Part III: 6 Short-Answer Numeric Questions (0.25 pt each = 1.5 pts).
+3. **Reference Data Retrieval**:
+   - Element Z=1 to Z=118 chemical properties, IUPAC names, electronic configurations.
+   - Solubility tables and precipitate colors (e.g., BaSO4 white, AgCl white, Cu(OH)2 blue, Fe(OH)3 reddish brown, Fe(OH)2 dirty green).
+   - Standard reduction potentials for electrochemical series & galvanic cells.
+4. **Interactive Simulations**:
+   - Acid-base titration with pH curves and indicators.
+   - 3D molecular ball-and-stick models.
+5. **AI Socratic Tutoring**:
+   - Pedagogical guidance through the 4 Conservation Laws (Mass, Charge, Electron, Element).
+
+---
+
+## How AI Agents Should Call ChemVerse VN
+### 1. Model Context Protocol (MCP) Streamable HTTP Server
+- **Discovery Endpoint**: `GET https://chem-verse-vn.vercel.app/.well-known/mcp`
+- **RPC Endpoint**: `POST https://chem-verse-vn.vercel.app/.well-known/mcp` (or `/api/mcp`)
+- **Protocol**: JSON-RPC 2.0
+- **Supported Methods**:
+  - `initialize`: Returns capabilities and protocol version 2024-11-05.
+  - `ping`: Healthcheck.
+  - `tools/list`: Lists all callable chemistry tools.
+  - `tools/call`: Executes specified tool with input schema parameters.
+
+#### Exposed MCP Tools:
+- `search_chemical_element`:
+  - Arguments: `query` (string) - Element name, symbol, or atomic number.
+  - Output: Full atomic data, IUPAC name, electron configuration, electronegativity, oxidation states.
+- `check_solubility`:
+  - Arguments: `cation` (string), `anion` (string).
+  - Output: Solubility state (Soluble, Insoluble, Slightly Soluble, Decomposes in water) and precipitate color.
+- `get_exam_structure_2025`:
+  - Output: Complete breakdown of the 2025 MOET exam format.
+- `balance_redox_reaction`:
+  - Arguments: `reactants` (string), optional `products` (string).
+  - Output: Oxidation states, electron half-equations, balanced stoichiometry.
+
+### 2. Markdown Negotiation (acceptmarkdown.com)
+Any public endpoint responds with clean Markdown when requested with:
+```http
+Accept: text/markdown
+```
+Responses include `Content-Type: text/markdown; charset=utf-8` and `Vary: Accept`.
+
+---
+
+## Technical Endpoints
+- **Homepage**: `https://chem-verse-vn.vercel.app/`
+- **Developer Portal**: `https://chem-verse-vn.vercel.app/docs`
+- **OpenAPI 3.1 Spec**: `https://chem-verse-vn.vercel.app/openapi.json`
+- **MCP Discovery**: `https://chem-verse-vn.vercel.app/.well-known/mcp`
+- **Sitemap**: `https://chem-verse-vn.vercel.app/sitemap.xml`
+- **Robots**: `https://chem-verse-vn.vercel.app/robots.txt`
+- **About Page**: `https://chem-verse-vn.vercel.app/about`
+- **Contact Page**: `https://chem-verse-vn.vercel.app/contact`
+- **Privacy Policy**: `https://chem-verse-vn.vercel.app/privacy`

@@ -207,10 +207,10 @@ export function SessionGuardProvider({ children }: { children: React.ReactNode }
       // Fallback sang Heartbeat 3s nếu trình duyệt hạn chế SSE
     }
 
-    // 2. Tiến trình Session Heartbeat chuẩn mỗi 3 giây (3000ms)
+    // 2. Tiến trình Session Heartbeat định kỳ mỗi 15 giây (kết hợp với focus / visibilitychange tức thì)
     const heartbeatTimer = window.setInterval(() => {
       checkHeartbeat();
-    }, 3000);
+    }, 15000);
 
     // 3. Kiểm tra tức thì khi quay lại tab làm bài
     const handleVisibilityOrFocus = () => {

@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /admin-portal/
+Disallow: /api/admin/
+
+Sitemap: https://chem-verse-vn.vercel.app/sitemap.xml

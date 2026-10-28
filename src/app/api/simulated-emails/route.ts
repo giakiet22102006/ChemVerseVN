@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isSimulatedSmtp } from "@/lib/mailer";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,16 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(req: NextRequest) {
   try {
+    // Khi hệ thống đã cấu hình SMTP thật (Production), tuyệt đối không để lộ mã OTP qua API công khai
+    if (!isSimulatedSmtp()) {
+      return NextResponse.json({
+        ok: true,
+        isSimulated: false,
+        unreadCount: 0,
+        emails: [],
+      });
+    }
+
     const emailFilter = req.nextUrl.searchParams.get("email")?.trim().toLowerCase();
     const limit = Math.min(30, Number(req.nextUrl.searchParams.get("limit") || 20));
 
@@ -31,6 +42,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       ok: true,
+      isSimulated: isSimulatedSmtp(),
       unreadCount,
       emails,
     });

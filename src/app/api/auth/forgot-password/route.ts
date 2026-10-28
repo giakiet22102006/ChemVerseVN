@@ -81,7 +81,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       ok: true,
-      message: `Mã khôi phục 6 chữ số đã được gửi tới ${user.email}. Mã có hiệu lực trong ${OTP_EXPIRY_MINUTES} phút.`,
+      message: `Mã khôi phục 6 chữ số đã được gửi tới hộp thư Gmail ${user.email}. Mã có hiệu lực trong ${OTP_EXPIRY_MINUTES} phút.`,
       email: user.email,
       expiresInSeconds: OTP_EXPIRY_MINUTES * 60,
       redirectTo: `/auth/reset-password?email=${encodeURIComponent(user.email)}`,

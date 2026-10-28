@@ -10,18 +10,51 @@ export async function GET(req: NextRequest) {
     return auth.response;
   }
 
-  const [studentCount, examCount, questionCount, recentSubmissions] = await Promise.all([
-    prisma.user.count({ where: { role: "STUDENT" } }),
-    prisma.exam.count(),
-    prisma.question.count(),
-    prisma.examSubmission.findMany({
-      include: {
-        user: { select: { fullName: true, email: true, grade: true } },
-        exam: { select: { code: true, title: true } },
-      },
-      orderBy: { submittedAt: "desc" },
-      take: 10,
-    }),
+  const teacherId = auth.user.id;
+
+  // 1. Lớp học do giáo viên phụ trách
+  const teacherClassrooms = await prisma.classroom.findMany({
+    where: { teacherId },
+    select: { id: true },
+  });
+  const classroomIds = teacherClassrooms.map((c) => c.id);
+
+  // 2. Học sinh trong các lớp học của giáo viên
+  const classroomMembers = await prisma.classroomMember.findMany({
+    where: { classroomId: { in: classroomIds } },
+    select: { studentId: true },
+  });
+  const studentIds = Array.from(new Set(classroomMembers.map((m) => m.studentId)));
+
+  // 3. Đề thi do giáo viên tự tạo
+  const teacherExams = await prisma.exam.findMany({
+    where: { createdById: teacherId },
+    select: { id: true },
+  });
+  const teacherExamIds = teacherExams.map((e) => e.id);
+
+  // 4. Số lượng câu hỏi và danh sách bài nộp của giáo viên này
+  const [examCount, questionCount, recentSubmissions] = await Promise.all([
+    prisma.exam.count({ where: { createdById: teacherId } }),
+    teacherExamIds.length > 0
+      ? prisma.question.count({ where: { examId: { in: teacherExamIds } } })
+      : 0,
+    teacherExamIds.length > 0 || studentIds.length > 0
+      ? prisma.examSubmission.findMany({
+          where: {
+            OR: [
+              ...(teacherExamIds.length > 0 ? [{ examId: { in: teacherExamIds } }] : []),
+              ...(studentIds.length > 0 ? [{ userId: { in: studentIds } }] : []),
+            ],
+          },
+          include: {
+            user: { select: { fullName: true, email: true, grade: true } },
+            exam: { select: { code: true, title: true } },
+          },
+          orderBy: { submittedAt: "desc" },
+          take: 10,
+        })
+      : [],
   ]);
 
   return NextResponse.json({
@@ -29,7 +62,7 @@ export async function GET(req: NextRequest) {
     user: auth.user,
     session: auth.session,
     stats: {
-      studentCount,
+      studentCount: studentIds.length,
       examCount,
       questionCount,
     },

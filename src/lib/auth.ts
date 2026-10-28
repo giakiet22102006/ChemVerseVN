@@ -1,9 +1,18 @@
 import { SignJWT, jwtVerify } from "jose";
 import crypto from "crypto";
 
-const JWT_SECRET_KEY = new TextEncoder().encode(
-  process.env.JWT_SECRET || "chemverse-vn-molecular-lab-ultra-secret-key-2025-gdpt2018"
-);
+function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("FATAL SECURITY CONFIGURATION: JWT_SECRET environment variable is required in production!");
+    }
+    return "chemverse-vn-molecular-lab-dev-fallback-key-2025-only-for-local-testing";
+  }
+  return secret;
+}
+
+const JWT_SECRET_KEY = new TextEncoder().encode(getJwtSecret());
 
 export const SESSION_COOKIE_NAME = "chemverse_session";
 export const OTP_EXPIRY_MINUTES = 5; // Thời hạn mã OTP đúng 5 phút theo chuẩn bảo mật

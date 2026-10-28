@@ -34,32 +34,42 @@ export function ChemFormula({ content, className = "", block = false }: ChemForm
       return t;
     };
 
-    // Trường hợp 1: Chuỗi bắt đầu trực tiếp bằng \ce{...} không có dấu bao $
-    if (raw.startsWith("\\ce{") && !raw.includes("$")) {
+    const safeRender = (tex: string, isBlock: boolean) => {
       try {
-        return katex.renderToString(normalizeChemTex(raw), {
-          displayMode: block,
+        const out = katex.renderToString(normalizeChemTex(tex), {
+          displayMode: isBlock,
           throwOnError: false,
           strict: false,
         });
+        if (out.includes("katex-error")) {
+          // Fallback an toàn: Loại bỏ \ce{}, \text{} và hiển thị chuỗi chữ rõ ràng
+          const cleanText = tex
+            .replace(/\\ce\{([^}]+)\}/g, "$1")
+            .replace(/\\text\{([^}]+)\}/g, "$1")
+            .replace(/\\mathrm\{([^}]+)\}/g, "$1")
+            .replace(/[{}]/g, "");
+          return `<span class="inline-block font-sans font-semibold">${cleanText}</span>`;
+        }
+        return out;
       } catch {
-        return raw;
+        const cleanText = tex
+          .replace(/\\ce\{([^}]+)\}/g, "$1")
+          .replace(/\\text\{([^}]+)\}/g, "$1")
+          .replace(/[{}]/g, "");
+        return `<span class="inline-block font-sans font-semibold">${cleanText}</span>`;
       }
+    };
+
+    // Trường hợp 1: Chuỗi bắt đầu trực tiếp bằng \ce{...} không có dấu bao $
+    if (raw.startsWith("\\ce{") && !raw.includes("$")) {
+      return safeRender(raw, block);
     }
 
     // Trường hợp 2: Chuỗi là công thức dạng $$...$$ hoặc $...$
     if ((raw.startsWith("$$") && raw.endsWith("$$")) || (raw.startsWith("$") && raw.endsWith("$"))) {
       const isDisplay = raw.startsWith("$$") || block;
       const inner = raw.startsWith("$$") ? raw.slice(2, -2).trim() : raw.slice(1, -1).trim();
-      try {
-        return katex.renderToString(normalizeChemTex(inner), {
-          displayMode: isDisplay,
-          throwOnError: false,
-          strict: false,
-        });
-      } catch {
-        return raw;
-      }
+      return safeRender(inner, isDisplay);
     }
 
     // Trường hợp 3: Chuỗi hỗn hợp chứa văn bản thường kèm các khối $$...$$ hoặc $...$
@@ -70,27 +80,11 @@ export function ChemFormula({ content, className = "", block = false }: ChemForm
       .map((part) => {
         if (part.startsWith("$$") && part.endsWith("$$")) {
           const tex = part.slice(2, -2).trim();
-          try {
-            return katex.renderToString(normalizeChemTex(tex), {
-              displayMode: true,
-              throwOnError: false,
-              strict: false,
-            });
-          } catch {
-            return part;
-          }
+          return safeRender(tex, true);
         }
         if (part.startsWith("$") && part.endsWith("$")) {
           const tex = part.slice(1, -1).trim();
-          try {
-            return katex.renderToString(normalizeChemTex(tex), {
-              displayMode: false,
-              throwOnError: false,
-              strict: false,
-            });
-          } catch {
-            return part;
-          }
+          return safeRender(tex, false);
         }
         // Text thông thường
         return part

@@ -1,0 +1,103 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ChemVerse VN Public Developer & MCP API",
+    "version": "1.0.0",
+    "description": "Public APIs and Model Context Protocol (MCP) server endpoints for ChemVerse VN - Vietnamese High School Chemistry Educational Platform (GDPT 2018 & MOET 2025 Exam Blueprint).",
+    "contact": {
+      "name": "ChemVerse VN Support Team",
+      "email": "support@chemverse.vn",
+      "url": "https://chem-verse-vn.vercel.app/contact"
+    },
+    "license": {
+      "name": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://chem-verse-vn.vercel.app",
+      "description": "Production server"
+    }
+  ],
+  "paths": {
+    "/.well-known/mcp": {
+      "get": {
+        "summary": "Model Context Protocol (MCP) Server Discovery Manifest",
+        "description": "Returns the discovery manifest and capabilities of the ChemVerse VN MCP server.",
+        "responses": {
+          "200": {
+            "description": "MCP discovery card and server capabilities",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Model Context Protocol (MCP) JSON-RPC 2.0 Endpoint",
+        "description": "Handles live protocol handshake (initialize, ping), tool discovery (tools/list), and tool execution (tools/call) via Streamable HTTP transport.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "jsonrpc": { "type": "string", "example": "2.0" },
+                  "id": { "type": ["string", "number"], "example": 1 },
+                  "method": { "type": "string", "example": "initialize" },
+                  "params": { "type": "object" }
+                },
+                "required": ["jsonrpc", "method"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON-RPC 2.0 response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/mcp": {
+      "get": {
+        "summary": "Direct MCP Manifest Endpoint",
+        "description": "Alias for /.well-known/mcp",
+        "responses": {
+          "200": {
+            "description": "MCP Manifest",
+            "content": {
+              "application/json": {
+                "schema": { "type": "object" }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Direct MCP JSON-RPC 2.0 Endpoint",
+        "description": "Handles MCP tool execution and protocol handshake.",
+        "responses": {
+          "200": {
+            "description": "JSON-RPC response",
+            "content": {
+              "application/json": { "schema": { "type": "object" } }
+            }
+          }
+        }
+      }
+    }
+  }
+}

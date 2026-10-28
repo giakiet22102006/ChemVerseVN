@@ -5,7 +5,7 @@ import { requireAuthenticatedApi } from "@/lib/session-guard";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  const auth = await requireAuthenticatedApi(req, ["STUDENT"]);
+  const auth = await requireAuthenticatedApi(req, ["STUDENT", "TEACHER", "ADMIN"]);
   if (!auth.ok) {
     return auth.response;
   }

@@ -81,36 +81,37 @@ export default function ChemReferencePage() {
   return (
     <div className="min-h-screen pb-24">
       {/* Top Header */}
-      <div className="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md sticky top-16 z-30">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div className="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md pt-5 pb-4">
+        <div className="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition"
+              className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition"
+              title="Quay lại trang chủ"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-5 h-5" />
             </Link>
             <div>
-              <h1 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
-                Sổ Tay Tra Cứu Hóa Học Tương Tác
-                <span className="text-xs px-2.5 py-0.5 rounded-full bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40 font-mono font-bold">
+              <h1 className="text-xl sm:text-2xl font-black text-white flex flex-wrap items-center gap-2.5">
+                <span>Sổ Tay Tra Cứu Hóa Học Tương Tác</span>
+                <span className="text-xs px-3 py-1 rounded-full bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40 font-bold tracking-wide">
                   GDPT 2018
                 </span>
               </h1>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs sm:text-sm text-slate-400 mt-1">
                 Bảng Tính Tan & Màu Kết Tủa • Dãy Thế Điện Cực Chuẩn • Mô Phỏng Quy Tắc Alpha & Pin Galvani.
               </p>
             </div>
           </div>
 
           {/* Tab Navigation */}
-          <div className="flex items-center gap-2 p-1 rounded-2xl bg-slate-900/90 border border-slate-800 font-mono text-xs">
+          <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs sm:text-sm">
             <button
               type="button"
               onClick={() => setActiveTab("solubility")}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl transition cursor-pointer ${
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition cursor-pointer font-bold ${
                 activeTab === "solubility"
-                  ? "bg-[#00F5D4] text-slate-950 font-black shadow-lg shadow-[#00F5D4]/20"
+                  ? "bg-[#00F5D4] text-slate-950 shadow-lg shadow-[#00F5D4]/25"
                   : "text-slate-300 hover:text-white"
               }`}
             >
@@ -120,9 +121,9 @@ export default function ChemReferencePage() {
             <button
               type="button"
               onClick={() => setActiveTab("electrochem")}
-              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl transition cursor-pointer ${
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition cursor-pointer font-bold ${
                 activeTab === "electrochem"
-                  ? "bg-[#00F5D4] text-slate-950 font-black shadow-lg shadow-[#00F5D4]/20"
+                  ? "bg-[#00F5D4] text-slate-950 shadow-lg shadow-[#00F5D4]/25"
                   : "text-slate-300 hover:text-white"
               }`}
             >

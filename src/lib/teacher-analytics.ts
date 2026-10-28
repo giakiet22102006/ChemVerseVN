@@ -190,19 +190,42 @@ export function classifyMisconception(
 // ----------------------------------------------------------------------------
 
 export async function generateClassroomAnalytics(filterParams?: {
+  teacherId?: string;
   examId?: string;
   grade?: number;
 }): Promise<ClassroomAnalyticsResponse> {
-  // Đảm bảo có dữ liệu lớp học phong phú để bản đồ nhiệt trực quan
-  await ensureRealisticClassroomSubmissions();
-
-  // Truy vấn danh sách bài nộp thỏa mãn bộ lọc
+  // Truy vấn danh sách bài nộp thỏa mãn bộ lọc của giáo viên
   const whereClause: any = {};
   if (filterParams?.examId) {
     whereClause.examId = filterParams.examId;
   }
   if (filterParams?.grade) {
-    whereClause.exam = { grade: filterParams.grade };
+    whereClause.exam = { ...(whereClause.exam || {}), grade: filterParams.grade };
+  }
+
+  if (filterParams?.teacherId) {
+    const [teacherExams, teacherClassrooms] = await Promise.all([
+      prisma.exam.findMany({
+        where: { createdById: filterParams.teacherId },
+        select: { id: true },
+      }),
+      prisma.classroom.findMany({
+        where: { teacherId: filterParams.teacherId },
+        select: { id: true },
+      }),
+    ]);
+    const examIds = teacherExams.map((e) => e.id);
+    const classroomIds = teacherClassrooms.map((c) => c.id);
+
+    // Nếu giáo viên chưa có đề thi hoặc lớp học nào
+    if (examIds.length === 0 && classroomIds.length === 0) {
+      return buildEmptyAnalyticsResponse(filterParams);
+    }
+
+    whereClause.OR = [
+      { examId: { in: examIds } },
+      { exam: { classroomAssignments: { some: { classroomId: { in: classroomIds } } } } },
+    ];
   }
 
   const submissions = await prisma.examSubmission.findMany({
@@ -645,7 +668,7 @@ function getMisconceptionCategoryMeta(category: MisconceptionCategory): {
   }
 }
 
-function buildEmptyAnalyticsResponse(filterParams?: { examId?: string; grade?: number }): ClassroomAnalyticsResponse {
+function buildEmptyAnalyticsResponse(filterParams?: { teacherId?: string; examId?: string; grade?: number }): ClassroomAnalyticsResponse {
   return {
     ok: true,
     generatedAt: new Date().toISOString(),
