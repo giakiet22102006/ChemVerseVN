@@ -215,15 +215,14 @@ function ResetPasswordContent() {
           <div className="w-14 h-14 mx-auto rounded-2xl bg-[#8B5CF6]/20 border border-[#8B5CF6]/50 flex items-center justify-center text-purple-300">
             <Lock className="w-7 h-7" />
           </div>
-          <span className="inline-block text-[11px] font-mono font-bold px-3 py-0.5 rounded-full bg-[#8B5CF6]/15 text-purple-300 border border-[#8B5CF6]/35">
-            MAX 5 ATTEMPTS • GLOBAL SESSION REVOKE
+          <span className="inline-block text-[11px] font-bold px-3 py-0.5 rounded-full bg-[#8B5CF6]/15 text-purple-300 border border-[#8B5CF6]/35">
+            KHÔI PHỤC MẬT KHẨU AN TOÀN
           </span>
           <h1 className="text-2xl font-black text-white">
-            {isEmergency ? "Đổi Mật Khẩu Mở Khóa Khẩn Cấp" : "Đặt Lại Mật Khẩu Mới"}
+            {isEmergency ? "Đổi Mật Khẩu Mở Khóa Tài Khoản" : "Thiết Lập Mật Khẩu Mới"}
           </h1>
           <p className="text-xs sm:text-sm text-slate-300">
-            Nhập mã OTP 6 số từ Gmail và thiết lập mật khẩu mới. Khi hoàn tất, hệ thống sẽ xóa{" "}
-            <code className="text-[#FF2A85]">activeSessionId</code> để đăng xuất mọi thiết bị.
+            Nhập mã xác thực 6 số gửi về hộp thư Gmail và thiết lập mật khẩu mới cho tài khoản của bạn.
           </p>
         </div>
 
@@ -231,22 +230,10 @@ function ResetPasswordContent() {
           <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200">
             <ShieldAlert className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
             <span>
-              Đã khóa tạm thời tài khoản và ngắt kết nối thiết bị lạ thành công! Vui lòng nhập mã OTP vừa gửi về Gmail để đặt mật khẩu mới và mở khóa.
+              Đã bảo vệ an toàn cho tài khoản của bạn! Vui lòng nhập mã OTP vừa gửi về Gmail để đặt mật khẩu mới và tiếp tục sử dụng.
             </span>
           </div>
         )}
-
-        <button
-          type="button"
-          onClick={() => triggerOpenSimulatedGmail(email)}
-          className="w-full py-2.5 px-4 rounded-2xl bg-slate-900/95 hover:bg-slate-800 border border-[#8B5CF6]/40 flex items-center justify-between text-xs text-slate-200 transition cursor-pointer"
-        >
-          <span className="flex items-center gap-2 font-semibold">
-            <Inbox className="w-4 h-4 text-purple-300" />
-            Mở Hộp thư Gmail Giả lập xem mã khôi phục 6 số
-          </span>
-          <span className="text-purple-300 font-bold">Mở ngay →</span>
-        </button>
 
         {errorMsg && (
           <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-rose-500/15 border border-[#FF2A85]/50 text-xs text-rose-200">
@@ -272,6 +259,17 @@ function ResetPasswordContent() {
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-[#8B5CF6]"
             />
+          </div>
+
+          {/* Thông báo kiểm tra hộp thư Gmail */}
+          <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-1.5 text-xs">
+            <div className="flex items-center gap-2 text-slate-200 font-semibold">
+              <KeyRound className="w-4 h-4 text-purple-400 shrink-0" />
+              <span>Mã khôi phục mật khẩu đã được gửi đến Gmail của bạn</span>
+            </div>
+            <p className="text-[11px] text-slate-400 leading-relaxed pl-6">
+              Vui lòng kiểm tra hộp thư đến của Gmail. Nếu chưa thấy thư sau ít phút, vui lòng kiểm tra thêm mục <strong className="text-white">Thư rác (Spam)</strong> hoặc <strong className="text-white">Quảng cáo</strong>.
+            </p>
           </div>
 
           {/* 6 ô mã OTP khôi phục */}

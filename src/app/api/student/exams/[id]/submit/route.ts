@@ -9,7 +9,7 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireAuthenticatedApi(req, ["STUDENT"]);
+  const auth = await requireAuthenticatedApi(req, ["STUDENT", "TEACHER", "ADMIN"]);
   if (!auth.ok) {
     return auth.response;
   }
@@ -18,7 +18,13 @@ export async function POST(
 
   try {
     const body = await req.json();
-    const { answers, timeSpentSeconds = 0 } = body;
+    const {
+      answers,
+      timeSpentSeconds = 0,
+      violationsCount = 0,
+      integrityScore = 100,
+      proctoringLog,
+    } = body;
 
     const exam = await prisma.exam.findFirst({
       where: {
@@ -39,6 +45,38 @@ export async function POST(
       );
     }
 
+    // Kiểm tra giới hạn số lần làm bài nếu đề thi được giao cho lớp học của học sinh
+    const assignment = await prisma.classroomAssignment.findFirst({
+      where: {
+        examId: exam.id,
+        classroom: {
+          members: {
+            some: { studentId: auth.user.id },
+          },
+        },
+      },
+      select: { maxAttempts: true },
+    });
+
+    if (assignment && assignment.maxAttempts > 0) {
+      const pastSubmissionsCount = await prisma.examSubmission.count({
+        where: {
+          examId: exam.id,
+          userId: auth.user.id,
+        },
+      });
+
+      if (pastSubmissionsCount >= assignment.maxAttempts) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error: `Bạn đã sử dụng hết số lần làm bài cho phép (${assignment.maxAttempts} lần) của bài kiểm tra này.`,
+          },
+          { status: 400 }
+        );
+      }
+    }
+
     // Chấm điểm chuẩn THPT 2025 với progressive scoring & AI Trap Detector
     const gradingResult = gradeFullExam(exam.questions, answers || {});
 
@@ -56,6 +94,9 @@ export async function POST(
         correctStatementsPart2: gradingResult.correctStatementsPart2,
         correctCountPart3: gradingResult.correctCountPart3,
         timeSpentSeconds: Number(timeSpentSeconds) || 0,
+        violationsCount: Number(violationsCount) || 0,
+        integrityScore: Number(integrityScore) || 100,
+        proctoringLogJson: proctoringLog ? JSON.stringify(proctoringLog) : null,
         misconceptionAnalysis: JSON.stringify({
           strengths: gradingResult.socraticAdvice.strengths,
           misconceptions: gradingResult.trapsDetected.map(
@@ -68,6 +109,20 @@ export async function POST(
         }),
       },
     });
+
+    // Cập nhật trạng thái phiên giám sát trực tiếp thành SUBMITTED khi đã nộp bài thành công
+    await prisma.liveProctorSession
+      .updateMany({
+        where: {
+          examId: id,
+          studentId: auth.user.id,
+        },
+        data: {
+          status: "SUBMITTED",
+          cameraActive: false,
+        },
+      })
+      .catch((e) => console.error("Lỗi cập nhật LiveProctorSession khi nộp bài:", e));
 
     return NextResponse.json({
       ok: true,

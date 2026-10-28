@@ -18,6 +18,13 @@ const transporter = nodemailer.createTransport({
   },
 });
 
+export function isSimulatedSmtp(): boolean {
+  return (
+    !process.env.SMTP_PASS ||
+    process.env.SMTP_PASS === "simulated-app-password-for-local-testing"
+  );
+}
+
 export async function dispatchChemVerseEmail(params: {
   userId?: string;
   toEmail: string;
@@ -55,8 +62,14 @@ export async function dispatchChemVerseEmail(params: {
     process.env.SMTP_PASS !== "simulated-app-password-for-local-testing"
   ) {
     try {
+      const senderUser = process.env.SMTP_USER || "chemverse.vn.lab@gmail.com";
+      const fromHeader =
+        process.env.MAIL_FROM && process.env.MAIL_FROM.includes(senderUser)
+          ? process.env.MAIL_FROM
+          : `ChemVerse VN <${senderUser}>`;
+
       await transporter.sendMail({
-        from: process.env.MAIL_FROM || "ChemVerse VN Security Lab <chemverse.vn.lab@gmail.com>",
+        from: fromHeader,
         to: params.toEmail,
         subject: params.subject,
         html: params.htmlContent,

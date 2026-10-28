@@ -66,6 +66,17 @@ function base64UrlToUint8Array(base64Url: string): Uint8Array {
 /**
  * Xác thực chữ ký số HS256 JWT bằng chuẩn WebCrypto (`crypto.subtle`) tương thích 100% Edge Runtime.
  */
+function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("FATAL SECURITY CONFIGURATION: JWT_SECRET environment variable is required in production!");
+    }
+    return "chemverse-vn-molecular-lab-dev-fallback-key-2025-only-for-local-testing";
+  }
+  return secret;
+}
+
 export async function verifyChemSessionTokenEdge(
   token: string
 ): Promise<ChemSessionPayload | null> {
@@ -74,8 +85,7 @@ export async function verifyChemSessionTokenEdge(
     if (parts.length !== 3) return null;
     const [headerB64, payloadB64, signatureB64] = parts;
 
-    const secret =
-      process.env.JWT_SECRET || "chemverse-vn-molecular-lab-ultra-secret-key-2025-gdpt2018";
+    const secret = getJwtSecret();
     const encoder = new TextEncoder();
 
     const cryptoKey = await globalThis.crypto.subtle.importKey(

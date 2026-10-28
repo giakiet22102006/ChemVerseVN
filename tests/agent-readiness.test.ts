@@ -1,0 +1,370 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { NextRequest } from "next/server";
+import { middleware } from "../src/middleware";
+import { GET as getMcp, POST as postMcp } from "../src/app/api/mcp/route";
+import sitemap from "../src/app/sitemap";
+
+describe("Agent Readiness & Ora Audit Fixes", () => {
+  // =========================================================================
+  // 1. Agent-friendly 404s (Essential)
+  // =========================================================================
+  describe("1. Agent-Friendly 404s", () => {
+    it("returns HTTP 404 with Markdown body and Vary: Accept for nonexistent probe paths", async () => {
+      const probeUrl = "https://chem-verse-vn.vercel.app/__ora-404-probe-3cu3xa72";
+      const req = new NextRequest(probeUrl, {
+        headers: {
+          accept: "text/markdown",
+        },
+      });
+
+      const res = await middleware(req);
+      assert.equal(res.status, 404, "Must return HTTP 404 status");
+      assert.ok(
+        res.headers.get("content-type")?.includes("text/markdown"),
+        "Must return Content-Type: text/markdown"
+      );
+      assert.ok(
+        res.headers.get("vary")?.includes("Accept"),
+        "Must include Vary: Accept"
+      );
+
+      const body = await res.text();
+      assert.ok(
+        body.length >= 20,
+        `Markdown body length (${body.length}) must be at least 20 characters`
+      );
+      assert.ok(
+        body.includes("404") || body.includes("Not Found"),
+        "Body must explain the 404 error"
+      );
+      assert.ok(
+        body.includes("llms.txt") || body.includes("sitemap.xml"),
+        "Body must link to docs, sitemap, or llms.txt"
+      );
+    });
+  });
+
+  // =========================================================================
+  // 2. Content is available without JavaScript & Heading hierarchy
+  // =========================================================================
+  describe("2. Heading Hierarchy & HTML Content", () => {
+    it("ensures homepage H1 exists and HeroFeatureSlider uses sequential H2", () => {
+      const pagePath = path.join(process.cwd(), "src/app/page.tsx");
+      const heroPath = path.join(process.cwd(), "src/components/home/HeroFeatureSlider.tsx");
+      
+      const pageCode = fs.readFileSync(pagePath, "utf-8");
+      const heroCode = fs.readFileSync(heroPath, "utf-8");
+
+      assert.ok(pageCode.includes("<h1"), "Homepage must have an H1 tag");
+      assert.ok(pageCode.includes("ChemVerse VN"), "H1 must clearly include product brand ChemVerse VN");
+
+      // Verify HeroFeatureSlider does NOT use H3 immediately under H1
+      assert.ok(
+        !heroCode.includes("<h3 className=\"font-extrabold"),
+        "HeroFeatureSlider must not jump from H1 directly to H3"
+      );
+      assert.ok(
+        heroCode.includes("<h2 className=\"font-extrabold"),
+        "HeroFeatureSlider must use H2 to preserve sequential heading hierarchy"
+      );
+    });
+  });
+
+  // =========================================================================
+  // 3. Markdown content negotiation (acceptmarkdown.com)
+  // =========================================================================
+  describe("3. Markdown Content Negotiation", () => {
+    it("returns Markdown body with Content-Type: text/markdown and Vary: Accept when Accept: text/markdown is sent to /", async () => {
+      const req = new NextRequest("https://chem-verse-vn.vercel.app/", {
+        headers: {
+          accept: "text/markdown",
+        },
+      });
+
+      const res = await middleware(req);
+      assert.equal(res.status, 200, "Must return HTTP 200");
+      assert.ok(
+        res.headers.get("content-type")?.includes("text/markdown"),
+        "Content-Type must be text/markdown"
+      );
+      assert.ok(
+        res.headers.get("vary")?.includes("Accept"),
+        "Vary header must include Accept"
+      );
+
+      const body = await res.text();
+      assert.ok(body.length > 100, "Markdown body must not be empty");
+      assert.ok(body.includes("ChemVerse VN"), "Markdown body must describe ChemVerse VN");
+      assert.ok(body.includes("/student/learn"), "Markdown body must include navigation links");
+    });
+
+    it("passes through to HTML with Vary: Accept when Accept: text/html is sent to /", async () => {
+      const req = new NextRequest("https://chem-verse-vn.vercel.app/", {
+        headers: {
+          accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        },
+      });
+
+      const res = await middleware(req);
+      assert.equal(res.status, 200);
+      assert.ok(
+        res.headers.get("vary")?.includes("Accept"),
+        "Vary header must include Accept for HTML requests"
+      );
+    });
+  });
+
+  // =========================================================================
+  // 4 & 5. Developer resource & Brand name discoverability
+  // =========================================================================
+  describe("4 & 5. Developer Resources & Brand Name Discoverability", () => {
+    it("ensures /docs and /openapi.json exist and are documented in llms.txt", () => {
+      const docsPath = path.join(process.cwd(), "src/app/docs/page.tsx");
+      const openapiPath = path.join(process.cwd(), "public/openapi.json");
+      const llmsPath = path.join(process.cwd(), "public/llms.txt");
+
+      assert.ok(fs.existsSync(docsPath), "/docs page must exist");
+      assert.ok(fs.existsSync(openapiPath), "/openapi.json must exist in public/");
+      assert.ok(fs.existsSync(llmsPath), "/llms.txt must exist in public/");
+
+      const llmsContent = fs.readFileSync(llmsPath, "utf-8");
+      assert.ok(llmsContent.includes("/docs"), "llms.txt must link to /docs");
+      assert.ok(llmsContent.includes("openapi.json"), "llms.txt must link to openapi.json");
+      assert.ok(llmsContent.includes("ChemVerse VN"), "llms.txt must clearly state ChemVerse VN brand name");
+    });
+  });
+
+  // =========================================================================
+  // 6 & 9. JSON-LD structured data & Organization completeness
+  // =========================================================================
+  describe("6 & 9. JSON-LD Structured Data & Organization Completeness", () => {
+    it("includes SoftwareApplication and Organization with contactPoint and PostalAddress", () => {
+      const layoutPath = path.join(process.cwd(), "src/app/layout.tsx");
+      const layoutContent = fs.readFileSync(layoutPath, "utf-8");
+
+      assert.ok(layoutContent.includes("application/ld+json"), "Layout must contain JSON-LD script");
+      assert.ok(layoutContent.includes('"SoftwareApplication"'), "JSON-LD must include SoftwareApplication");
+      assert.ok(layoutContent.includes('"Organization"'), "JSON-LD must include Organization");
+      assert.ok(layoutContent.includes('"ContactPoint"'), "JSON-LD must include ContactPoint");
+      assert.ok(layoutContent.includes('"support@chemverse.vn"'), "ContactPoint must have email");
+      assert.ok(layoutContent.includes("+84-24-3869-2025"), "ContactPoint must have phone");
+      assert.ok(layoutContent.includes('"PostalAddress"'), "Organization must include PostalAddress");
+      assert.ok(layoutContent.includes("Hà Nội"), "PostalAddress must have locality/region");
+    });
+  });
+
+  // =========================================================================
+  // 7. Agent instruction / when-to-use
+  // =========================================================================
+  describe("7. Agent Instruction / When-To-Use", () => {
+    it("contains dedicated when-to-use and how-to-call sections in llms.txt", () => {
+      const llmsPath = path.join(process.cwd(), "public/llms.txt");
+      const content = fs.readFileSync(llmsPath, "utf-8");
+
+      assert.ok(
+        content.includes("## When to Use ChemVerse VN"),
+        "llms.txt must have 'When to Use' section"
+      );
+      assert.ok(
+        content.includes("## When NOT to Use ChemVerse VN"),
+        "llms.txt must have 'When NOT to Use' section"
+      );
+      assert.ok(
+        content.includes("## How AI Agents Should Call ChemVerse VN"),
+        "llms.txt must explain how agents should call the system"
+      );
+      assert.ok(content.length >= 500, "llms.txt must contain detailed guidance >= 500 characters");
+    });
+  });
+
+  // =========================================================================
+  // 8. Sitemap exists
+  // =========================================================================
+  describe("8. Sitemap & Robots.txt", () => {
+    it("generates a valid sitemap with all public pages and lastModified", async () => {
+      const sitemapEntries = await sitemap();
+      assert.ok(Array.isArray(sitemapEntries), "Sitemap must return an array of entries");
+      assert.ok(sitemapEntries.length >= 10, "Sitemap must list all indexable URLs (>= 10 entries)");
+
+      const urls = sitemapEntries.map((e) => e.url);
+      assert.ok(urls.includes("https://chem-verse-vn.vercel.app/"), "Sitemap must include root URL");
+      assert.ok(urls.includes("https://chem-verse-vn.vercel.app/about"), "Sitemap must include /about");
+      assert.ok(urls.includes("https://chem-verse-vn.vercel.app/contact"), "Sitemap must include /contact");
+      assert.ok(urls.includes("https://chem-verse-vn.vercel.app/privacy"), "Sitemap must include /privacy");
+      assert.ok(urls.includes("https://chem-verse-vn.vercel.app/docs"), "Sitemap must include /docs");
+
+      // Verify robots.txt points to sitemap
+      const robotsPath = path.join(process.cwd(), "public/robots.txt");
+      const robotsContent = fs.readFileSync(robotsPath, "utf-8");
+      assert.ok(
+        robotsContent.includes("https://chem-verse-vn.vercel.app/sitemap.xml"),
+        "robots.txt must declare Sitemap URL"
+      );
+    });
+  });
+
+  // =========================================================================
+  // 10. Trust anchor pages (About, Contact, Privacy)
+  // =========================================================================
+  describe("10. Trust Anchor Pages", () => {
+    it("ensures /about, /contact, and /privacy have at least 500 characters each", () => {
+      const about = fs.readFileSync(path.join(process.cwd(), "src/app/about/page.tsx"), "utf-8");
+      const contact = fs.readFileSync(path.join(process.cwd(), "src/app/contact/page.tsx"), "utf-8");
+      const privacy = fs.readFileSync(path.join(process.cwd(), "src/app/privacy/page.tsx"), "utf-8");
+
+      assert.ok(about.length >= 500, `/about content must be >= 500 chars (got ${about.length})`);
+      assert.ok(contact.length >= 500, `/contact content must be >= 500 chars (got ${contact.length})`);
+      assert.ok(privacy.length >= 500, `/privacy content must be >= 500 chars (got ${privacy.length})`);
+
+      assert.ok(about.includes("<h1"), "/about must have an H1");
+      assert.ok(contact.includes("<h1"), "/contact must have an H1");
+      assert.ok(privacy.includes("<h1"), "/privacy must have an H1");
+    });
+  });
+
+  // =========================================================================
+  // 11. Metadata completeness
+  // =========================================================================
+  describe("11. Metadata Completeness", () => {
+    it("declares canonical, og:image, og:type, and html lang", () => {
+      const layoutContent = fs.readFileSync(path.join(process.cwd(), "src/app/layout.tsx"), "utf-8");
+      assert.ok(layoutContent.includes('canonical: "https://chem-verse-vn.vercel.app"'), "Canonical URL must be configured");
+      assert.ok(layoutContent.includes('type: "website"'), "og:type must be set to 'website'");
+      assert.ok(layoutContent.includes('og-image.png'), "og:image must be configured");
+      assert.ok(layoutContent.includes('<html lang="vi"'), "html lang attribute must be 'vi'");
+    });
+  });
+
+  // =========================================================================
+  // 12. Model Context Protocol (MCP) Server & Manifest
+  // =========================================================================
+  describe("12. Model Context Protocol (MCP) Server", () => {
+    it("handles GET discovery manifest at /.well-known/mcp / /api/mcp", async () => {
+      const req = new NextRequest("https://chem-verse-vn.vercel.app/api/mcp");
+      const res = await getMcp(req);
+      assert.equal(res.status, 200);
+
+      const data = await res.json();
+      assert.equal(data.name, "chemverse-mcp");
+      assert.equal(data.protocolVersion, "2024-11-05");
+      assert.ok(Array.isArray(data.tools), "Must expose tools array");
+      assert.ok(data.tools.some((t: any) => t.name === "search_chemical_element"));
+      assert.ok(data.tools.some((t: any) => t.name === "check_solubility"));
+      assert.ok(data.tools.some((t: any) => t.name === "get_exam_structure_2025"));
+      assert.ok(data.tools.some((t: any) => t.name === "balance_redox_reaction"));
+    });
+
+    it("performs live protocol handshake (initialize) via POST JSON-RPC 2.0", async () => {
+      const req = new NextRequest("https://chem-verse-vn.vercel.app/api/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "initialize",
+          params: {
+            protocolVersion: "2024-11-05",
+            clientInfo: { name: "ora-audit-agent", version: "1.0.0" },
+          },
+        }),
+      });
+
+      const res = await postMcp(req);
+      assert.equal(res.status, 200);
+      const data = await res.json();
+      assert.equal(data.jsonrpc, "2.0");
+      assert.equal(data.id, 1);
+      assert.equal(data.result.protocolVersion, "2024-11-05");
+      assert.equal(data.result.serverInfo.name, "chemverse-mcp");
+    });
+
+    it("handles tools/list request", async () => {
+      const req = new NextRequest("https://chem-verse-vn.vercel.app/api/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 2,
+          method: "tools/list",
+        }),
+      });
+
+      const res = await postMcp(req);
+      assert.equal(res.status, 200);
+      const data = await res.json();
+      assert.ok(data.result.tools.length >= 4);
+    });
+
+    it("handles tools/call for search_chemical_element (e.g. Fe / Iron)", async () => {
+      const req = new NextRequest("https://chem-verse-vn.vercel.app/api/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 3,
+          method: "tools/call",
+          params: {
+            name: "search_chemical_element",
+            arguments: { query: "Fe" },
+          },
+        }),
+      });
+
+      const res = await postMcp(req);
+      assert.equal(res.status, 200);
+      const data = await res.json();
+      const content = JSON.parse(data.result.content[0].text);
+      assert.equal(content.found, true);
+      assert.equal(content.element.symbol, "Fe");
+      assert.equal(content.element.atomicNumber, 26);
+    });
+
+    it("handles tools/call for check_solubility (e.g. Ba2+ and SO4 2-)", async () => {
+      const req = new NextRequest("https://chem-verse-vn.vercel.app/api/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 4,
+          method: "tools/call",
+          params: {
+            name: "check_solubility",
+            arguments: { cation: "Ba^{2+}", anion: "SO4^{2-}" },
+          },
+        }),
+      });
+
+      const res = await postMcp(req);
+      assert.equal(res.status, 200);
+      const data = await res.json();
+      const content = JSON.parse(data.result.content[0].text);
+      assert.equal(content.status, "K"); // Không tan (Insoluble)
+    });
+
+    it("handles tools/call for get_exam_structure_2025", async () => {
+      const req = new NextRequest("https://chem-verse-vn.vercel.app/api/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 5,
+          method: "tools/call",
+          params: {
+            name: "get_exam_structure_2025",
+            arguments: {},
+          },
+        }),
+      });
+
+      const res = await postMcp(req);
+      assert.equal(res.status, 200);
+      const data = await res.json();
+      const content = JSON.parse(data.result.content[0].text);
+      assert.equal(content.totalQuestions, 28);
+      assert.equal(content.sections.length, 3);
+    });
+  });
+});

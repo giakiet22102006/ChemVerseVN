@@ -33,31 +33,32 @@ export async function POST(req: NextRequest) {
     const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
     const rawToken = cookieToken || bearerToken;
 
-    let targetUserId: string | null = null;
-
-    if (rawToken) {
-      const decoded = await verifyChemSessionToken(rawToken);
-      if (decoded?.userId) {
-        targetUserId = decoded.userId;
-      }
+    // BẢO MẬT: Bắt buộc người dùng phải đăng nhập để mô phỏng thiết bị thứ 2.
+    // Chống kẻ tấn công từ chối dịch vụ (DoS) đá văng phiên của người khác mà không có quyền.
+    if (!rawToken) {
+      return NextResponse.json(
+        { ok: false, error: "Vui lòng đăng nhập để kiểm thử cơ chế phát hiện thiết bị thứ 2." },
+        { status: 401 }
+      );
     }
 
-    // Nếu không có token đăng nhập nhưng có email truyền vào (tiện cho testing từ màn hình Login)
-    if (!targetUserId && body.email) {
-      const userByEmail = await prisma.user.findUnique({
-        where: { email: String(body.email).toLowerCase().trim() },
-      });
-      if (userByEmail) {
-        targetUserId = userByEmail.id;
-      }
+    const decoded = await verifyChemSessionToken(rawToken);
+    if (!decoded?.userId) {
+      return NextResponse.json(
+        { ok: false, error: "Phiên làm việc không hợp lệ hoặc đã hết hạn." },
+        { status: 401 }
+      );
     }
 
-    if (!targetUserId) {
-      // Mặc định chọn tài khoản học sinh 12 đang active để mô phỏng nếu chưa chỉ định
-      const sampleUser = await prisma.user.findFirst({
-        where: { role: "STUDENT", isEmailVerified: true },
-      });
-      targetUserId = sampleUser?.id || null;
+    // Người dùng chỉ được phép mô phỏng trên chính tài khoản của mình (trừ khi là ADMIN)
+    let targetUserId = decoded.userId;
+    if (decoded.role === "ADMIN" && (body.targetUserId || body.email)) {
+      if (body.targetUserId) {
+        targetUserId = String(body.targetUserId);
+      } else if (body.email) {
+        const u = await prisma.user.findUnique({ where: { email: String(body.email).toLowerCase().trim() } });
+        if (u) targetUserId = u.id;
+      }
     }
 
     if (!targetUserId) {

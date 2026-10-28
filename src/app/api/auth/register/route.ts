@@ -147,7 +147,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         ok: true,
-        message: `Đã gửi mã OTP 6 chữ số tới ${user.email}. Mã có hiệu lực trong ${OTP_EXPIRY_MINUTES} phút.`,
+        message: `Mã OTP kích hoạt 6 chữ số đã được gửi tới hộp thư Gmail ${user.email}. Mã có hiệu lực trong ${OTP_EXPIRY_MINUTES} phút.`,
         email: user.email,
         expiresInSeconds: OTP_EXPIRY_MINUTES * 60,
         redirectTo: `/auth/verify-email?email=${encodeURIComponent(user.email)}`,

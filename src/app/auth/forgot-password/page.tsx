@@ -75,20 +75,20 @@ function ForgotPasswordContent() {
           <div className="w-14 h-14 mx-auto rounded-2xl bg-[#8B5CF6]/20 border border-[#8B5CF6]/50 flex items-center justify-center text-purple-300">
             <KeyRound className="w-7 h-7" />
           </div>
-          <span className="inline-block text-[11px] font-mono font-bold px-3 py-0.5 rounded-full bg-[#8B5CF6]/15 text-purple-300 border border-[#8B5CF6]/35">
-            SECURITY LAYER 02 • GMAIL PASSWORD RECOVERY
+          <span className="inline-block text-[11px] font-bold px-3 py-0.5 rounded-full bg-[#8B5CF6]/15 text-purple-300 border border-[#8B5CF6]/35">
+            KHÔI PHỤC TÀI KHOẢN • XÁC THỰC GMAIL
           </span>
-          <h1 className="text-2xl font-black text-white">Quên Mật Khẩu &amp; Thu Hồi Phiên</h1>
+          <h1 className="text-2xl font-black text-white">Quên Mật Khẩu Truy Cập</h1>
           <p className="text-xs sm:text-sm text-slate-300">
-            Nhập địa chỉ <strong className="text-[#00F5D4]">@gmail.com</strong> của bạn. Hệ thống sẽ kiểm tra tài khoản tồn tại và gửi mã khôi phục 6 chữ số về Gmail.
+            Nhập địa chỉ <strong className="text-[#00F5D4]">@gmail.com</strong> của bạn. Hệ thống sẽ gửi mã xác thực 6 số về hộp thư Gmail để bạn tạo mật khẩu mới.
           </p>
         </div>
 
         {isCompromised && (
-          <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-rose-500/15 border border-[#FF2A85]/50 text-xs text-rose-200">
-            <ShieldAlert className="w-4 h-4 text-[#FF2A85] shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-amber-500/15 border border-amber-500/50 text-xs text-amber-200">
+            <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
             <span>
-              <strong>Chế độ Bảo vệ Khẩn cấp:</strong> Ngay sau khi bạn đặt mật khẩu mới thành công, hệ thống sẽ xóa <code>activeSessionId</code> để lập tức đá văng mọi thiết bị lạ đang đăng nhập!
+              <strong>Bảo vệ an toàn tài khoản:</strong> Sau khi đổi mật khẩu mới thành công, toàn bộ phiên đăng nhập trên các thiết bị khác sẽ tự động được thu hồi để bảo vệ bạn.
             </span>
           </div>
         )}

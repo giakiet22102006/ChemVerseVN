@@ -13,22 +13,146 @@ import {
   Lightbulb,
   CheckCircle2,
   RefreshCw,
+  GitFork,
+  ArrowRight,
+  ShieldAlert,
+  BookOpen,
+  FlaskConical,
+  Compass,
 } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 import { RedoxStepSolution } from "@/lib/chem-redox";
+import { completeQuest } from "@/lib/gamification";
 
 interface ChatMessage {
   id: string;
   sender: "user" | "ai";
   text: string;
   time: string;
+  personaAvatar?: string;
+  personaName?: string;
 }
 
-const QUICK_PROMPTS = [
-  "Làm sao áp dụng bảo toàn electron cho bài toán sắt và oxit sắt tác dụng với HNO3?",
-  "Phương pháp giải nhanh thủy phân ester của phenol bằng bảo toàn khối lượng?",
-  "Bảo toàn nguyên tố Oxygen trong phản ứng khử oxit kim loại bằng CO?",
-  "Cách nhận diện sản phẩm khử NH4NO3 khi kim loại kiềm/kiềm thổ tác dụng với HNO3?",
+const SCIENTIST_PERSONAS = [
+  {
+    id: "socratic",
+    name: "Thầy Socratic",
+    role: "Cố vấn tư duy 4 định luật",
+    avatar: "🎓",
+    badgeColor: "border-purple-500/50 bg-purple-500/15 text-purple-300",
+    intro: `Xin chào em! Thầy là **Giáo sư Hóa học Socratic ChemVerse VN** 🧪.
+Thầy có thể giải đáp **TOÀN DIỆN MỌI CHỦ ĐỀ** môn Hóa học THPT (Lớp 10, 11, 12). Em đang thắc mắc bài toán, cơ chế phản ứng hay câu hỏi lý thuyết nào? Hãy nhập ngay bên dưới nhé!`,
+  },
+  {
+    id: "mendeleev",
+    name: "Dmitri Mendeleev",
+    role: "Cha đẻ Bảng tuần hoàn",
+    avatar: "👴",
+    badgeColor: "border-amber-500/50 bg-amber-500/15 text-amber-300",
+    intro: `Chào bạn trẻ! Ta là **Dmitri Ivanovich Mendeleev** 📜.
+Mọi bí ẩn của hóa học đều vận hành theo **Quy luật Tuần hoàn**. Hãy nói cho ta biết nguyên tố hay phản ứng nào đang làm ngươi băn khoăn, ta sẽ chỉ cho ngươi trật tự hoàn mỹ của tự nhiên!`,
+  },
+  {
+    id: "curie",
+    name: "Marie Curie",
+    role: "Nobel kép & Thực nghiệm",
+    avatar: "👩‍🔬",
+    badgeColor: "border-teal-500/50 bg-teal-500/15 text-teal-300",
+    intro: `Xin chào em! Cô là **Marie Curie** 🔬.
+Khoa học đòi hỏi sự kiên nhẫn phi thường và lòng tôn trọng thực nghiệm. Cô sẽ đồng hành cùng em khám phá cấu trúc hạt nhân, liên kết electron và sự an toàn trong phòng thí nghiệm. Em muốn tìm hiểu điều gì hôm nay?`,
+  },
+  {
+    id: "chembro",
+    name: "Gen Z ChemBro",
+    role: "Học bá chill & Meme hóa",
+    avatar: "⚡",
+    badgeColor: "border-rose-500/50 bg-rose-500/15 text-rose-300",
+    intro: `Hế lô bro! **ChemBro** đây ⚡!
+Hóa học không khó, chỉ tại bro chưa tìm đúng người "bật mood" thôi. Quăng bài tập vào đây, tôi giải thích bằng ví dụ đời sống, meme trà sữa và mách nước né sạch mọi bẫy đề thi THPT 2025!`,
+  },
+];
+
+interface PromptCategory {
+  id: string;
+  label: string;
+  icon: any;
+  color: string;
+  prompts: string[];
+}
+
+const PROMPT_CATEGORIES: PromptCategory[] = [
+  {
+    id: "organic",
+    label: "Hóa Hữu Cơ (12)",
+    icon: Flame,
+    color: "#F59E0B",
+    prompts: [
+      "Làm sao phân biệt nhanh Glucose và Fructose bằng phản ứng hóa học?",
+      "Phương pháp giải bài toán thủy phân hỗn hợp Ester đơn chức và Ester của Phenol?",
+      "Quy tắc gọi tên danh pháp IUPAC mới cho Ester, Amine và Amino Acid?",
+      "Phân biệt tơ thiên nhiên, tơ bán tổng hợp (nhân tạo) và tơ tổng hợp trong đề thi?",
+    ],
+  },
+  {
+    id: "metal-elec",
+    label: "Kim Loại & Điện Hóa (12)",
+    icon: Zap,
+    color: "#00F5D4",
+    prompts: [
+      "Thứ tự điện phân tại Catot (-) và Anot (+) trong dung dịch chứa CuSO4 và NaCl?",
+      "Cách tính suất điện động chuẩn của pin điện hóa Galvani Zn-Cu và ý nghĩa cầu muối?",
+      "Phân biệt ăn mòn hóa học và ăn mòn điện hóa: 3 điều kiện phát sinh dòng điện?",
+      "Quy tắc alpha và cách xác định chiều phản ứng giữa 2 cặp oxi hóa - khử?",
+    ],
+  },
+  {
+    id: "equilibrium",
+    label: "Cân Bằng & Dung Dịch (11)",
+    icon: Scale,
+    color: "#38BDF8",
+    prompts: [
+      "Nguyên lý Le Chatelier: Khi tăng áp suất hoặc nhiệt độ, cân bằng N2 + 3H2 <=> 2NH3 chuyển dịch thế nào?",
+      "Cách tính pH của dung dịch đệm và acid/base yếu theo hằng số phân ly Ka, Kb?",
+      "Nhận biết các ion và phân tử lưỡng tính theo thuyết Brønsted - Lowry thường gặp trong đề thi?",
+      "Cơ chế hóa học hình thành hiện tượng Mưa acid từ SO2 và khí thải NOx?",
+    ],
+  },
+  {
+    id: "general-10",
+    label: "Nguyên Tử & Enthalpy (10)",
+    icon: Atom,
+    color: "#8B5CF6",
+    prompts: [
+      "Cách viết cấu hình electron của nguyên tử và các ion Fe2+, Fe3+, Cr3+, Cu+?",
+      "Công thức tính biến thiên Enthalpy chuẩn Delta_r H^o theo nhiệt tạo thành và năng lượng liên kết Eb?",
+      "5 yếu tố làm thay đổi tốc độ phản ứng: khi nào hằng số tốc độ k thay đổi?",
+      "Bản chất liên kết hydrogen và vì sao nước sôi ở 100°C trong khi H2S sôi ở -60°C?",
+    ],
+  },
+  {
+    id: "traps-2025",
+    label: "Bẫy Đề Thi Đúng/Sai 2025",
+    icon: ShieldAlert,
+    color: "#EC4899",
+    prompts: [
+      "Chỉ ra các bẫy câu hỏi Đúng/Sai về tính chất của chất béo và xà phòng trong nước cứng?",
+      "Các phát biểu lừa về carbohydrate: thủy phân cellulose, phản ứng màu iodine của tinh bột?",
+      "Bẫy thụ động hóa của Al, Fe, Cr trong HNO3 và H2SO4 đặc nguội: khi nào phản ứng vẫn xảy ra?",
+      "Bẫy phát biểu về polymer: phân loại chất dẻo nhiệt rắn bakelite và tơ polyamide?",
+    ],
+  },
+  {
+    id: "conservation",
+    label: "4 Định Luật Bảo Toàn",
+    icon: Compass,
+    color: "#10B981",
+    prompts: [
+      "Làm sao áp dụng bảo toàn electron cho bài toán sắt và oxit sắt tác dụng với HNO3?",
+      "Phương pháp giải nhanh thủy phân ester bằng bảo toàn khối lượng?",
+      "Bảo toàn nguyên tố Oxygen trong phản ứng khử oxit kim loại bằng CO/H2?",
+      "Bảo toàn điện tích trong dung dịch: cách chặn khoảng số mol và giải bài toán kết tủa?",
+    ],
+  },
 ];
 
 const REDOX_PRESETS = [
@@ -40,34 +164,54 @@ const REDOX_PRESETS = [
 ];
 
 export default function StudentAiTutorPage() {
-  const [activeTab, setActiveTab] = useState<"chat" | "redox">("chat");
+  const [activeTab, setActiveTab] = useState<"chat" | "chains" | "redox">("chat");
+  const [selectedCategory, setSelectedCategory] = useState<string>("organic");
+  const [selectedPersona, setSelectedPersona] = useState<string>("socratic");
+
+  const currentPersonaData =
+    SCIENTIST_PERSONAS.find((p) => p.id === selectedPersona) || SCIENTIST_PERSONAS[0];
 
   // Chat state
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "welcome-1",
       sender: "ai",
-      text: `Xin chào em! Thầy là **Giáo sư Socratic ChemVerse VN** 🧪.
-Thầy sẽ hướng dẫn em tiếp cận các bài toán Hóa học THPT bằng **4 Định luật Bảo toàn**:
-- **Bảo toàn electron** ($\\sum n_{e\\text{ nhường}} = \\sum n_{e\\text{ nhận}}$)
-- **Bảo toàn khối lượng** ($m_{\\text{chất đầu}} = m_{\\text{sản phẩm}}$)
-- **Bảo toàn mol nguyên tố** (Carbon, Nitrogen, Oxygen, kim loại)
-- **Bảo toàn điện tích** trong dung dịch điện li
-
-Em đang gặp khó khăn ở bài toán hay chuyên đề Hóa học nào? Hãy hỏi thầy nhé!`,
+      text: SCIENTIST_PERSONAS[0].intro,
       time: "Vừa xong",
+      personaAvatar: SCIENTIST_PERSONAS[0].avatar,
+      personaName: SCIENTIST_PERSONAS[0].name,
     },
   ]);
   const [userInput, setUserInput] = useState("");
   const [isAiTyping, setIsAiTyping] = useState(false);
 
+  const handleSelectPersona = (personaId: string) => {
+    setSelectedPersona(personaId);
+    const p = SCIENTIST_PERSONAS.find((item) => item.id === personaId);
+    if (p) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: "switch-" + Date.now(),
+          sender: "ai",
+          text: p.intro,
+          time: new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+          personaAvatar: p.avatar,
+          personaName: p.name,
+        },
+      ]);
+    }
+  };
+
+  // Reaction Chain State
+  const [startCompound, setStartCompound] = useState("CH4");
+  const [targetCompound, setTargetCompound] = useState("Ethyl ethanoate (CH3COOC2H5)");
+  const [chainResult, setChainResult] = useState<string | null>(null);
+  const [isDesigningChain, setIsDesigningChain] = useState(false);
+
   // Redox Balancer state
-  const [equationInput, setEquationInput] = useState(
-    "Fe3O4 + HNO3 -> Fe(NO3)3 + NO + H2O"
-  );
-  const [redoxSolution, setRedoxSolution] = useState<RedoxStepSolution | null>(
-    null
-  );
+  const [equationInput, setEquationInput] = useState("Fe3O4 + HNO3 -> Fe(NO3)3 + NO + H2O");
+  const [redoxSolution, setRedoxSolution] = useState<RedoxStepSolution | null>(null);
   const [isBalancing, setIsBalancing] = useState(false);
 
   // Send Chat message
@@ -89,15 +233,18 @@ Em đang gặp khó khăn ở bài toán hay chuyên đề Hóa học nào? Hãy
     setUserInput("");
     setIsAiTyping(true);
 
+    // Kích hoạt thưởng quest AI
+    completeQuest("quest-ai");
+
     try {
       const res = await fetch("/api/student/ai-tutor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "chat", message: text }),
+        body: JSON.stringify({ mode: "chat", message: text, persona: selectedPersona }),
       });
       const json = await res.json();
 
-      const aiReply = json.replyText || "Thầy đã ghi nhận câu hỏi của em.";
+      const aiReply = json.replyText || "Đã ghi nhận câu hỏi của bạn.";
       setMessages((prev) => [
         ...prev,
         {
@@ -108,6 +255,8 @@ Em đang gặp khó khăn ở bài toán hay chuyên đề Hóa học nào? Hãy
             hour: "2-digit",
             minute: "2-digit",
           }),
+          personaAvatar: currentPersonaData.avatar,
+          personaName: currentPersonaData.name,
         },
       ]);
     } catch {
@@ -125,6 +274,36 @@ Em đang gặp khó khăn ở bài toán hay chuyên đề Hóa học nào? Hãy
       ]);
     } finally {
       setIsAiTyping(false);
+    }
+  };
+
+  // Run Reaction Chain Designer
+  const handleDesignChain = async () => {
+    if (!startCompound.trim() || !targetCompound.trim() || isDesigningChain) return;
+
+    setIsDesigningChain(true);
+    setChainResult(null);
+
+    try {
+      const res = await fetch("/api/student/ai-tutor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "reaction-chain",
+          startCompound: startCompound.trim(),
+          targetCompound: targetCompound.trim(),
+        }),
+      });
+      const json = await res.json();
+      if (json.ok && json.replyText) {
+        setChainResult(json.replyText);
+      } else {
+        setChainResult("Không thể thiết kế chuỗi chuyển hóa này. Vui lòng kiểm tra lại chất đầu và chất sản phẩm.");
+      }
+    } catch {
+      setChainResult("Lỗi kết nối khi thiết kế lộ trình chuyển hóa hóa học.");
+    } finally {
+      setIsDesigningChain(false);
     }
   };
 
@@ -151,40 +330,56 @@ Em đang gặp khó khăn ở bài toán hay chuyên đề Hóa học nào? Hãy
     }
   };
 
+  const activeCategoryData =
+    PROMPT_CATEGORIES.find((c) => c.id === selectedCategory) || PROMPT_CATEGORIES[0];
+
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-      {/* Header */}
+      {/* 1. Header Banner */}
       <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-purple-500/35 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1.5">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-purple-500/15 text-purple-300 border border-purple-500/40">
               <Bot className="w-3.5 h-3.5 text-[#8B5CF6]" />
-              SOCRATIC CHEMISTRY AI TUTOR &amp; REDOX BALANCER
+              TOÀN NĂNG HÓA HỌC THPT — GDPT 2018 &amp; ĐỀ THI 2025
             </span>
             <h1 className="text-2xl sm:text-3xl font-black text-white">
-              Gia Sư Hóa Học Socratic &amp; Cân Bằng Oxi Hóa - Khử
+              Gia Sư Hóa Học Thông Minh ChemVerse AI
             </h1>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-3xl">
-              Định hướng tư duy giải toán bằng 4 Định luật Bảo toàn (Bảo toàn mol nguyên tố,
-              khối lượng, electron, điện tích) và công cụ tự động thăng bằng electron cho mọi phản ứng
-              oxi hóa - khử phức tạp.
+            <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
+              Giải đáp mọi câu hỏi trong toàn bộ chương trình Hóa học Lớp 10, 11, 12: Hóa Hữu cơ,
+              Hóa Vô cơ, Điện hóa, Cân bằng Le Chatelier, pH, Năng lượng Enthalpy, phát hiện bẫy trắc nghiệm Đúng/Sai,
+              và cố vấn giải nhanh bằng 4 Định luật Bảo toàn.
             </p>
           </div>
         </div>
 
-        {/* Mode Switcher Tabs */}
-        <div className="flex items-center gap-2 pt-2 border-t border-slate-800">
+        {/* 2. Workspace Navigation Tabs */}
+        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-800">
           <button
             type="button"
             onClick={() => setActiveTab("chat")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer border ${
               activeTab === "chat"
-                ? "bg-purple-600 text-white shadow-lg shadow-purple-600/30"
-                : "bg-slate-900 text-slate-400 hover:text-white border border-slate-800"
+                ? "bg-purple-600 text-white border-purple-500 shadow-lg shadow-purple-600/30"
+                : "bg-slate-900 text-slate-400 hover:text-white border-slate-800"
             }`}
           >
             <Bot className="w-4 h-4" />
-            <span>Gia Sư Socratic (4 Định Luật Bảo Toàn)</span>
+            <span>🤖 Trò Chuyện &amp; Hỏi Đáp Toàn Năng</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("chains")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer border ${
+              activeTab === "chains"
+                ? "bg-sky-500 text-slate-950 border-sky-400 font-black shadow-lg shadow-sky-500/25"
+                : "bg-slate-900 text-slate-400 hover:text-white border-slate-800"
+            }`}
+          >
+            <GitFork className="w-4 h-4" />
+            <span>🔄 Thiết Kế Chuỗi Chuyển Hóa</span>
           </button>
 
           <button
@@ -193,14 +388,14 @@ Em đang gặp khó khăn ở bài toán hay chuyên đề Hóa học nào? Hãy
               setActiveTab("redox");
               if (!redoxSolution) handleBalanceRedox();
             }}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer border ${
               activeTab === "redox"
-                ? "bg-[#00F5D4] text-slate-950 shadow-lg shadow-[#00F5D4]/25"
-                : "bg-slate-900 text-slate-400 hover:text-white border border-slate-800"
+                ? "bg-[#00F5D4] text-slate-950 border-[#00F5D4] font-black shadow-lg shadow-[#00F5D4]/25"
+                : "bg-slate-900 text-slate-400 hover:text-white border-slate-800"
             }`}
           >
             <Scale className="w-4 h-4" />
-            <span>Cân Bằng Oxi Hóa - Khử Tự Động</span>
+            <span>⚡ Cân Bằng Oxi Hóa - Khử Tự Động</span>
           </button>
         </div>
       </section>
@@ -209,226 +404,387 @@ Em đang gặp khó khăn ở bài toán hay chuyên đề Hóa học nào? Hãy
       {/* TAB 1: SOCRATIC CHAT WORKSPACE                          */}
       {/* ======================================================== */}
       {activeTab === "chat" && (
-        <section className="lab-glass-card rounded-3xl p-6 border border-slate-800 flex flex-col h-[700px]">
-          {/* Quick Prompts Chips */}
-          <div className="flex flex-wrap items-center gap-2 pb-4 border-b border-slate-800">
-            <span className="text-xs text-slate-400 flex items-center gap-1.5 font-bold">
-              <Lightbulb className="w-3.5 h-3.5 text-amber-400" /> Gợi ý câu hỏi:
-            </span>
-            {QUICK_PROMPTS.map((prompt, pIdx) => (
-              <button
-                key={pIdx}
-                type="button"
-                onClick={() => handleSendMessage(prompt)}
-                className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[11px] text-slate-300 hover:text-white transition cursor-pointer truncate max-w-xs"
-              >
-                {prompt}
-              </button>
-            ))}
-          </div>
+        <section className="space-y-4">
+          {/* Persona Switcher Bar */}
+          <div className="rounded-3xl p-4 sm:p-5 bg-gradient-to-r from-slate-900/90 via-purple-950/20 to-slate-900/90 border border-purple-500/30 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-purple-300 font-extrabold flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-[#00F5D4]" />
+                Chọn Nhà Khoa Học / Nhân Cách Đồng Hành:
+              </span>
+              <span className="text-[11px] text-slate-400 hidden sm:inline">
+                Chuyển đổi phong cách đàm đạo theo sở thích
+              </span>
+            </div>
 
-          {/* Chat Messages Log */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 scrollbar-thin">
-            {messages.map((m) => {
-              const isAi = m.sender === "ai";
-              return (
-                <div
-                  key={m.id}
-                  className={`flex items-start gap-3 ${
-                    isAi ? "justify-start" : "justify-end"
-                  }`}
-                >
-                  {isAi && (
-                    <div className="w-8 h-8 rounded-xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-300 shrink-0 mt-1">
-                      <Bot className="w-4 h-4" />
-                    </div>
-                  )}
-
-                  <div
-                    className={`max-w-2xl p-4 rounded-2xl text-xs sm:text-sm leading-relaxed ${
-                      isAi
-                        ? "bg-slate-900/90 border border-slate-800 text-slate-200"
-                        : "bg-purple-600 text-white font-medium shadow-md shadow-purple-600/20"
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {SCIENTIST_PERSONAS.map((p) => {
+                const isSelected = selectedPersona === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => handleSelectPersona(p.id)}
+                    className={`p-3 rounded-2xl border text-left transition flex items-center gap-3 cursor-pointer ${
+                      isSelected
+                        ? "bg-purple-600/20 border-purple-400 text-white shadow-lg shadow-purple-500/20 ring-1 ring-purple-400"
+                        : "bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-700 hover:bg-slate-850"
                     }`}
                   >
-                    <ChemFormula content={m.text} />
-                    <div
-                      className={`text-[10px] mt-2 font-mono text-right ${
-                        isAi ? "text-slate-500" : "text-purple-200/80"
-                      }`}
-                    >
-                      {m.time}
+                    <div className="text-2xl shrink-0 p-1 rounded-xl bg-slate-800/80 border border-slate-700">
+                      {p.avatar}
                     </div>
-                  </div>
-                </div>
-              );
-            })}
-
-            {isAiTyping && (
-              <div className="flex items-center gap-2 text-xs text-purple-300 font-mono italic">
-                <Bot className="w-4 h-4 animate-spin text-purple-400" />
-                <span>Giáo sư Socratic đang phân tích phương pháp bảo toàn...</span>
-              </div>
-            )}
+                    <div className="overflow-hidden">
+                      <div className="font-bold text-xs truncate text-white">{p.name}</div>
+                      <div className="text-[10px] text-slate-400 truncate">{p.role}</div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          {/* Input Box */}
-          <div className="pt-4 border-t border-slate-800">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                handleSendMessage();
-              }}
-              className="flex items-center gap-2"
-            >
-              <input
-                type="text"
-                placeholder="Nhập câu hỏi hoặc bài toán Hóa học THPT (ví dụ: giải bài toán sắt tác dụng HNO3)..."
-                value={userInput}
-                onChange={(e) => setUserInput(e.target.value)}
-                disabled={isAiTyping}
-                className="flex-1 px-4 py-3 rounded-2xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-white text-xs sm:text-sm outline-none transition disabled:opacity-50"
-              />
-              <button
-                type="submit"
-                disabled={!userInput.trim() || isAiTyping}
-                className="px-5 py-3 rounded-2xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-xs flex items-center gap-2 transition cursor-pointer shadow-lg shadow-purple-600/25"
+          {/* Quick Categories Bar */}
+          <div className="rounded-2xl p-4 bg-slate-950/70 border border-slate-800 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-slate-400 font-bold flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[#00F5D4]" /> Chọn chủ đề em cần hỏi nhanh:
+              </span>
+              <span className="text-[11px] text-slate-500">Bao phủ toàn bộ Lớp 10, 11, 12</span>
+            </div>
+
+            {/* Category Pills */}
+            <div className="flex flex-wrap items-center gap-2">
+              {PROMPT_CATEGORIES.map((cat) => {
+                const Icon = cat.icon;
+                const isSelected = selectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => setSelectedCategory(cat.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border ${
+                      isSelected
+                        ? "bg-slate-900 font-black shadow-sm"
+                        : "bg-slate-950/60 text-slate-400 hover:text-white border-slate-800 hover:bg-slate-900/40"
+                    }`}
+                    style={
+                      isSelected
+                        ? { borderColor: `${cat.color}70`, color: cat.color }
+                        : {}
+                    }
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{cat.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Prompt Chips in active category */}
+            <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80">
+              {activeCategoryData.prompts.map((pText, pIdx) => (
+                <button
+                  key={pIdx}
+                  type="button"
+                  onClick={() => handleSendMessage(pText)}
+                  className="px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/50 text-xs text-slate-300 hover:text-white transition cursor-pointer text-left flex items-center gap-1.5 group"
+                >
+                  <ArrowRight className="w-3 h-3 text-cyan-400 shrink-0 group-hover:translate-x-0.5 transition" />
+                  <span>{pText}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Chat Window */}
+          <div className="lab-glass-card rounded-3xl p-6 border border-slate-800 flex flex-col h-[650px]">
+            {/* Chat Messages Log */}
+            <div className="flex-1 overflow-y-auto p-2 sm:p-4 space-y-4 scrollbar-thin">
+              {messages.map((m) => {
+                const isAi = m.sender === "ai";
+                return (
+                  <div
+                    key={m.id}
+                    className={`flex items-start gap-3 ${
+                      isAi ? "justify-start" : "justify-end"
+                    }`}
+                  >
+                    {isAi && (
+                      <div className="w-8 h-8 rounded-xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-lg shrink-0 mt-1 shadow-inner">
+                        {m.personaAvatar || currentPersonaData.avatar}
+                      </div>
+                    )}
+
+                    <div
+                      className={`max-w-2xl p-4 sm:p-5 rounded-2xl text-xs sm:text-sm leading-relaxed ${
+                        isAi
+                          ? "bg-slate-900/90 border border-slate-800 text-slate-200 shadow-md"
+                          : "bg-purple-600 text-white font-medium shadow-md shadow-purple-600/20"
+                      }`}
+                    >
+                      {isAi && (
+                        <div className="text-[11px] font-bold text-purple-300 mb-1 flex items-center gap-1">
+                          <span>{m.personaName || currentPersonaData.name}</span>
+                        </div>
+                      )}
+                      <ChemFormula content={m.text} />
+                      <div
+                        className={`text-[10px] mt-2 font-mono text-right ${
+                          isAi ? "text-slate-500" : "text-purple-200/80"
+                        }`}
+                      >
+                        {m.time}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+
+              {isAiTyping && (
+                <div className="flex items-center gap-2 text-xs text-purple-300 font-mono italic p-2 bg-purple-500/10 rounded-xl border border-purple-500/20 w-fit">
+                  <span className="text-base animate-bounce">{currentPersonaData.avatar}</span>
+                  <span>{currentPersonaData.name} đang suy ngẫm và soạn lời phản hồi...</span>
+                </div>
+              )}
+            </div>
+
+            {/* Input Box */}
+            <div className="pt-4 border-t border-slate-800">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSendMessage();
+                }}
+                className="flex items-center gap-2"
               >
-                <Send className="w-4 h-4" />
-                <span className="hidden sm:inline">Gửi Câu Hỏi</span>
-              </button>
-            </form>
+                <input
+                  type="text"
+                  placeholder="Hỏi bất kỳ điều gì: tính pH, thủy phân ester, pin điện hóa, cấu hình electron, bẫy đề thi..."
+                  value={userInput}
+                  onChange={(e) => setUserInput(e.target.value)}
+                  disabled={isAiTyping}
+                  className="flex-1 px-4 py-3 rounded-2xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-white text-xs sm:text-sm outline-none transition disabled:opacity-50"
+                />
+                <button
+                  type="submit"
+                  disabled={!userInput.trim() || isAiTyping}
+                  className="px-5 py-3 rounded-2xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-xs flex items-center gap-2 transition cursor-pointer shadow-lg shadow-purple-600/25 shrink-0"
+                >
+                  <Send className="w-4 h-4" />
+                  <span className="hidden sm:inline">Gửi Câu Hỏi</span>
+                </button>
+              </form>
+            </div>
           </div>
         </section>
       )}
 
       {/* ======================================================== */}
-      {/* TAB 2: AUTOMATED REDOX BALANCER                         */}
+      {/* TAB 2: REACTION CHAIN SYNTHESIS ROUTE DESIGNER          */}
       {/* ======================================================== */}
-      {activeTab === "redox" && (
-        <section className="space-y-6">
-          {/* Preset Buttons & Input */}
-          <div className="lab-glass-card rounded-3xl p-6 border border-cyan-500/35 space-y-4">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-slate-400 font-bold flex items-center gap-1.5">
-                <Flame className="w-3.5 h-3.5 text-amber-400" /> Phản ứng oxi hóa - khử kinh điển:
-              </span>
-              {REDOX_PRESETS.map((preset, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  onClick={() => {
-                    setEquationInput(preset.value);
-                    handleBalanceRedox(preset.value);
-                  }}
-                  className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-mono text-slate-300 hover:text-white transition cursor-pointer"
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
+      {activeTab === "chains" && (
+        <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-sky-500/30 space-y-6">
+          <div className="space-y-1">
+            <span className="text-xs font-mono font-bold text-sky-400 flex items-center gap-1.5">
+              <GitFork className="w-4 h-4" /> REACTION ROUTE SYNTHESIZER
+            </span>
+            <h2 className="text-xl sm:text-2xl font-black text-white">
+              Thiết Kế Chuỗi Chuyển Hóa Hóa Học Tự Động
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300">
+              Nhập chất ban đầu và chất sản phẩm mục tiêu. Trí tuệ nhân tạo ChemVerse AI sẽ vạch ra
+              lộ trình điều chế từng bước kèm phương trình KaTeX cân bằng, điều kiện xúc tác và bẫy đề thi.
+            </p>
+          </div>
 
-            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+          {/* Input Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-slate-300">
+                Chất xuất phát (Starting Compound):
+              </label>
               <input
                 type="text"
-                placeholder="Nhập phương trình chưa cân bằng (VD: Fe3O4 + HNO3 -> Fe(NO3)3 + NO + H2O)..."
+                value={startCompound}
+                onChange={(e) => setStartCompound(e.target.value)}
+                placeholder="Ví dụ: CH4, C2H4, Tinh bột, FeS2..."
+                className="w-full px-4 py-3 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs sm:text-sm focus:border-sky-500 outline-none"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-slate-300">
+                Sản phẩm đích cần điều chế (Target Compound):
+              </label>
+              <input
+                type="text"
+                value={targetCompound}
+                onChange={(e) => setTargetCompound(e.target.value)}
+                placeholder="Ví dụ: Ethyl acetate, Cao su Buna, Axit picric..."
+                className="w-full px-4 py-3 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs sm:text-sm focus:border-sky-500 outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Quick Preset Buttons */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-slate-400 font-bold">Chuỗi điển hình:</span>
+            {[
+              { start: "CH4 (Methane)", end: "CH3COOC2H5 (Ethyl acetate)" },
+              { start: "C2H4 (Ethylene)", end: "Poly(vinyl chloride) (PVC)" },
+              { start: "Tinh bột", end: "Cao su Buna" },
+              { start: "FeS2 (Pyrite)", end: "Fe2(SO4)3" },
+            ].map((preset, idx) => (
+              <button
+                key={idx}
+                onClick={() => {
+                  setStartCompound(preset.start);
+                  setTargetCompound(preset.end);
+                }}
+                className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] text-slate-300 hover:text-white transition cursor-pointer"
+              >
+                {preset.start} → {preset.end}
+              </button>
+            ))}
+          </div>
+
+          <button
+            onClick={handleDesignChain}
+            disabled={isDesigningChain || !startCompound || !targetCompound}
+            className="w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 hover:brightness-110 transition cursor-pointer shadow-lg shadow-sky-500/20 disabled:opacity-50"
+          >
+            {isDesigningChain ? (
+              <>
+                <RefreshCw className="w-4 h-4 animate-spin" />
+                <span>Đang tính toán các giai đoạn chuyển hóa...</span>
+              </>
+            ) : (
+              <>
+                <GitFork className="w-4 h-4" />
+                <span>Thiết Kế Chuỗi Phản Ứng Bằng AI</span>
+              </>
+            )}
+          </button>
+
+          {/* Result Card */}
+          {chainResult && (
+            <div className="rounded-3xl p-6 bg-slate-950/90 border border-sky-500/40 shadow-xl space-y-4">
+              <div className="flex items-center gap-2 text-sky-400 font-bold text-xs uppercase tracking-wider">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                Lộ Trình Chuyển Hóa Chi Tiết (GDPT 2018)
+              </div>
+              <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs sm:text-sm text-slate-200 leading-relaxed overflow-x-auto">
+                <ChemFormula content={chainResult} />
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* ======================================================== */}
+      {/* TAB 3: REDOX BALANCER WORKSPACE                         */}
+      {/* ======================================================== */}
+      {activeTab === "redox" && (
+        <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-emerald-500/30 space-y-6">
+          <div className="space-y-1">
+            <span className="text-xs font-mono font-bold text-[#00F5D4] flex items-center gap-1.5">
+              <Scale className="w-4 h-4" /> AUTOMATIC ELECTRON BALANCER
+            </span>
+            <h2 className="text-xl sm:text-2xl font-black text-white">
+              Cân Bằng Phản Ứng Oxi Hóa - Khử (4 Bước Thăng Bằng Electron)
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-300">
+              Tự động xác định số oxi hóa biến đổi, thiết lập quá trình oxi hóa / khử và tính toán
+              hệ số cân bằng tối giản chính xác 100%.
+            </p>
+          </div>
+
+          {/* Input & Presets */}
+          <div className="space-y-3">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <input
+                type="text"
                 value={equationInput}
                 onChange={(e) => setEquationInput(e.target.value)}
-                className="flex-1 px-4 py-3 rounded-2xl bg-slate-950 border border-slate-800 focus:border-[#00F5D4] text-white font-mono text-xs sm:text-sm outline-none transition"
+                placeholder="Nhập phản ứng dạng: Fe3O4 + HNO3 -> Fe(NO3)3 + NO + H2O..."
+                className="flex-1 px-4 py-3 rounded-2xl bg-slate-950 border border-slate-800 text-white font-mono text-xs sm:text-sm focus:border-[#00F5D4] outline-none"
               />
               <button
                 type="button"
                 onClick={() => handleBalanceRedox()}
-                disabled={isBalancing}
-                className="px-6 py-3 rounded-2xl bg-[#00F5D4] hover:bg-cyan-300 text-slate-950 font-black text-xs flex items-center justify-center gap-2 transition cursor-pointer shadow-lg shadow-[#00F5D4]/20"
+                disabled={isBalancing || !equationInput.trim()}
+                className="px-6 py-3 rounded-2xl bg-[#00F5D4] text-slate-950 font-bold text-xs flex items-center justify-center gap-2 hover:bg-[#00F5D4]/80 transition cursor-pointer shadow-lg shadow-[#00F5D4]/20 disabled:opacity-50 shrink-0"
               >
-                <Sparkles className="w-4 h-4" />
+                {isBalancing ? (
+                  <RefreshCw className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Zap className="w-4 h-4" />
+                )}
                 <span>Cân Bằng Ngay</span>
               </button>
             </div>
+
+            {/* Preset Buttons */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs text-slate-400 font-bold">Phương trình mẫu:</span>
+              {REDOX_PRESETS.map((p, pIdx) => (
+                <button
+                  key={pIdx}
+                  type="button"
+                  onClick={() => {
+                    setEquationInput(p.value);
+                    handleBalanceRedox(p.value);
+                  }}
+                  className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] text-slate-300 hover:text-white transition cursor-pointer font-mono"
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* Detailed 5-Step Solution */}
+          {/* Redox Solution Cards */}
           {redoxSolution && (
-            <div className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-slate-800 space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
-                <div>
-                  <span className="text-xs font-mono font-bold text-[#00F5D4] uppercase tracking-wider block">
-                    KẾT QUẢ CÂN BẰNG THĂNG BẰNG ELECTRON:
-                  </span>
-                  <div className="text-base sm:text-xl font-bold text-white font-mono mt-2 overflow-x-auto">
-                    <ChemFormula content={redoxSolution.balancedEquation} block />
-                  </div>
-                </div>
+            <div className="rounded-3xl p-6 bg-slate-950/90 border border-emerald-500/30 space-y-5">
+              <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs uppercase tracking-wider">
+                <CheckCircle2 className="w-4 h-4" /> Kết Quả Cân Bằng Hoàn Chỉnh
               </div>
 
-              {/* 5 STEPS BREAKDOWN */}
+              {/* Balanced Equation Big Display */}
+              <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-center text-sm sm:text-base text-[#00F5D4] overflow-x-auto">
+                <ChemFormula content={redoxSolution.balancedEquation} block />
+              </div>
+
+              {/* Step by step */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Bước 1: Chất khử & Chất Oxi hóa */}
-                <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
-                  <div className="text-xs font-bold text-amber-400 flex items-center gap-1.5 font-mono">
-                    <span className="w-5 h-5 rounded-md bg-amber-500/20 flex items-center justify-center">1</span>
-                    XÁC ĐỊNH SỐ OXI HÓA THAY ĐỔI:
-                  </div>
-                  <ul className="text-xs text-slate-300 space-y-1 pl-2">
-                    <li>• Chất khử: <strong className="text-white">{redoxSolution.reducingAgent}</strong></li>
-                    <li>• Chất oxi hóa: <strong className="text-white">{redoxSolution.oxidizingAgent}</strong></li>
-                  </ul>
-                </div>
-
-                {/* Bước 2: Quá trình nhường / nhận e */}
-                <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
-                  <div className="text-xs font-bold text-[#00F5D4] flex items-center gap-1.5 font-mono">
-                    <span className="w-5 h-5 rounded-md bg-cyan-500/20 flex items-center justify-center">2</span>
-                    QUÁ TRÌNH OXI HÓA &amp; KHỬ:
-                  </div>
-                  <div className="text-xs text-slate-200 space-y-1.5 font-mono pl-2">
-                    <div>Quá trình oxi hóa: <ChemFormula content={redoxSolution.halfReactions.oxidation} /></div>
-                    <div>Quá trình khử: <ChemFormula content={redoxSolution.halfReactions.reduction} /></div>
+                <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
+                  <span className="text-xs font-bold text-amber-400">1. Các nguyên tố đổi số oxi hóa:</span>
+                  <div className="text-xs text-slate-300 space-y-1">
+                    {redoxSolution.oxidationStates?.map((el, idx) => (
+                      <div key={idx} className="flex items-center justify-between">
+                        <span className="font-mono text-white">{el.element}:</span>
+                        <span>{el.from} → {el.to} ({el.type})</span>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
-                {/* Bước 3: BCNN & Hệ số */}
-                <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
-                  <div className="text-xs font-bold text-purple-400 flex items-center gap-1.5 font-mono">
-                    <span className="w-5 h-5 rounded-md bg-purple-500/20 flex items-center justify-center">3</span>
-                    THĂNG BẰNG ELECTRON (BCNN):
-                  </div>
-                  <p className="text-xs text-slate-300 leading-relaxed pl-2 font-mono">
-                    Bội chung nhỏ nhất của số electron trao đổi là:{" "}
-                    <strong className="text-[#00F5D4]">{redoxSolution.halfReactions.lcmElectrons}e</strong>.
-                    Nhân hệ số <strong className="text-white">{redoxSolution.halfReactions.multiplierOx}</strong> vào quá trình oxi hóa và hệ số{" "}
-                    <strong className="text-white">{redoxSolution.halfReactions.multiplierRed}</strong> vào quá trình khử.
-                  </p>
-                </div>
-
-                {/* Bước 4: Phương trình ion thu gọn */}
-                <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2">
-                  <div className="text-xs font-bold text-emerald-400 flex items-center gap-1.5 font-mono">
-                    <span className="w-5 h-5 rounded-md bg-emerald-500/20 flex items-center justify-center">4</span>
-                    PHƯƠNG TRÌNH ION THU GỌN:
-                  </div>
-                  <div className="text-xs text-white font-mono pl-2 overflow-x-auto">
-                    <ChemFormula content={redoxSolution.netIonicEquation} />
+                <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
+                  <span className="text-xs font-bold text-purple-400">2. Quá trình oxi hóa &amp; khử:</span>
+                  <div className="text-xs text-slate-300 space-y-1">
+                    <div>Oxi hóa: <ChemFormula content={redoxSolution.halfReactions.oxidation} /></div>
+                    <div>Khử: <ChemFormula content={redoxSolution.halfReactions.reduction} /></div>
                   </div>
                 </div>
               </div>
 
-              {/* Ghi chú bảo toàn nguyên tố & kiểm tra */}
-              <div className="p-5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2">
-                <div className="text-xs font-bold text-amber-300 flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  Quy trình kiểm tra Bảo toàn Nguyên tố &amp; Oxygen:
+              {/* Ion equation if available */}
+              {redoxSolution.netIonicEquation && (
+                <div className="p-3.5 rounded-2xl bg-slate-900/40 border border-slate-800 text-xs text-slate-300 flex items-center justify-between">
+                  <span className="font-bold text-slate-400">Phương trình ion rút gọn:</span>
+                  <ChemFormula content={redoxSolution.netIonicEquation} />
                 </div>
-                <div className="space-y-1.5 text-xs text-slate-300 leading-relaxed">
-                  {redoxSolution.conservationNotes.map((note, nIdx) => (
-                    <div key={nIdx} className="flex items-start gap-2">
-                      <span className="text-slate-500 font-mono">✓</span>
-                      <span>{note}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              )}
             </div>
           )}
         </section>

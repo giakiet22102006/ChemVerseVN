@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -10,38 +10,84 @@ import {
   FlaskConical,
   Bot,
   Atom,
+  GraduationCap,
+  IdCard,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Swords,
 } from "lucide-react";
 
 const STUDENT_NAV_ITEMS = [
   {
     href: "/student/dashboard",
-    label: "Dashboard & Lộ Trình",
+    label: "Tổng quan",
+    shortLabel: "Tổng quan",
     icon: LayoutDashboard,
     color: "#00F5D4",
   },
   {
+    href: "/student/molecular-3d",
+    label: "Phân tử 3D",
+    shortLabel: "3D Phân tử",
+    icon: Atom,
+    color: "#00F5D4",
+  },
+  {
+    href: "/student/chembattle",
+    label: "Đấu trường 1v1",
+    shortLabel: "ChemBattle",
+    icon: Swords,
+    color: "#F43F5E",
+  },
+  {
+    href: "/student/learn",
+    label: "Lộ trình học",
+    shortLabel: "Lộ trình",
+    icon: BookOpen,
+    color: "#38BDF8",
+  },
+  {
+    href: "/student/classrooms",
+    label: "Lớp học",
+    shortLabel: "Lớp học",
+    icon: GraduationCap,
+    color: "#EC4899",
+  },
+  {
     href: "/student/reaction-chains",
-    label: "Chuỗi Phản Ứng Động",
+    label: "Chuỗi phản ứng",
+    shortLabel: "Chuỗi PỨ",
     icon: GitFork,
     color: "#38BDF8",
   },
   {
     href: "/student/exams",
-    label: "Phòng Thi Thử 2025",
+    label: "Thi thử 2025",
+    shortLabel: "Thi thử",
     icon: FileCheck2,
     color: "#F59E0B",
   },
   {
     href: "/student/virtual-lab",
-    label: "Phòng Thí Nghiệm Ảo",
+    label: "Thí nghiệm ảo",
+    shortLabel: "Lab ảo",
     icon: FlaskConical,
     color: "#10B981",
   },
   {
     href: "/student/ai-tutor",
-    label: "Gia Sư Socratic AI",
+    label: "Gia sư AI",
+    shortLabel: "Gia sư AI",
     icon: Bot,
     color: "#8B5CF6",
+  },
+  {
+    href: "/student/profile",
+    label: "Tài khoản",
+    shortLabel: "Hồ sơ",
+    icon: IdCard,
+    color: "#14B8A6",
   },
 ];
 
@@ -51,16 +97,54 @@ export default function StudentLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkScroll = () => {
+    const el = scrollContainerRef.current;
+    if (el) {
+      setCanScrollLeft(el.scrollLeft > 4);
+      setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    }
+  };
+
+  useEffect(() => {
+    checkScroll();
+    window.addEventListener("resize", checkScroll);
+    return () => window.removeEventListener("resize", checkScroll);
+  }, []);
+
+  const scroll = (direction: "left" | "right") => {
+    const el = scrollContainerRef.current;
+    if (el) {
+      const scrollAmount = direction === "left" ? -240 : 240;
+      el.scrollBy({ left: scrollAmount, behavior: "smooth" });
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#0A0F1D] text-slate-100 flex flex-col">
       {/* Student Sub-Navigation Bar */}
-      <nav className="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl sticky top-16 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between overflow-x-auto scrollbar-none py-2 gap-2">
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <span className="hidden md:inline-flex items-center gap-1.5 text-xs font-mono font-bold text-slate-400 mr-2 border-r border-slate-800 pr-3">
-              <Atom className="w-4 h-4 text-[#00F5D4]" /> PHÂN LUỒNG HỌC SINH
-            </span>
+      <nav className="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-xl sticky top-16 z-30">
+        <div className="max-w-7xl mx-auto px-1 sm:px-4 lg:px-6 relative flex items-center">
+          {/* Scroll Left Button (if overflow) */}
+          {canScrollLeft && (
+            <button
+              onClick={() => scroll("left")}
+              className="absolute left-1 z-20 w-7 h-7 rounded-full bg-slate-900/95 border border-slate-700 text-teal-400 flex items-center justify-center hover:bg-slate-800 hover:scale-105 transition shadow-xl cursor-pointer"
+              aria-label="Cuộn sang trái"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+          )}
+
+          {/* Nav Items Container */}
+          <div
+            ref={scrollContainerRef}
+            onScroll={checkScroll}
+            className="w-full flex items-center justify-start lg:justify-center overflow-x-auto py-2 gap-1 sm:gap-1.5 scrollbar-none scroll-smooth px-6 sm:px-8"
+          >
             {STUDENT_NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const isActive =
@@ -72,15 +156,15 @@ export default function StudentLayout({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-all shrink-0 ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                     isActive
                       ? "bg-slate-900 border font-bold shadow-sm"
-                      : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/50 border border-transparent"
+                      : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
                   }`}
                   style={
                     isActive
                       ? {
-                          borderColor: `${item.color}60`,
+                          borderColor: `${item.color}70`,
                           color: item.color,
                           boxShadow: `0 0 12px ${item.color}20`,
                         }
@@ -88,7 +172,7 @@ export default function StudentLayout({
                   }
                 >
                   <Icon
-                    className="w-4 h-4"
+                    className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
                     style={{ color: isActive ? item.color : undefined }}
                   />
                   <span>{item.label}</span>
@@ -96,6 +180,17 @@ export default function StudentLayout({
               );
             })}
           </div>
+
+          {/* Scroll Right Button (if overflow) */}
+          {canScrollRight && (
+            <button
+              onClick={() => scroll("right")}
+              className="absolute right-1 z-20 w-7 h-7 rounded-full bg-slate-900/95 border border-slate-700 text-teal-400 flex items-center justify-center hover:bg-slate-800 hover:scale-105 transition shadow-xl cursor-pointer"
+              aria-label="Cuộn sang phải"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          )}
         </div>
       </nav>
 

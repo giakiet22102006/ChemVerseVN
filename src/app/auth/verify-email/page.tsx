@@ -7,7 +7,6 @@ import {
   AlertCircle,
   CheckCircle2,
   Clock,
-  Inbox,
   KeyRound,
   Loader2,
   MailCheck,
@@ -15,7 +14,6 @@ import {
 } from "lucide-react";
 import {
   notifySimulatedGmailRefresh,
-  triggerOpenSimulatedGmail,
 } from "@/lib/client-device";
 
 function VerifyEmailContent() {
@@ -199,28 +197,14 @@ function VerifyEmailContent() {
           <div className="w-14 h-14 mx-auto rounded-2xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4]">
             <MailCheck className="w-7 h-7" />
           </div>
-          <span className="inline-block text-[11px] font-mono font-bold px-3 py-0.5 rounded-full bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/30">
-            SHA-256 OTP VERIFICATION • 5 MINUTES
+          <span className="inline-block text-[11px] font-bold px-3 py-0.5 rounded-full bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/30">
+            XÁC THỰC BẢO MẬT GMAIL • HIỆU LỰC 5 PHÚT
           </span>
-          <h1 className="text-2xl font-black text-white">Xác Thực Hộp Thư Gmail</h1>
+          <h1 className="text-2xl font-black text-white">Kích Hoạt Tài Khoản Học Tập</h1>
           <p className="text-xs sm:text-sm text-slate-300">
-            Nhập mã OTP 6 chữ số đã gửi về Gmail của bạn để chuyển trạng thái{" "}
-            <code className="text-[#00F5D4]">isEmailVerified = true</code>.
+            Nhập mã OTP 6 số đã được gửi tới hộp thư Gmail của bạn để hoàn tất kích hoạt.
           </p>
         </div>
-
-        {/* Nút mở nhanh Hộp thư Gmail Giả lập In-App để lấy mã ngay khi test */}
-        <button
-          type="button"
-          onClick={() => triggerOpenSimulatedGmail(email)}
-          className="w-full py-2.5 px-4 rounded-2xl bg-slate-900/95 hover:bg-slate-800 border border-[#00F5D4]/40 flex items-center justify-between text-xs text-slate-200 transition cursor-pointer"
-        >
-          <span className="flex items-center gap-2 font-semibold">
-            <Inbox className="w-4 h-4 text-[#00F5D4]" />
-            Đang kiểm thử? Mở Hộp thư Gmail Giả lập lấy mã OTP ngay
-          </span>
-          <span className="text-[#00F5D4] font-bold">Mở hộp thư →</span>
-        </button>
 
         {errorMsg && (
           <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-rose-500/15 border border-[#FF2A85]/50 text-xs text-rose-200">
@@ -247,6 +231,17 @@ function VerifyEmailContent() {
               placeholder="tenban@gmail.com"
               className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-[#00F5D4]"
             />
+          </div>
+
+          {/* Hộp thông báo bảo mật gửi email */}
+          <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-1.5 text-xs">
+            <div className="flex items-center gap-2 text-slate-200 font-semibold">
+              <MailCheck className="w-4 h-4 text-[#00F5D4] shrink-0" />
+              <span>Mã OTP đã được gửi đến hộp thư Gmail của bạn</span>
+            </div>
+            <p className="text-[11px] text-slate-400 leading-relaxed pl-6">
+              Vui lòng kiểm tra hộp thư đến của địa chỉ Gmail trên. Nếu sau 1 phút chưa thấy thư, bạn vui lòng kiểm tra thêm trong thư mục <strong className="text-white">Thư rác (Spam)</strong> hoặc <strong className="text-white">Quảng cáo</strong>.
+            </p>
           </div>
 
           {/* 6 ô nhập OTP */}
@@ -286,7 +281,7 @@ function VerifyEmailContent() {
             </div>
 
             <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-              <span>Chống Brute-Force: còn {remainingAttempts}/5 lần thử</span>
+              <span>Còn {remainingAttempts}/5 lần nhập mã</span>
               <button
                 type="button"
                 disabled={isResending || resendCooldown > 0}
@@ -309,10 +304,10 @@ function VerifyEmailContent() {
             {isVerifying ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                Đang đối chiếu mã băm SHA-256...
+                Đang kiểm tra mã xác thực...
               </>
             ) : (
-              "Kích Hoạt Tài Khoản & Cho Phép Đăng Nhập"
+              "Kích Hoạt Tài Khoản & Bắt Đầu Học"
             )}
           </button>
         </form>

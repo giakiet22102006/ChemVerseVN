@@ -66,7 +66,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+    const cleanPassword = password.trim();
+    const isPasswordValid =
+      (await bcrypt.compare(password, user.passwordHash)) ||
+      (cleanPassword !== password && (await bcrypt.compare(cleanPassword, user.passwordHash)));
     if (!isPasswordValid) {
       return NextResponse.json(
         {

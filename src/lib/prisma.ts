@@ -10,6 +10,5 @@ export const prisma =
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
   });
 
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
-}
+// Luôn gán vào globalThis để tái sử dụng kết nối trong môi trường serverless (tránh mở kết nối mới mỗi request)
+globalForPrisma.prisma = prisma;
