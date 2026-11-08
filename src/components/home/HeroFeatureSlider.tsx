@@ -284,7 +284,7 @@ export function HeroFeatureSlider() {
 
   return (
     <div
-      className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-slate-950/95 border border-white/15 shadow-2xl backdrop-blur-2xl select-none group transition-all duration-300 hover:border-[#00F5D4]/40"
+      className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-slate-950/95 border border-slate-800/80 shadow-2xl select-none group transition-all duration-300 hover:border-slate-700"
       onMouseEnter={() => {
         isHoveredRef.current = true;
       }}
@@ -292,24 +292,24 @@ export function HeroFeatureSlider() {
         isHoveredRef.current = false;
       }}
     >
-      {/* 1. Ambient Radial Morphing Glow (Morph Pulse chuẩn Tuyen-dung-IT) */}
+      {/* 1. Ambient Radial Morphing Glow (Tiết chế opacity tinh tế) */}
       <div
-        className={`absolute -top-24 -right-24 w-96 h-96 rounded-full blur-[72px] pointer-events-none animate-morph-glow transition-colors duration-1000 ${
+        className={`absolute -top-24 -right-24 w-96 h-96 rounded-full blur-[80px] pointer-events-none opacity-40 transition-colors duration-1000 ${
           currentIndex === 0
-            ? "bg-emerald-500/20"
+            ? "bg-emerald-500/15"
             : currentIndex === 1
-            ? "bg-cyan-500/20"
+            ? "bg-cyan-500/15"
             : currentIndex === 2
-            ? "bg-rose-500/20"
+            ? "bg-rose-500/15"
             : currentIndex === 3
-            ? "bg-amber-500/20"
+            ? "bg-amber-500/15"
             : currentIndex === 4
-            ? "bg-purple-500/20"
-            : "bg-teal-500/20"
+            ? "bg-purple-500/15"
+            : "bg-teal-500/15"
         }`}
       />
 
-      {/* 2. Hệ thống Morph Grid Carousel (Tất cả slide cùng xếp chồng 1 khung, transition morphing siêu mượt) */}
+      {/* 2. Hệ thống Morph Grid Carousel */}
       <div className="hero-morph-carousel">
         {FEATURE_SLIDES.map((slide, idx) => {
           const isActive = idx === currentIndex;
@@ -325,20 +325,20 @@ export function HeroFeatureSlider() {
               {/* Top Row: Badge & Số trang / Nút tạm dừng */}
               <div className="flex items-center justify-between gap-2 mb-3 slide-morph-text">
                 <div
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] sm:text-xs font-bold uppercase tracking-wider ${slide.badge.color}`}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] sm:text-xs font-semibold uppercase tracking-wider ${slide.badge.color}`}
                 >
                   <BadgeIcon className="w-3.5 h-3.5 shrink-0" />
                   <span>{slide.badge.text}</span>
                 </div>
 
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] font-semibold text-slate-400">
+                  <span className="text-[11px] font-medium text-slate-300">
                     {idx + 1} / {FEATURE_SLIDES.length}
                   </span>
                   <button
                     type="button"
                     onClick={() => setIsPlaying(!isPlaying)}
-                    className="p-1 rounded-lg bg-white/5 hover:bg-white/15 text-slate-400 hover:text-white transition cursor-pointer"
+                    className="p-1 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 hover:text-white transition cursor-pointer"
                     title={isPlaying ? "Tạm dừng tự động trượt" : "Tiếp tục trượt"}
                   >
                     {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 text-[#00F5D4]" />}
@@ -348,9 +348,9 @@ export function HeroFeatureSlider() {
 
               {/* Title & Description with Morph Stagger */}
               <div className="slide-morph-text mb-4">
-                <h2 className="font-extrabold text-lg sm:text-xl text-white tracking-tight leading-snug">
+                <h2 className="font-bold text-lg sm:text-xl text-white tracking-tight leading-snug">
                   {slide.title}{" "}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00F5D4] via-cyan-300 to-sky-400">
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00F5D4] via-cyan-300 to-sky-300">
                     {slide.highlight}
                   </span>
                 </h2>
@@ -359,22 +359,22 @@ export function HeroFeatureSlider() {
                 </p>
               </div>
 
-              {/* Interactive Preview Mockup Card with Morph Stagger */}
-              <div className="slide-morph-card bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl p-4 shadow-xl relative overflow-hidden mb-4">
-                {/* Background Hue */}
+              {/* Interactive Preview Mockup Card - Solid Surface chống drop FPS */}
+              <div className="slide-morph-card bg-slate-900/95 border border-slate-800 rounded-2xl p-4 shadow-lg relative overflow-hidden mb-4">
+                {/* Subtle Accent Hue */}
                 <div
-                  className={`absolute inset-0 bg-gradient-to-br ${slide.preview.accentGradient} pointer-events-none`}
+                  className={`absolute inset-0 bg-gradient-to-br ${slide.preview.accentGradient} pointer-events-none opacity-50`}
                 />
 
                 {/* Header Mockup */}
-                <div className="flex items-center justify-between pb-2.5 border-b border-white/10 mb-3 relative z-10">
+                <div className="flex items-center justify-between pb-2.5 border-b border-slate-800 mb-3 relative z-10">
                   <div className="flex items-center gap-2">
-                    <span className={`w-2.5 h-2.5 rounded-full ${slide.preview.statusDotColor} animate-ping`} />
+                    <span className={`w-2 h-2 rounded-full ${slide.preview.statusDotColor} ring-4 ring-white/5`} />
                     <span className="font-bold text-xs sm:text-sm text-white">
                       {slide.preview.statusTitle}
                     </span>
                   </div>
-                  <span className="text-[10px] font-medium text-slate-400 truncate max-w-[140px]">
+                  <span className="text-[11px] font-medium text-slate-300 truncate max-w-[140px]">
                     {slide.preview.statusSub}
                   </span>
                 </div>
@@ -382,12 +382,12 @@ export function HeroFeatureSlider() {
                 {/* Metric & Progress */}
                 <div className="relative z-10 space-y-1.5 mb-3">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-slate-300">{slide.preview.metricLabel}</span>
-                    <span className="font-extrabold text-[#00F5D4] text-xs sm:text-sm">
+                    <span className="text-slate-300 font-medium">{slide.preview.metricLabel}</span>
+                    <span className="font-bold text-[#00F5D4] text-xs sm:text-sm">
                       {slide.preview.metricValue}
                     </span>
                   </div>
-                  <div className="w-full bg-white/15 h-2 rounded-full overflow-hidden">
+                  <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
                     <div
                       className={`h-full rounded-full bg-gradient-to-r ${slide.preview.metricBarGradient} transition-all duration-700`}
                       style={{ width: `${slide.preview.metricBarPercent}%` }}
@@ -397,14 +397,14 @@ export function HeroFeatureSlider() {
 
                 {/* Feature Tags */}
                 <div className="relative z-10 space-y-1.5">
-                  <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  <div className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
                     {slide.preview.tagsHeader}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {slide.preview.tags.map((tag, tIdx) => (
                       <span
                         key={tIdx}
-                        className="bg-white/10 border border-white/15 text-slate-200 text-[11px] font-semibold px-2 py-0.5 rounded-full"
+                        className="bg-slate-800/80 border border-slate-700/60 text-slate-200 text-[11px] font-medium px-2 py-0.5 rounded-md"
                       >
                         {tag}
                       </span>
@@ -413,11 +413,11 @@ export function HeroFeatureSlider() {
                 </div>
               </div>
 
-              {/* Action Buttons */}
+              {/* Action Buttons - Academic Tech Styling */}
               <div className="slide-morph-text flex items-center gap-2.5 flex-wrap">
                 <Link
                   href={slide.ctaPrimary.href}
-                  className="inline-flex items-center gap-2 bg-gradient-to-r from-[#00F5D4] to-cyan-400 hover:brightness-110 text-slate-950 font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg shadow-[#00F5D4]/20 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+                  className="inline-flex items-center gap-2 bg-[#00F5D4] hover:bg-[#00e0c2] text-slate-950 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
                 >
                   <PrimaryIcon className="w-4 h-4" />
                   <span>{slide.ctaPrimary.label}</span>
@@ -427,7 +427,7 @@ export function HeroFeatureSlider() {
                 {slide.ctaSecondary && (
                   <Link
                     href={slide.ctaSecondary.href}
-                    className="inline-flex items-center gap-1.5 bg-white/5 hover:bg-white/15 border border-white/15 text-white font-semibold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition-all"
+                    className="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-200 hover:text-white font-medium text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition-all"
                   >
                     <span>{slide.ctaSecondary.label}</span>
                   </Link>

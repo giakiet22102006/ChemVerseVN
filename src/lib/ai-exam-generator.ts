@@ -1321,10 +1321,11 @@ Yêu cầu trả về định dạng JSON thuần túy có cấu trúc:
     // Danh sách model ưu tiên theo thứ tự khả dụng
     const candidateModels = [
       process.env.GEMINI_MODEL,
-      "gemini-3-flash-preview",
+      "gemini-3.5-flash",
       "gemini-3.8-flash",
-      "gemini-2.0-flash",
-      "gemini-2.5-flash",
+      "gemini-3.7-flash",
+      "gemini-flash-latest",
+      "gemini-3-flash-preview",
     ].filter(Boolean) as string[];
 
     let lastError: any = null;

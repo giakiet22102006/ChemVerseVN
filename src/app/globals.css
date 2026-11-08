@@ -60,46 +60,58 @@ code, pre, kbd, samp, .font-code {
     radial-gradient(circle at 80% 75%, rgba(139, 92, 246, 0.05) 0%, transparent 50%);
 }
 
-/* Hiệu ứng kính mờ tối giản chuẩn quốc tế (Minimal Frosted Glass) */
+/* Bề mặt Academic Tech: Tối ưu GPU, hạn chế lạm dụng blur(24px) nặng nề */
 .lab-glass-card {
-  background: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4), inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
 }
 
 .lab-glass-card-pink {
-  background: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4), inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 42, 133, 0.2);
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
 }
 
 .lab-glass-card-purple {
-  background: rgba(15, 23, 42, 0.65);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.4), inset 0 1px 0 0 rgba(255, 255, 255, 0.04);
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.35), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
 }
 
-/* Custom scrollbar mang phong cách ống nghiệm */
+/* Chuẩn Solid Surface: Nền đặc tạo điểm tựa thị giác, chống mỏi mắt và 0% tải GPU */
+.solid-surface {
+  background-color: #0F172A;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.3);
+}
+
+.solid-surface-dark {
+  background-color: #070B14;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* Custom scrollbar thanh lịch, điềm đạm */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: #0A0F1D;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 245, 212, 0.25);
+  background: rgba(148, 163, 184, 0.25);
   border-radius: 9999px;
-  border: 1px solid rgba(0, 245, 212, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.05);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 245, 212, 0.5);
+  background: rgba(0, 245, 212, 0.4);
 }
 
 /* Hiệu ứng tia sáng phản quang bề mặt thủy tinh */
