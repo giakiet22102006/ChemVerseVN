@@ -1,9 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { executeTool, getStandardApiHeaders } from "@/app/api/mcp/route";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(_req: NextRequest | Request) {
   const headers = getStandardApiHeaders();
   const data = executeTool("get_exam_structure_2025", {});
 

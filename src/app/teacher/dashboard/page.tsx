@@ -290,6 +290,8 @@ function TeacherDashboardContent() {
   const [uploadSeries, setUploadSeries] = useState<"KNTT" | "CTST" | "CD">("KNTT");
   const [uploadDuration, setUploadDuration] = useState<number>(50);
   const [isParsing, setIsParsing] = useState(false);
+  const [isExtractingFile, setIsExtractingFile] = useState(false);
+  const [parseBanner, setParseBanner] = useState<string | null>(null);
   const [isPublishing, setIsPublishing] = useState(false);
   const [parsedQuestions, setParsedQuestions] = useState<any[]>([]);
   const [publishedExamResult, setPublishedExamResult] = useState<any | null>(null);
@@ -320,24 +322,65 @@ function TeacherDashboardContent() {
     }
   }, [activeTab]);
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
     setUploadFileName(file.name);
+    setParseBanner(null);
+    const lowerName = file.name.toLowerCase();
+
+    // 1. Đối với file Word (.docx, .doc) hoặc PDF (.pdf):
+    // Gửi multipart/form-data lên server để trích xuất văn bản thuần, không làm đơ/đứng trình duyệt người dùng!
+    if (lowerName.endsWith(".docx") || lowerName.endsWith(".doc") || lowerName.endsWith(".pdf")) {
+      setIsExtractingFile(true);
+      try {
+        const formData = new FormData();
+        formData.append("file", file);
+        const res = await fetch("/api/teacher/upload-exam", {
+          method: "POST",
+          body: formData,
+        });
+        const data = await res.json();
+        if (data.ok && data.rawText) {
+          setUploadRawText(data.rawText);
+          if (data.suggestedTitle) setUploadTitle(data.suggestedTitle);
+          if (data.suggestedGrade) setUploadGrade(data.suggestedGrade);
+          if (data.suggestedSeries) setUploadSeries(data.suggestedSeries);
+          if (data.durationMinutes) setUploadDuration(data.durationMinutes);
+          setParseBanner(
+            `Đã đọc thành công ${data.rawText.length} ký tự từ file ${file.name}. Bấm nút "Phân Tích Cấu Trúc Đề Thi" bên dưới để trích xuất câu hỏi.`
+          );
+        } else {
+          alert("Lỗi trích xuất file: " + (data.error || "Không thể đọc nội dung file"));
+        }
+      } catch (err: any) {
+        alert("Lỗi kết nối khi trích xuất file: " + err.message);
+      } finally {
+        setIsExtractingFile(false);
+        e.target.value = "";
+      }
+      return;
+    }
+
+    // 2. Đối với file văn bản thuần .txt hoặc .json: Đọc an toàn qua UTF-8
     const reader = new FileReader();
     reader.onload = (ev) => {
       const content = ev.target?.result as string;
       if (content) {
         setUploadRawText(content);
+        setParseBanner(`Đã nạp file văn bản ${file.name} (${content.length} ký tự).`);
       }
     };
-    reader.readAsText(file);
+    reader.readAsText(file, "UTF-8");
+    e.target.value = "";
   };
 
   const handleLoadSample = () => {
     setUploadFileName("Mau_De_Thi_THPT_2025.txt");
     setUploadTitle("Đề Thi Thử Hóa Học THPT 2025 — Chuyên Đề Ester & Hóa Học Hữu Cơ");
     setUploadRawText(SAMPLE_EXAM_TEXT);
+    setParseBanner("Đã nạp đề mẫu chuẩn Bộ GD&ĐT 2025. Hãy bấm 'Phân Tích Cấu Trúc Đề Thi' bên dưới.");
   };
 
   const handleParseExam = async () => {
@@ -347,6 +390,7 @@ function TeacherDashboardContent() {
     }
     setIsParsing(true);
     setPublishedExamResult(null);
+    setParseBanner(null);
     try {
       const res = await fetch("/api/teacher/upload-exam", {
         method: "POST",
@@ -359,6 +403,17 @@ function TeacherDashboardContent() {
         if (json.suggestedTitle) setUploadTitle(json.suggestedTitle);
         if (json.suggestedGrade) setUploadGrade(json.suggestedGrade);
         if (json.suggestedSeries) setUploadSeries(json.suggestedSeries);
+        if (json.durationMinutes) setUploadDuration(json.durationMinutes);
+
+        const engineLabel =
+          json.parsedVia === "GEMINI_AI"
+            ? "Trí tuệ nhân tạo Gemini AI"
+            : json.parsedVia === "JSON_DIRECT"
+            ? "Định dạng JSON có sẵn"
+            : "Bộ phân tích thông minh chuẩn Bộ GD&ĐT 2025";
+        setParseBanner(
+          `Thành công! Đã trích xuất ${json.questions?.length || 0} câu hỏi bằng ${engineLabel}. Bạn có thể xem trước và tùy chỉnh bên phải.`
+        );
       } else {
         alert("Lỗi phân tích đề thi: " + (json.error || "Không xác định"));
       }
@@ -1533,28 +1588,72 @@ function TeacherDashboardContent() {
                 <div className="relative border-2 border-dashed border-slate-700 hover:border-emerald-500/70 rounded-2xl p-6 text-center transition bg-slate-950/60 group">
                   <input
                     type="file"
-                    accept=".txt,.json,.docx,.pdf"
+                    accept=".txt,.json,.docx,.doc,.pdf"
                     onChange={handleFileUpload}
-                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
+                    disabled={isExtractingFile}
+                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full disabled:cursor-not-allowed"
                   />
-                  <FileUp className="w-10 h-10 mx-auto text-emerald-400 group-hover:scale-110 transition" />
-                  <div className="text-xs font-bold text-white mt-2">
-                    {uploadFileName ? (
-                      <span className="text-emerald-400">{uploadFileName}</span>
-                    ) : (
-                      "Kéo thả hoặc bấm để chọn file đề thi"
-                    )}
-                  </div>
-                  <div className="text-[11px] text-slate-400 mt-1">
-                    Hỗ trợ định dạng: <strong>.txt</strong>, <strong>.json</strong>, <strong>.docx</strong>, <strong>.pdf</strong>
-                  </div>
+                  {isExtractingFile ? (
+                    <div className="space-y-2 py-2">
+                      <RefreshCw className="w-8 h-8 mx-auto text-[#00F5D4] animate-spin" />
+                      <div className="text-xs font-bold text-[#00F5D4]">
+                        Đang đọc và trích xuất nội dung file {uploadFileName}...
+                      </div>
+                      <div className="text-[11px] text-slate-400">
+                        Xử lý an toàn trên máy chủ, không làm treo trình duyệt
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <FileUp className="w-10 h-10 mx-auto text-emerald-400 group-hover:scale-110 transition" />
+                      <div className="text-xs font-bold text-white mt-2">
+                        {uploadFileName ? (
+                          <span className="text-emerald-400">{uploadFileName}</span>
+                        ) : (
+                          "Kéo thả hoặc bấm để chọn file đề thi"
+                        )}
+                      </div>
+                      <div className="text-[11px] text-slate-400 mt-1">
+                        Hỗ trợ định dạng: <strong>.docx</strong>, <strong>.pdf</strong>, <strong>.txt</strong>, <strong>.json</strong>
+                      </div>
+                    </>
+                  )}
                 </div>
+
+                {/* Banner thông báo kết quả nạp / phân tích */}
+                {parseBanner && (
+                  <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 flex items-start gap-2.5 animate-fadeIn">
+                    <Sparkles className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <div className="flex-1 font-medium">{parseBanner}</div>
+                  </div>
+                )}
 
                 {/* Textarea nhập liệu */}
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-300">
-                    Hoặc dán nội dung văn bản đề thi vào đây:
-                  </label>
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
+                    <span>
+                      Nội dung văn bản đề thi{" "}
+                      {uploadRawText.length > 0 && (
+                        <span className="text-slate-400 font-normal">
+                          ({uploadRawText.length.toLocaleString()} ký tự)
+                        </span>
+                      )}
+                      :
+                    </span>
+                    {uploadRawText.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUploadRawText("");
+                          setUploadFileName("");
+                          setParseBanner(null);
+                        }}
+                        className="text-[11px] text-rose-400 hover:underline cursor-pointer"
+                      >
+                        Xóa nội dung
+                      </button>
+                    )}
+                  </div>
                   <textarea
                     rows={8}
                     value={uploadRawText}

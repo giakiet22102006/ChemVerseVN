@@ -106,23 +106,51 @@ export async function askSocraticChemistryTutor(
     };
   }
 
-  try {
-    const interaction = await client.interactions.create({
-      model: "gemini-3.8-flash",
-      system_instruction: systemInstruction,
-      input: questionPrompt,
-      ...(previousInteractionId ? { previous_interaction_id: previousInteractionId } : {}),
-    });
+  const candidateModels = [
+    "gemini-3.5-flash",
+    "gemini-3.8-flash",
+    "gemini-3.7-flash",
+    "gemini-flash-latest",
+  ];
 
-    return {
-      replyText: interaction.output_text || "Không nhận được phản hồi từ AI Engine.",
-      interactionId: interaction.id ?? null,
-    };
-  } catch (error: any) {
-    console.warn("⚠️ [Gemini API] Quota hoặc lỗi kết nối, kích hoạt Socratic Fallback Engine:", error?.message || error);
-    return {
-      replyText: `**[Trợ lý ChemVerse — Chế độ Hỗ trợ Nhanh]**\n\nĐối với câu hỏi này, em hãy ưu tiên áp dụng **4 Định luật Bảo toàn** để giải quyết nhanh nhất:\n\n1. **Bảo toàn Electron:** Tổng số mol electron cho bằng tổng số mol electron nhận: $\\sum n_{e(\\text{nhường})} = \\sum n_{e(\\text{nhận})}$.\n2. **Bảo toàn Mol Nguyên tố:** Số mol nguyên tố trước phản ứng luôn bằng sau phản ứng.\n3. **Bảo toàn Điện tích:** Trong dung dịch điện ly: $\\sum (n_{\\text{cation}} \\times \\text{điện tích}) = \\sum (n_{\\text{anion}} \\times |\\text{điện tích}|)$.\n\n*Gợi ý tránh bẫy Đúng/Sai:* Luôn kiểm tra kỹ môi trường phản ứng và trạng thái oxi hóa cao nhất!`,
-      interactionId: null,
-    };
+  for (const model of candidateModels) {
+    try {
+      try {
+        const interaction = await client.interactions.create({
+          model,
+          system_instruction: systemInstruction,
+          input: questionPrompt,
+          ...(previousInteractionId ? { previous_interaction_id: previousInteractionId } : {}),
+        });
+
+        if (interaction.output_text) {
+          return {
+            replyText: interaction.output_text,
+            interactionId: interaction.id ?? null,
+          };
+        }
+      } catch (intErr: any) {
+        // Fallback sang models.generateContent nếu interactions gặp 503/404
+        const genRes = await client.models.generateContent({
+          model,
+          contents: `${systemInstruction}\n\n${questionPrompt}`,
+        });
+
+        if (genRes.text) {
+          return {
+            replyText: genRes.text,
+            interactionId: null,
+          };
+        }
+      }
+    } catch (error: any) {
+      console.warn(`⚠️ [Gemini API] Model ${model} gặp lỗi hoặc quota:`, error?.message || error);
+    }
   }
+
+  // Fallback an toàn nếu toàn bộ model AI không phản hồi
+  return {
+    replyText: `**[Trợ lý ChemVerse — Chế độ Hỗ trợ Nhanh]**\n\nĐối với câu hỏi này, em hãy ưu tiên áp dụng **4 Định luật Bảo toàn** để giải quyết nhanh nhất:\n\n1. **Bảo toàn Electron:** Tổng số mol electron cho bằng tổng số mol electron nhận: $\\sum n_{e(\\text{nhường})} = \\sum n_{e(\\text{nhận})}$.\n2. **Bảo toàn Mol Nguyên tố:** Số mol nguyên tố trước phản ứng luôn bằng sau phản ứng.\n3. **Bảo toàn Điện tích:** Trong dung dịch điện ly: $\\sum (n_{\\text{cation}} \\times \\text{điện tích}) = \\sum (n_{\\text{anion}} \\times |\\text{điện tích}|)$.\n\n*Gợi ý tránh bẫy Đúng/Sai:* Luôn kiểm tra kỹ môi trường phản ứng và trạng thái oxi hóa cao nhất!`,
+    interactionId: null,
+  };
 }

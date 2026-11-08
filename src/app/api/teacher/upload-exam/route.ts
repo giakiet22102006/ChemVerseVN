@@ -2,14 +2,20 @@ import { NextRequest, NextResponse } from "next/server";
 import { QuestionType, TextbookSeries } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
-import { getGeminiClient } from "@/lib/gemini";
+import {
+  extractTextFromFile,
+  parseExamWithGemini,
+  parseExamWithDeterministicRules,
+  normalizeQuestions,
+} from "@/lib/exam-parser/smart-exam-parser";
 
 export const dynamic = "force-dynamic";
 
 /**
  * POST /api/teacher/upload-exam
  * Chức năng:
- * - action === "parse": Phân tích nội dung file (txt, docx text, pdf text, json) thành các câu hỏi theo cấu trúc Bộ GD&ĐT 2025
+ * - Content-Type multipart/form-data: Trích xuất nội dung file (.docx, .pdf, .txt, .json) trên server, tránh đơ trình duyệt
+ * - action === "parse": Phân tích nội dung thô bằng Gemini AI hoặc Bộ phân tích thông minh chuẩn THPT 2025
  * - action === "publish": Lưu đề thi và toàn bộ câu hỏi vào CSDL để học sinh vào làm online ngay
  */
 export async function POST(req: NextRequest) {
@@ -18,23 +24,76 @@ export async function POST(req: NextRequest) {
     return auth.response;
   }
 
-  try {
-    const body = await req.json();
-    const action = body.action || "publish";
+  const contentType = req.headers.get("content-type") || "";
 
-    // =========================================================================
-    // 1. ACTION: PARSE (Phân tích nội dung thô / JSON sang danh sách câu hỏi)
-    // =========================================================================
-    if (action === "parse") {
-      const rawText = String(body.rawText || "").trim();
-      if (!rawText) {
+  // =========================================================================
+  // 1. TRÍCH XUẤT FILE UPLOAD (multipart/form-data)
+  // Xử lý file .docx, .pdf, .txt, .json trên máy chủ để máy khách không bị treo
+  // =========================================================================
+  if (contentType.includes("multipart/form-data")) {
+    try {
+      const formData = await req.formData();
+      const file = formData.get("file") as File | null;
+      if (!file) {
         return NextResponse.json(
-          { ok: false, error: "Nội dung file đề thi rỗng. Vui lòng chọn file có dữ liệu." },
+          { ok: false, error: "Vui lòng chọn file đề thi hợp lệ." },
           { status: 400 }
         );
       }
 
-      // Thử parse dạng JSON trước nếu người dùng upload file .json
+      const buffer = Buffer.from(await file.arrayBuffer());
+      const rawText = await extractTextFromFile(buffer, file.name);
+
+      if (!rawText || !rawText.trim()) {
+        return NextResponse.json(
+          { ok: false, error: "Không tìm thấy nội dung văn bản trong file đã tải lên." },
+          { status: 400 }
+        );
+      }
+
+      // Nhận diện nhanh thông tin cấu trúc từ văn bản đã trích xuất
+      const meta = parseExamWithDeterministicRules(rawText);
+
+      return NextResponse.json({
+        ok: true,
+        action: "extract",
+        fileName: file.name,
+        rawText: rawText.trim(),
+        suggestedTitle: meta.title,
+        suggestedGrade: meta.grade,
+        suggestedSeries: meta.textbookSeries,
+        durationMinutes: meta.durationMinutes,
+        estimatedQuestions: meta.questions.length,
+      });
+    } catch (extractErr: any) {
+      console.error("[POST /api/teacher/upload-exam] File extraction error:", extractErr);
+      return NextResponse.json(
+        { ok: false, error: "Lỗi trích xuất file: " + extractErr.message },
+        { status: 500 }
+      );
+    }
+  }
+
+  // =========================================================================
+  // 2. XỬ LÝ YÊU CẦU DẠNG JSON
+  // =========================================================================
+  try {
+    const body = await req.json();
+    const action = body.action || "publish";
+
+    // -----------------------------------------------------------------------
+    // ACTION: PARSE (Phân tích cấu trúc đề thi thành câu hỏi chuẩn THPT 2025)
+    // -----------------------------------------------------------------------
+    if (action === "parse") {
+      const rawText = String(body.rawText || "").trim();
+      if (!rawText) {
+        return NextResponse.json(
+          { ok: false, error: "Nội dung đề thi rỗng. Vui lòng nạp file hoặc dán văn bản đề thi." },
+          { status: 400 }
+        );
+      }
+
+      // A. Nếu người dùng nạp file JSON có sẵn cấu trúc
       if (rawText.startsWith("{") || rawText.startsWith("[")) {
         try {
           const parsedJson = JSON.parse(rawText);
@@ -46,110 +105,40 @@ export async function POST(req: NextRequest) {
               suggestedTitle: parsedJson.title || "Đề thi Hóa học THPT (File Upload)",
               suggestedGrade: parsedJson.grade || 12,
               suggestedSeries: parsedJson.textbookSeries || "KNTT",
+              durationMinutes: parsedJson.durationMinutes || 50,
               questions: normalizeQuestions(questionsList),
             });
           }
         } catch {
-          // Nếu không phải JSON hợp lệ, tiếp tục phân tích bằng AI
+          // Bỏ qua nếu không phải JSON hợp lệ
         }
       }
 
-      // Sử dụng Gemini AI để phân tích đề thi văn bản sang cấu trúc chuẩn THPT 2025
-      const client = getGeminiClient();
-      if (client) {
-        try {
-          const prompt = `Bạn là chuyên gia khảo thí Hóa học THPT Việt Nam (Chương trình GDPT 2018).
-Hãy phân tích văn bản đề thi Hóa học dưới đây và trích xuất thành danh sách câu hỏi JSON theo đúng chuẩn 3 phần cấu trúc đề thi Tốt nghiệp THPT 2025 của Bộ GD&ĐT:
-- Phần I (partNumber: 1): Câu hỏi trắc nghiệm nhiều lựa chọn (4 phương án A, B, C, D, chọn 1 đáp án đúng).
-- Phần II (partNumber: 2): Câu hỏi trắc nghiệm Đúng/Sai (Mỗi câu gồm 4 ý a, b, c, d; mỗi ý xác định đúng: true hoặc sai: false).
-- Phần III (partNumber: 3): Câu hỏi trắc nghiệm trả lời ngắn (Điền đáp số là một số thực, ví dụ: 12.5, 3, 0.45).
-
-Mọi công thức hóa học hãy giữ nguyên hoặc viết chuẩn KaTeX mhchem \\ce{...} (ví dụ: \\ce{CH3COOH}, \\ce{Fe3O4}).
-
-Văn bản đề thi:
-"""
-${rawText.slice(0, 15000)}
-"""
-
-Hãy trả về DUY NHẤT một chuỗi JSON hợp lệ với cấu trúc sau (không kèm markdown code block \`\`\`json):
-{
-  "title": "Tiêu đề đề thi được trích xuất (nếu có, hoặc đặt tên phù hợp)",
-  "grade": 12,
-  "questions": [
-    {
-      "partNumber": 1,
-      "orderIndex": 1,
-      "cognitiveLevel": "THONG_HIEU",
-      "stem": "Nội dung câu hỏi...",
-      "options": { "A": "...", "B": "...", "C": "...", "D": "..." },
-      "correctOption": "A",
-      "explanation": "Lời giải chi tiết..."
-    },
-    {
-      "partNumber": 2,
-      "orderIndex": 19,
-      "cognitiveLevel": "VAN_DUNG",
-      "stem": "Nội dung câu hỏi Đúng/Sai...",
-      "statements": [
-        { "key": "a", "text": "Ý a...", "isTrue": true, "trapExplanation": "Giải thích vì sao đúng..." },
-        { "key": "b", "text": "Ý b...", "isTrue": false, "trapExplanation": "Giải thích lỗi sai..." },
-        { "key": "c", "text": "Ý c...", "isTrue": true, "trapExplanation": "Giải thích..." },
-        { "key": "d", "text": "Ý d...", "isTrue": false, "trapExplanation": "Giải thích..." }
-      ],
-      "explanation": "Tổng kết câu hỏi..."
-    },
-    {
-      "partNumber": 3,
-      "orderIndex": 23,
-      "cognitiveLevel": "VAN_DUNG",
-      "stem": "Nội dung câu hỏi tính toán điền số...",
-      "shortAnswerValue": 12.5,
-      "shortAnswerUnit": "gam",
-      "explanation": "Phương pháp bảo toàn khối lượng/mol..."
-    }
-  ]
-}`;
-
-          const interaction = await client.interactions.create({
-            model: "gemini-3.8-flash",
-            input: prompt,
-          });
-
-          const outputText = (interaction as any).output_text?.trim() || "";
-          const cleanedJson = outputText.replace(/^```json\s*/, "").replace(/```$/, "").trim();
-          const parsedAi = JSON.parse(cleanedJson);
-
-          if (parsedAi.questions && Array.isArray(parsedAi.questions) && parsedAi.questions.length > 0) {
-            return NextResponse.json({
-              ok: true,
-              parsedVia: "GEMINI_AI",
-              suggestedTitle: parsedAi.title || "Đề thi Hóa học (Trích xuất từ File)",
-              suggestedGrade: parsedAi.grade || 12,
-              questions: normalizeQuestions(parsedAi.questions),
-            });
-          }
-        } catch (aiErr: any) {
-          console.warn("[UploadExam] AI parsing warning, falling back to regex parser:", aiErr.message);
+      // B. Thử phân tích bằng Gemini AI (với timeout an toàn và fallback models)
+      try {
+        const aiResult = await parseExamWithGemini(rawText, 18000);
+        if (aiResult && aiResult.questions.length >= 5) {
+          return NextResponse.json(aiResult);
         }
+      } catch (aiErr: any) {
+        console.warn("[UploadExam] AI parsing warning, chuyển sang Smart Parser:", aiErr.message);
       }
 
-      // Bộ phân tích dự phòng Regex (Fallback Regex Parser)
-      const fallbackQuestions = parseQuestionsWithRegex(rawText);
-      return NextResponse.json({
-        ok: true,
-        parsedVia: "REGEX_PARSER",
-        suggestedTitle: "Đề thi Hóa học THPT (File Tải Lên)",
-        suggestedGrade: 12,
-        questions: fallbackQuestions,
-      });
+      // C. Bộ phân tích dự phòng thông minh (Deterministic Smart Parser)
+      // Tự động bóc tách Phần I (cùng dòng hoặc xuống dòng), Phần II (a, b, c, d),
+      // Phần III (điền số) và tự động khớp bảng đáp án ở cuối đề!
+      const smartResult = parseExamWithDeterministicRules(rawText);
+      return NextResponse.json(smartResult);
     }
 
-    // =========================================================================
-    // 2. ACTION: PUBLISH (Lưu vào CSDL để tạo đề thi cho học sinh làm online)
-    // =========================================================================
+    // -----------------------------------------------------------------------
+    // ACTION: PUBLISH (Lưu vào CSDL để học sinh vào thi online)
+    // -----------------------------------------------------------------------
     if (action === "publish") {
       const title = String(body.title || "").trim();
-      const description = String(body.description || "Đề thi do giáo viên tải lên và xuất bản trên ChemVerse VN").trim();
+      const description = String(
+        body.description || "Đề thi do giáo viên tải lên và xuất bản trên ChemVerse VN"
+      ).trim();
       const grade = Number(body.grade || 12);
       const textbookSeries: TextbookSeries =
         body.textbookSeries === "CTST"
@@ -162,21 +151,23 @@ Hãy trả về DUY NHẤT một chuỗi JSON hợp lệ với cấu trúc sau (
 
       if (!title) {
         return NextResponse.json(
-          { ok: false, error: "Vui lòng nhập tiêu đề cho đề thi." },
+          { ok: false, error: "Tiêu đề đề thi không được để trống." },
           { status: 400 }
         );
       }
 
       if (questions.length === 0) {
         return NextResponse.json(
-          { ok: false, error: "Đề thi phải có ít nhất 1 câu hỏi để xuất bản cho học sinh." },
+          { ok: false, error: "Đề thi phải có ít nhất 1 câu hỏi được trích xuất." },
           { status: 400 }
         );
       }
 
-      const examCode = `GV-${grade}-${Date.now().toString().slice(-6)}`;
+      // Tạo mã đề thi ngẫu nhiên (Ví dụ: CV-2025-ABCD)
+      const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
+      const examCode = `CV-${new Date().getFullYear()}-${randomSuffix}`;
 
-      // Lưu Exam và Question vào cơ sở dữ liệu
+      // Tạo bản ghi Exam và các Question liên kết trong Prisma Transaction
       const exam = await prisma.exam.create({
         data: {
           code: examCode,
@@ -185,17 +176,15 @@ Hãy trả về DUY NHẤT một chuỗi JSON hợp lệ với cấu trúc sau (
           grade,
           textbookSeries,
           durationMinutes,
-          totalScore: 10.0,
           isPublished: true,
-          isAiGenerated: false,
           createdById: auth.user.id,
           questions: {
             create: questions.map((q: any, idx: number) => {
-              const partNumber = Number(q.partNumber || (idx < 18 ? 1 : idx < 22 ? 2 : 3));
+              const partNumber = Number(q.partNumber || 1);
               const orderIndex = Number(q.orderIndex || idx + 1);
-              const cognitiveLevel = String(q.cognitiveLevel || "THONG_HIEU");
-              const stem = String(q.stem || `Câu ${orderIndex}`);
-              const explanation = String(q.explanation || "Chưa có lời giải chi tiết");
+              const cognitiveLevel = q.cognitiveLevel || "THONG_HIEU";
+              const stem = String(q.stem || `Câu ${orderIndex}`).trim();
+              const explanation = String(q.explanation || "").trim();
 
               if (partNumber === 1) {
                 const options = q.options || {
@@ -237,7 +226,10 @@ Hãy trả về DUY NHẤT một chuỗi JSON hợp lệ với cấu trúc sau (
                   orderIndex,
                   cognitiveLevel,
                   stem,
-                  shortAnswerValue: typeof q.shortAnswerValue === "number" ? q.shortAnswerValue : parseFloat(q.shortAnswerValue) || 0,
+                  shortAnswerValue:
+                    typeof q.shortAnswerValue === "number"
+                      ? q.shortAnswerValue
+                      : parseFloat(q.shortAnswerValue) || 0,
                   shortAnswerTolerance: 0.05,
                   shortAnswerUnit: String(q.shortAnswerUnit || ""),
                   explanation,
@@ -273,115 +265,4 @@ Hãy trả về DUY NHẤT một chuỗi JSON hợp lệ với cấu trúc sau (
       { status: 500 }
     );
   }
-}
-
-/**
- * Chuẩn hóa danh sách câu hỏi
- */
-function normalizeQuestions(questions: any[]): any[] {
-  return questions.map((q, idx) => ({
-    partNumber: Number(q.partNumber || 1),
-    orderIndex: Number(q.orderIndex || idx + 1),
-    cognitiveLevel: q.cognitiveLevel || "THONG_HIEU",
-    stem: q.stem || "",
-    options: q.options || { A: "", B: "", C: "", D: "" },
-    correctOption: q.correctOption || "A",
-    statements: q.statements || [],
-    shortAnswerValue: q.shortAnswerValue ?? null,
-    shortAnswerUnit: q.shortAnswerUnit || "",
-    explanation: q.explanation || "",
-  }));
-}
-
-/**
- * Bộ phân tích câu hỏi bằng biểu thức chính quy (Regex) khi không dùng AI
- */
-function parseQuestionsWithRegex(text: string): any[] {
-  const questions: any[] = [];
-  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
-
-  let currentStem = "";
-  let currentOptions: Record<string, string> = {};
-  let currentCorrect = "A";
-  let count = 0;
-
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-
-    // Phát hiện câu mới (VD: "Câu 1:", "Câu 2.", "1.")
-    const isNewQuestion = /^(câu\s*\d+[:.]|\d+[:.])/i.test(line);
-
-    if (isNewQuestion) {
-      if (currentStem && Object.keys(currentOptions).length > 0) {
-        count++;
-        questions.push({
-          partNumber: 1,
-          orderIndex: count,
-          cognitiveLevel: "THONG_HIEU",
-          stem: currentStem,
-          options: currentOptions,
-          correctOption: currentCorrect,
-          explanation: "Lời giải trích xuất từ đề thi gốc.",
-        });
-        currentOptions = {};
-        currentCorrect = "A";
-      }
-      currentStem = line.replace(/^(câu\s*\d+[:.]|\d+[:.])/i, "").trim();
-      continue;
-    }
-
-    // Phát hiện phương án A, B, C, D
-    const optMatch = line.match(/^([A-D])\s*[.:)]\s*(.*)/i);
-    if (optMatch) {
-      const key = optMatch[1].toUpperCase();
-      currentOptions[key] = optMatch[2].trim();
-      continue;
-    }
-
-    // Phát hiện đáp án (VD: "Đáp án: A", "Key: B")
-    const ansMatch = line.match(/^(đáp án|key|chọn)\s*[:=]?\s*([A-D])/i);
-    if (ansMatch) {
-      currentCorrect = ansMatch[2].toUpperCase();
-      continue;
-    }
-
-    // Ghép vào nội dung câu nếu chưa có phương án
-    if (Object.keys(currentOptions).length === 0) {
-      currentStem += " " + line;
-    }
-  }
-
-  // Đẩy câu cuối cùng
-  if (currentStem && Object.keys(currentOptions).length > 0) {
-    count++;
-    questions.push({
-      partNumber: 1,
-      orderIndex: count,
-      cognitiveLevel: "THONG_HIEU",
-      stem: currentStem,
-      options: currentOptions,
-      correctOption: currentCorrect,
-      explanation: "Lời giải trích xuất từ đề thi gốc.",
-    });
-  }
-
-  // Nếu file quá ngắn hoặc không theo format câu, tạo ít nhất 1 câu mẫu từ text
-  if (questions.length === 0 && text.trim().length > 0) {
-    questions.push({
-      partNumber: 1,
-      orderIndex: 1,
-      cognitiveLevel: "NHAN_BIET",
-      stem: text.slice(0, 300),
-      options: {
-        A: "Phương án A",
-        B: "Phương án B",
-        C: "Phương án C",
-        D: "Phương án D",
-      },
-      correctOption: "A",
-      explanation: "Vui lòng xem lại nội dung và chỉnh sửa phương án phù hợp.",
-    });
-  }
-
-  return questions;
 }

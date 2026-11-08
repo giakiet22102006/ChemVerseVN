@@ -98,7 +98,7 @@ export function TopSecurityNavbar() {
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* Brand Logo */}
         <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4] group-hover:scale-105 transition shadow-lg shadow-[#00F5D4]/15">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#00F5D4]/10 border border-[#00F5D4]/30 flex items-center justify-center text-[#00F5D4] group-hover:border-[#00F5D4]/60 transition shadow-sm">
             <Atom className="w-5 h-5 animate-spin-slow" />
           </div>
           <div className="whitespace-nowrap">
@@ -185,7 +185,7 @@ export function TopSecurityNavbar() {
             </button>
 
             {labDropdownOpen && (
-              <div className="absolute left-0 mt-2 w-72 rounded-2xl bg-slate-900/98 border border-slate-800 shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150 backdrop-blur-xl">
+              <div className="absolute left-0 mt-2 w-72 rounded-2xl bg-slate-900/98 border border-slate-800 shadow-xl p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
                 <Link
                   href="/student/virtual-lab"
                   onClick={() => setLabDropdownOpen(false)}
@@ -198,7 +198,7 @@ export function TopSecurityNavbar() {
                     <div className="font-bold text-white text-xs group-hover:text-[#00F5D4] transition">
                       Phòng Thí Nghiệm Ảo
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">
+                    <div className="text-[11px] text-slate-300 mt-0.5">
                       Điện phân, chuẩn độ &amp; ăn mòn kim loại
                     </div>
                   </div>
@@ -216,7 +216,7 @@ export function TopSecurityNavbar() {
                     <div className="font-bold text-white text-xs group-hover:text-cyan-300 transition">
                       Mô Hình 3D &amp; Tự Lắp Ghép
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">
+                    <div className="text-[11px] text-slate-300 mt-0.5">
                       Khám phá liên kết &amp; xưởng tự lắp phân tử
                     </div>
                   </div>
@@ -234,7 +234,7 @@ export function TopSecurityNavbar() {
                     <div className="font-bold text-white text-xs group-hover:text-rose-300 transition">
                       Đấu Trường ChemBattle 1v1
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">
+                    <div className="text-[11px] text-slate-300 mt-0.5">
                       Tạo phòng &amp; thi đấu đối kháng realtime
                     </div>
                   </div>
@@ -252,7 +252,7 @@ export function TopSecurityNavbar() {
                     <div className="font-bold text-white text-xs group-hover:text-sky-300 transition">
                       Chuỗi Phản Ứng Hóa Học
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">
+                    <div className="text-[11px] text-slate-300 mt-0.5">
                       Sơ đồ biến hóa hóa học trọng tâm
                     </div>
                   </div>
@@ -281,7 +281,7 @@ export function TopSecurityNavbar() {
             </button>
 
             {studyDropdownOpen && (
-              <div className="absolute left-0 mt-2 w-72 rounded-2xl bg-slate-900/98 border border-slate-800 shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150 backdrop-blur-xl">
+              <div className="absolute left-0 mt-2 w-72 rounded-2xl bg-slate-900/98 border border-slate-800 shadow-xl p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
                 <Link
                   href="/student/exams"
                   onClick={() => setStudyDropdownOpen(false)}
@@ -294,7 +294,7 @@ export function TopSecurityNavbar() {
                     <div className="font-bold text-white text-xs group-hover:text-amber-300 transition">
                       Phòng Thi Chuẩn 2025
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">
+                    <div className="text-[11px] text-slate-300 mt-0.5">
                       Cấu trúc 3 phần chuẩn Bộ GD&amp;ĐT
                     </div>
                   </div>
@@ -312,7 +312,7 @@ export function TopSecurityNavbar() {
                     <div className="font-bold text-white text-xs group-hover:text-purple-300 transition">
                       Gia Sư AI Socratic
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">
+                    <div className="text-[11px] text-slate-300 mt-0.5">
                       Định hướng giải theo 4 định luật bảo toàn
                     </div>
                   </div>
@@ -330,7 +330,7 @@ export function TopSecurityNavbar() {
                     <div className="font-bold text-white text-xs group-hover:text-[#00F5D4] transition">
                       Bảng Tuần Hoàn 118 Nguyên Tố
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">
+                    <div className="text-[11px] text-slate-300 mt-0.5">
                       Chuẩn IUPAC &amp; phát âm song ngữ
                     </div>
                   </div>
@@ -348,7 +348,7 @@ export function TopSecurityNavbar() {
                     <div className="font-bold text-white text-xs group-hover:text-indigo-300 transition">
                       Bảng Tính Tan &amp; Dãy Điện Hóa
                     </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">
+                    <div className="text-[11px] text-slate-300 mt-0.5">
                       Màu kết tủa, quy tắc Alpha &amp; Pin Galvani
                     </div>
                   </div>
@@ -383,17 +383,17 @@ export function TopSecurityNavbar() {
               </button>
 
               {userDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-slate-900/98 border border-slate-800 shadow-2xl p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150 backdrop-blur-xl">
+                <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-slate-900/98 border border-slate-800 shadow-xl p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
                   {/* Header Dropdown: Thông tin người dùng */}
                   <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800/80 mb-1">
                     <div className="text-xs font-bold text-white truncate">{user.fullName}</div>
-                    <div className="text-[11px] text-slate-400 truncate mt-0.5">{user.email}</div>
+                    <div className="text-[11px] text-slate-300 truncate mt-0.5">{user.email}</div>
                     <div className="mt-2 flex items-center justify-between">
                       <span className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${roleBadge.color}`}>
                         {roleBadge.label}
                       </span>
                       {user.role === "STUDENT" && (
-                        <span className="text-[10px] text-slate-400">Lớp {user.grade || 12}</span>
+                        <span className="text-[10px] text-slate-300">Lớp {user.grade || 12}</span>
                       )}
                     </div>
                   </div>
@@ -614,7 +614,7 @@ export function TopSecurityNavbar() {
 
                 <Link
                   href="/auth/register"
-                  className="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-950 bg-[#00F5D4] hover:brightness-110 shadow-md shadow-[#00F5D4]/20 transition flex items-center gap-1.5 whitespace-nowrap"
+                  className="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-950 bg-[#00F5D4] hover:bg-[#00e0c2] shadow-sm transition flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <UserPlus className="w-3.5 h-3.5 shrink-0" />
                   <span>Đăng Ký</span>
