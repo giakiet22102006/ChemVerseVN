@@ -25,12 +25,44 @@ import {
   HelpCircle,
   CheckCircle2,
   AlertTriangle,
+  Search,
+  X,
+  Filter,
 } from "lucide-react";
+import moleculesDataJson from "@/data/molecules-thpt-2025.json";
 
 export type DisplayMode = "ball-stick" | "space-fill" | "wireframe";
 
+export type AtomElement =
+  | "H"
+  | "C"
+  | "O"
+  | "N"
+  | "Cl"
+  | "S"
+  | "Cu"
+  | "P"
+  | "Br"
+  | "Na"
+  | "K"
+  | "Ca"
+  | "Ag";
+
+export type MoleculeCategory =
+  | "vsepr"
+  | "organic"
+  | "biochem"
+  | "complex"
+  | "hydrocarbon"
+  | "alcohol-phenol"
+  | "carbonyl-acid"
+  | "ester-lipid"
+  | "carbohydrate"
+  | "amine-amino-peptide"
+  | "polymer";
+
 export interface AtomData {
-  element: "H" | "C" | "O" | "N" | "Cl" | "S" | "Cu" | "P" | "Br";
+  element: AtomElement;
   name: string;
   x: number;
   y: number;
@@ -53,7 +85,7 @@ export interface MoleculeDefinition {
   formula: string;
   iupacName: string;
   grade: 10 | 11 | 12;
-  category: "vsepr" | "organic" | "biochem" | "complex";
+  category: MoleculeCategory;
   geometry: string;
   bondAngle: string;
   polarity: string;
@@ -63,8 +95,35 @@ export interface MoleculeDefinition {
   bonds: BondData[];
 }
 
+export const CATEGORY_LABELS: Record<string, string> = {
+  all: "Tất cả chuyên đề",
+  vsepr: "Hình học VSEPR & Vô cơ",
+  hydrocarbon: "Hiđrocacbon",
+  "alcohol-phenol": "Ancol - Phenol - Halogen",
+  "carbonyl-acid": "Anđehit - Xeton - Axit",
+  "ester-lipid": "Este - Lipit",
+  carbohydrate: "Cacbohiđrat",
+  "amine-amino-peptide": "Amin - Amino Axit - Peptit",
+  polymer: "Polime & Vật liệu",
+  organic: "Hữu cơ cơ bản",
+  biochem: "Hóa sinh",
+  complex: "Phức chất",
+};
+
+export const CATEGORY_FILTER_OPTIONS: { value: string; label: string }[] = [
+  { value: "all", label: "Tất cả chuyên đề" },
+  { value: "vsepr", label: "Hình học VSEPR & Vô cơ" },
+  { value: "hydrocarbon", label: "Hiđrocacbon" },
+  { value: "alcohol-phenol", label: "Ancol - Phenol - Halogen" },
+  { value: "carbonyl-acid", label: "Anđehit - Xeton - Axit" },
+  { value: "ester-lipid", label: "Este - Lipit" },
+  { value: "carbohydrate", label: "Cacbohiđrat" },
+  { value: "amine-amino-peptide", label: "Amin - Amino Axit - Peptit" },
+  { value: "polymer", label: "Polime & Vật liệu" },
+];
+
 export const ELEMENT_COLORS: Record<string, number> = {
-  H: 0xffffff, // Trắng
+  H: 0xffffff, // Trắng (CPK standard)
   C: 0x334155, // Đen / Xám than chì
   O: 0xef4444, // Đỏ
   N: 0x3b82f6, // Xanh dương
@@ -73,6 +132,10 @@ export const ELEMENT_COLORS: Record<string, number> = {
   Cu: 0x06b6d4, // Đồng / Xanh cyan
   P: 0xf97316, // Cam
   Br: 0xd97706, // Nâu cam
+  Na: 0xa855f7, // Tím kim loại kiềm
+  K: 0x8b5cf6, // Tím đậm kim loại kiềm
+  Ca: 0x10b981, // Xanh lục kim loại kiềm thổ
+  Ag: 0xcbd5e1, // Bạc ánh kim
 };
 
 export const ELEMENT_RADII: Record<string, { ball: number; space: number }> = {
@@ -85,6 +148,10 @@ export const ELEMENT_RADII: Record<string, { ball: number; space: number }> = {
   Cu: { ball: 0.62, space: 1.35 },
   P: { ball: 0.54, space: 1.18 },
   Br: { ball: 0.6, space: 1.3 },
+  Na: { ball: 0.6, space: 1.3 },
+  K: { ball: 0.64, space: 1.38 },
+  Ca: { ball: 0.62, space: 1.35 },
+  Ag: { ball: 0.64, space: 1.4 },
 };
 
 export const ELEMENT_PROPERTIES: Record<
@@ -100,10 +167,13 @@ export const ELEMENT_PROPERTIES: Record<
   Br: { name: "Bromine", atomicNumber: 35, valence: 1, electronegativity: 2.96, mass: 80 },
   Cu: { name: "Copper", atomicNumber: 29, valence: 2, electronegativity: 1.9, mass: 64 },
   P: { name: "Phosphorus", atomicNumber: 15, valence: 3, electronegativity: 2.19, mass: 31 },
+  Na: { name: "Sodium", atomicNumber: 11, valence: 1, electronegativity: 0.93, mass: 23 },
+  K: { name: "Potassium", atomicNumber: 19, valence: 1, electronegativity: 0.82, mass: 39 },
+  Ca: { name: "Calcium", atomicNumber: 20, valence: 2, electronegativity: 1.0, mass: 40 },
+  Ag: { name: "Silver", atomicNumber: 47, valence: 1, electronegativity: 1.93, mass: 108 },
 };
 
-// 10 Phân tử chuẩn
-export const MOLECULES_LIBRARY: MoleculeDefinition[] = [
+const FALLBACK_MOLECULES: MoleculeDefinition[] = [
   {
     id: "h2o",
     name: "Nước",
@@ -114,8 +184,10 @@ export const MOLECULES_LIBRARY: MoleculeDefinition[] = [
     geometry: "Gấp khúc (Bent - AX2E2)",
     bondAngle: "104.5° (Do 2 cặp e tự do của O đẩy mạnh)",
     polarity: "Phân cực mạnh (μ = 1.85 D)",
-    description: "Phân tử nước có dạng gấp khúc góc 104.5° do nguyên tử Oxygen ở trạng thái lai hóa sp3 có 2 cặp electron không liên kết đẩy hẹp góc tứ diện (109.5° -> 104.5°).",
-    applications: "Dung môi phân cực phổ biến nhất, tạo liên kết hydrogen quyết định nhiệt độ sôi cao bất thường.",
+    description:
+      "Phân tử nước có dạng gấp khúc góc 104.5° do nguyên tử Oxygen ở trạng thái lai hóa sp3 có 2 cặp electron không liên kết đẩy hẹp góc tứ diện (109.5° -> 104.5°).",
+    applications:
+      "Dung môi phân cực phổ biến nhất, tạo liên kết hydrogen quyết định nhiệt độ sôi cao bất thường.",
     atoms: [
       { element: "O", name: "Oxygen", x: 0, y: 0, z: 0, electronegativity: 3.44, charge: "δ-", atomicNumber: 8, valence: 2 },
       { element: "H", name: "Hydrogen 1", x: 0.76, y: 0.59, z: 0, electronegativity: 2.2, charge: "δ+", atomicNumber: 1, valence: 1 },
@@ -126,214 +198,40 @@ export const MOLECULES_LIBRARY: MoleculeDefinition[] = [
       { atomA: 0, atomB: 2, order: 1 },
     ],
   },
-  {
-    id: "nh3",
-    name: "Amoniac",
-    formula: "NH3",
-    iupacName: "Azane (Ammonia)",
-    grade: 10,
-    category: "vsepr",
-    geometry: "Chóp tam giác (Trigonal Pyramidal - AX3E)",
-    bondAngle: "107° (1 cặp e tự do trên N đẩy 3 liên kết N-H)",
-    polarity: "Phân cực mạnh (μ = 1.47 D)",
-    description: "Nguyên tử Nitrogen ở trạng thái lai hóa sp3, đỉnh chóp là cặp electron tự do mang điện tích âm, đáy là tam giác 3 nguyên tử H.",
-    applications: "Sản xuất phân đạm đạm urea, axit nitric HNO3, dung dịch bazơ yếu.",
-    atoms: [
-      { element: "N", name: "Nitrogen", x: 0, y: 0.2, z: 0, electronegativity: 3.04, charge: "δ-", atomicNumber: 7, valence: 3 },
-      { element: "H", name: "Hydrogen 1", x: 0.94, y: -0.25, z: 0, electronegativity: 2.2, charge: "δ+", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "Hydrogen 2", x: -0.47, y: -0.25, z: 0.81, electronegativity: 2.2, charge: "δ+", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "Hydrogen 3", x: -0.47, y: -0.25, z: -0.81, electronegativity: 2.2, charge: "δ+", atomicNumber: 1, valence: 1 },
-    ],
-    bonds: [
-      { atomA: 0, atomB: 1, order: 1 },
-      { atomA: 0, atomB: 2, order: 1 },
-      { atomA: 0, atomB: 3, order: 1 },
-    ],
-  },
-  {
-    id: "ch4",
-    name: "Methane",
-    formula: "CH4",
-    iupacName: "Methane",
-    grade: 11,
-    category: "vsepr",
-    geometry: "Tứ diện đều (Tetrahedral - AX4)",
-    bondAngle: "109.5° (Góc chuẩn tứ diện lai hóa sp3)",
-    polarity: "Không cực (μ = 0 D do đối xứng tuyệt đối)",
-    description: "Cấu trúc tứ diện hoàn hảo, nguyên tử Carbon trung tâm lai hóa sp3 tạo 4 liên kết cộng hóa trị sigma đồng nhất với 4 nguyên tử Hydrogen.",
-    applications: "Thành phần chính của khí thiên nhiên và khí Biogas, nhiên liệu đốt sạch.",
-    atoms: [
-      { element: "C", name: "Carbon (sp3)", x: 0, y: 0, z: 0, electronegativity: 2.55, charge: "0", atomicNumber: 6, valence: 4 },
-      { element: "H", name: "Hydrogen 1", x: 0.63, y: 0.63, z: 0.63, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "Hydrogen 2", x: -0.63, y: -0.63, z: 0.63, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "Hydrogen 3", x: -0.63, y: 0.63, z: -0.63, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "Hydrogen 4", x: 0.63, y: -0.63, z: -0.63, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-    ],
-    bonds: [
-      { atomA: 0, atomB: 1, order: 1 },
-      { atomA: 0, atomB: 2, order: 1 },
-      { atomA: 0, atomB: 3, order: 1 },
-      { atomA: 0, atomB: 4, order: 1 },
-    ],
-  },
-  {
-    id: "co2",
-    name: "Khí Carbonic",
-    formula: "CO2",
-    iupacName: "Carbon dioxide",
-    grade: 10,
-    category: "vsepr",
-    geometry: "Đường thẳng (Linear - AX2)",
-    bondAngle: "180° (Lai hóa sp ở Carbon trung tâm)",
-    polarity: "Không cực (2 liên kết C=O phân cực nhưng triệt tiêu nhau)",
-    description: "Carbon ở trạng thái lai hóa sp tạo 2 liên kết đôi gồm 2 liên kết sigma thẳng hàng và 2 liên kết pi vuông góc nhau.",
-    applications: "Khí nhà kính, quang hợp thực vật, làm đá khô làm mát.",
-    atoms: [
-      { element: "C", name: "Carbon (sp)", x: 0, y: 0, z: 0, electronegativity: 2.55, charge: "δ+", atomicNumber: 6, valence: 4 },
-      { element: "O", name: "Oxygen 1", x: -1.25, y: 0, z: 0, electronegativity: 3.44, charge: "δ-", atomicNumber: 8, valence: 2 },
-      { element: "O", name: "Oxygen 2", x: 1.25, y: 0, z: 0, electronegativity: 3.44, charge: "δ-", atomicNumber: 8, valence: 2 },
-    ],
-    bonds: [
-      { atomA: 0, atomB: 1, order: 2 },
-      { atomA: 0, atomB: 2, order: 2 },
-    ],
-  },
-  {
-    id: "c2h4",
-    name: "Ethylene",
-    formula: "C2H4",
-    iupacName: "Ethene",
-    grade: 11,
-    category: "organic",
-    geometry: "Đồng phẳng (Planar - AX3 quanh mỗi C)",
-    bondAngle: "120° (Lai hóa sp2 ở cả 2 nguyên tử Carbon)",
-    polarity: "Không cực",
-    description: "Cả 6 nguyên tử nằm trên cùng một mặt phẳng. Liên kết đôi C=C gồm 1 liên kết sigma bền và 1 liên kết pi kém bền dễ bị phá vỡ.",
-    applications: "Khí làm chín trái cây, nguyên liệu tổng hợp nhựa Polyethylene (PE).",
-    atoms: [
-      { element: "C", name: "Carbon 1 (sp2)", x: -0.67, y: 0, z: 0, electronegativity: 2.55, charge: "0", atomicNumber: 6, valence: 4 },
-      { element: "C", name: "Carbon 2 (sp2)", x: 0.67, y: 0, z: 0, electronegativity: 2.55, charge: "0", atomicNumber: 6, valence: 4 },
-      { element: "H", name: "Hydrogen 1", x: -1.24, y: 0.93, z: 0, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "Hydrogen 2", x: -1.24, y: -0.93, z: 0, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "Hydrogen 3", x: 1.24, y: 0.93, z: 0, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "Hydrogen 4", x: 1.24, y: -0.93, z: 0, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-    ],
-    bonds: [
-      { atomA: 0, atomB: 1, order: 2 },
-      { atomA: 0, atomB: 2, order: 1 },
-      { atomA: 0, atomB: 3, order: 1 },
-      { atomA: 1, atomB: 4, order: 1 },
-      { atomA: 1, atomB: 5, order: 1 },
-    ],
-  },
-  {
-    id: "c6h6",
-    name: "Benzene",
-    formula: "C6H6",
-    iupacName: "Benzene",
-    grade: 11,
-    category: "organic",
-    geometry: "Lục giác đều phẳng (Planar Hexagonal)",
-    bondAngle: "120° (Lai hóa sp2 với hệ liên hợp 6e pi thơm)",
-    polarity: "Không cực",
-    description: "Vòng lục giác đều phẳng gồm 6 Carbon lai hóa sp2, hệ 6 electron pi giải tỏa đều quanh toàn bộ chu vi vòng, tạo độ thơm bền vững.",
-    applications: "Dung môi công nghiệp, tổng hợp phẩm nhuộm, dược phẩm và polymer.",
-    atoms: [
-      { element: "C", name: "C1", x: 1.4, y: 0, z: 0, electronegativity: 2.55, charge: "0", atomicNumber: 6, valence: 4 },
-      { element: "C", name: "C2", x: 0.7, y: 1.21, z: 0, electronegativity: 2.55, charge: "0", atomicNumber: 6, valence: 4 },
-      { element: "C", name: "C3", x: -0.7, y: 1.21, z: 0, electronegativity: 2.55, charge: "0", atomicNumber: 6, valence: 4 },
-      { element: "C", name: "C4", x: -1.4, y: 0, z: 0, electronegativity: 2.55, charge: "0", atomicNumber: 6, valence: 4 },
-      { element: "C", name: "C5", x: -0.7, y: -1.21, z: 0, electronegativity: 2.55, charge: "0", atomicNumber: 6, valence: 4 },
-      { element: "C", name: "C6", x: 0.7, y: -1.21, z: 0, electronegativity: 2.55, charge: "0", atomicNumber: 6, valence: 4 },
-      { element: "H", name: "H1", x: 2.48, y: 0, z: 0, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "H2", x: 1.24, y: 2.15, z: 0, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "H3", x: -1.24, y: 2.15, z: 0, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "H4", x: -2.48, y: 0, z: 0, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "H5", x: -1.24, y: -2.15, z: 0, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "H6", x: 1.24, y: -2.15, z: 0, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-    ],
-    bonds: [
-      { atomA: 0, atomB: 1, order: 1.5 },
-      { atomA: 1, atomB: 2, order: 1.5 },
-      { atomA: 2, atomB: 3, order: 1.5 },
-      { atomA: 3, atomB: 4, order: 1.5 },
-      { atomA: 4, atomB: 5, order: 1.5 },
-      { atomA: 5, atomB: 0, order: 1.5 },
-      { atomA: 0, atomB: 6, order: 1 },
-      { atomA: 1, atomB: 7, order: 1 },
-      { atomA: 2, atomB: 8, order: 1 },
-      { atomA: 3, atomB: 9, order: 1 },
-      { atomA: 4, atomB: 10, order: 1 },
-      { atomA: 5, atomB: 11, order: 1 },
-    ],
-  },
-  {
-    id: "c2h5oh",
-    name: "Ethanol",
-    formula: "C2H5OH",
-    iupacName: "Ethanol",
-    grade: 11,
-    category: "organic",
-    geometry: "Mạch hở uốn khúc (Tetrahedral C + Bent O)",
-    bondAngle: "109.5° quanh C, 104.5° quanh nhóm -OH",
-    polarity: "Phân cực ở nhóm hydroxyl -OH",
-    description: "Cồn thực phẩm 70° diệt khuẩn. Nhóm -OH tạo liên kết hydrogen mạnh liên phân tử với nước, tan vô hạn trong nước.",
-    applications: "Cồn y tế sát trùng, đồ uống có cồn, nhiên liệu sinh học Xăng E5.",
-    atoms: [
-      { element: "C", name: "C1 (Methyl)", x: -1.2, y: -0.2, z: 0, electronegativity: 2.55, charge: "0", atomicNumber: 6, valence: 4 },
-      { element: "C", name: "C2 (Methylene)", x: 0.15, y: 0.45, z: 0, electronegativity: 2.55, charge: "0", atomicNumber: 6, valence: 4 },
-      { element: "O", name: "Oxygen (Hydroxyl)", x: 1.25, y: -0.4, z: 0, electronegativity: 3.44, charge: "δ-", atomicNumber: 8, valence: 2 },
-      { element: "H", name: "H (Hydroxyl)", x: 2.1, y: 0.05, z: 0, electronegativity: 2.2, charge: "δ+", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "H1 (C1)", x: -1.3, y: -0.85, z: 0.88, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "H2 (C1)", x: -1.3, y: -0.85, z: -0.88, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "H3 (C1)", x: -1.98, y: 0.55, z: 0, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "H4 (C2)", x: 0.25, y: 1.1, z: 0.88, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "H5 (C2)", x: 0.25, y: 1.1, z: -0.88, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-    ],
-    bonds: [
-      { atomA: 0, atomB: 1, order: 1 },
-      { atomA: 1, atomB: 2, order: 1 },
-      { atomA: 2, atomB: 3, order: 1 },
-      { atomA: 0, atomB: 4, order: 1 },
-      { atomA: 0, atomB: 5, order: 1 },
-      { atomA: 0, atomB: 6, order: 1 },
-      { atomA: 1, atomB: 7, order: 1 },
-      { atomA: 1, atomB: 8, order: 1 },
-    ],
-  },
-  {
-    id: "ch3cooh",
-    name: "Axit Acetic",
-    formula: "CH3COOH",
-    iupacName: "Ethanoic acid",
-    grade: 11,
-    category: "organic",
-    geometry: "Phẳng ở nhóm Carboxyl -COOH, Tứ diện ở gốc -CH3",
-    bondAngle: "120° quanh C(carbonyl), 109.5° ở -CH3",
-    polarity: "Phân cực mạnh (Tạo dimer liên kết hydro kép)",
-    description: "Giấm ăn lên men từ rượu. Nhóm carbonyl C=O hút electron làm liên kết O-H phân cực mạnh, phân ly ion H+ tạo tính acid.",
-    applications: "Gia vị giấm ăn, sản xuất tơ axetat, este hóa tạo hương liệu.",
-    atoms: [
-      { element: "C", name: "C1 (Methyl)", x: -1.2, y: -0.2, z: 0, electronegativity: 2.55, charge: "0", atomicNumber: 6, valence: 4 },
-      { element: "C", name: "C2 (Carbonyl)", x: 0.25, y: 0.25, z: 0, electronegativity: 2.55, charge: "δ+", atomicNumber: 6, valence: 4 },
-      { element: "O", name: "O1 (Carbonyl =O)", x: 0.65, y: 1.4, z: 0, electronegativity: 3.44, charge: "δ-", atomicNumber: 8, valence: 2 },
-      { element: "O", name: "O2 (Hydroxyl -OH)", x: 1.15, y: -0.8, z: 0, electronegativity: 3.44, charge: "δ-", atomicNumber: 8, valence: 2 },
-      { element: "H", name: "H (Acid)", x: 2.05, y: -0.5, z: 0, electronegativity: 2.2, charge: "δ+", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "H1", x: -1.3, y: -0.85, z: 0.88, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "H2", x: -1.3, y: -0.85, z: -0.88, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-      { element: "H", name: "H3", x: -1.85, y: 0.65, z: 0, electronegativity: 2.2, charge: "0", atomicNumber: 1, valence: 1 },
-    ],
-    bonds: [
-      { atomA: 0, atomB: 1, order: 1 },
-      { atomA: 1, atomB: 2, order: 2 },
-      { atomA: 1, atomB: 3, order: 1 },
-      { atomA: 3, atomB: 4, order: 1 },
-      { atomA: 0, atomB: 5, order: 1 },
-      { atomA: 0, atomB: 6, order: 1 },
-      { atomA: 0, atomB: 7, order: 1 },
-    ],
-  },
 ];
+
+// Decoupled THPT 2025 Molecule Library with safe fallback for backward compatibility
+export const MOLECULES_LIBRARY: MoleculeDefinition[] =
+  Array.isArray(moleculesDataJson) && moleculesDataJson.length > 0
+    ? (moleculesDataJson as unknown as MoleculeDefinition[])
+    : FALLBACK_MOLECULES;
+
+/**
+ * Helper chuẩn hóa tiếng Việt không dấu phục vụ Smart Search O(N)
+ */
+function normalizeViText(input: string): string {
+  return input
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d");
+}
+
+/**
+ * Tính khoảng cách Z tối ưu của Camera dựa trên Bounding Sphere của tập nguyên tử.
+ * Phân tử nhỏ (H2O, r ~ 1.0 Å) giữ Z ~ 6.1 để nhìn rõ; phân tử lớn (Saccharose, Triformin, r ~ 5-6 Å)
+ * tự động lùi camera ra tới Z ~ 16-18 để không bị tràn khung hình 3D.
+ */
+function computeIdealCameraZ(atoms: AtomData[]): number {
+  if (!atoms || atoms.length === 0) return 7;
+  let maxRadius = 0;
+  for (let i = 0; i < atoms.length; i++) {
+    const a = atoms[i];
+    const dist = Math.sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+    if (dist > maxRadius) maxRadius = dist;
+  }
+  return Number(Math.max(5.5, Math.min(18, maxRadius * 2.6 + 3.5)).toFixed(2));
+}
 
 interface MolecularViewer3DProps {
   initialMoleculeId?: string;
@@ -349,14 +247,24 @@ export function MolecularViewer3D({
   // Tab mode: Thư viện chuẩn vs Xưởng Tự Lắp Ghép
   const [activeTab, setActiveTab] = useState<"library" | "builder">("library");
 
-  // Library State
+  // Library State & Smart Search / Filter State
   const [selectedMoleculeId, setSelectedMoleculeId] = useState<string>(initialMoleculeId);
+  const [searchQuery, setSearchQuery] = useState<string>("");
+  const [selectedGrade, setSelectedGrade] = useState<"all" | 10 | 11 | 12>("all");
+  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+
   const [displayMode, setDisplayMode] = useState<DisplayMode>("ball-stick");
   const [autoRotate, setAutoRotate] = useState<boolean>(true);
+  const autoRotateRef = useRef<boolean>(true);
   const [selectedAtomIndex, setSelectedAtomIndex] = useState<number | null>(null);
   const [zoomLevel, setZoomLevel] = useState<number>(1);
+  const baseCameraZRef = useRef<number>(7);
 
-  // BUILDER STUDIO STATE
+  useEffect(() => {
+    autoRotateRef.current = autoRotate;
+  }, [autoRotate]);
+
+  // BUILDER STUDIO STATE (100% Preserved)
   const [builderAtoms, setBuilderAtoms] = useState<AtomData[]>([
     { element: "C", name: "C1", x: -0.7, y: 0, z: 0, electronegativity: 2.55, charge: "0", atomicNumber: 6, valence: 4 },
     { element: "C", name: "C2", x: 0.7, y: 0, z: 0, electronegativity: 2.55, charge: "0", atomicNumber: 6, valence: 4 },
@@ -370,6 +278,20 @@ export function MolecularViewer3D({
   const [bondOrderToAdd, setBondOrderToAdd] = useState<1 | 2 | 3>(1);
   const [aiAnalysis, setAiAnalysis] = useState<string | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+
+  // Lọc danh sách phân tử thông minh theo từ khóa (không dấu), khối lớp và chuyên đề
+  const filteredMolecules = useMemo(() => {
+    const q = normalizeViText(searchQuery.trim());
+    return MOLECULES_LIBRARY.filter((m) => {
+      if (selectedGrade !== "all" && m.grade !== selectedGrade) return false;
+      if (selectedCategory !== "all" && m.category !== selectedCategory) return false;
+      if (!q) return true;
+      const haystack = normalizeViText(
+        `${m.name} ${m.formula} ${m.iupacName} ${m.description} ${m.id} ${m.applications}`
+      );
+      return haystack.includes(q);
+    });
+  }, [searchQuery, selectedGrade, selectedCategory]);
 
   // Active molecule based on Tab
   const currentMolecule: MoleculeDefinition = useMemo(() => {
@@ -385,11 +307,13 @@ export function MolecularViewer3D({
       let formulaStr = "";
       if (counts["C"]) formulaStr += `C${counts["C"] > 1 ? counts["C"] : ""}`;
       if (counts["H"]) formulaStr += `H${counts["H"] > 1 ? counts["H"] : ""}`;
-      Object.keys(counts).sort().forEach((el) => {
-        if (el !== "C" && el !== "H") {
-          formulaStr += `${el}${counts[el] > 1 ? counts[el] : ""}`;
-        }
-      });
+      Object.keys(counts)
+        .sort()
+        .forEach((el) => {
+          if (el !== "C" && el !== "H") {
+            formulaStr += `${el}${counts[el] > 1 ? counts[el] : ""}`;
+          }
+        });
       if (!formulaStr) formulaStr = "Trống";
 
       return {
@@ -415,14 +339,15 @@ export function MolecularViewer3D({
     );
   }, [activeTab, selectedMoleculeId, builderAtoms, builderBonds]);
 
-  // Three.js Scene References
+  // Three.js Scene References & Shared Geometry Pool (60 FPS Mobile Optimization)
   const sceneRef = useRef<THREE.Scene | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const moleculeGroupRef = useRef<THREE.Group | null>(null);
   const animFrameIdRef = useRef<number | null>(null);
+  const geometryCacheRef = useRef<Map<string, THREE.BufferGeometry>>(new Map());
 
-  // Mouse drag rotation state
+  // Mouse & Touch drag rotation state
   const isDraggingRef = useRef(false);
   const previousMousePositionRef = useRef({ x: 0, y: 0 });
 
@@ -478,7 +403,7 @@ export function MolecularViewer3D({
     const animate = () => {
       animFrameIdRef.current = requestAnimationFrame(animate);
 
-      if (moleculeGroupRef.current && autoRotate && !isDraggingRef.current) {
+      if (moleculeGroupRef.current && autoRotateRef.current && !isDraggingRef.current) {
         moleculeGroupRef.current.rotation.y += 0.008;
       }
 
@@ -497,35 +422,110 @@ export function MolecularViewer3D({
     };
     window.addEventListener("resize", handleResize);
 
+    const geoCache = geometryCacheRef.current;
+
     return () => {
       window.removeEventListener("resize", handleResize);
       if (animFrameIdRef.current) cancelAnimationFrame(animFrameIdRef.current);
+
+      // Giải phóng toàn bộ Material của các Mesh hiện hành tránh rò rỉ VRAM (WebGL Memory Leak)
+      if (moleculeGroupRef.current) {
+        moleculeGroupRef.current.traverse((obj) => {
+          const mesh = obj as THREE.Mesh;
+          if (mesh.material) {
+            if (Array.isArray(mesh.material)) {
+              mesh.material.forEach((m) => m.dispose());
+            } else {
+              mesh.material.dispose();
+            }
+          }
+        });
+      }
+
+      // Giải phóng toàn bộ BufferGeometry trong Shared Geometry Cache khi unmount
+      geoCache.forEach((geo) => geo.dispose());
+      geoCache.clear();
+
       renderer.dispose();
       container.innerHTML = "";
     };
   }, []);
 
-  // 2. Dựng Mô Hình 3D (Rebuild Three.js Meshes)
+  // Tự động căn khung hình Camera (Bounding Sphere Auto-Framing) khi chuyển phân tử hoặc đổi Tab
+  useEffect(() => {
+    const idealZ = computeIdealCameraZ(currentMolecule.atoms);
+    baseCameraZRef.current = idealZ;
+    if (cameraRef.current) {
+      cameraRef.current.position.set(0, 0, idealZ);
+      setZoomLevel(1);
+    }
+    if (moleculeGroupRef.current && activeTab === "library") {
+      moleculeGroupRef.current.rotation.set(0, 0, 0);
+    }
+  }, [currentMolecule.id, activeTab]);
+
+  // 2. Dựng Mô Hình 3D (Rebuild Three.js Meshes với Shared Geometry Cache & Material Disposal)
   useEffect(() => {
     const group = moleculeGroupRef.current;
     if (!group) return;
 
-    // Xóa sạch các mesh cũ
+    // Xóa sạch các mesh cũ và giải phóng Material trên GPU (Geometry được giữ trong Cache để tái sử dụng)
     while (group.children.length > 0) {
       const child = group.children[0] as THREE.Mesh;
-      if (child.geometry) child.geometry.dispose();
+      if (child.material) {
+        if (Array.isArray(child.material)) {
+          child.material.forEach((m) => m.dispose());
+        } else {
+          child.material.dispose();
+        }
+      }
       group.remove(child);
     }
 
     const isSpaceFill = displayMode === "space-fill";
     const isWireframe = displayMode === "wireframe";
+    const geoCache = geometryCacheRef.current;
+
+    // Adaptive LOD: giảm số phân đoạn cầu xuống 16 cho các đại phân tử (> 30 nguyên tử) để giữ 60 FPS trên di động
+    const sphereSegments = currentMolecule.atoms.length > 30 ? 16 : 24;
+
+    const getCachedSphereGeometry = (radius: number, segments: number) => {
+      const key = `sphere-${radius.toFixed(3)}-${segments}`;
+      let geo = geoCache.get(key);
+      if (!geo) {
+        geo = new THREE.SphereGeometry(radius, segments, segments);
+        geoCache.set(key, geo);
+      }
+      return geo;
+    };
+
+    const getCachedRingGeometry = (innerR: number, outerR: number) => {
+      const key = `ring-${innerR.toFixed(3)}-${outerR.toFixed(3)}`;
+      let geo = geoCache.get(key);
+      if (!geo) {
+        geo = new THREE.RingGeometry(innerR, outerR, 24);
+        geoCache.set(key, geo);
+      }
+      return geo;
+    };
+
+    const getCachedUnitCylinderGeometry = () => {
+      const key = "unit-cylinder-16";
+      let geo = geoCache.get(key);
+      if (!geo) {
+        // Hình trụ đơn vị chiều cao = 1, bán kính = 1; dùng mesh.scale(r, distance, r) cho mọi liên kết
+        geo = new THREE.CylinderGeometry(1, 1, 1, 16);
+        geoCache.set(key, geo);
+      }
+      return geo;
+    };
 
     // A. Tạo Quả Cầu Nguyên Tử (Atoms)
     currentMolecule.atoms.forEach((atom, idx) => {
       const radii = ELEMENT_RADII[atom.element] || { ball: 0.5, space: 1.0 };
       const radius = isSpaceFill ? radii.space : isWireframe ? radii.ball * 0.4 : radii.ball;
 
-      const sphereGeo = new THREE.SphereGeometry(radius, 32, 32);
+      const sphereGeo = getCachedSphereGeometry(radius, sphereSegments);
       const color = ELEMENT_COLORS[atom.element] || 0xffffff;
       const isSelected = selectedAtomIndex === idx;
 
@@ -545,7 +545,7 @@ export function MolecularViewer3D({
 
       // Thêm vòng hào quang nếu nguyên tử được bấm chọn
       if (isSelected) {
-        const ringGeo = new THREE.RingGeometry(radius + 0.1, radius + 0.18, 32);
+        const ringGeo = getCachedRingGeometry(radius + 0.1, radius + 0.18);
         const ringMat = new THREE.MeshBasicMaterial({
           color: 0x00f5d4,
           side: THREE.DoubleSide,
@@ -560,6 +560,9 @@ export function MolecularViewer3D({
 
     // B. Tạo Thanh Liên Kết Hóa Học (Bonds)
     if (!isSpaceFill) {
+      const unitCylinderGeo = getCachedUnitCylinderGeometry();
+      const upAxis = new THREE.Vector3(0, 1, 0);
+
       currentMolecule.bonds.forEach((bond) => {
         const atomA = currentMolecule.atoms[bond.atomA];
         const atomB = currentMolecule.atoms[bond.atomB];
@@ -569,13 +572,16 @@ export function MolecularViewer3D({
         const posB = new THREE.Vector3(atomB.x, atomB.y, atomB.z);
 
         const distance = posA.distanceTo(posB);
+        if (distance <= 0.0001) return;
         const center = new THREE.Vector3().addVectors(posA, posB).multiplyScalar(0.5);
 
         const bondCount = Math.floor(bond.order);
         const bondRadius = isWireframe ? 0.03 : 0.08;
 
+        const direction = new THREE.Vector3().subVectors(posB, posA).normalize();
+        const quaternion = new THREE.Quaternion().setFromUnitVectors(upAxis, direction);
+
         const createCylinder = (offsetVec: THREE.Vector3) => {
-          const cylinderGeo = new THREE.CylinderGeometry(bondRadius, bondRadius, distance, 16);
           const cylinderMat = new THREE.MeshStandardMaterial({
             color: bond.order === 1.5 ? 0x8b5cf6 : 0x94a3b8,
             metalness: 0.3,
@@ -583,14 +589,10 @@ export function MolecularViewer3D({
             wireframe: isWireframe,
           });
 
-          const cylinder = new THREE.Mesh(cylinderGeo, cylinderMat);
+          const cylinder = new THREE.Mesh(unitCylinderGeo, cylinderMat);
           cylinder.position.copy(center).add(offsetVec);
-
-          // Xoay hình trụ hướng theo vector A -> B
-          const direction = new THREE.Vector3().subVectors(posB, posA).normalize();
-          const arrowAxis = new THREE.Vector3(0, 1, 0);
-          const quaternion = new THREE.Quaternion().setFromUnitVectors(arrowAxis, direction);
           cylinder.setRotationFromQuaternion(quaternion);
+          cylinder.scale.set(bondRadius, distance, bondRadius);
 
           group.add(cylinder);
         };
@@ -611,7 +613,7 @@ export function MolecularViewer3D({
     }
   }, [currentMolecule, displayMode, selectedAtomIndex]);
 
-  // 3. Tương Tác Chuột & Touch: Xoay Phân Tử 360°
+  // 3. Tương Tác Chuột & Touch Mobile: Xoay Phân Tử 360°
   const handleMouseDown = (e: React.MouseEvent) => {
     isDraggingRef.current = true;
     previousMousePositionRef.current = { x: e.clientX, y: e.clientY };
@@ -629,6 +631,32 @@ export function MolecularViewer3D({
   };
 
   const handleMouseUp = () => {
+    isDraggingRef.current = false;
+  };
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length === 1) {
+      isDraggingRef.current = true;
+      previousMousePositionRef.current = {
+        x: e.touches[0].clientX,
+        y: e.touches[0].clientY,
+      };
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    if (!isDraggingRef.current || !moleculeGroupRef.current || e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    const deltaX = touch.clientX - previousMousePositionRef.current.x;
+    const deltaY = touch.clientY - previousMousePositionRef.current.y;
+
+    moleculeGroupRef.current.rotation.y += deltaX * 0.01;
+    moleculeGroupRef.current.rotation.x += deltaY * 0.01;
+
+    previousMousePositionRef.current = { x: touch.clientX, y: touch.clientY };
+  };
+
+  const handleTouchEnd = () => {
     isDraggingRef.current = false;
   };
 
@@ -663,29 +691,37 @@ export function MolecularViewer3D({
     setSelectedAtomIndex(null);
   };
 
-  // Zoom In / Zoom Out
+  // Zoom In / Zoom Out (Hỗ trợ dải rộng từ 2.0 đến 24 cho cả phân tử nhỏ và polime/lipit lớn)
   const handleZoom = (delta: number) => {
     if (!cameraRef.current) return;
     const newZ = cameraRef.current.position.z + delta * 0.8;
-    if (newZ >= 2.5 && newZ <= 15) {
+    if (newZ >= 2.0 && newZ <= 24) {
       cameraRef.current.position.z = newZ;
-      setZoomLevel(Number((7 / newZ).toFixed(1)));
+      setZoomLevel(Number((baseCameraZRef.current / newZ).toFixed(1)));
     }
   };
 
-  // Đặt lại góc nhìn
+  // Đặt lại góc nhìn chuẩn theo kích thước phân tử
   const handleResetView = () => {
     if (moleculeGroupRef.current) {
       moleculeGroupRef.current.rotation.set(0, 0, 0);
     }
+    const idealZ = computeIdealCameraZ(currentMolecule.atoms);
+    baseCameraZRef.current = idealZ;
     if (cameraRef.current) {
-      cameraRef.current.position.set(0, 0, 7);
+      cameraRef.current.position.set(0, 0, idealZ);
       setZoomLevel(1);
     }
     setSelectedAtomIndex(null);
   };
 
-  // BUILDER METHODS
+  const handleResetFilters = () => {
+    setSearchQuery("");
+    setSelectedGrade("all");
+    setSelectedCategory("all");
+  };
+
+  // BUILDER METHODS (100% Preserved)
   // 1. Thêm nguyên tử mới
   const handleAddAtom = (el: "C" | "H" | "O" | "N" | "Cl" | "S") => {
     const props = ELEMENT_PROPERTIES[el];
@@ -827,15 +863,15 @@ export function MolecularViewer3D({
       return;
     }
     if (type === "water") {
-      const h2o = MOLECULES_LIBRARY.find((m) => m.id === "h2o")!;
+      const h2o = MOLECULES_LIBRARY.find((m) => m.id === "h2o") || FALLBACK_MOLECULES[0];
       setBuilderAtoms([...h2o.atoms]);
       setBuilderBonds([...h2o.bonds]);
     } else if (type === "methane") {
-      const ch4 = MOLECULES_LIBRARY.find((m) => m.id === "ch4")!;
+      const ch4 = MOLECULES_LIBRARY.find((m) => m.id === "ch4") || MOLECULES_LIBRARY[0];
       setBuilderAtoms([...ch4.atoms]);
       setBuilderBonds([...ch4.bonds]);
     } else if (type === "ethanol") {
-      const c2h5oh = MOLECULES_LIBRARY.find((m) => m.id === "c2h5oh")!;
+      const c2h5oh = MOLECULES_LIBRARY.find((m) => m.id === "c2h5oh") || MOLECULES_LIBRARY[0];
       setBuilderAtoms([...c2h5oh.atoms]);
       setBuilderBonds([...c2h5oh.bonds]);
     }
@@ -868,11 +904,14 @@ export function MolecularViewer3D({
   const selectedAtom =
     selectedAtomIndex !== null ? currentMolecule.atoms[selectedAtomIndex] : null;
 
+  const hasActiveFilter =
+    searchQuery.trim() !== "" || selectedGrade !== "all" || selectedCategory !== "all";
+
   return (
     <div className={`space-y-4 ${className}`}>
       {/* Tab Switcher: Thư Viện Chuẩn vs Xưởng Tự Lắp Ghép */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-2 bg-slate-900/90 rounded-2xl border border-slate-800">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
             onClick={() => setActiveTab("library")}
@@ -883,7 +922,7 @@ export function MolecularViewer3D({
             }`}
           >
             <BookOpen className="w-4 h-4" />
-            <span>Thư Viện 10 Phân Tử Trọng Điểm</span>
+            <span>Thư Viện Phân Tử THPT 2025 ({MOLECULES_LIBRARY.length})</span>
           </button>
 
           <button
@@ -938,36 +977,141 @@ export function MolecularViewer3D({
         </div>
       </div>
 
-      {/* DẢI NÚT CHỌN PHÂN TỬ (CHẾ ĐỘ THƯ VIỆN) */}
+      {/* BỘ LỌC THÔNG MINH & DẢI NÚT CHỌN PHÂN TỬ (CHẾ ĐỘ THƯ VIỆN) */}
       {activeTab === "library" && (
-        <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin">
-          {MOLECULES_LIBRARY.map((m) => {
-            const active = selectedMoleculeId === m.id;
-            return (
+        <div className="p-3.5 rounded-2xl bg-slate-900/85 border border-slate-800 space-y-3 shadow-lg">
+          {/* Thanh tìm kiếm + Lọc theo Khối Lớp + Lọc theo Chuyên đề */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+            {/* Smart Search Input */}
+            <div className="relative flex-1 min-w-[240px]">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Tìm tên chất, công thức (VD: C6H12O6, axetilen, este, alanin...)"
+                className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-[#00F5D4] text-xs text-white placeholder:text-slate-500 outline-none transition"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-0.5 rounded-md cursor-pointer"
+                  title="Xóa từ khóa"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Grade Filter Pills */}
+              <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
+                {(
+                  [
+                    { value: "all", label: "Tất cả khối" },
+                    { value: 10, label: "Lớp 10" },
+                    { value: 11, label: "Lớp 11" },
+                    { value: 12, label: "Lớp 12" },
+                  ] as const
+                ).map((g) => (
+                  <button
+                    key={String(g.value)}
+                    type="button"
+                    onClick={() => setSelectedGrade(g.value)}
+                    className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
+                      selectedGrade === g.value
+                        ? "bg-[#00F5D4]/20 text-[#00F5D4] border border-[#00F5D4]/40"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {g.label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Category Filter Dropdown */}
+              <div className="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1.5 rounded-xl border border-slate-800 text-xs">
+                <Filter className="w-3.5 h-3.5 text-[#00F5D4]" />
+                <select
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  className="bg-slate-950 text-slate-200 font-semibold text-xs outline-none cursor-pointer"
+                >
+                  {CATEGORY_FILTER_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Counter Badge */}
+              <div className="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-400">
+                Hiển thị <strong className="text-[#00F5D4]">{filteredMolecules.length}</strong> /{" "}
+                {MOLECULES_LIBRARY.length} hợp chất
+              </div>
+
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold transition cursor-pointer"
+                >
+                  Xóa lọc
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Molecule Selector Strip (Multi-row compact scrollable container) */}
+          {filteredMolecules.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2 max-h-36 overflow-y-auto pr-1 scrollbar-thin">
+              {filteredMolecules.map((m) => {
+                const active = selectedMoleculeId === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedMoleculeId(m.id);
+                      setSelectedAtomIndex(null);
+                    }}
+                    className={`px-3 py-1.5 rounded-xl whitespace-nowrap text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border ${
+                      active
+                        ? "bg-[#00F5D4]/15 border-[#00F5D4] text-[#00F5D4] shadow-md shadow-[#00F5D4]/15"
+                        : "bg-slate-950/90 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700"
+                    }`}
+                  >
+                    <span>{m.name}</span>
+                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300">
+                      {m.formula}
+                    </span>
+                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-900 text-teal-400 border border-slate-800">
+                      K{m.grade}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/80 border border-dashed border-slate-800 text-xs text-slate-400">
+              <span>
+                Không tìm thấy phân tử nào khớp với bộ lọc hiện tại. Hãy thử từ khóa hoặc chuyên đề khác!
+              </span>
               <button
-                key={m.id}
                 type="button"
-                onClick={() => {
-                  setSelectedMoleculeId(m.id);
-                  setSelectedAtomIndex(null);
-                }}
-                className={`px-3.5 py-2 rounded-2xl whitespace-nowrap text-xs font-bold transition flex items-center gap-2 cursor-pointer border ${
-                  active
-                    ? "bg-[#00F5D4]/15 border-[#00F5D4] text-[#00F5D4] shadow-lg shadow-[#00F5D4]/15"
-                    : "bg-slate-900/80 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700"
-                }`}
+                onClick={handleResetFilters}
+                className="px-3 py-1.5 rounded-lg bg-[#00F5D4]/20 border border-[#00F5D4]/40 text-[#00F5D4] font-bold transition cursor-pointer whitespace-nowrap"
               >
-                <span>{m.name}</span>
-                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300">
-                  {m.formula}
-                </span>
+                Xóa bộ lọc
               </button>
-            );
-          })}
+            </div>
+          )}
         </div>
       )}
 
-      {/* DẢI CÔNG CỤ XƯỞNG LẮP GHÉP (CHẾ ĐỘ BUILDER) */}
+      {/* DẢI CÔNG CỤ XƯỞNG LẮP GHÉP (CHẾ ĐỘ BUILDER - 100% PRESERVED) */}
       {activeTab === "builder" && (
         <div className="p-4 rounded-2xl bg-slate-900/90 border border-amber-500/30 space-y-3 shadow-xl">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
@@ -1115,13 +1259,21 @@ export function MolecularViewer3D({
           onMouseDown={handleMouseDown}
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
+          onMouseLeave={handleMouseUp}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
           onClick={handleCanvasClick}
-          className="lg:col-span-8 h-[520px] sm:h-[600px] rounded-3xl bg-gradient-to-b from-slate-950 via-slate-900 to-[#0B132B] border border-slate-800 relative overflow-hidden shadow-2xl cursor-grab active:cursor-grabbing select-none"
+          className="lg:col-span-8 h-[520px] sm:h-[600px] rounded-3xl bg-gradient-to-b from-slate-950 via-slate-900 to-[#0B132B] border border-slate-800 relative overflow-hidden shadow-2xl cursor-grab active:cursor-grabbing select-none touch-none"
         >
           {/* Header Info Overlay góc trên trái */}
-          <div className="absolute top-4 left-4 z-10 space-y-1 bg-slate-950/80 backdrop-blur-md p-3.5 rounded-2xl border border-slate-800/80 shadow-xl pointer-events-none max-w-xs">
+          <div className="absolute top-4 left-4 z-10 space-y-1 bg-slate-950/80 backdrop-blur-md p-3.5 rounded-2xl border border-slate-800/80 shadow-xl pointer-events-none max-w-xs sm:max-w-sm">
             <div className="text-[10px] font-mono uppercase tracking-wider text-[#00F5D4] font-bold">
-              {activeTab === "builder" ? "🛠️ XƯỞNG LẮP GHÉP TỰ DO" : `LỚP ${currentMolecule.grade} • ${currentMolecule.category.toUpperCase()}`}
+              {activeTab === "builder"
+                ? "🛠️ XƯỞNG LẮP GHÉP TỰ DO"
+                : `LỚP ${currentMolecule.grade} • ${
+                    CATEGORY_LABELS[currentMolecule.category] || currentMolecule.category.toUpperCase()
+                  }`}
             </div>
             <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
               <span>{currentMolecule.name}</span>
@@ -1169,11 +1321,14 @@ export function MolecularViewer3D({
             >
               <ZoomOut className="w-4 h-4" />
             </button>
+            <span className="px-2 text-[10px] font-mono text-slate-400 hidden sm:inline">
+              {zoomLevel}x
+            </span>
           </div>
 
           {/* Chú giải góc dưới phải */}
           <div className="absolute bottom-4 right-4 pointer-events-none text-[10px] font-mono text-slate-400 bg-slate-950/80 px-2.5 py-1 rounded-xl border border-slate-800/80">
-            🖱️ Kéo chuột xoay 360° • Click chọn nguyên tử
+            🖱️ Kéo chuột / Chạm xoay 360° • Click chọn nguyên tử
           </div>
         </div>
 
@@ -1200,10 +1355,24 @@ export function MolecularViewer3D({
             </h3>
 
             <div className="space-y-2 text-xs font-mono">
-              <div className="flex items-center justify-between p-2 rounded-xl bg-slate-950/70 border border-slate-800/70">
-                <span className="text-slate-400">Hình học VSEPR:</span>
-                <strong className="text-[#00F5D4] text-right truncate max-w-[180px]">
+              <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-950/70 border border-slate-800/70">
+                <span className="text-slate-400 shrink-0">Hình học VSEPR:</span>
+                <strong className="text-[#00F5D4] text-right truncate max-w-[200px]" title={currentMolecule.geometry}>
                   {currentMolecule.geometry}
+                </strong>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-950/70 border border-slate-800/70">
+                <span className="text-slate-400 shrink-0">Góc liên kết:</span>
+                <strong className="text-amber-300 text-right truncate max-w-[200px]" title={currentMolecule.bondAngle}>
+                  {currentMolecule.bondAngle}
+                </strong>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-950/70 border border-slate-800/70">
+                <span className="text-slate-400 shrink-0">Độ phân cực:</span>
+                <strong className="text-cyan-300 text-right truncate max-w-[200px]" title={currentMolecule.polarity}>
+                  {currentMolecule.polarity}
                 </strong>
               </div>
 
@@ -1255,9 +1424,9 @@ export function MolecularViewer3D({
                   <div
                     className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-lg shadow-lg"
                     style={{
-                      backgroundColor: `#${ELEMENT_COLORS[selectedAtom.element]?.toString(16)}25`,
-                      color: `#${ELEMENT_COLORS[selectedAtom.element]?.toString(16)}`,
-                      border: `1.5px solid #${ELEMENT_COLORS[selectedAtom.element]?.toString(16)}`,
+                      backgroundColor: `#${(ELEMENT_COLORS[selectedAtom.element] || 0xffffff).toString(16).padStart(6, "0")}25`,
+                      color: `#${(ELEMENT_COLORS[selectedAtom.element] || 0xffffff).toString(16).padStart(6, "0")}`,
+                      border: `1.5px solid #${(ELEMENT_COLORS[selectedAtom.element] || 0xffffff).toString(16).padStart(6, "0")}`,
                     }}
                   >
                     {selectedAtom.element}
