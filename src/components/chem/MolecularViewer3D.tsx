@@ -6,6 +6,7 @@ import {
   RotateCcw,
   Sparkles,
   Maximize2,
+  Minimize2,
   ZoomIn,
   ZoomOut,
   Eye,
@@ -259,10 +260,56 @@ export function MolecularViewer3D({
   const [selectedAtomIndex, setSelectedAtomIndex] = useState<number | null>(null);
   const [zoomLevel, setZoomLevel] = useState<number>(1);
   const baseCameraZRef = useRef<number>(7);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
 
   useEffect(() => {
     autoRotateRef.current = autoRotate;
   }, [autoRotate]);
+
+  // Đồng bộ trạng thái Fullscreen khi bấm ESC hoặc thoát trình chiếu native
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      if (!document.fullscreenElement) {
+        setIsFullscreen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isFullscreen && !document.fullscreenElement) {
+        setIsFullscreen(false);
+      }
+    };
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isFullscreen]);
+
+  const handleToggleFullscreen = async () => {
+    const el = mountRef.current;
+    if (!el) return;
+
+    if (!isFullscreen) {
+      setIsFullscreen(true);
+      if (el.requestFullscreen) {
+        try {
+          await el.requestFullscreen();
+        } catch {
+          // Fallback sang CSS fixed fullscreen nếu trình duyệt/iframe chặn native fullscreen
+        }
+      }
+    } else {
+      setIsFullscreen(false);
+      if (document.fullscreenElement && document.exitFullscreen) {
+        try {
+          await document.exitFullscreen();
+        } catch {
+          // Bỏ qua nếu đã thoát
+        }
+      }
+    }
+  };
 
   // BUILDER STUDIO STATE (100% Preserved)
   const [builderAtoms, setBuilderAtoms] = useState<AtomData[]>([
@@ -411,21 +458,26 @@ export function MolecularViewer3D({
     };
     animate();
 
-    // Resize Handler
+    // Resize Handler (lắng nghe cả window resize lẫn ResizeObserver khi bật/tắt Fullscreen)
     const handleResize = () => {
       if (!container || !renderer || !camera) return;
       const newW = container.clientWidth;
       const newH = container.clientHeight;
+      if (newW === 0 || newH === 0) return;
       camera.aspect = newW / newH;
       camera.updateProjectionMatrix();
       renderer.setSize(newW, newH);
     };
     window.addEventListener("resize", handleResize);
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(handleResize) : null;
+    resizeObserver?.observe(container);
 
     const geoCache = geometryCacheRef.current;
 
     return () => {
       window.removeEventListener("resize", handleResize);
+      resizeObserver?.disconnect();
       if (animFrameIdRef.current) cancelAnimationFrame(animFrameIdRef.current);
 
       // Giải phóng toàn bộ Material của các Mesh hiện hành tránh rò rỉ VRAM (WebGL Memory Leak)
@@ -1264,7 +1316,11 @@ export function MolecularViewer3D({
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
           onClick={handleCanvasClick}
-          className="lg:col-span-8 h-[520px] sm:h-[600px] rounded-3xl bg-gradient-to-b from-slate-950 via-slate-900 to-[#0B132B] border border-slate-800 relative overflow-hidden shadow-2xl cursor-grab active:cursor-grabbing select-none touch-none"
+          className={`${
+            isFullscreen
+              ? "fixed inset-0 z-50 h-screen w-screen rounded-none"
+              : "lg:col-span-8 h-[520px] sm:h-[600px] rounded-3xl relative"
+          } bg-gradient-to-b from-slate-950 via-slate-900 to-[#0B132B] border border-slate-800 overflow-hidden shadow-2xl cursor-grab active:cursor-grabbing select-none touch-none`}
         >
           {/* Header Info Overlay góc trên trái */}
           <div className="absolute top-4 left-4 z-10 space-y-1 bg-slate-950/80 backdrop-blur-md p-3.5 rounded-2xl border border-slate-800/80 shadow-xl pointer-events-none max-w-xs sm:max-w-sm">
@@ -1324,6 +1380,19 @@ export function MolecularViewer3D({
             <span className="px-2 text-[10px] font-mono text-slate-400 hidden sm:inline">
               {zoomLevel}x
             </span>
+            <div className="w-px h-4 bg-slate-800 mx-0.5" />
+            <button
+              type="button"
+              onClick={handleToggleFullscreen}
+              className={`p-2 rounded-xl transition cursor-pointer ${
+                isFullscreen
+                  ? "bg-[#00F5D4]/20 text-[#00F5D4] border border-[#00F5D4]/40"
+                  : "text-slate-400 hover:text-white"
+              }`}
+              title={isFullscreen ? "Thu nhỏ (ESC)" : "Toàn màn hình (Trình chiếu lớp học)"}
+            >
+              {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
           </div>
 
           {/* Chú giải góc dưới phải */}
@@ -1355,23 +1424,23 @@ export function MolecularViewer3D({
             </h3>
 
             <div className="space-y-2 text-xs font-mono">
-              <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-950/70 border border-slate-800/70">
+              <div className="flex items-start justify-between gap-3 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/70">
                 <span className="text-slate-400 shrink-0">Hình học VSEPR:</span>
-                <strong className="text-[#00F5D4] text-right truncate max-w-[200px]" title={currentMolecule.geometry}>
+                <strong className="text-[#00F5D4] text-right break-words whitespace-normal leading-relaxed">
                   {currentMolecule.geometry}
                 </strong>
               </div>
 
-              <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-950/70 border border-slate-800/70">
+              <div className="flex items-start justify-between gap-3 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/70">
                 <span className="text-slate-400 shrink-0">Góc liên kết:</span>
-                <strong className="text-amber-300 text-right truncate max-w-[200px]" title={currentMolecule.bondAngle}>
+                <strong className="text-amber-300 text-right break-words whitespace-normal leading-relaxed">
                   {currentMolecule.bondAngle}
                 </strong>
               </div>
 
-              <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-950/70 border border-slate-800/70">
+              <div className="flex items-start justify-between gap-3 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/70">
                 <span className="text-slate-400 shrink-0">Độ phân cực:</span>
-                <strong className="text-cyan-300 text-right truncate max-w-[200px]" title={currentMolecule.polarity}>
+                <strong className="text-cyan-300 text-right break-words whitespace-normal leading-relaxed">
                   {currentMolecule.polarity}
                 </strong>
               </div>
