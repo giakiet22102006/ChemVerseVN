@@ -35,7 +35,7 @@ export default function Molecular3DPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#070B14] text-slate-100 p-4 sm:p-6 lg:p-8 space-y-6">
+    <div className="min-h-screen bg-[#070B14] text-slate-100 p-3 sm:p-5 space-y-4">
       {/* Toast thông báo XP nhận được */}
       {rewardNotice && (
         <div className="fixed top-20 right-6 z-50 bg-[#00F5D4]/20 border border-[#00F5D4] text-[#00F5D4] px-5 py-3 rounded-2xl shadow-2xl backdrop-blur-xl flex items-center gap-3 animate-in fade-in slide-in-from-top-4">
@@ -44,38 +44,46 @@ export default function Molecular3DPage() {
         </div>
       )}
 
-      {/* Header Banner */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-teal-950/60 via-slate-900 to-indigo-950/50 border border-teal-500/30 p-6 sm:p-8 shadow-2xl">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-[#00F5D4]/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#00F5D4]/15 border border-[#00F5D4]/40 text-[#00F5D4] text-xs font-semibold uppercase tracking-wider">
-              <Atom className="w-4 h-4 animate-spin-slow" />
-              Công nghệ WebGL 3D Realtime
+      {/* Compact Header Strip — ưu tiên tối đa không gian Above-the-Fold cho Canvas 3D */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-teal-950/50 via-slate-900/95 to-indigo-950/40 border border-teal-500/25 px-4 py-3 sm:px-5 sm:py-3.5 shadow-lg">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="hidden sm:flex w-9 h-9 rounded-xl bg-[#00F5D4]/15 border border-[#00F5D4]/30 items-center justify-center shrink-0">
+              <Atom className="w-5 h-5 text-[#00F5D4]" />
             </div>
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight">
-              Phòng Trưng Bày &amp; Xưởng Lắp Ghép <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00F5D4] to-cyan-400">Phân Tử 3D</span>
-            </h1>
-            <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
-              Trực quan hóa không gian cấu trúc phân tử, tương tác 360°, soi góc liên kết VSEPR, và <strong>Xưởng Tự Do Lắp Ghép Phân Tử 3D</strong> với tính năng bão hòa Hydrogen tự động &amp; AI định danh IUPAC.
-            </p>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-lg sm:text-xl font-black text-white tracking-tight">
+                  Phòng Trưng Bày &amp; Xưởng Lắp Ghép{" "}
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00F5D4] to-cyan-400">
+                    Phân Tử 3D
+                  </span>
+                </h1>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#00F5D4]/10 border border-[#00F5D4]/30 text-[#00F5D4] text-[10px] font-semibold uppercase tracking-wider">
+                  WebGL 3D
+                </span>
+              </div>
+              <p className="text-xs text-slate-400 truncate">
+                Xoay 360°, soi góc VSEPR, lọc nhanh 58 chất THPT 2025 &amp; tự lắp ghép phân tử với AI
+              </p>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2 shrink-0">
             <Link
               href="/student/chembattle"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-600 hover:to-amber-600 text-white font-bold text-sm shadow-lg shadow-rose-500/20 transition transform hover:-translate-y-0.5"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-amber-300 border border-amber-500/30 font-semibold text-xs transition"
             >
-              <Swords className="w-4 h-4" />
-              <span>Đấu trường ChemBattle</span>
+              <Swords className="w-3.5 h-3.5" />
+              <span>ChemBattle</span>
             </Link>
 
             <Link
               href="/student/virtual-lab"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-sm transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs transition"
             >
-              <FlaskConical className="w-4 h-4 text-[#00F5D4]" />
-              <span>Phòng Thí Nghiệm Ảo</span>
+              <FlaskConical className="w-3.5 h-3.5 text-[#00F5D4]" />
+              <span>Phòng Lab Ảo</span>
             </Link>
           </div>
         </div>

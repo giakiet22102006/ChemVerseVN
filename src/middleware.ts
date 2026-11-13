@@ -119,7 +119,19 @@ function isRoleAuthorizedForPath(role: ChemUserRole, pathname: string): boolean 
   return true;
 }
 
+const PUBLIC_STUDENT_ROUTES = new Set([
+  "/student/molecular-3d",
+]);
+
 function isProtectedPath(pathname: string): boolean {
+  // Cho phép khách vãng lai xem thử mô hình phân tử 3D không cần đăng nhập
+  if (
+    PUBLIC_STUDENT_ROUTES.has(pathname) ||
+    pathname.startsWith("/student/molecular-3d/")
+  ) {
+    return false;
+  }
+
   return (
     pathname.startsWith("/student") ||
     pathname.startsWith("/teacher") ||
