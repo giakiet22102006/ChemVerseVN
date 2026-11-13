@@ -489,7 +489,7 @@ export default function TeacherClassroomDetailPage({
   const misconceptions = detailData?.misconceptions || [];
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6 overflow-x-hidden">
       {/* Toast */}
       {toastMsg && (
         <div className="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center justify-between">
@@ -598,7 +598,7 @@ export default function TeacherClassroomDetailPage({
 
       {/* 4 MAIN TABS */}
       <section className="space-y-6">
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-800/90 pb-3">
+        <div className="flex items-center gap-2 overflow-x-auto sm:flex-wrap border-b border-slate-800/90 pb-3 scrollbar-none">
           <button
             type="button"
             onClick={() => setActiveTab("STREAM")}

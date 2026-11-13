@@ -184,7 +184,7 @@ export default function TeacherProfilePage() {
   const u = data.user;
 
   return (
-    <div className="min-h-screen bg-[#070B14] text-slate-100 p-4 sm:p-6 lg:p-8 space-y-8 max-w-6xl mx-auto">
+    <div className="min-h-screen bg-[#070B14] text-slate-100 p-4 sm:p-6 lg:p-8 space-y-8 max-w-6xl mx-auto overflow-x-hidden">
       {/* 1. Header Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-purple-950/60 via-slate-900 to-indigo-950/50 border border-purple-500/30 p-6 sm:p-8 shadow-2xl">
         <div className="absolute top-0 right-0 w-80 h-80 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -208,7 +208,7 @@ export default function TeacherProfilePage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto">
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
             <Link
               href="/teacher/dashboard"
               className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-lg shadow-purple-600/20 transition flex items-center gap-1.5"
@@ -262,7 +262,7 @@ export default function TeacherProfilePage() {
 
       {/* 3. Main Form: Thông tin tài khoản & Tỉnh thành, Trường học */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-2 rounded-3xl bg-slate-900/90 border border-slate-800 p-6 sm:p-7 space-y-6 shadow-xl">
+        <div className="lg:col-span-2 min-w-0 rounded-3xl bg-slate-900/90 border border-slate-800 p-6 sm:p-7 space-y-6 shadow-xl">
           <div className="pb-4 border-b border-slate-800 flex items-center justify-between">
             <div>
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
@@ -410,7 +410,7 @@ export default function TeacherProfilePage() {
         </div>
 
         {/* 4. Security & Active Session Box */}
-        <div className="space-y-4">
+        <div className="space-y-4 min-w-0">
           <div className="p-6 rounded-3xl bg-slate-900/90 border border-slate-800 space-y-4 shadow-xl">
             <div className="flex items-center gap-2 text-white font-bold text-sm pb-3 border-b border-slate-800">
               <ShieldCheck className="w-5 h-5 text-emerald-400" />

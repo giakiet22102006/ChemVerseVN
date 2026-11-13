@@ -116,7 +116,7 @@ export default function TeacherClassroomsPage() {
   };
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8 overflow-x-hidden">
       {/* Toast Notification */}
       {toastMsg && (
         <div className="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center justify-between">
@@ -150,7 +150,7 @@ export default function TeacherClassroomsPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={fetchClassrooms}
@@ -251,7 +251,7 @@ export default function TeacherClassroomsPage() {
                 >
                   {/* Card Header: Element Card + Class Code */}
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <div
                         className="w-12 h-12 rounded-xl flex items-center justify-center font-black text-slate-950 text-base shadow-md group-hover:scale-105 transition"
                         style={{ backgroundColor: elementColor }}
