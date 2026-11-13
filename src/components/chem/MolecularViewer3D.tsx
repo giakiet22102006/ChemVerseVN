@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useMemo } from "react";
+import Link from "next/link";
 import * as THREE from "three";
 import {
   RotateCcw,
@@ -930,25 +931,47 @@ export function MolecularViewer3D({
     setSelectedAtomIndex(null);
   };
 
-  // 6. Nhờ AI phân tích phân tử vừa lắp
+  // 6. Nhờ AI phân tích phân tử vừa lắp (kèm timeout & xử lý khách vãng lai 401)
   const handleAskAiAnalyze = async () => {
     setIsAnalyzing(true);
     setAiAnalysis(null);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+
     try {
       const formula = currentMolecule.formula;
       const res = await fetch("/api/student/ai-tutor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           mode: "chat",
           message: `Học sinh vừa lắp ráp phân tử 3D có công thức: "${formula}", gồm ${builderAtoms.length} nguyên tử và ${builderBonds.length} liên kết. Hãy định danh danh pháp IUPAC nếu có, phân loại hợp chất (hydrocarbon, alcohol, acid...) và chỉ ra 2 tính chất hóa học nổi bật trong chương trình THPT.`,
         }),
       });
-      const json = await res.json();
+
+      if (res.status === 401) {
+        setAiAnalysis("__AUTH_REQUIRED__");
+        return;
+      }
+
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setAiAnalysis(
+          json.detail || json.error || "Gia sư AI đang bận, vui lòng thử lại sau ít giây."
+        );
+        return;
+      }
+
       setAiAnalysis(json.replyText || "Không nhận được phản hồi từ AI.");
-    } catch {
-      setAiAnalysis("Lỗi kết nối khi nhờ AI phân tích phân tử.");
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setAiAnalysis("Yêu cầu quá thời gian chờ (15s). Vui lòng kiểm tra mạng và thử lại.");
+      } else {
+        setAiAnalysis("Lỗi kết nối khi nhờ AI phân tích phân tử.");
+      }
     } finally {
+      clearTimeout(timeoutId);
       setIsAnalyzing(false);
     }
   };
@@ -960,352 +983,78 @@ export function MolecularViewer3D({
     searchQuery.trim() !== "" || selectedGrade !== "all" || selectedCategory !== "all";
 
   return (
-    <div className={`space-y-4 ${className}`}>
-      {/* Tab Switcher: Thư Viện Chuẩn vs Xưởng Tự Lắp Ghép */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-2 bg-slate-900/90 rounded-2xl border border-slate-800">
-        <div className="flex items-center gap-2 flex-wrap">
+    <div className={`space-y-4 w-full max-w-full overflow-x-hidden ${className}`}>
+      {/* Tab Switcher: Thư Viện Chuẩn vs Xưởng Tự Lắp Ghép + Chế độ hiển thị */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 p-2 bg-slate-900/90 rounded-2xl border border-slate-800">
+        <div className="flex items-center gap-1.5 flex-wrap">
           <button
             type="button"
             onClick={() => setActiveTab("library")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+            className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
               activeTab === "library"
                 ? "bg-[#00F5D4] text-slate-950 font-black shadow-lg shadow-[#00F5D4]/20"
                 : "text-slate-400 hover:text-white hover:bg-slate-800/60"
             }`}
           >
-            <BookOpen className="w-4 h-4" />
-            <span>Thư Viện Phân Tử THPT 2025 ({MOLECULES_LIBRARY.length})</span>
+            <BookOpen className="w-4 h-4 shrink-0" />
+            <span>Thư Viện ({MOLECULES_LIBRARY.length})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("builder")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
+            className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
               activeTab === "builder"
                 ? "bg-gradient-to-r from-amber-500 to-rose-500 text-slate-950 font-black shadow-lg shadow-amber-500/20"
                 : "text-slate-400 hover:text-white hover:bg-slate-800/60"
             }`}
           >
-            <Hammer className="w-4 h-4" />
-            <span>Xưởng Tự Lắp Ghép 3D (Molecular Builder)</span>
+            <Hammer className="w-4 h-4 shrink-0" />
+            <span>Xưởng Lắp Ghép 3D</span>
           </button>
         </div>
 
         {/* Chế độ hiển thị 3D */}
-        <div className="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
+        <div className="flex flex-wrap items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[11px] sm:text-xs">
           <button
             type="button"
             onClick={() => setDisplayMode("ball-stick")}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer flex items-center gap-1.5 ${
+            className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
               displayMode === "ball-stick"
                 ? "bg-slate-800 text-[#00F5D4] shadow-sm font-bold"
                 : "text-slate-400 hover:text-white"
             }`}
           >
-            <span>Quả Cầu &amp; Que</span>
+            Quả Cầu &amp; Que
           </button>
           <button
             type="button"
             onClick={() => setDisplayMode("space-fill")}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer flex items-center gap-1.5 ${
+            className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
               displayMode === "space-fill"
                 ? "bg-slate-800 text-[#00F5D4] shadow-sm font-bold"
                 : "text-slate-400 hover:text-white"
             }`}
           >
-            <span>Mô Hình Đặc (Van der Waals)</span>
+            Mô Hình Đặc
           </button>
           <button
             type="button"
             onClick={() => setDisplayMode("wireframe")}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer flex items-center gap-1.5 ${
+            className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
               displayMode === "wireframe"
                 ? "bg-slate-800 text-[#00F5D4] shadow-sm font-bold"
                 : "text-slate-400 hover:text-white"
             }`}
           >
-            <span>Khung Lưới</span>
+            Khung Lưới
           </button>
         </div>
       </div>
 
-      {/* BỘ LỌC THÔNG MINH & DẢI NÚT CHỌN PHÂN TỬ (CHẾ ĐỘ THƯ VIỆN) */}
-      {activeTab === "library" && (
-        <div className="p-3.5 rounded-2xl bg-slate-900/85 border border-slate-800 space-y-3 shadow-lg">
-          {/* Thanh tìm kiếm + Lọc theo Khối Lớp + Lọc theo Chuyên đề */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-            {/* Smart Search Input */}
-            <div className="relative flex-1 min-w-[240px]">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm tên chất, công thức (VD: C6H12O6, axetilen, este, alanin...)"
-                className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-[#00F5D4] text-xs text-white placeholder:text-slate-500 outline-none transition"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-0.5 rounded-md cursor-pointer"
-                  title="Xóa từ khóa"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {/* Grade Filter Pills */}
-              <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
-                {(
-                  [
-                    { value: "all", label: "Tất cả khối" },
-                    { value: 10, label: "Lớp 10" },
-                    { value: 11, label: "Lớp 11" },
-                    { value: 12, label: "Lớp 12" },
-                  ] as const
-                ).map((g) => (
-                  <button
-                    key={String(g.value)}
-                    type="button"
-                    onClick={() => setSelectedGrade(g.value)}
-                    className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
-                      selectedGrade === g.value
-                        ? "bg-[#00F5D4]/20 text-[#00F5D4] border border-[#00F5D4]/40"
-                        : "text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    {g.label}
-                  </button>
-                ))}
-              </div>
-
-              {/* Category Filter Dropdown */}
-              <div className="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1.5 rounded-xl border border-slate-800 text-xs">
-                <Filter className="w-3.5 h-3.5 text-[#00F5D4]" />
-                <select
-                  value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="bg-slate-950 text-slate-200 font-semibold text-xs outline-none cursor-pointer"
-                >
-                  {CATEGORY_FILTER_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Counter Badge */}
-              <div className="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-slate-400">
-                Hiển thị <strong className="text-[#00F5D4]">{filteredMolecules.length}</strong> /{" "}
-                {MOLECULES_LIBRARY.length} hợp chất
-              </div>
-
-              {hasActiveFilter && (
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="px-2.5 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold transition cursor-pointer"
-                >
-                  Xóa lọc
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Molecule Selector Strip (Multi-row compact scrollable container) */}
-          {filteredMolecules.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-2 max-h-36 overflow-y-auto pr-1 scrollbar-thin">
-              {filteredMolecules.map((m) => {
-                const active = selectedMoleculeId === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedMoleculeId(m.id);
-                      setSelectedAtomIndex(null);
-                    }}
-                    className={`px-3 py-1.5 rounded-xl whitespace-nowrap text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border ${
-                      active
-                        ? "bg-[#00F5D4]/15 border-[#00F5D4] text-[#00F5D4] shadow-md shadow-[#00F5D4]/15"
-                        : "bg-slate-950/90 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700"
-                    }`}
-                  >
-                    <span>{m.name}</span>
-                    <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300">
-                      {m.formula}
-                    </span>
-                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-900 text-teal-400 border border-slate-800">
-                      K{m.grade}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/80 border border-dashed border-slate-800 text-xs text-slate-400">
-              <span>
-                Không tìm thấy phân tử nào khớp với bộ lọc hiện tại. Hãy thử từ khóa hoặc chuyên đề khác!
-              </span>
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="px-3 py-1.5 rounded-lg bg-[#00F5D4]/20 border border-[#00F5D4]/40 text-[#00F5D4] font-bold transition cursor-pointer whitespace-nowrap"
-              >
-                Xóa bộ lọc
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* DẢI CÔNG CỤ XƯỞNG LẮP GHÉP (CHẾ ĐỘ BUILDER - 100% PRESERVED) */}
-      {activeTab === "builder" && (
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-amber-500/30 space-y-3 shadow-xl">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
-            {/* 1. Chọn nguyên tử để thêm */}
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs text-amber-300 font-bold flex items-center gap-1.5">
-                <Plus className="w-3.5 h-3.5" /> Thêm nguyên tử:
-              </span>
-              {(["C", "H", "O", "N", "Cl", "S"] as const).map((el) => {
-                const colorHex = `#${ELEMENT_COLORS[el]?.toString(16)}`;
-                return (
-                  <button
-                    key={el}
-                    type="button"
-                    onClick={() => handleAddAtom(el)}
-                    className="px-3 py-1.5 rounded-xl border text-xs font-black transition flex items-center gap-1.5 cursor-pointer hover:scale-105 shadow-sm"
-                    style={{
-                      backgroundColor: `${colorHex}20`,
-                      borderColor: colorHex,
-                      color: el === "H" ? "#e2e8f0" : colorHex,
-                    }}
-                  >
-                    <span>+{el}</span>
-                    <span className="text-[10px] opacity-75">({ELEMENT_PROPERTIES[el].name})</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Quick Actions */}
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleAutoHydrogens}
-                className="px-3 py-1.5 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/50 text-teal-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm"
-                title="Tự động gắn thêm Hydrogen vào các vị trí hóa trị chưa bão hòa"
-              >
-                <Wand2 className="w-3.5 h-3.5" />
-                <span>Bão Hòa Hydro Tự Động</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleDeleteSelectedAtom}
-                disabled={selectedAtomIndex === null}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
-                  selectedAtomIndex !== null
-                    ? "bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500 text-rose-300 cursor-pointer"
-                    : "bg-slate-800/40 text-slate-600 border border-slate-800 cursor-not-allowed"
-                }`}
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Xóa Nguyên Tử Đang Chọn</span>
-              </button>
-            </div>
-          </div>
-
-          {/* 2. Thanh tạo liên kết & Mẫu nhanh */}
-          <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-slate-400 font-bold flex items-center gap-1">
-                <LinkIcon className="w-3.5 h-3.5 text-indigo-400" /> Nối liên kết:
-              </span>
-              <select
-                value={bondFromIndex !== null ? bondFromIndex : ""}
-                onChange={(e) => setBondFromIndex(Number(e.target.value))}
-                className="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-white text-xs outline-none"
-              >
-                {builderAtoms.map((a, i) => (
-                  <option key={i} value={i}>
-                    {a.name} ({a.element})
-                  </option>
-                ))}
-              </select>
-              <span className="text-slate-500">với</span>
-              <select
-                value={bondToIndex !== null ? bondToIndex : ""}
-                onChange={(e) => setBondToIndex(Number(e.target.value))}
-                className="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-white text-xs outline-none"
-              >
-                {builderAtoms.map((a, i) => (
-                  <option key={i} value={i}>
-                    {a.name} ({a.element})
-                  </option>
-                ))}
-              </select>
-              <select
-                value={bondOrderToAdd}
-                onChange={(e) => setBondOrderToAdd(Number(e.target.value) as 1 | 2 | 3)}
-                className="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-white text-xs outline-none"
-              >
-                <option value={1}>Liên kết đơn (-)</option>
-                <option value={2}>Liên kết đôi (=)</option>
-                <option value={3}>Liên kết ba (≡)</option>
-              </select>
-              <button
-                type="button"
-                onClick={handleCreateBond}
-                className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition cursor-pointer"
-              >
-                Nối
-              </button>
-            </div>
-
-            {/* Presets */}
-            <div className="flex items-center gap-1.5">
-              <span className="text-slate-500">Mẫu:</span>
-              <button
-                type="button"
-                onClick={() => handleLoadPreset("methane")}
-                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] transition"
-              >
-                CH4
-              </button>
-              <button
-                type="button"
-                onClick={() => handleLoadPreset("ethanol")}
-                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] transition"
-              >
-                C2H5OH
-              </button>
-              <button
-                type="button"
-                onClick={() => handleLoadPreset("water")}
-                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] transition"
-              >
-                H2O
-              </button>
-              <button
-                type="button"
-                onClick={() => handleLoadPreset("clear")}
-                className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-950/40 text-rose-400 text-[11px] transition"
-              >
-                Xóa Hết
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* KHUNG MAIN 3D & THÔNG SỐ */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Khung Trưng Bày WebGL 3D Realtime */}
+      {/* SPLIT LAYOUT: CANVAS 3D NỔI BẬT NGAY ABOVE-THE-FOLD + SIDEBAR ĐIỀU KHIỂN */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        {/* Cột trái/chính: Khung Trưng Bày WebGL 3D Realtime */}
         <div
           ref={mountRef}
           onMouseDown={handleMouseDown}
@@ -1319,28 +1068,28 @@ export function MolecularViewer3D({
           className={`${
             isFullscreen
               ? "fixed inset-0 z-50 h-screen w-screen rounded-none"
-              : "lg:col-span-8 h-[520px] sm:h-[600px] rounded-3xl relative"
+              : "lg:col-span-7 xl:col-span-8 h-[360px] sm:h-[480px] lg:h-[620px] w-full max-w-full rounded-3xl relative lg:sticky lg:top-28"
           } bg-gradient-to-b from-slate-950 via-slate-900 to-[#0B132B] border border-slate-800 overflow-hidden shadow-2xl cursor-grab active:cursor-grabbing select-none touch-none`}
         >
           {/* Header Info Overlay góc trên trái */}
-          <div className="absolute top-4 left-4 z-10 space-y-1 bg-slate-950/80 backdrop-blur-md p-3.5 rounded-2xl border border-slate-800/80 shadow-xl pointer-events-none max-w-xs sm:max-w-sm">
-            <div className="text-[10px] font-mono uppercase tracking-wider text-[#00F5D4] font-bold">
+          <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-10 space-y-0.5 sm:space-y-1 bg-slate-950/80 backdrop-blur-md p-2.5 sm:p-3.5 rounded-2xl border border-slate-800/80 shadow-xl pointer-events-none max-w-[calc(100%-1.5rem)] sm:max-w-sm">
+            <div className="text-[10px] font-mono uppercase tracking-wider text-[#00F5D4] font-bold truncate">
               {activeTab === "builder"
                 ? "🛠️ XƯỞNG LẮP GHÉP TỰ DO"
                 : `LỚP ${currentMolecule.grade} • ${
                     CATEGORY_LABELS[currentMolecule.category] || currentMolecule.category.toUpperCase()
                   }`}
             </div>
-            <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
+            <h2 className="text-lg sm:text-2xl font-black text-white flex items-center gap-2 truncate">
               <span>{currentMolecule.name}</span>
             </h2>
-            <div className="text-xs font-mono text-slate-300 font-semibold">
+            <div className="text-[11px] sm:text-xs font-mono text-slate-300 font-semibold truncate">
               {currentMolecule.formula} • {currentMolecule.iupacName}
             </div>
           </div>
 
           {/* Thanh công cụ nhanh góc dưới trái */}
-          <div className="absolute bottom-4 left-4 flex items-center gap-1.5 bg-slate-900/90 backdrop-blur-md p-1.5 rounded-2xl border border-slate-800 shadow-xl">
+          <div className="absolute bottom-3 left-3 sm:bottom-4 sm:left-4 flex items-center gap-1 sm:gap-1.5 bg-slate-900/90 backdrop-blur-md p-1 sm:p-1.5 rounded-2xl border border-slate-800 shadow-xl">
             <button
               type="button"
               onClick={() => setAutoRotate((prev) => !prev)}
@@ -1395,17 +1144,281 @@ export function MolecularViewer3D({
             </button>
           </div>
 
-          {/* Chú giải góc dưới phải */}
-          <div className="absolute bottom-4 right-4 pointer-events-none text-[10px] font-mono text-slate-400 bg-slate-950/80 px-2.5 py-1 rounded-xl border border-slate-800/80">
-            🖱️ Kéo chuột / Chạm xoay 360° • Click chọn nguyên tử
+          {/* Chú giải góc dưới phải (ẩn trên mobile nhỏ để tránh đè nút) */}
+          <div className="hidden sm:block absolute bottom-4 right-4 pointer-events-none text-[10px] font-mono text-slate-400 bg-slate-950/80 px-2.5 py-1 rounded-xl border border-slate-800/80">
+            🖱️ Kéo chuột xoay 360° • Click chọn nguyên tử
           </div>
         </div>
 
-        {/* Cột phải: Bảng Thông Số Hóa Học & Chi Tiết Nguyên Tử Được Chọn */}
-        <div className="lg:col-span-4 space-y-4">
+        {/* Cột phải: Sidebar Chọn Chất / Xưởng Lắp Ghép + Thông Số Hóa Học */}
+        <div className="lg:col-span-5 xl:col-span-4 space-y-4 min-w-0 w-full">
+          {/* PANEL 1A: BỘ LỌC & CHỌN PHÂN TỬ (THƯ VIỆN) */}
+          {activeTab === "library" && (
+            <div className="p-3.5 rounded-2xl bg-slate-900/85 border border-slate-800 space-y-3 shadow-lg">
+              {/* Smart Search Input */}
+              <div className="relative w-full min-w-0">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Tìm tên chất, công thức (VD: C6H12O6, alanin...)"
+                  className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-[#00F5D4] text-xs text-white placeholder:text-slate-500 outline-none transition"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-0.5 rounded-md cursor-pointer"
+                    title="Xóa từ khóa"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* Grade Filter Pills + Category */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[11px]">
+                  {(
+                    [
+                      { value: "all", label: "Tất cả" },
+                      { value: 10, label: "Lớp 10" },
+                      { value: 11, label: "Lớp 11" },
+                      { value: 12, label: "Lớp 12" },
+                    ] as const
+                  ).map((g) => (
+                    <button
+                      key={String(g.value)}
+                      type="button"
+                      onClick={() => setSelectedGrade(g.value)}
+                      className={`px-2 py-1 rounded-lg font-bold transition cursor-pointer ${
+                        selectedGrade === g.value
+                          ? "bg-[#00F5D4]/20 text-[#00F5D4] border border-[#00F5D4]/40"
+                          : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      {g.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1.5 rounded-xl border border-slate-800 text-[11px] flex-1 min-w-[140px]">
+                  <Filter className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
+                  <select
+                    value={selectedCategory}
+                    onChange={(e) => setSelectedCategory(e.target.value)}
+                    className="bg-slate-950 text-slate-200 font-semibold text-[11px] outline-none cursor-pointer w-full min-w-0"
+                  >
+                    {CATEGORY_FILTER_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+                <span>
+                  Hiển thị <strong className="text-[#00F5D4]">{filteredMolecules.length}</strong> /{" "}
+                  {MOLECULES_LIBRARY.length} hợp chất
+                </span>
+                {hasActiveFilter && (
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="px-2 py-0.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-[11px] font-bold transition cursor-pointer"
+                  >
+                    Xóa lọc
+                  </button>
+                )}
+              </div>
+
+              {/* Molecule Selector List */}
+              {filteredMolecules.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-1.5 max-h-48 overflow-y-auto overflow-x-hidden pr-1 scrollbar-thin">
+                  {filteredMolecules.map((m) => {
+                    const active = selectedMoleculeId === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedMoleculeId(m.id);
+                          setSelectedAtomIndex(null);
+                        }}
+                        className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border max-w-full ${
+                          active
+                            ? "bg-[#00F5D4]/15 border-[#00F5D4] text-[#00F5D4] shadow-md shadow-[#00F5D4]/15"
+                            : "bg-slate-950/90 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700"
+                        }`}
+                      >
+                        <span className="truncate">{m.name}</span>
+                        <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300 shrink-0">
+                          {m.formula}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-2 p-3 rounded-xl bg-slate-950/80 border border-dashed border-slate-800 text-xs text-slate-400">
+                  <span>Không tìm thấy phân tử khớp bộ lọc.</span>
+                  <button
+                    type="button"
+                    onClick={handleResetFilters}
+                    className="px-3 py-1.5 rounded-lg bg-[#00F5D4]/20 border border-[#00F5D4]/40 text-[#00F5D4] font-bold transition cursor-pointer whitespace-nowrap"
+                  >
+                    Xóa bộ lọc
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* PANEL 1B: DẢI CÔNG CỤ XƯỞNG LẮP GHÉP (BUILDER) */}
+          {activeTab === "builder" && (
+            <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-amber-500/30 space-y-3 shadow-xl">
+              <div className="space-y-2 pb-2.5 border-b border-slate-800">
+                <span className="text-xs text-amber-300 font-bold flex items-center gap-1.5">
+                  <Plus className="w-3.5 h-3.5" /> Thêm nguyên tử:
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(["C", "H", "O", "N", "Cl", "S"] as const).map((el) => {
+                    const colorHex = `#${ELEMENT_COLORS[el]?.toString(16)}`;
+                    return (
+                      <button
+                        key={el}
+                        type="button"
+                        onClick={() => handleAddAtom(el)}
+                        className="px-2.5 py-1.5 rounded-xl border text-xs font-black transition flex items-center gap-1 cursor-pointer hover:scale-105 shadow-sm"
+                        style={{
+                          backgroundColor: `${colorHex}20`,
+                          borderColor: colorHex,
+                          color: el === "H" ? "#e2e8f0" : colorHex,
+                        }}
+                      >
+                        <span>+{el}</span>
+                        <span className="text-[10px] opacity-75">({ELEMENT_PROPERTIES[el].name})</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  <button
+                    type="button"
+                    onClick={handleAutoHydrogens}
+                    className="px-2.5 py-1.5 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/50 text-teal-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm"
+                    title="Tự động gắn thêm Hydrogen vào các vị trí hóa trị chưa bão hòa"
+                  >
+                    <Wand2 className="w-3.5 h-3.5" />
+                    <span>Bão Hòa Hydro</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDeleteSelectedAtom}
+                    disabled={selectedAtomIndex === null}
+                    className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 ${
+                      selectedAtomIndex !== null
+                        ? "bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500 text-rose-300 cursor-pointer"
+                        : "bg-slate-800/40 text-slate-600 border border-slate-800 cursor-not-allowed"
+                    }`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Xóa Nguyên Tử</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Thanh tạo liên kết & Mẫu nhanh */}
+              <div className="space-y-2 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-slate-400 font-bold flex items-center gap-1 w-full">
+                    <LinkIcon className="w-3.5 h-3.5 text-indigo-400" /> Nối liên kết:
+                  </span>
+                  <select
+                    value={bondFromIndex !== null ? bondFromIndex : ""}
+                    onChange={(e) => setBondFromIndex(Number(e.target.value))}
+                    className="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-white text-xs outline-none min-w-0 flex-1"
+                  >
+                    {builderAtoms.map((a, i) => (
+                      <option key={i} value={i}>
+                        {a.name} ({a.element})
+                      </option>
+                    ))}
+                  </select>
+                  <span className="text-slate-500">với</span>
+                  <select
+                    value={bondToIndex !== null ? bondToIndex : ""}
+                    onChange={(e) => setBondToIndex(Number(e.target.value))}
+                    className="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-white text-xs outline-none min-w-0 flex-1"
+                  >
+                    {builderAtoms.map((a, i) => (
+                      <option key={i} value={i}>
+                        {a.name} ({a.element})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <select
+                    value={bondOrderToAdd}
+                    onChange={(e) => setBondOrderToAdd(Number(e.target.value) as 1 | 2 | 3)}
+                    className="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-white text-xs outline-none min-w-0 flex-1"
+                  >
+                    <option value={1}>Liên kết đơn (-)</option>
+                    <option value={2}>Liên kết đôi (=)</option>
+                    <option value={3}>Liên kết ba (≡)</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={handleCreateBond}
+                    className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition cursor-pointer"
+                  >
+                    Nối
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  <span className="text-slate-500">Mẫu:</span>
+                  <button
+                    type="button"
+                    onClick={() => handleLoadPreset("methane")}
+                    className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] transition cursor-pointer"
+                  >
+                    CH4
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleLoadPreset("ethanol")}
+                    className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] transition cursor-pointer"
+                  >
+                    C2H5OH
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleLoadPreset("water")}
+                    className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] transition cursor-pointer"
+                  >
+                    H2O
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleLoadPreset("clear")}
+                    className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-950/40 text-rose-400 text-[11px] transition cursor-pointer"
+                  >
+                    Xóa Hết
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Card Thông Số Phân Tử */}
-          <div className="p-5 rounded-3xl bg-slate-900/80 border border-slate-800 space-y-3">
-            <h3 className="text-sm font-bold text-white flex items-center justify-between">
+          <div className="p-4 sm:p-5 rounded-3xl bg-slate-900/80 border border-slate-800 space-y-3">
+            <h3 className="text-sm font-bold text-white flex flex-wrap items-center justify-between gap-2">
               <span className="flex items-center gap-2">
                 <Info className="w-4 h-4 text-[#00F5D4]" />
                 Đặc Điểm Cấu Trúc
@@ -1415,7 +1428,7 @@ export function MolecularViewer3D({
                   type="button"
                   onClick={handleAskAiAnalyze}
                   disabled={isAnalyzing || builderAtoms.length === 0}
-                  className="px-2.5 py-1 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-purple-300 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                  className="px-2.5 py-1 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-purple-300 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer disabled:opacity-60"
                 >
                   <Bot className="w-3.5 h-3.5" />
                   <span>{isAnalyzing ? "Đang hỏi AI..." : "Hỏi AI Định Danh"}</span>
@@ -1458,16 +1471,34 @@ export function MolecularViewer3D({
             </p>
 
             {/* AI Analysis response in Builder mode */}
-            {aiAnalysis && (
-              <div className="p-3.5 rounded-2xl bg-purple-950/40 border border-purple-500/40 text-xs text-purple-200 space-y-1.5 animate-in fade-in">
-                <div className="font-bold text-purple-300 flex items-center gap-1.5">
+            {aiAnalysis === "__AUTH_REQUIRED__" ? (
+              <div className="p-3.5 rounded-2xl bg-amber-950/40 border border-amber-500/40 text-xs text-amber-200 space-y-2 animate-in fade-in">
+                <div className="font-bold text-amber-300 flex items-center gap-1.5">
                   <Bot className="w-4 h-4" />
-                  <span>Nhận định từ Gia Sư AI:</span>
+                  <span>Tính năng dành cho thành viên</span>
                 </div>
-                <div className="whitespace-pre-line text-[11px] leading-relaxed">
-                  {aiAnalysis}
-                </div>
+                <p className="text-[11px] leading-relaxed">
+                  Khách vãng lai có thể lắp ghép 3D tự do. Để dùng Gia sư AI định danh phân tử, bạn hãy đăng nhập miễn phí nhé!
+                </p>
+                <Link
+                  href="/auth/login?callbackUrl=/student/molecular-3d"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#00F5D4] text-slate-950 font-bold text-[11px] transition hover:bg-[#1efadb]"
+                >
+                  Đăng nhập ngay
+                </Link>
               </div>
+            ) : (
+              aiAnalysis && (
+                <div className="p-3.5 rounded-2xl bg-purple-950/40 border border-purple-500/40 text-xs text-purple-200 space-y-1.5 animate-in fade-in">
+                  <div className="font-bold text-purple-300 flex items-center gap-1.5">
+                    <Bot className="w-4 h-4" />
+                    <span>Nhận định từ Gia Sư AI:</span>
+                  </div>
+                  <div className="whitespace-pre-line text-[11px] leading-relaxed">
+                    {aiAnalysis}
+                  </div>
+                </div>
+              )
             )}
 
             <div className="p-3 rounded-2xl bg-cyan-950/30 border border-cyan-500/30 text-[11px] text-cyan-200 leading-relaxed">
@@ -1477,7 +1508,7 @@ export function MolecularViewer3D({
           </div>
 
           {/* Card Soi Nguyên Tử Được Click Chọn (Atom Inspector) */}
-          <div className="p-5 rounded-3xl bg-slate-900/80 border border-slate-800 space-y-3">
+          <div className="p-4 sm:p-5 rounded-3xl bg-slate-900/80 border border-slate-800 space-y-3">
             <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center justify-between">
               <span>Kính Soi Nguyên Tử (Atom Inspector)</span>
               {selectedAtom && (
@@ -1491,7 +1522,7 @@ export function MolecularViewer3D({
               <div className="space-y-2.5 animate-in fade-in duration-200">
                 <div className="flex items-center gap-3 p-3 rounded-2xl bg-slate-950 border border-[#00F5D4]/40">
                   <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-lg shadow-lg"
+                    className="w-10 h-10 rounded-xl flex items-center justify-center font-black text-lg shadow-lg shrink-0"
                     style={{
                       backgroundColor: `#${(ELEMENT_COLORS[selectedAtom.element] || 0xffffff).toString(16).padStart(6, "0")}25`,
                       color: `#${(ELEMENT_COLORS[selectedAtom.element] || 0xffffff).toString(16).padStart(6, "0")}`,
@@ -1500,10 +1531,10 @@ export function MolecularViewer3D({
                   >
                     {selectedAtom.element}
                   </div>
-                  <div>
-                    <h5 className="text-sm font-bold text-white">{selectedAtom.name}</h5>
-                    <span className="text-[10px] text-slate-400 font-mono">
-                      Hóa trị {selectedAtom.valence} • Tọa độ ({selectedAtom.x}, {selectedAtom.y}, {selectedAtom.z})
+                  <div className="min-w-0">
+                    <h5 className="text-sm font-bold text-white truncate">{selectedAtom.name}</h5>
+                    <span className="text-[10px] text-slate-400 font-mono block truncate">
+                      Hóa trị {selectedAtom.valence} • ({selectedAtom.x}, {selectedAtom.y}, {selectedAtom.z})
                     </span>
                   </div>
                 </div>
@@ -1524,7 +1555,7 @@ export function MolecularViewer3D({
                 </div>
               </div>
             ) : (
-              <div className="p-6 rounded-2xl bg-slate-950/60 border border-dashed border-slate-800 text-center text-xs text-slate-500 space-y-1">
+              <div className="p-5 rounded-2xl bg-slate-950/60 border border-dashed border-slate-800 text-center text-xs text-slate-500">
                 <p>Bấm trực tiếp vào bất kỳ quả cầu nguyên tử nào trên màn hình 3D để soi độ âm điện và tọa độ liên kết.</p>
               </div>
             )}
