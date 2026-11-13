@@ -6,6 +6,7 @@ import { TitrationProgressBar } from "@/components/chem/TitrationProgressBar";
 import { HeroFeatureSlider } from "@/components/home/HeroFeatureSlider";
 import {
   ArrowRight,
+  Atom,
   BookOpen,
   CheckCircle2,
   Droplets,
@@ -81,6 +82,14 @@ export default async function HomePage() {
               >
                 <FileCheck2 className="w-4 h-4 text-[#00F5D4]" />
                 <span>Luyện Đề Chuẩn 2025</span>
+              </Link>
+
+              <Link
+                href="/student/molecular-3d"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-[#00F5D4]/50 text-[#00F5D4] font-bold text-sm transition"
+              >
+                <Atom className="w-4 h-4" />
+                <span>Mô Hình Phân Tử 3D</span>
               </Link>
 
               <Link
