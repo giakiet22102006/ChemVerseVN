@@ -60,7 +60,7 @@ const FEATURE_SLIDES: FeatureSlide[] = [
     title: "Phòng Thí Nghiệm Ảo",
     highlight: "Mô Phỏng Phản Ứng 100% Chân Thực",
     description:
-      "Tương tác thực tế với điện phân dung dịch, chuẩn độ axit - bazơ, quan sát bọt khí bay hơi và kết tủa kim loại an toàn không cháy nổ.",
+      "Tương tác thực tế với điện phân dung dịch, chuẩn độ acid - base, quan sát bọt khí bay hơi và kết tủa kim loại an toàn không cháy nổ.",
     ctaPrimary: {
       label: "Vào Phòng Thí Nghiệm",
       href: "/student/virtual-lab",
@@ -72,8 +72,8 @@ const FEATURE_SLIDES: FeatureSlide[] = [
     },
     preview: {
       statusDotColor: "bg-emerald-400",
-      statusTitle: "Điện Phân Dung Dịch CuSO4",
-      statusSub: "Anode O2 ↑ | Cathode Cu ↓",
+      statusTitle: "Điện Phân Dung Dịch CuSO₄",
+      statusSub: "Anode O₂ ↑ | Cathode Cu ↓",
       metricLabel: "Khối lượng đồng bám Cathode:",
       metricValue: "Δm = +1.28g Cu",
       metricBarPercent: 88,
@@ -93,7 +93,7 @@ const FEATURE_SLIDES: FeatureSlide[] = [
     title: "Mô Hình Phân Tử 3D",
     highlight: "Xưởng Tự Lắp Ghép Nguyên Tử",
     description:
-      "Khám phá góc liên kết 360°, tự tay kéo thả các nguyên tử Carbon, Hydro, Oxy để lắp ráp hợp chất mới với thuật toán Auto-Bão Hòa Hydro thông minh.",
+      "Khám phá góc liên kết 360°, tự tay kéo thả các nguyên tử Carbon, Hydrogen, Oxygen để lắp ráp hợp chất mới với thuật toán Auto-Bão Hòa Hydrogen thông minh.",
     ctaPrimary: {
       label: "Mở Xưởng Lắp Ghép 3D",
       href: "/student/molecular-3d",
@@ -106,13 +106,13 @@ const FEATURE_SLIDES: FeatureSlide[] = [
     preview: {
       statusDotColor: "bg-cyan-400",
       statusTitle: "Cấu Trúc Không Gian 360°",
-      statusSub: "Ethanol (C2H5OH) & Vòng Benzen",
+      statusSub: "Ethanol (C₂H₅OH) & Vòng Benzene",
       metricLabel: "Góc liên kết nguyên tử:",
       metricValue: "∠C-O-H ≈ 109.5°",
       metricBarPercent: 95,
       metricBarGradient: "from-cyan-400 to-[#00F5D4]",
       tagsHeader: "Tính năng lắp ráp:",
-      tags: ["✓ Tự ghép liên kết", "✓ Auto-Bão hòa Hydro", "✓ Xoay 360 độ", "✓ Cấu hình e"],
+      tags: ["✓ Tự ghép liên kết", "✓ Auto-Bão hòa Hydrogen", "✓ Xoay 360 độ", "✓ Cấu hình e"],
       accentGradient: "from-cyan-500/20 via-sky-500/10 to-transparent",
     },
   },
@@ -338,10 +338,11 @@ export function HeroFeatureSlider() {
                   <button
                     type="button"
                     onClick={() => setIsPlaying(!isPlaying)}
-                    className="p-1 rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 hover:text-white transition cursor-pointer"
+                    aria-label={isPlaying ? "Tạm dừng tự động trượt" : "Tiếp tục trượt"}
+                    className="min-w-[44px] min-h-[44px] p-2.5 flex items-center justify-center rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 hover:text-white transition cursor-pointer"
                     title={isPlaying ? "Tạm dừng tự động trượt" : "Tiếp tục trượt"}
                   >
-                    {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 text-[#00F5D4]" />}
+                    {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 text-[#00F5D4]" />}
                   </button>
                 </div>
               </div>
@@ -442,7 +443,7 @@ export function HeroFeatureSlider() {
       <button
         type="button"
         onClick={prevSlide}
-        className="absolute left-2 top-1/2 -translate-y-1/2 w-8 sm:w-9 h-8 sm:h-9 rounded-full bg-black/40 hover:bg-black/70 active:scale-90 backdrop-blur-md text-white flex items-center justify-center border border-white/20 hover:border-white/50 transition-all duration-300 cursor-pointer shadow-lg z-20 group/nav"
+        className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-black/40 hover:bg-black/70 active:scale-90 backdrop-blur-md text-white flex items-center justify-center border border-white/20 hover:border-white/50 transition-all duration-300 cursor-pointer shadow-lg z-20 group/nav"
         aria-label="Slide trước"
       >
         <ChevronLeft className="w-4 h-4 text-white transition-transform duration-200 group-hover/nav:-translate-x-0.5" />
@@ -451,7 +452,7 @@ export function HeroFeatureSlider() {
       <button
         type="button"
         onClick={nextSlide}
-        className="absolute right-2 top-1/2 -translate-y-1/2 w-8 sm:w-9 h-8 sm:h-9 rounded-full bg-black/40 hover:bg-black/70 active:scale-90 backdrop-blur-md text-white flex items-center justify-center border border-white/20 hover:border-white/50 transition-all duration-300 cursor-pointer shadow-lg z-20 group/nav"
+        className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-black/40 hover:bg-black/70 active:scale-90 backdrop-blur-md text-white flex items-center justify-center border border-white/20 hover:border-white/50 transition-all duration-300 cursor-pointer shadow-lg z-20 group/nav"
         aria-label="Slide kế tiếp"
       >
         <ChevronRight className="w-4 h-4 text-white transition-transform duration-200 group-hover/nav:translate-x-0.5" />
@@ -459,20 +460,24 @@ export function HeroFeatureSlider() {
 
       {/* 4. Chấm tròn chỉ báo (Dock Kính Mờ Cao Cấp như Tuyen-dung-IT) */}
       <div className="flex items-center justify-center pb-3 pt-1 relative z-20">
-        <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/40 backdrop-blur-md border border-white/15 shadow-sm">
+        <div className="flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-black/40 backdrop-blur-md border border-white/15 shadow-sm">
           {FEATURE_SLIDES.map((slide, idx) => (
             <button
               key={slide.id}
               type="button"
               onClick={() => goToSlide(idx)}
-              className={`h-2 rounded-full transition-all duration-500 cursor-pointer ${
-                idx === currentIndex
-                  ? "w-8 bg-white shadow-[0_0_12px_rgba(255,255,255,0.9)]"
-                  : "w-2 bg-white/40 hover:bg-white/80"
-              }`}
+              className="min-w-[44px] min-h-[44px] flex items-center justify-center px-1 cursor-pointer group/dot"
               title={slide.title}
               aria-label={`Slide ${idx + 1}`}
-            />
+            >
+              <span
+                className={`block h-2 rounded-full transition-all duration-500 ${
+                  idx === currentIndex
+                    ? "w-8 bg-white shadow-[0_0_12px_rgba(255,255,255,0.9)]"
+                    : "w-2 bg-white/40 group-hover/dot:bg-white/80"
+                }`}
+              />
+            </button>
           ))}
         </div>
       </div>

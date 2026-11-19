@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  AlertCircle,
   BookOpen,
   Calendar,
   Check,
@@ -18,6 +19,7 @@ import {
   ArrowRight,
   Atom,
 } from "lucide-react";
+import { useSessionGuard } from "@/components/security/SessionGuardProvider";
 
 interface ClassroomItem {
   id: string;
@@ -38,8 +40,10 @@ interface ClassroomItem {
 }
 
 export default function TeacherClassroomsPage() {
+  const { user, isLoading: sessionLoading } = useSessionGuard();
   const [classrooms, setClassrooms] = useState<ClassroomItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
 
   // Modal tạo lớp học
@@ -51,24 +55,58 @@ export default function TeacherClassroomsPage() {
   const [creating, setCreating] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  const fetchClassrooms = async () => {
+  const fetchClassrooms = useCallback(async () => {
     setLoading(true);
-    try {
-      const res = await fetch("/api/classrooms", { cache: "no-store" });
-      const json = await res.json();
-      if (json.ok) {
-        setClassrooms(json.classrooms || []);
+    setLoadError(null);
+
+    const requestClassrooms = async () => {
+      const res = await fetch("/api/classrooms", {
+        cache: "no-store",
+        credentials: "include",
+      });
+      if (!res.ok) {
+        let errMsg = `Không thể tải danh sách lớp học (HTTP ${res.status}).`;
+        try {
+          const errJson = await res.json();
+          if (errJson?.error) errMsg = errJson.error;
+        } catch {
+          // ignore parse error
+        }
+        throw new Error(errMsg);
       }
-    } catch (e) {
+      const json = await res.json();
+      if (!json?.ok) {
+        throw new Error(json?.error || "Không thể tải danh sách lớp học.");
+      }
+      return json;
+    };
+
+    try {
+      let json;
+      try {
+        json = await requestClassrooms();
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        json = await requestClassrooms();
+      }
+      setClassrooms(json.classrooms || []);
+      setLoadError(null);
+    } catch (e: any) {
       console.error(e);
+      setLoadError(e?.message || "Không thể tải danh sách lớp học. Vui lòng thử lại.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchClassrooms();
-  }, []);
+    if (sessionLoading) return;
+    if (user?.id) {
+      fetchClassrooms();
+    } else {
+      setLoading(false);
+    }
+  }, [sessionLoading, user?.id, fetchClassrooms]);
 
   const handleCopyCode = (e: React.MouseEvent, code: string) => {
     e.stopPropagation();
@@ -179,7 +217,9 @@ export default function TeacherClassroomsPage() {
             </div>
             <div>
               <div className="text-xs text-slate-400">Tổng số lớp đang dạy</div>
-              <div className="text-xl font-black text-white">{classrooms.length} lớp</div>
+              <div className="text-xl font-black text-white">
+                {loading && classrooms.length === 0 ? "Đang tải..." : `${classrooms.length} lớp`}
+              </div>
             </div>
           </div>
 
@@ -190,7 +230,9 @@ export default function TeacherClassroomsPage() {
             <div>
               <div className="text-xs text-slate-400">Tổng học sinh các lớp</div>
               <div className="text-xl font-black text-white">
-                {classrooms.reduce((acc, c) => acc + c.stats.approvedMembers, 0)} chính thức
+                {loading && classrooms.length === 0
+                  ? "Đang tải..."
+                  : `${classrooms.reduce((acc, c) => acc + c.stats.approvedMembers, 0)} chính thức`}
               </div>
             </div>
           </div>
@@ -202,7 +244,9 @@ export default function TeacherClassroomsPage() {
             <div>
               <div className="text-xs text-slate-400">Đề kiểm tra đang mở</div>
               <div className="text-xl font-black text-[#00F5D4]">
-                {classrooms.reduce((acc, c) => acc + c.stats.assignmentCount, 0)} đề giao
+                {loading && classrooms.length === 0
+                  ? "Đang tải..."
+                  : `${classrooms.reduce((acc, c) => acc + c.stats.assignmentCount, 0)} đề giao`}
               </div>
             </div>
           </div>
@@ -211,17 +255,43 @@ export default function TeacherClassroomsPage() {
 
       {/* DANH SÁCH CÁC LỚP HỌC DẠNG THẺ HÓA HỌC */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
             <BookOpen className="w-5 h-5 text-[#00F5D4]" />
-            Danh Sách Lớp Học Của Bạn ({classrooms.length})
+            Danh Sách Lớp Học Của Bạn{" "}
+            {loading && classrooms.length === 0 ? "" : `(${classrooms.length})`}
           </h2>
           <span className="text-xs text-slate-400">
-            Bấm vào bất kỳ lớp nào để mở 4 Tab quản lý chi tiết
+            Bấm vào bất kỳ lớp nào để mở 5 Tab quản lý chi tiết
           </span>
         </div>
 
-        {classrooms.length === 0 && !loading ? (
+        {loadError && (
+          <div className="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-[#FF2A85] shrink-0" />
+              <span>{loadError}</span>
+            </div>
+            <button
+              type="button"
+              onClick={fetchClassrooms}
+              className="px-3.5 py-1.5 rounded-xl bg-rose-500/25 hover:bg-rose-500/35 border border-rose-400/40 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+              <span>Thử lại</span>
+            </button>
+          </div>
+        )}
+
+        {loading && classrooms.length === 0 ? (
+          <div className="p-12 rounded-3xl bg-slate-900/60 border border-slate-800 text-center space-y-3">
+            <RefreshCw className="w-8 h-8 text-[#00F5D4] animate-spin mx-auto" />
+            <div className="text-sm font-bold text-white">Đang tải danh sách lớp học...</div>
+            <p className="text-xs text-slate-400">
+              Hệ thống đang đồng bộ dữ liệu lớp học của bạn.
+            </p>
+          </div>
+        ) : classrooms.length === 0 && !loadError ? (
           <div className="p-12 rounded-3xl bg-slate-900/60 border border-slate-800 text-center space-y-3">
             <GraduationCap className="w-10 h-10 text-slate-500 mx-auto" />
             <div className="text-base font-bold text-white">Bạn chưa tạo lớp học nào</div>
@@ -240,7 +310,7 @@ export default function TeacherClassroomsPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {classrooms.map((cls) => {
-              const elementSymbol = cls.grade === 12 ? "Es" : cls.grade === 11 ? "Cb" : "En";
+              const gradeBadge = `L${cls.grade}`;
               const elementColor = cls.grade === 12 ? "#00F5D4" : cls.grade === 11 ? "#8B5CF6" : "#F59E0B";
 
               return (
@@ -249,14 +319,14 @@ export default function TeacherClassroomsPage() {
                   href={`/teacher/classrooms/${cls.id}`}
                   className="group lab-glass-card rounded-2xl p-5 border border-slate-800 hover:border-[#00F5D4]/60 transition-all hover:-translate-y-1 block space-y-4"
                 >
-                  {/* Card Header: Element Card + Class Code */}
+                  {/* Card Header: Grade Badge + Class Code */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-3">
                       <div
-                        className="w-12 h-12 rounded-xl flex items-center justify-center font-black text-slate-950 text-base shadow-md group-hover:scale-105 transition"
+                        className="w-12 h-12 rounded-xl flex items-center justify-center font-black text-slate-950 text-base shadow-md group-hover:scale-105 transition shrink-0"
                         style={{ backgroundColor: elementColor }}
                       >
-                        {elementSymbol}
+                        {gradeBadge}
                       </div>
                       <div>
                         <span className="inline-block px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[10px] font-bold">

@@ -166,7 +166,7 @@ export function LessonTheoryViewer({
       );
     }
 
-    // 2. Alert / Pro-Tip / Hiện tượng Box
+    // 2. Alert / Pro-Tip / Hiện tượng / Bản chất Box
     if (
       trimmed.includes("*Điểm mấu chốt*:") ||
       trimmed.includes("*Chú ý*:") ||
@@ -180,7 +180,7 @@ export function LessonTheoryViewer({
           <div className="p-1.5 rounded-xl bg-amber-500/20 text-amber-300 shrink-0 mt-0.5">
             <Lightbulb className="w-4 h-4" />
           </div>
-          <div className="text-xs sm:text-sm leading-relaxed">
+          <div className="leading-relaxed">
             <ChemFormula content={trimmed} />
           </div>
         </div>
@@ -196,7 +196,23 @@ export function LessonTheoryViewer({
           <div className="p-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 shrink-0 mt-0.5">
             <Eye className="w-4 h-4" />
           </div>
-          <div className="text-xs sm:text-sm leading-relaxed">
+          <div className="leading-relaxed">
+            <ChemFormula content={trimmed} />
+          </div>
+        </div>
+      );
+    }
+
+    if (trimmed.includes("*Bản chất*:") || trimmed.startsWith("Bản chất:")) {
+      return (
+        <div
+          key={lineIndex}
+          className="my-3 p-3.5 sm:p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-start gap-3 text-cyan-100"
+        >
+          <div className="p-1.5 rounded-xl bg-cyan-500/20 text-cyan-300 shrink-0 mt-0.5">
+            <Atom className="w-4 h-4" />
+          </div>
+          <div className="leading-relaxed">
             <ChemFormula content={trimmed} />
           </div>
         </div>
@@ -212,7 +228,7 @@ export function LessonTheoryViewer({
           <div className="p-1.5 rounded-xl bg-purple-500/20 text-purple-300 shrink-0 mt-0.5">
             <Sparkles className="w-4 h-4" />
           </div>
-          <div className="text-xs sm:text-sm leading-relaxed">
+          <div className="leading-relaxed">
             <ChemFormula content={trimmed} />
           </div>
         </div>
@@ -236,7 +252,7 @@ export function LessonTheoryViewer({
       return (
         <div
           key={lineIndex}
-          className="ml-5 sm:ml-7 my-1.5 flex items-start gap-2 text-xs sm:text-sm text-slate-300 leading-relaxed"
+          className="ml-5 sm:ml-7 my-1.5 flex items-start gap-2 text-slate-300 leading-relaxed"
         >
           <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 mt-2 shrink-0 opacity-80" />
           <div className="flex-1">
@@ -251,7 +267,7 @@ export function LessonTheoryViewer({
       return (
         <div
           key={lineIndex}
-          className="my-2 flex items-start gap-2.5 text-xs sm:text-sm text-slate-200 leading-relaxed"
+          className="my-2 flex items-start gap-2.5 text-slate-200 leading-relaxed"
         >
           <span className="w-2 h-2 rounded-md bg-[#00F5D4]/40 border border-[#00F5D4] mt-1.5 shrink-0" />
           <div className="flex-1">
@@ -265,7 +281,7 @@ export function LessonTheoryViewer({
     return (
       <div
         key={lineIndex}
-        className="my-2 text-xs sm:text-sm text-slate-200 leading-relaxed"
+        className="my-2 text-slate-200 leading-relaxed"
       >
         <ChemFormula content={trimmed} />
       </div>
@@ -313,7 +329,9 @@ export function LessonTheoryViewer({
                       {idx + 1}
                     </span>
                   )}
-                  <span className="max-w-[140px] truncate">{sec.title}</span>
+                  <span className="max-w-[160px] truncate">
+                    <ChemFormula content={sec.title} className="font-semibold" />
+                  </span>
                 </button>
               );
             })}
@@ -373,7 +391,7 @@ export function LessonTheoryViewer({
                       )}
                     </div>
                     <h2 className="text-base sm:text-lg font-black text-white mt-0.5">
-                      {section.title}
+                      <ChemFormula content={section.title} className="font-black" />
                     </h2>
                   </div>
                 </div>

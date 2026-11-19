@@ -48,7 +48,7 @@ export function ExamProctorGuard({
 
   const [streamActive, setStreamActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
-  const [cameraMinimized, setCameraMinimized] = useState(false);
+  const [cameraMinimized, setCameraMinimized] = useState(true);
 
   // Violations & Integrity
   const [violationsCount, setViolationsCount] = useState(0);
@@ -455,96 +455,130 @@ export function ExamProctorGuard({
       </div>
 
       {/* Floating Picture-in-Picture Webcam Widget */}
-      <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2">
+      <div className="fixed bottom-3 right-3 z-30 flex flex-col items-end gap-2">
         <div
-          className={`rounded-2xl lab-glass-card border shadow-2xl transition-all duration-300 overflow-hidden ${
+          className={`lab-glass-card border shadow-2xl transition-all duration-300 overflow-hidden bg-slate-950/90 ${
             violationsCount > 0
               ? "border-rose-500/60 shadow-rose-950/40"
               : "border-emerald-500/40 shadow-emerald-950/20"
-          } ${cameraMinimized ? "w-48 p-2" : "w-56 sm:w-64 p-3 bg-slate-950/90"}`}
+          } ${
+            cameraMinimized
+              ? "w-auto max-w-[calc(100vw-1.5rem)] px-3 py-1.5 rounded-full"
+              : "w-56 sm:w-64 max-w-[calc(100vw-1.5rem)] p-3 rounded-2xl"
+          }`}
         >
-          {/* Header Widget */}
-          <div className="flex items-center justify-between pb-2 border-b border-slate-800/80 mb-2">
-            <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-              <span className="text-[10px] font-mono font-bold text-slate-200 uppercase tracking-wider">
+          {/* Header / Compact Pill */}
+          {cameraMinimized ? (
+            <div className="flex items-center gap-2 whitespace-nowrap text-[10px] font-mono">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+              <span className="font-bold text-slate-200 uppercase tracking-wider">
                 Giám Thị AI
               </span>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={toggleFullscreen}
-                className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 text-[10px] cursor-pointer"
-                title={isFullscreen ? "Thoát toàn màn hình" : "Bật toàn màn hình"}
-              >
-                {isFullscreen ? <Minimize className="w-3 h-3" /> : <Maximize className="w-3 h-3" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => setCameraMinimized(!cameraMinimized)}
-                className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 text-[10px] cursor-pointer"
-                title={cameraMinimized ? "Mở rộng camera" : "Thu gọn"}
-              >
-                {cameraMinimized ? <Eye className="w-3 h-3" /> : <Minimize className="w-3 h-3" />}
-              </button>
-            </div>
-          </div>
-
-          {/* Camera View Box */}
-          {!cameraMinimized && (
-            <div className="space-y-2">
-              <div className="relative aspect-video rounded-xl overflow-hidden bg-slate-900 border border-slate-800">
-                <video
-                  ref={videoRef}
-                  autoPlay
-                  playsInline
-                  muted
-                  className="w-full h-full object-cover transform -scale-x-100"
-                />
-
-                {/* Overlay Badge */}
-                <div className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-md text-[9px] font-mono text-emerald-300 font-bold flex items-center gap-1 border border-emerald-500/30">
-                  <Video className="w-2.5 h-2.5 text-emerald-400" />
-                  <span>LIVE</span>
-                </div>
-
-                {cameraError && (
-                  <div className="absolute inset-0 bg-slate-950/80 p-3 flex flex-col items-center justify-center text-center text-rose-300 text-[11px] space-y-1">
-                    <CameraOff className="w-5 h-5 text-rose-400" />
-                    <span>{cameraError}</span>
-                  </div>
-                )}
-              </div>
-
-              {/* Status Pills */}
-              <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
-                <div
-                  className={`p-1.5 rounded-lg border text-center ${
-                    violationsCount === 0
-                      ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-300"
-                      : "bg-rose-500/15 border-rose-500/40 text-rose-300 font-bold animate-pulse"
-                  }`}
-                >
-                  Vi phạm: {violationsCount}/{maxViolationsAllowed}
-                </div>
-                <div className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 text-center text-slate-300">
-                  Tin cậy: <strong className="text-white">{integrityScore}%</strong>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Minimized Quick Info */}
-          {cameraMinimized && (
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="text-slate-400 font-mono">
-                Vi phạm: <strong className={violationsCount > 0 ? "text-rose-400" : "text-emerald-400"}>{violationsCount}/{maxViolationsAllowed}</strong>
+              <span className={violationsCount > 0 ? "text-rose-400 font-bold" : "text-emerald-400 font-bold"}>
+                {violationsCount}/{maxViolationsAllowed}
               </span>
               <span className="text-[#00F5D4] font-bold">{integrityScore}%</span>
+              <div className="flex items-center gap-0.5 pl-1 border-l border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setCameraMinimized(false)}
+                  className="p-1 rounded-full text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                  title="Mở rộng camera"
+                  aria-label="Mở rộng camera giám thị"
+                >
+                  <Eye className="w-3 h-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  className="p-1 rounded-full text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+                  title={isFullscreen ? "Thoát toàn màn hình" : "Bật toàn màn hình"}
+                  aria-label={isFullscreen ? "Thoát toàn màn hình" : "Bật toàn màn hình"}
+                >
+                  {isFullscreen ? <Minimize className="w-3 h-3" /> : <Maximize className="w-3 h-3" />}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between pb-2 border-b border-slate-800/80 mb-2">
+              <div className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="text-[10px] font-mono font-bold text-slate-200 uppercase tracking-wider">
+                  Giám Thị AI
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 text-[10px] cursor-pointer"
+                  title={isFullscreen ? "Thoát toàn màn hình" : "Bật toàn màn hình"}
+                  aria-label={isFullscreen ? "Thoát toàn màn hình" : "Bật toàn màn hình"}
+                >
+                  {isFullscreen ? <Minimize className="w-3 h-3" /> : <Maximize className="w-3 h-3" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCameraMinimized(true)}
+                  className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 text-[10px] cursor-pointer"
+                  title="Thu gọn"
+                  aria-label="Thu gọn camera giám thị"
+                >
+                  <Minimize className="w-3 h-3" />
+                </button>
+              </div>
             </div>
           )}
+
+          {/* Camera View Box — luôn giữ mounted trong DOM để webcam stream & captureSnapshot hoạt động khi thu gọn */}
+          <div
+            className={
+              cameraMinimized
+                ? "w-0 h-0 opacity-0 pointer-events-none absolute overflow-hidden"
+                : "space-y-2"
+            }
+            aria-hidden={cameraMinimized}
+          >
+            <div className="relative aspect-video rounded-xl overflow-hidden bg-slate-900 border border-slate-800">
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className="w-full h-full object-cover transform -scale-x-100"
+              />
+
+              {/* Overlay Badge */}
+              <div className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-black/60 backdrop-blur-md text-[9px] font-mono text-emerald-300 font-bold flex items-center gap-1 border border-emerald-500/30">
+                <Video className="w-2.5 h-2.5 text-emerald-400" />
+                <span>LIVE</span>
+              </div>
+
+              {cameraError && (
+                <div className="absolute inset-0 bg-slate-950/80 p-3 flex flex-col items-center justify-center text-center text-rose-300 text-[11px] space-y-1">
+                  <CameraOff className="w-5 h-5 text-rose-400" />
+                  <span>{cameraError}</span>
+                </div>
+              )}
+            </div>
+
+            {/* Status Pills */}
+            <div className="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
+              <div
+                className={`p-1.5 rounded-lg border text-center ${
+                  violationsCount === 0
+                    ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-300"
+                    : "bg-rose-500/15 border-rose-500/40 text-rose-300 font-bold animate-pulse"
+                }`}
+              >
+                Vi phạm: {violationsCount}/{maxViolationsAllowed}
+              </div>
+              <div className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 text-center text-slate-300">
+                Tin cậy: <strong className="text-white">{integrityScore}%</strong>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 

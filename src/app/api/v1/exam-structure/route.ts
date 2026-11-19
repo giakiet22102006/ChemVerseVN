@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { executeTool, getStandardApiHeaders } from "@/app/api/mcp/route";
+import { executeTool, getStandardApiHeaders } from "@/lib/mcp-shared";
 
 export const dynamic = "force-dynamic";
 

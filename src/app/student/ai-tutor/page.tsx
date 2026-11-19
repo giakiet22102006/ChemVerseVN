@@ -99,8 +99,8 @@ const PROMPT_CATEGORIES: PromptCategory[] = [
     icon: Zap,
     color: "#00F5D4",
     prompts: [
-      "Thứ tự điện phân tại Catot (-) và Anot (+) trong dung dịch chứa CuSO4 và NaCl?",
-      "Cách tính suất điện động chuẩn của pin điện hóa Galvani Zn-Cu và ý nghĩa cầu muối?",
+      "Thứ tự điện phân tại Cathode (-) và Anode (+) trong dung dịch chứa CuSO₄ và NaCl?",
+      "Cách tính sức điện động chuẩn của pin điện hóa Galvani Zn-Cu và ý nghĩa cầu muối?",
       "Phân biệt ăn mòn hóa học và ăn mòn điện hóa: 3 điều kiện phát sinh dòng điện?",
       "Quy tắc alpha và cách xác định chiều phản ứng giữa 2 cặp oxi hóa - khử?",
     ],
@@ -111,10 +111,10 @@ const PROMPT_CATEGORIES: PromptCategory[] = [
     icon: Scale,
     color: "#38BDF8",
     prompts: [
-      "Nguyên lý Le Chatelier: Khi tăng áp suất hoặc nhiệt độ, cân bằng N2 + 3H2 <=> 2NH3 chuyển dịch thế nào?",
+      "Nguyên lý Le Chatelier: Khi tăng áp suất hoặc nhiệt độ, cân bằng N₂ + 3H₂ ⇌ 2NH₃ chuyển dịch thế nào?",
       "Cách tính pH của dung dịch đệm và acid/base yếu theo hằng số phân ly Ka, Kb?",
       "Nhận biết các ion và phân tử lưỡng tính theo thuyết Brønsted - Lowry thường gặp trong đề thi?",
-      "Cơ chế hóa học hình thành hiện tượng Mưa acid từ SO2 và khí thải NOx?",
+      "Cơ chế hóa học hình thành hiện tượng Mưa acid từ SO₂ và khí thải NOₓ?",
     ],
   },
   {
@@ -123,10 +123,10 @@ const PROMPT_CATEGORIES: PromptCategory[] = [
     icon: Atom,
     color: "#8B5CF6",
     prompts: [
-      "Cách viết cấu hình electron của nguyên tử và các ion Fe2+, Fe3+, Cr3+, Cu+?",
-      "Công thức tính biến thiên Enthalpy chuẩn Delta_r H^o theo nhiệt tạo thành và năng lượng liên kết Eb?",
+      "Cách viết cấu hình electron của nguyên tử và các ion Fe²⁺, Fe³⁺, Cr³⁺, Cu⁺?",
+      "Công thức tính biến thiên Enthalpy chuẩn ΔᵣH° theo nhiệt tạo thành và năng lượng liên kết Eb?",
       "5 yếu tố làm thay đổi tốc độ phản ứng: khi nào hằng số tốc độ k thay đổi?",
-      "Bản chất liên kết hydrogen và vì sao nước sôi ở 100°C trong khi H2S sôi ở -60°C?",
+      "Bản chất liên kết hydrogen và vì sao nước sôi ở 100°C trong khi H₂S sôi ở -60°C?",
     ],
   },
   {
@@ -137,7 +137,7 @@ const PROMPT_CATEGORIES: PromptCategory[] = [
     prompts: [
       "Chỉ ra các bẫy câu hỏi Đúng/Sai về tính chất của chất béo và xà phòng trong nước cứng?",
       "Các phát biểu lừa về carbohydrate: thủy phân cellulose, phản ứng màu iodine của tinh bột?",
-      "Bẫy thụ động hóa của Al, Fe, Cr trong HNO3 và H2SO4 đặc nguội: khi nào phản ứng vẫn xảy ra?",
+      "Bẫy thụ động hóa của Al, Fe, Cr trong HNO₃ và H₂SO₄ đặc nguội: khi nào phản ứng vẫn xảy ra?",
       "Bẫy phát biểu về polymer: phân loại chất dẻo nhiệt rắn bakelite và tơ polyamide?",
     ],
   },
@@ -147,20 +147,20 @@ const PROMPT_CATEGORIES: PromptCategory[] = [
     icon: Compass,
     color: "#10B981",
     prompts: [
-      "Làm sao áp dụng bảo toàn electron cho bài toán sắt và oxit sắt tác dụng với HNO3?",
+      "Làm sao áp dụng bảo toàn electron cho bài toán sắt và oxit sắt tác dụng với HNO₃?",
       "Phương pháp giải nhanh thủy phân ester bằng bảo toàn khối lượng?",
-      "Bảo toàn nguyên tố Oxygen trong phản ứng khử oxit kim loại bằng CO/H2?",
+      "Bảo toàn nguyên tố Oxygen trong phản ứng khử oxit kim loại bằng CO/H₂?",
       "Bảo toàn điện tích trong dung dịch: cách chặn khoảng số mol và giải bài toán kết tủa?",
     ],
   },
 ];
 
 const REDOX_PRESETS = [
-  { label: "Fe3O4 + HNO3", value: "Fe3O4 + HNO3 -> Fe(NO3)3 + NO + H2O" },
-  { label: "KMnO4 + HCl", value: "KMnO4 + HCl -> KCl + MnCl2 + Cl2 + H2O" },
-  { label: "Cu + HNO3 loãng", value: "Cu + HNO3 -> Cu(NO3)2 + NO + H2O" },
-  { label: "Al + HNO3 tạo NH4NO3", value: "Al + HNO3 -> Al(NO3)3 + NH4NO3 + H2O" },
-  { label: "FeSO4 + KMnO4 + H2SO4", value: "FeSO4 + KMnO4 + H2SO4 -> Fe2(SO4)3 + MnSO4 + K2SO4 + H2O" },
+  { label: "Fe₃O₄ + HNO₃", value: "Fe3O4 + HNO3 -> Fe(NO3)3 + NO + H2O" },
+  { label: "KMnO₄ + HCl", value: "KMnO4 + HCl -> KCl + MnCl2 + Cl2 + H2O" },
+  { label: "Cu + HNO₃ loãng", value: "Cu + HNO3 -> Cu(NO3)2 + NO + H2O" },
+  { label: "Al + HNO₃ tạo NH₄NO₃", value: "Al + HNO3 -> Al(NO3)3 + NH4NO3 + H2O" },
+  { label: "FeSO₄ + KMnO₄ + H₂SO₄", value: "FeSO4 + KMnO4 + H2SO4 -> Fe2(SO4)3 + MnSO4 + K2SO4 + H2O" },
 ];
 
 export default function StudentAiTutorPage() {
@@ -620,7 +620,7 @@ export default function StudentAiTutorPage() {
                 type="text"
                 value={targetCompound}
                 onChange={(e) => setTargetCompound(e.target.value)}
-                placeholder="Ví dụ: Ethyl acetate, Cao su Buna, Axit picric..."
+                placeholder="Ví dụ: Ethyl acetate, Cao su Buna, Picric acid..."
                 className="w-full px-4 py-3 rounded-2xl bg-slate-950 border border-slate-800 text-white text-xs sm:text-sm focus:border-sky-500 outline-none"
               />
             </div>
@@ -630,20 +630,37 @@ export default function StudentAiTutorPage() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs text-slate-400 font-bold">Chuỗi điển hình:</span>
             {[
-              { start: "CH4 (Methane)", end: "CH3COOC2H5 (Ethyl acetate)" },
-              { start: "C2H4 (Ethylene)", end: "Poly(vinyl chloride) (PVC)" },
-              { start: "Tinh bột", end: "Cao su Buna" },
-              { start: "FeS2 (Pyrite)", end: "Fe2(SO4)3" },
+              {
+                start: "CH4 (Methane)",
+                end: "CH3COOC2H5 (Ethyl acetate)",
+                label: "CH₄ (Methane) → CH₃COOC₂H₅ (Ethyl acetate)",
+              },
+              {
+                start: "C2H4 (Ethylene)",
+                end: "Poly(vinyl chloride) (PVC)",
+                label: "C₂H₄ (Ethylene) → Poly(vinyl chloride) (PVC)",
+              },
+              {
+                start: "Tinh bột",
+                end: "Cao su Buna",
+                label: "Tinh bột → Cao su Buna",
+              },
+              {
+                start: "FeS2 (Pyrite)",
+                end: "Fe2(SO4)3",
+                label: "FeS₂ (Pyrite) → Fe₂(SO₄)₃",
+              },
             ].map((preset, idx) => (
               <button
                 key={idx}
+                type="button"
                 onClick={() => {
                   setStartCompound(preset.start);
                   setTargetCompound(preset.end);
                 }}
                 className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-[11px] text-slate-300 hover:text-white transition cursor-pointer"
               >
-                {preset.start} → {preset.end}
+                {preset.label}
               </button>
             ))}
           </div>

@@ -1,9 +1,10 @@
 import React from "react";
 import type { Metadata } from "next";
-import { Mail, Phone, MapPin, Clock, Send, MessageSquare, ShieldCheck } from "lucide-react";
+import { Mail, Phone, MapPin, Clock, MessageSquare } from "lucide-react";
+import { ContactForm } from "./ContactForm";
 
 export const metadata: Metadata = {
-  title: "Liên Hệ & Hỗ Trợ Kỹ Thuật | ChemVerse VN",
+  title: "Liên Hệ & Hỗ Trợ Kỹ Thuật",
   description:
     "Thông tin liên hệ chính thức của ChemVerse VN. Hỗ trợ giải đáp thắc mắc về tài khoản, đề thi, chuyên đề Hóa học GDPT 2018 và hợp tác trường học.",
   alternates: {
@@ -112,65 +113,7 @@ export default function ContactPage() {
             Điền thông tin bên dưới để gửi phản hồi, yêu cầu đóng góp đề thi hoặc báo cáo hiện tượng bất thường trong bài giảng.
           </p>
 
-          <form className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-300">Họ và tên của bạn</label>
-                <input
-                  type="text"
-                  placeholder="Nguyễn Văn A"
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-white/10 text-white text-sm focus:outline-none focus:border-[#00F5D4]"
-                  defaultValue="Nguyễn Văn A"
-                  readOnly
-                />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-300">Địa chỉ Email</label>
-                <input
-                  type="email"
-                  placeholder="student@example.com"
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-white/10 text-white text-sm focus:outline-none focus:border-[#00F5D4]"
-                  defaultValue="student@example.com"
-                  readOnly
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300">Chủ đề liên hệ</label>
-              <select className="w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-white/10 text-white text-sm focus:outline-none focus:border-[#00F5D4]">
-                <option>Đóng góp ý kiến về Đề thi THPT 2025</option>
-                <option>Hỏi đáp về Danh pháp IUPAC &amp; Bảng tuần hoàn</option>
-                <option>Hợp tác giảng dạy &amp; Cổng trường học</option>
-                <option>Báo cáo lỗi kỹ thuật hoặc bảo mật</option>
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300">Nội dung chi tiết</label>
-              <textarea
-                rows={4}
-                placeholder="Nhập nội dung bạn cần hỗ trợ..."
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-white/10 text-white text-sm focus:outline-none focus:border-[#00F5D4]"
-                defaultValue="Tôi muốn hỏi về cấu trúc đề thi thử Hóa học 2025 trên hệ thống."
-                readOnly
-              />
-            </div>
-
-            <div className="pt-2 flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs text-slate-400">
-                <ShieldCheck className="w-4 h-4 text-[#00F5D4]" />
-                <span>Bảo mật dữ liệu 100% theo tiêu chuẩn GDPT</span>
-              </div>
-              <button
-                type="button"
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#00F5D4] to-cyan-400 text-slate-950 font-bold text-sm shadow-md shadow-[#00F5D4]/20 hover:brightness-110 transition cursor-pointer"
-              >
-                <Send className="w-4 h-4" />
-                <span>Gửi Tin Nhắn</span>
-              </button>
-            </div>
-          </form>
+          <ContactForm />
         </div>
       </div>
     </main>

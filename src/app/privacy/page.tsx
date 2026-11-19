@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ShieldCheck, Lock, Eye, Database, FileText, CheckCircle2 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Chính Sách Bảo Mật Thông Tin & Quyền Riêng Tư | ChemVerse VN",
+  title: "Chính Sách Bảo Mật Thông Tin & Quyền Riêng Tư",
   description:
     "Cam kết bảo vệ dữ liệu người dùng, tính minh bạch trong xử lý thông tin học sinh và giáo viên trên nền tảng ChemVerse VN theo quy định pháp luật Việt Nam.",
   alternates: {

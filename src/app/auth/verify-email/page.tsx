@@ -222,9 +222,13 @@ function VerifyEmailContent() {
 
         <form onSubmit={handleVerify} className="space-y-5">
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-300">Địa chỉ @gmail.com</label>
+            <label htmlFor="verify-email" className="block text-xs font-semibold text-slate-300">
+              Địa chỉ @gmail.com
+            </label>
             <input
+              id="verify-email"
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -270,6 +274,7 @@ function VerifyEmailContent() {
                   }}
                   type="text"
                   inputMode="numeric"
+                  aria-label={`Chữ số OTP thứ ${idx + 1}`}
                   maxLength={6}
                   value={digit}
                   onChange={(e) => handleDigitChange(idx, e.target.value)}

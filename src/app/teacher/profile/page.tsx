@@ -184,7 +184,7 @@ export default function TeacherProfilePage() {
   const u = data.user;
 
   return (
-    <div className="min-h-screen bg-[#070B14] text-slate-100 p-4 sm:p-6 lg:p-8 space-y-8 max-w-6xl mx-auto overflow-x-hidden">
+    <main className="min-h-screen bg-[#070B14] text-slate-100 p-4 sm:p-6 lg:p-8 space-y-8 max-w-6xl mx-auto overflow-x-hidden">
       {/* 1. Header Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-purple-950/60 via-slate-900 to-indigo-950/50 border border-purple-500/30 p-6 sm:p-8 shadow-2xl">
         <div className="absolute top-0 right-0 w-80 h-80 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -473,8 +473,22 @@ export default function TeacherProfilePage() {
                     <span className="text-[10px] text-slate-400 font-mono block">
                       {new Date(s.loginAt).toLocaleDateString("vi-VN")}
                     </span>
-                    <span className="text-[10px] text-emerald-400 font-semibold">
-                      {s.status === "ACTIVE" ? "Hiện tại" : "Đã xong"}
+                    <span
+                      className={`text-[10px] font-semibold ${
+                        s.status === "ACTIVE"
+                          ? "text-emerald-400"
+                          : s.status === "REVOKED_BY_NEW_DEVICE"
+                          ? "text-amber-400"
+                          : "text-slate-400"
+                      }`}
+                    >
+                      {s.status === "ACTIVE"
+                        ? "Đang hoạt động"
+                        : s.status === "REVOKED_BY_NEW_DEVICE"
+                        ? "Thu hồi (Thiết bị mới)"
+                        : s.status === "LOGGED_OUT"
+                        ? "Đã đăng xuất"
+                        : "Đã kết thúc"}
                     </span>
                   </div>
                 </div>
@@ -483,6 +497,6 @@ export default function TeacherProfilePage() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

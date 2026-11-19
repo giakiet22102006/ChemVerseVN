@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ALL_118_ELEMENTS } from "@/lib/chem-data/elements";
-import { getStandardApiHeaders } from "@/app/api/mcp/route";
+import { getStandardApiHeaders } from "@/lib/mcp-shared";
 
 export const dynamic = "force-dynamic";
 

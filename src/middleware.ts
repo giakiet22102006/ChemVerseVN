@@ -20,6 +20,7 @@ const PUBLIC_API_PREFIXES = [
   "/api/auth/session/heartbeat",
   "/api/auth/session/stream",
   "/api/simulated-emails",
+  "/api/contact",
   "/api/mcp",
   "/api/v1",
 ];

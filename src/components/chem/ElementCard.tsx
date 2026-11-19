@@ -2,19 +2,22 @@
 
 import React from "react";
 import Link from "next/link";
-import { Volume2 } from "lucide-react";
+import { Volume2, BookOpen } from "lucide-react";
+import { ChemFormula } from "./ChemFormula";
 
 export interface ElementCardProps {
   // Thông tin cốt lõi ô nguyên tố
   atomicNumber: number; // Z hoặc Số thứ tự chuyên đề
-  symbol: string; // Ký hiệu (Fe, Na, hoặc Es, Th)
+  symbol: string; // Ký hiệu (Fe, Na, hoặc mã tham chiếu)
   name: string; // Tên IUPAC (Iron, Sodium, hoặc Tên chuyên đề)
-  atomicMass?: string | number; // Nguyên tử khối A hoặc số lượng bài học
+  atomicMass?: string | number; // Nguyên tử khối A (chỉ dùng cho Bảng tuần hoàn)
   
   // Dành cho chuyên đề học tập
   subtitle?: string; // Ví dụ: "LỚP 12 • KNTT"
   grade?: number;
   textbookSeries?: string;
+  topicCode?: string;
+  chapterIndex?: number;
   iupacTerms?: Array<{ symbol: string; oldName?: string; iupacName: string }>;
   
   // Phân loại & Màu sắc
@@ -39,6 +42,8 @@ export function ElementCard({
   subtitle,
   grade,
   textbookSeries,
+  topicCode,
+  chapterIndex,
   iupacTerms = [],
   colorAccent = "#00F5D4",
   categoryName,
@@ -52,6 +57,15 @@ export function ElementCard({
 }: ElementCardProps) {
   const isCompact = size === "sm";
   const isLarge = size === "lg";
+  const isTopicMode = grade !== undefined;
+
+  const renderTermSymbol = (sym: string) => {
+    if (/[A-Za-z)\]]\d+/.test(sym) && !/\s/.test(sym)) {
+      const normalized = sym.replace(/\)(n)$/, ")_$1");
+      return <ChemFormula content={`\\ce{${normalized}}`} />;
+    }
+    return sym;
+  };
 
   const cardContent = (
     <div
@@ -68,43 +82,83 @@ export function ElementCard({
           : `0 8px 30px -10px ${colorAccent}30`,
       }}
     >
-      {/* Góc trên: Số hiệu nguyên tử (Z) & Nguyên tử khối / Phân loại */}
-      <div className="flex items-center justify-between text-xs font-mono tracking-wider w-full">
+      {/* Góc trên: Số hiệu nguyên tử (Z) & Nguyên tử khối / Phân loại chuyên đề */}
+      <div className="flex items-center justify-between gap-2 text-xs font-mono tracking-wider w-full min-w-0">
         <span
-          className="px-2 py-0.5 rounded-md font-black tracking-tight"
+          className="px-2 py-0.5 rounded-md font-black tracking-tight shrink-0 whitespace-nowrap"
           style={{ backgroundColor: `${colorAccent}25`, color: colorAccent }}
         >
-          {grade ? `Z=${atomicNumber} • LỚP ${grade}` : atomicNumber}
+          {isTopicMode
+            ? chapterIndex
+              ? `CHƯƠNG ${chapterIndex} • LỚP ${grade}`
+              : `LỚP ${grade}`
+            : atomicNumber}
         </span>
 
-        {atomicMass !== undefined && (
-          <span className="text-[11px] font-mono text-slate-300 font-medium">
-            {typeof atomicMass === "number" ? atomicMass.toFixed(2) : atomicMass}
+        {isTopicMode ? (
+          <span className="text-[10px] font-mono text-slate-300 font-semibold px-2 py-0.5 rounded-md bg-slate-900/90 border border-slate-800 truncate">
+            {topicCode || "GDPT 2018"}
           </span>
+        ) : (
+          atomicMass !== undefined && (
+            <span className="text-[11px] font-mono text-slate-300 font-medium">
+              {typeof atomicMass === "number" ? atomicMass.toFixed(2) : atomicMass}
+            </span>
+          )
         )}
       </div>
 
-      {/* Trung tâm: Ký hiệu nguyên tố lớn & Phát âm */}
-      <div className="my-auto py-2 flex items-baseline justify-between">
-        <div className="flex items-baseline gap-2">
-          <span
-            className={`font-black tracking-tighter transition-transform duration-300 group-hover:scale-105 ${
-              isCompact ? "text-3xl" : isLarge ? "text-6xl" : "text-4xl sm:text-5xl"
-            }`}
-            style={{
-              color: colorAccent,
-              textShadow: `0 0 20px ${colorAccent}60`,
-            }}
-          >
-            {symbol}
-          </span>
-
-          {electronConfig && !isCompact && (
-            <span className="text-[11px] font-mono text-slate-400 hidden sm:inline-block">
-              {electronConfig}
+      {/* Trung tâm: Ký hiệu nguyên tố lớn (Bảng tuần hoàn) hoặc Monogram Chương học */}
+      <div className="my-auto py-2 flex items-center justify-between gap-2">
+        {isTopicMode ? (
+          <div className="flex items-center gap-3">
+            <div
+              className={`inline-flex items-center justify-center rounded-xl border font-black tracking-tight transition-transform duration-300 group-hover:scale-105 ${
+                isCompact ? "px-2.5 py-1.5 text-lg" : isLarge ? "px-4 py-2.5 text-3xl" : "px-3.5 py-2 text-2xl sm:text-3xl"
+              }`}
+              style={{
+                backgroundColor: `${colorAccent}18`,
+                borderColor: `${colorAccent}55`,
+                color: colorAccent,
+                boxShadow: `0 0 20px ${colorAccent}25`,
+              }}
+            >
+              {`CĐ ${String(chapterIndex ?? atomicNumber).padStart(2, "0")}`}
+            </div>
+            <div
+              className={`rounded-xl border flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105 ${
+                isCompact ? "w-8 h-8" : isLarge ? "w-12 h-12" : "w-10 h-10"
+              }`}
+              style={{
+                backgroundColor: `${colorAccent}15`,
+                borderColor: `${colorAccent}40`,
+                color: colorAccent,
+              }}
+            >
+              <BookOpen className={isCompact ? "w-4 h-4" : isLarge ? "w-6 h-6" : "w-5 h-5"} />
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-baseline gap-2">
+            <span
+              className={`font-black tracking-tighter transition-transform duration-300 group-hover:scale-105 ${
+                isCompact ? "text-3xl" : isLarge ? "text-6xl" : "text-4xl sm:text-5xl"
+              }`}
+              style={{
+                color: colorAccent,
+                textShadow: `0 0 20px ${colorAccent}60`,
+              }}
+            >
+              {symbol}
             </span>
-          )}
-        </div>
+
+            {electronConfig && !isCompact && (
+              <span className="text-[11px] font-mono text-slate-400 hidden sm:inline-block">
+                {electronConfig}
+              </span>
+            )}
+          </div>
+        )}
 
         {onPronounce && (
           <button
@@ -148,7 +202,7 @@ export function ElementCard({
                 key={i}
                 className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-900/90 text-slate-300 border border-slate-800"
               >
-                <strong style={{ color: colorAccent }}>{term.symbol}:</strong> {term.iupacName}
+                <strong style={{ color: colorAccent }}>{renderTermSymbol(term.symbol)}:</strong> {term.iupacName}
               </span>
             ))}
           </div>

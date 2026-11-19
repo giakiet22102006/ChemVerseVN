@@ -307,7 +307,7 @@ export default async function HomePage() {
               </h3>
               <p className="text-sm text-slate-300 mt-2 leading-relaxed font-normal">
                 Click giao điểm Cation x Anion để xem màu kết tủa thực tế (AgCl trắng, Cu(OH)₂ xanh lam, Fe(OH)₃ nâu đỏ) kèm công cụ{" "}
-                <strong className="text-white">mô phỏng quy tắc Alpha (α)</strong> và tính suất điện động chuẩn của Pin Galvani.
+                <strong className="text-white">mô phỏng quy tắc Alpha (α)</strong> và tính sức điện động chuẩn của Pin Galvani.
               </p>
             </div>
           </Link>
@@ -366,7 +366,7 @@ export default async function HomePage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-          {topics.map((topic) => {
+          {topics.map((topic, idx) => {
             const parsedIupac = JSON.parse(topic.iupacTermsJson || "[]");
             return (
               <PeriodicElementCard
@@ -377,6 +377,8 @@ export default async function HomePage() {
                 title={topic.title}
                 grade={topic.grade}
                 textbookSeries={topic.textbookSeries}
+                topicCode={topic.code}
+                chapterIndex={idx + 1}
                 colorAccent={topic.colorAccent}
                 iupacTerms={parsedIupac}
                 href={`/student/learn?grade=${topic.grade}#${topic.code}`}

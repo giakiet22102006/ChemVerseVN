@@ -1,4 +1,4 @@
-import { getGeminiClient } from "@/lib/gemini";
+import { GEMINI_CANDIDATE_MODELS, getGeminiClient, raceWithTimeout } from "@/lib/gemini";
 
 export interface ParsedQuestionItem {
   partNumber: number;
@@ -114,17 +114,12 @@ export function extractJsonFromText(raw: string): any | null {
  */
 export async function parseExamWithGemini(
   rawText: string,
-  timeoutMs: number = 18000
+  timeoutMs: number = 12000
 ): Promise<ExamParseResult | null> {
   const client = getGeminiClient();
   if (!client) return null;
 
-  const candidateModels = [
-    "gemini-3.5-flash",
-    "gemini-3.8-flash",
-    "gemini-3.7-flash",
-    "gemini-flash-latest",
-  ];
+  const deadline = Date.now() + timeoutMs;
 
   const prompt = `Bạn là chuyên gia thẩm định và số hóa đề thi môn Hóa học THPT (Chương trình GDPT 2018).
 Nhiệm vụ của bạn: Hãy phân tích toàn bộ văn bản đề thi sau và trích xuất thành JSON danh sách câu hỏi theo đúng 3 phần cấu trúc đề thi Tốt nghiệp THPT 2025:
@@ -182,35 +177,24 @@ Hãy trả về DUY NHẤT một đối tượng JSON hợp lệ theo cấu trú
   ]
 }`;
 
-  for (const model of candidateModels) {
-    try {
-      // Gọi API với cơ chế Timeout để không làm treo trang người dùng
-      const apiCallPromise = (async () => {
-        // 1. Thử qua Interactions API
-        try {
-          const interaction = await client.interactions.create({
-            model,
-            input: prompt,
-          });
-          if (interaction && interaction.output_text) {
-            return interaction.output_text;
-          }
-        } catch (intErr: any) {
-          // Nếu interactions lỗi 503/404, thử sang models.generateContent
-          const genRes = await client.models.generateContent({
-            model,
-            contents: prompt,
-          });
-          return genRes.text || "";
-        }
-        return "";
-      })();
+  for (const model of GEMINI_CANDIDATE_MODELS) {
+    const remaining = deadline - Date.now();
+    if (remaining < 1500) {
+      break;
+    }
 
-      const timeoutPromise = new Promise<string>((_, reject) =>
-        setTimeout(() => reject(new Error("AI Model Request Timeout")), timeoutMs)
+    try {
+      // Gọi API với cơ chế Timeout dùng chung deadline để rơi về Deterministic Parser ngay khi quá hạn
+      const genRes = await raceWithTimeout(
+        client.models.generateContent({
+          model,
+          contents: prompt,
+        }),
+        Math.min(remaining, 7000),
+        `AI Model Request Timeout (${model})`
       );
 
-      const outputText = await Promise.race([apiCallPromise, timeoutPromise]);
+      const outputText = genRes.text || "";
       const parsed = extractJsonFromText(outputText);
 
       if (parsed && Array.isArray(parsed.questions) && parsed.questions.length >= 5) {

@@ -29,6 +29,34 @@ import { ChemFormula } from "@/components/chem/ChemFormula";
 import { LessonTheoryViewer } from "@/components/chem/LessonTheoryViewer";
 import { useSessionGuard } from "@/components/security/SessionGuardProvider";
 
+const SUB_MAP: Record<string, string> = {
+  "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄",
+  "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉",
+};
+const SUP_MAP: Record<string, string> = {
+  "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴",
+  "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹",
+  "+": "⁺", "-": "⁻",
+};
+const toSub = (s: string) => s.replace(/\d/g, (d) => SUB_MAP[d] || d);
+const toSup = (s: string) => s.replace(/[0-9+-]/g, (c) => SUP_MAP[c] || c);
+
+function formatChemicalProse(text: string): string {
+  if (!text) return "";
+  return text
+    .replace(/Delta_([rf])\s*H\^o_298/g, (_, k) => (k === "r" ? "ΔᵣH°₂₉₈" : "ΔfH°₂₉₈"))
+    .replace(/10\^(-?\d+)/g, (_, p) => "10" + toSup(p))
+    .replace(/\bNOx\b/g, "NOₓ")
+    .replace(/([A-Za-z0-9\)])(\d+[+-])(?=$|[\s,.;:)\]])/g, (_, base, chg) => base + toSup(chg))
+    .replace(/\b(H|Na|K|Ag|NH4|Cl|Br|I|OH|NO3|HCO3|CH3COO)([+-])(?=$|[\s,.;:)\]])/g, (_, base, sgn) => base + (sgn === "+" ? "⁺" : "⁻"))
+    .replace(/\b((?:[A-Z][a-z]?\d*|\([A-Za-z0-9]+\)\d*)+)/g, (m) => {
+      if (!/[A-Z]/.test(m) || !/\d/.test(m)) return m;
+      if (/^L\d+$/.test(m)) return m;
+      return m.replace(/(?<=[A-Za-z\)])(\d+)/g, (d) => toSub(d));
+    })
+    .replace(/\)(n)\b/g, ")ₙ");
+}
+
 interface LessonData {
   id: string;
   title: string;
@@ -183,10 +211,11 @@ export default function LessonStudyPage({
         }),
       });
       const json = await res.json();
-      if (json.ok && json.reply) {
+      const aiReply = json.replyText || json.reply;
+      if (json.ok && aiReply) {
         setAiChatMessages([
           ...newChat,
-          { sender: "ai", text: json.reply },
+          { sender: "ai", text: aiReply },
         ]);
       } else {
         setAiChatMessages([
@@ -256,21 +285,21 @@ export default function LessonStudyPage({
   const nextLesson =
     currentIdx < topicLessons.length - 1 ? topicLessons[currentIdx + 1] : null;
 
-  // Flashcards generated from equations and glossary
+  // Flashcards generated from equations and glossary (contextualized with lesson.title)
   const flashcardsList = [
     ...iupacGlossary.map((item) => ({
-      front: `Danh pháp IUPAC của: "${item.old}" là gì?`,
+      front: `Trong "${lesson.title}", danh pháp IUPAC của "${item.old}" là gì?`,
       back: `${item.iupac} (Phát âm: ${item.pronunciation || "N/A"})`,
       tag: "IUPAC Naming",
     })),
     ...keyEquations.map((eq, idx) => ({
-      front: `Phương trình phản ứng trọng tâm #${idx + 1} của bài:`,
+      front: `Trong "${lesson.title}", viết phương trình phản ứng trọng tâm #${idx + 1}:`,
       back: eq,
       tag: "Chemical Equation",
     })),
     ...conservationTips.map((tip, idx) => ({
-      front: `Mẹo giải nhanh & bẫy trắc nghiệm #${idx + 1}:`,
-      back: tip,
+      front: `Trong "${lesson.title}", mẹo giải nhanh & bẫy trắc nghiệm #${idx + 1} là gì?`,
+      back: formatChemicalProse(tip),
       tag: "Conservation Pro-Tip",
     })),
   ];
@@ -331,7 +360,7 @@ export default function LessonStudyPage({
           {lesson.title}
         </h1>
         <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-3xl">
-          {lesson.summary}
+          <ChemFormula content={formatChemicalProse(lesson.summary)} />
         </p>
 
         {/* Tab Navigation Menu */}
@@ -449,7 +478,7 @@ export default function LessonStudyPage({
                     <span className="w-5 h-5 rounded-full bg-amber-500/15 text-amber-400 font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                       {i + 1}
                     </span>
-                    <span>{tip}</span>
+                    <ChemFormula content={formatChemicalProse(tip)} />
                   </div>
                 ))}
               </div>
@@ -468,7 +497,7 @@ export default function LessonStudyPage({
                 Mô Phỏng Thí Nghiệm Trực Quan:{" "}
                 <span className="text-[#00F5D4]">
                   {simType === "ester-prep"
-                    ? "Điều Chế Ethyl Acetate (Phản Ứng Este Hóa)"
+                    ? "Điều Chế Ethyl Acetate (Phản Ứng Ester Hóa)"
                     : simType === "saponification"
                     ? "Xà Phòng Hóa Chất Béo & Tách Xà Phòng Bằng NaCl"
                     : simType === "glucose-tollens"
@@ -476,13 +505,13 @@ export default function LessonStudyPage({
                     : simType === "starch-iodine"
                     ? "Phản Ứng Màu Giữa Hồ Tinh Bột & Iodine (Thuận Nghịch Theo Nhiệt Độ)"
                     : simType === "biuret-protein"
-                    ? "Phản Ứng Màu Biuret Của Peptide/Protein Với CuSO4"
+                    ? "Phản Ứng Màu Biuret Của Peptide/Protein Với CuSO₄"
                     : simType === "electrolysis"
-                    ? "Bình Điện Phân Dung Dịch CuSO4 (Bám Cu Đỏ & Sủi Khí O2)"
+                    ? "Bình Điện Phân Dung Dịch CuSO₄ (Bám Cu Đỏ & Sủi Khí O₂)"
                     : simType === "galvanic"
-                    ? "Pin Điện Hóa Galvani Zn - Cu (Suất Điện Động E° = 1.10 V)"
+                    ? "Pin Điện Hóa Galvani Zn - Cu (Sức Điện Động E° = 1.10 V)"
                     : simType === "equilibrium"
-                    ? "Chuyển Dịch Cân Bằng Le Chatelier: Khí NO2 (Nâu Đỏ) <=> N2O4 (Không Màu)"
+                    ? "Chuyển Dịch Cân Bằng Le Chatelier: Khí NO₂ (Nâu Đỏ) ⇌ N₂O₄ (Không Màu)"
                     : "Mô Phỏng Ống Nghiệm Thí Nghiệm Hóa Học"}
                 </span>
               </h3>
@@ -523,7 +552,7 @@ export default function LessonStudyPage({
                     {/* Ống 1: Đun hỗn hợp acid + alcohol */}
                     <div className="flex flex-col items-center">
                       <span className="text-[9px] font-mono font-bold text-slate-400 mb-1">
-                        Ống 1: CH3COOH + C2H5OH + H2SO4
+                        Ống 1: CH₃COOH + C₂H₅OH + H₂SO₄
                       </span>
                       <div className="relative w-16 h-36 rounded-b-2xl border-2 border-slate-400/50 bg-slate-900/30 backdrop-blur-sm flex flex-col justify-end overflow-hidden">
                         <div
@@ -575,7 +604,7 @@ export default function LessonStudyPage({
                         {simStep >= 2 && (
                           <div className="w-full h-8 bg-[#00F5D4]/40 border-b border-[#00F5D4] transition-all duration-700 flex items-center justify-center">
                             <span className="text-[8px] font-bold text-slate-900 bg-[#00F5D4] px-1 rounded truncate">
-                              Este nổi lên
+                              Ester nổi lên
                             </span>
                           </div>
                         )}
@@ -658,7 +687,7 @@ export default function LessonStudyPage({
               {simType === "starch-iodine" && (
                 <div className="w-full h-full flex flex-col items-center justify-center space-y-3">
                   <div className="text-xs font-mono font-bold text-slate-300">
-                    Phản ứng màu giữa Hồ Tinh Bột &amp; Dung dịch Iodine (I2)
+                    Phản ứng màu giữa Hồ Tinh Bột &amp; Dung dịch Iodine (I₂)
                   </div>
 
                   <div className="relative w-24 h-48 rounded-b-full border-4 border-slate-400/60 bg-slate-900/40 backdrop-blur-md shadow-2xl overflow-hidden flex flex-col justify-end">
@@ -694,7 +723,7 @@ export default function LessonStudyPage({
               {simType === "biuret-protein" && (
                 <div className="w-full h-full flex flex-col items-center justify-center space-y-3">
                   <div className="text-xs font-mono font-bold text-slate-300">
-                    Lòng trắng trứng + dung dịch NaOH 30% + nhỏ giọt CuSO4 2%
+                    Lòng trắng trứng + dung dịch NaOH 30% + nhỏ giọt CuSO₄ 2%
                   </div>
 
                   <div className="relative w-24 h-48 rounded-b-full border-4 border-slate-400/60 bg-slate-900/40 backdrop-blur-md shadow-2xl overflow-hidden flex flex-col justify-end">
@@ -733,7 +762,7 @@ export default function LessonStudyPage({
                     <div className="absolute inset-0 flex justify-between px-8 pt-1 z-10 pointer-events-none">
                       {/* Anode (+) sủi bọt */}
                       <div className="flex flex-col items-center">
-                        <span className="text-[8px] font-bold text-rose-400">Anot (+)</span>
+                        <span className="text-[8px] font-bold text-rose-400">Anode (+)</span>
                         <div className="w-3 h-28 bg-slate-700 rounded relative">
                           {simStep >= 2 && (
                             <div className="absolute inset-0 flex flex-col justify-around items-center">
@@ -743,13 +772,13 @@ export default function LessonStudyPage({
                           )}
                         </div>
                         {simStep >= 2 && (
-                          <span className="text-[7px] text-cyan-300 font-bold">O2 ↑</span>
+                          <span className="text-[7px] text-cyan-300 font-bold">O₂ ↑</span>
                         )}
                       </div>
 
                       {/* Cathode (-) bám đồng đỏ */}
                       <div className="flex flex-col items-center">
-                        <span className="text-[8px] font-bold text-cyan-300">Catot (-)</span>
+                        <span className="text-[8px] font-bold text-cyan-300">Cathode (-)</span>
                         <div className="w-3 h-28 bg-slate-700 rounded relative overflow-hidden flex flex-col justify-end">
                           {simStep >= 2 && (
                             <div className="w-full h-20 bg-gradient-to-r from-red-600 to-amber-600 shadow-md" />
@@ -793,7 +822,7 @@ export default function LessonStudyPage({
                     <div className="w-20 h-32 rounded-b-xl border-2 border-slate-400/50 bg-slate-900/30 flex flex-col justify-end overflow-hidden p-1">
                       <div className="w-3 h-20 bg-slate-400 rounded mx-auto" />
                       <div className="w-full h-14 bg-slate-400/20 text-[8px] text-center text-slate-300 pt-1">
-                        ZnSO4
+                        ZnSO₄
                       </div>
                     </div>
 
@@ -813,7 +842,7 @@ export default function LessonStudyPage({
                     <div className="w-20 h-32 rounded-b-xl border-2 border-slate-400/50 bg-slate-900/30 flex flex-col justify-end overflow-hidden p-1">
                       <div className="w-3 h-20 bg-orange-600 rounded mx-auto" />
                       <div className="w-full h-14 bg-sky-500/40 text-[8px] text-center text-cyan-200 pt-1">
-                        CuSO4
+                        CuSO₄
                       </div>
                     </div>
                   </div>
@@ -824,7 +853,7 @@ export default function LessonStudyPage({
               {simType === "equilibrium" && (
                 <div className="w-full h-full flex flex-col items-center justify-center space-y-3">
                   <div className="text-xs font-mono font-bold text-slate-300 text-center">
-                    Cân bằng: 2NO2 (Khí nâu đỏ) &lt;=&gt; N2O4 (Khí không màu), ΔrH° &lt; 0
+                    Cân bằng: 2NO₂ (Khí nâu đỏ) ⇌ N₂O₄ (Khí không màu), ΔᵣH° &lt; 0
                   </div>
 
                   <div className="relative w-24 h-48 rounded-b-full border-4 border-slate-400/60 bg-slate-900/40 backdrop-blur-md shadow-2xl overflow-hidden flex flex-col justify-end">
@@ -899,7 +928,7 @@ export default function LessonStudyPage({
                           : "bg-slate-950 text-slate-400 border-slate-800 hover:text-white"
                       }`}
                     >
-                      1. Cho hỗn hợp C2H5OH + CH3COOH + H2SO4 vào ống 1
+                      1. Cho hỗn hợp C₂H₅OH + CH₃COOH + H₂SO₄ vào ống 1
                     </button>
                     <button
                       type="button"
@@ -975,7 +1004,7 @@ export default function LessonStudyPage({
                           : "bg-slate-950 text-slate-400 border-slate-800 hover:text-white"
                       }`}
                     >
-                      1. Chuẩn bị dung dịch AgNO3 + NH3 + Glucose trong ống nghiệm
+                      1. Chuẩn bị dung dịch AgNO₃ + NH₃ + Glucose trong ống nghiệm
                     </button>
                     <button
                       type="button"
@@ -1051,7 +1080,7 @@ export default function LessonStudyPage({
                           : "bg-slate-950 text-slate-400 border-slate-800 hover:text-white"
                       }`}
                     >
-                      2. Nhỏ 2-3 giọt CuSO4 2%: Tạo phức chất màu tím đặc trưng
+                      2. Nhỏ 2-3 giọt CuSO₄ 2%: Tạo phức chất màu tím đặc trưng
                     </button>
                   </div>
                 )}
@@ -1067,7 +1096,7 @@ export default function LessonStudyPage({
                           : "bg-slate-950 text-slate-400 border-slate-800 hover:text-white"
                       }`}
                     >
-                      1. Ban đầu: Dung dịch CuSO4 xanh lam đậm (Chưa cấp điện)
+                      1. Ban đầu: Dung dịch CuSO₄ xanh lam đậm (Chưa cấp điện)
                     </button>
                     <button
                       type="button"
@@ -1078,7 +1107,7 @@ export default function LessonStudyPage({
                           : "bg-slate-950 text-slate-400 border-slate-800 hover:text-white"
                       }`}
                     >
-                      2. Bật nguồn điện DC: Anot sủi khí O2 ↑, Catot bám Cu đỏ
+                      2. Bật nguồn điện DC: Anode sủi khí O₂ ↑, Cathode bám Cu đỏ
                     </button>
                     <button
                       type="button"
@@ -1089,7 +1118,7 @@ export default function LessonStudyPage({
                           : "bg-slate-950 text-slate-400 border-slate-800 hover:text-white"
                       }`}
                     >
-                      3. Cu2+ điện phân hết: Dung dịch H2SO4 trong suốt không màu
+                      3. Cu²⁺ điện phân hết: Dung dịch H₂SO₄ trong suốt không màu
                     </button>
                   </div>
                 )}
@@ -1116,7 +1145,7 @@ export default function LessonStudyPage({
                           : "bg-slate-950 text-slate-400 border-slate-800 hover:text-white"
                       }`}
                     >
-                      2. Đóng mạch điện qua cầu muối KCl: Suất điện động E° = 1.10 V
+                      2. Đóng mạch điện qua cầu muối KCl: Sức điện động E° = 1.10 V
                     </button>
                   </div>
                 )}
@@ -1187,21 +1216,21 @@ export default function LessonStudyPage({
                 </div>
                 <p>
                   {simType === "ester-prep"
-                    ? "H2SO4 đặc vừa đóng vai trò chất xúc tác cho phản ứng este hóa, vừa hút nước làm cân bằng dịch chuyển mạnh theo chiều thuận tạo nhiều ethyl acetate hơn. Dung dịch NaCl bão hòa làm tăng tỉ trọng pha nước giúp ester dễ dàng tách lớp nổi lên trên."
+                    ? "H₂SO₄ đặc vừa đóng vai trò chất xúc tác cho phản ứng ester hóa, vừa hút nước làm cân bằng dịch chuyển mạnh theo chiều thuận tạo nhiều ethyl acetate hơn. Dung dịch NaCl bão hòa làm tăng tỉ trọng pha nước giúp ester dễ dàng tách lớp nổi lên trên."
                     : simType === "saponification"
                     ? "Dung dịch NaCl bão hòa làm giảm độ tan của muối carboxylate (hiệu ứng ion chung và tăng tỉ trọng), khiến xà phòng bị đông kết thành khối nhẹ xốp nổi lên trên mặt dung dịch để dễ dàng vớt và đổ khuôn."
                     : simType === "glucose-tollens"
-                    ? "Nhóm chức aldehyde (-CH=O) của phân tử Glucose khử phức bạc [Ag(NH3)2]+ thành kim loại bạc Ag tự do. Khi đun nóng nhẹ và giữ yên ống nghiệm, lớp bạc sinh ra bám đều trên bề mặt thủy tinh tạo thành lớp gương soi hoàn hảo."
+                    ? "Nhóm chức aldehyde (-CH=O) của phân tử Glucose khử phức bạc [Ag(NH₃)₂]⁺ thành kim loại bạc Ag tự do. Khi đun nóng nhẹ và giữ yên ống nghiệm, lớp bạc sinh ra bám đều trên bề mặt thủy tinh tạo thành lớp gương soi hoàn hảo."
                     : simType === "starch-iodine"
-                    ? "Phân tử amylose có cấu trúc xoắn ốc dạng lò xo. Phân tử I2 bị giữ chặt trong lòng ống xoắn tạo phức màu xanh tím. Khi đun nóng, chuyển động nhiệt làm đứt gãy cấu trúc xoắn giải phóng I2 làm mất màu; để nguội thì xoắn lại và xanh tím trở lại."
+                    ? "Phân tử amylose có cấu trúc xoắn ốc dạng lò xo. Phân tử I₂ bị giữ chặt trong lòng ống xoắn tạo phức màu xanh tím. Khi đun nóng, chuyển động nhiệt làm đứt gãy cấu trúc xoắn giải phóng I₂ làm mất màu; để nguội thì xoắn lại và xanh tím trở lại."
                     : simType === "biuret-protein"
-                    ? "Hai hay nhiều liên kết peptide (-CO-NH-) ở các chuỗi liền kề nhau phối trí với ion Cu2+ trong môi trường kiềm mạnh tạo thành phức chất màu tím đặc trưng. Đây là phản ứng định tính kinh điển của protein."
+                    ? "Hai hay nhiều liên kết peptide (-CO-NH-) ở các chuỗi liền kề nhau phối trí với ion Cu²⁺ trong môi trường kiềm mạnh tạo thành phức chất màu tím đặc trưng. Đây là phản ứng định tính kinh điển của protein."
                     : simType === "electrolysis"
-                    ? "Dưới tác dụng của dòng điện một chiều, ion Cu2+ di chuyển về cực âm (Catot) nhận 2e tạo Cu kim loại bám màu đỏ. Nước tại cực dương (Anot) nhường electron bị oxi hóa tạo khí O2 bay lên và ion H+ làm dung dịch có tính axit mạnh."
+                    ? "Dưới tác dụng của dòng điện một chiều, ion Cu²⁺ di chuyển về cực âm (Cathode) nhận 2e tạo Cu kim loại bám màu đỏ. Nước tại cực dương (Anode) nhường electron bị oxi hóa tạo khí O₂ bay lên và ion H⁺ làm dung dịch có tính acid mạnh."
                     : simType === "galvanic"
-                    ? "Thanh Zn có tính khử mạnh hơn Cu nên nhường 2e tạo Zn2+ đi vào dung dịch. Các electron chạy qua dây dẫn làm kim vôn kế lệch 1.10 V sang cực Cu, tại đó Cu2+ nhận electron bám thành kim loại Cu đỏ. Cầu muối KCl chuyển ion Cl- sang cốc Zn và K+ sang cốc Cu để trung hòa điện tích."
+                    ? "Thanh Zn có tính khử mạnh hơn Cu nên nhường 2e tạo Zn²⁺ đi vào dung dịch. Các electron chạy qua dây dẫn làm kim vôn kế lệch 1.10 V sang cực Cu, tại đó Cu²⁺ nhận electron bám thành kim loại Cu đỏ. Cầu muối KCl chuyển ion Cl⁻ sang cốc Zn và K⁺ sang cốc Cu để trung hòa điện tích."
                     : simType === "equilibrium"
-                    ? "Phản ứng 2NO2 (nâu đỏ) <=> N2O4 (không màu) có ΔrH° < 0 (chiều thuận là tỏa nhiệt). Khi hạ nhiệt độ (nước đá), cân bằng dịch chuyển theo chiều tỏa nhiệt để chống lại sự giảm nhiệt => tạo N2O4 không màu. Khi tăng nhiệt độ, cân bằng dịch chuyển theo chiều thu nhiệt => tạo nhiều NO2 màu nâu đỏ đậm."
+                    ? "Phản ứng 2NO₂ (nâu đỏ) ⇌ N₂O₄ (không màu) có ΔᵣH° < 0 (chiều thuận là tỏa nhiệt). Khi hạ nhiệt độ (nước đá), cân bằng dịch chuyển theo chiều tỏa nhiệt để chống lại sự giảm nhiệt ⇒ tạo N₂O₄ không màu. Khi tăng nhiệt độ, cân bằng dịch chuyển theo chiều thu nhiệt ⇒ tạo nhiều NO₂ màu nâu đỏ đậm."
                     : "Quan sát sự biến đổi chất, màu sắc dung dịch và tạo sản phẩm mới theo tiến trình phản ứng hóa học."}
                 </p>
               </div>
@@ -1239,8 +1268,45 @@ export default function LessonStudyPage({
           </div>
 
           {(!lesson.topic.questions || lesson.topic.questions.length === 0) ? (
-            <div className="p-8 text-center text-xs text-slate-400 bg-slate-950/60 rounded-2xl border border-slate-800">
-              Chưa có câu hỏi luyện tập trực tiếp cho bài này. Hãy ôn luyện qua bộ đề thi chuẩn 2025!
+            <div className="p-8 text-center text-xs text-slate-300 bg-slate-950/60 rounded-2xl border border-slate-800 space-y-5">
+              <div className="space-y-1.5 max-w-lg mx-auto">
+                <p className="text-sm font-bold text-white">
+                  Chưa có câu hỏi luyện tập trực tiếp cho bài này
+                </p>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Em có thể chọn ngay một trong 3 cách ôn tập nhanh bên dưới để củng cố kiến thức bài &ldquo;{lesson.title}&rdquo;.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <Link
+                  href="/student/exams"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-bold text-xs shadow-md shadow-amber-500/20 hover:brightness-110 transition"
+                >
+                  <GraduationCap className="w-4 h-4" />
+                  <span>Luyện Bộ Đề Chuẩn 2025</span>
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("FLASHCARDS")}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 font-bold text-xs transition cursor-pointer"
+                >
+                  <Layers className="w-4 h-4" />
+                  <span>Ôn nhanh với Thẻ Ghi Nhớ</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("AI_TUTOR");
+                    handleSendAiMessage(
+                      `Hãy tạo giúp em 3 câu hỏi trắc nghiệm ôn tập ngắn (kèm đáp án và lời giải súc tích) về bài "${lesson.title}".`
+                    );
+                  }}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-purple-200 font-bold text-xs transition cursor-pointer"
+                >
+                  <Bot className="w-4 h-4" />
+                  <span>Nhờ Gia Sư AI tạo 3 câu hỏi ôn bài</span>
+                </button>
+              </div>
             </div>
           ) : (
             <div className="space-y-6">
@@ -1339,7 +1405,8 @@ export default function LessonStudyPage({
                         </div>
                         {q.commonMisconception && (
                           <div className="text-[11px] text-amber-300 pt-1">
-                            ⚠️ <strong>Bẫy học sinh hay mắc phải:</strong> {q.commonMisconception}
+                            ⚠️ <strong>Bẫy học sinh hay mắc phải:</strong>{" "}
+                            <ChemFormula content={q.commonMisconception} />
                           </div>
                         )}
                       </div>
@@ -1420,7 +1487,9 @@ export default function LessonStudyPage({
                     <div className="font-bold text-[10px] uppercase font-mono mb-1 text-slate-400">
                       {msg.sender === "user" ? "Bạn" : "Gia sư Socratic AI"}
                     </div>
-                    <div>{msg.text}</div>
+                    <div>
+                      <ChemFormula content={msg.text} />
+                    </div>
                   </div>
                 </div>
               ))
@@ -1488,7 +1557,7 @@ export default function LessonStudyPage({
                       [idx]: !isFlipped,
                     })
                   }
-                  className={`h-48 rounded-2xl p-5 border transition-all duration-500 cursor-pointer flex flex-col justify-between select-none shadow-lg ${
+                  className={`min-h-48 rounded-2xl p-5 border transition-all duration-500 cursor-pointer flex flex-col justify-between select-none shadow-lg ${
                     isFlipped
                       ? "bg-slate-900 border-[#00F5D4]/60 shadow-[#00F5D4]/10"
                       : "bg-slate-950/80 border-slate-800 hover:border-slate-700 hover:-translate-y-1"

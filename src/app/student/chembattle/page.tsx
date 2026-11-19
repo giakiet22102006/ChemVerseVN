@@ -28,6 +28,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { addStudentXp, completeQuest } from "@/lib/gamification";
+import { ChemFormula } from "@/components/chem/ChemFormula";
 
 interface ChemQuestion {
   id: number;
@@ -41,72 +42,107 @@ const BATTLE_QUESTIONS: ChemQuestion[] = [
   {
     id: 1,
     question: "Dung dịch nào sau đây làm quỳ tím chuyển sang màu hồng/đỏ?",
-    options: ["CH3COOH (Acetic acid)", "C2H5OH (Ethanol)", "CH3NH2 (Methylamine)", "NaCl (Muối ăn)"],
+    options: [
+      "$\\ce{CH3COOH}$ (Acetic acid)",
+      "$\\ce{C2H5OH}$ (Ethanol)",
+      "$\\ce{CH3NH2}$ (Methylamine)",
+      "$\\ce{NaCl}$ (Muối ăn)",
+    ],
     correctIndex: 0,
-    explanation: "CH3COOH là carboxylic acid có tính acid yếu làm quỳ tím hóa đỏ hồng.",
+    explanation: "$\\ce{CH3COOH}$ là carboxylic acid có tính acid yếu làm quỳ tím hóa đỏ hồng.",
   },
   {
     id: 2,
-    question: "Trong pin Galvani Zn - Cu, ở cực âm (Anode) xảy ra quá trình nào?",
-    options: ["Oxi hóa Zn: Zn -> Zn2+ + 2e", "Khử Cu2+: Cu2+ + 2e -> Cu", "Khử Zn2+: Zn2+ + 2e -> Zn", "Oxi hóa Cu: Cu -> Cu2+ + 2e"],
+    question: "Trong pin Galvani $\\ce{Zn - Cu}$, ở cực âm (Anode) xảy ra quá trình nào?",
+    options: [
+      "Oxi hóa $\\ce{Zn}$: $\\ce{Zn -> Zn^{2+} + 2e}$",
+      "Khử $\\ce{Cu^{2+}}$: $\\ce{Cu^{2+} + 2e -> Cu}$",
+      "Khử $\\ce{Zn^{2+}}$: $\\ce{Zn^{2+} + 2e -> Zn}$",
+      "Oxi hóa $\\ce{Cu}$: $\\ce{Cu -> Cu^{2+} + 2e}$",
+    ],
     correctIndex: 0,
-    explanation: "Ở cực âm Anode xảy ra quá trình oxi hóa kẽm: Zn -> Zn2+ + 2e.",
+    explanation: "Ở cực âm Anode xảy ra quá trình oxi hóa kẽm: $\\ce{Zn -> Zn^{2+} + 2e}$.",
   },
   {
     id: 3,
-    question: "Chất nào sau đây tác dụng với Cu(OH)2 ở nhiệt độ phòng tạo dung dịch màu xanh lam thẫm?",
-    options: ["Glucose (C6H12O6)", "Ethanol (C2H5OH)", "Formaldehyde (HCHO)", "Dimethyl ether"],
+    question: "Chất nào sau đây tác dụng với $\\ce{Cu(OH)2}$ ở nhiệt độ phòng tạo dung dịch màu xanh lam thẫm?",
+    options: [
+      "Glucose ($\\ce{C6H12O6}$)",
+      "Ethanol ($\\ce{C2H5OH}$)",
+      "Formaldehyde ($\\ce{HCHO}$)",
+      "Dimethyl ether",
+    ],
     correctIndex: 0,
-    explanation: "Glucose có nhiều nhóm -OH kề nhau (polyalcohol) hòa tan Cu(OH)2 tạo phức xanh lam thẫm.",
+    explanation: "Glucose có nhiều nhóm $-\\ce{OH}$ kề nhau (polyalcohol) hòa tan $\\ce{Cu(OH)2}$ tạo phức xanh lam thẫm.",
   },
   {
     id: 4,
-    question: "Khi điện phân dung dịch CuSO4 với điện cực trơ, tại Anot (+) sinh ra khí gì?",
-    options: ["Khí O2", "Khí H2", "Khí SO2", "Khí Cl2"],
+    question: "Khi điện phân dung dịch $\\ce{CuSO4}$ với điện cực trơ, tại Anode (+) sinh ra khí gì?",
+    options: ["Khí $\\ce{O2}$", "Khí $\\ce{H2}$", "Khí $\\ce{SO2}$", "Khí $\\ce{Cl2}$"],
     correctIndex: 0,
-    explanation: "Tại Anot (+), nước bị oxi hóa trước ion SO4(2-): 2H2O -> O2 + 4H+ + 4e.",
+    explanation: "Tại Anode (+), nước bị oxi hóa trước ion $\\ce{SO4^{2-}}$: $\\ce{2H2O -> O2 ^ + 4H+ + 4e}$.",
   },
   {
     id: 5,
-    question: "Thủy phân hoàn toàn chất béo (Triglyceride) trong môi trường kiềm NaOH luôn thu được sản phẩm nào?",
-    options: ["Glycerol (C3H5(OH)3)", "Ethylene glycol", "Ethanol", "Glucose"],
+    question: "Thủy phân hoàn toàn chất béo (Triglyceride) trong môi trường kiềm $\\ce{NaOH}$ luôn thu được sản phẩm nào?",
+    options: ["Glycerol ($\\ce{C3H5(OH)3}$)", "Ethylene glycol", "Ethanol", "Glucose"],
     correctIndex: 0,
     explanation: "Phản ứng xà phòng hóa chất béo luôn sinh ra muối của acid béo và Glycerol.",
   },
   {
     id: 6,
     question: "Kim loại nào sau đây có khả năng dẫn điện và dẫn nhiệt tốt nhất ở điều kiện thường?",
-    options: ["Bạc (Silver - Ag)", "Đồng (Copper - Cu)", "Vàng (Gold - Au)", "Nhôm (Aluminium - Al)"],
+    options: [
+      "Bạc (Silver - $\\ce{Ag}$)",
+      "Đồng (Copper - $\\ce{Cu}$)",
+      "Vàng (Gold - $\\ce{Au}$)",
+      "Nhôm (Aluminium - $\\ce{Al}$)",
+    ],
     correctIndex: 0,
-    explanation: "Thứ tự dẫn điện giảm dần: Ag > Cu > Au > Al > Fe.",
+    explanation: "Thứ tự dẫn điện giảm dần: $\\ce{Ag > Cu > Au > Al > Fe}$.",
   },
   {
     id: 7,
     question: "Khí nào sau đây là nguyên nhân chính gây ra hiện tượng mưa acid?",
-    options: ["SO2 và NO2", "CO và CO2", "CH4 và N2", "O2 và Ar"],
+    options: ["$\\ce{SO2}$ và $\\ce{NO2}$", "$\\ce{CO}$ và $\\ce{CO2}$", "$\\ce{CH4}$ và $\\ce{N2}$", "$\\ce{O2}$ và $\\ce{Ar}$"],
     correctIndex: 0,
-    explanation: "SO2 và NO2 bị oxi hóa trong nước mưa tạo thành H2SO4 và HNO3 gây mưa acid.",
+    explanation: "$\\ce{SO2}$ và $\\ce{NO2}$ bị oxi hóa trong nước mưa tạo thành $\\ce{H2SO4}$ và $\\ce{HNO3}$ gây mưa acid.",
   },
   {
     id: 8,
-    question: "Phát biểu nào sau đây ĐÚNG về liên kết trong phân tử Benzene (C6H6)?",
-    options: ["6 electron pi giải tỏa đều trên vòng 6 cạnh", "Gồm 3 liên kết đơn và 3 liên kết đôi cô lập", "Có dạng hình học tứ diện", "Dễ tham gia phản ứng cộng hơn phản ứng thế"],
+    question: "Phát biểu nào sau đây ĐÚNG về liên kết trong phân tử Benzene ($\\ce{C6H6}$)?",
+    options: [
+      "6 electron pi giải tỏa đều trên vòng 6 cạnh",
+      "Gồm 3 liên kết đơn và 3 liên kết đôi cô lập",
+      "Có dạng hình học tứ diện",
+      "Dễ tham gia phản ứng cộng hơn phản ứng thế",
+    ],
     correctIndex: 0,
     explanation: "Vòng Benzene rất bền vững do hệ 6 electron pi liên hợp giải tỏa đều.",
   },
   {
     id: 9,
     question: "Ion kim loại nào sau đây có tính oxi hóa mạnh nhất trong dãy điện hóa?",
-    options: ["Ag+ (Bạc)", "Cu2+ (Đồng)", "Fe2+ (Sắt)", "Zn2+ (Kẽm)"],
+    options: [
+      "$\\ce{Ag+}$ (Bạc)",
+      "$\\ce{Cu^{2+}}$ (Đồng)",
+      "$\\ce{Fe^{2+}}$ (Sắt)",
+      "$\\ce{Zn^{2+}}$ (Kẽm)",
+    ],
     correctIndex: 0,
-    explanation: "Theo dãy điện hóa chuẩn: Ag+ > Cu2+ > Fe2+ > Zn2+.",
+    explanation: "Theo dãy điện hóa chuẩn: $\\ce{Ag+ > Cu^{2+} > Fe^{2+} > Zn^{2+}}$.",
   },
   {
     id: 10,
     question: "Hợp chất nào sau đây là thành phần chính cấu tạo nên vỏ sò, đá vôi và thạch nhũ?",
-    options: ["CaCO3 (Calcium carbonate)", "CaSO4 (Thạch cao)", "CaCl2", "Ca(HCO3)2"],
+    options: [
+      "$\\ce{CaCO3}$ (Calcium carbonate)",
+      "$\\ce{CaSO4}$ (Thạch cao)",
+      "$\\ce{CaCl2}$",
+      "$\\ce{Ca(HCO3)2}$",
+    ],
     correctIndex: 0,
-    explanation: "Đá vôi và vỏ sò có thành phần chính là Calcium carbonate (CaCO3).",
+    explanation: "Đá vôi và vỏ sò có thành phần chính là Calcium carbonate ($\\ce{CaCO3}$).",
   },
 ];
 
@@ -191,8 +227,8 @@ export default function ChemBattlePage() {
 
   // Bot Configs
   const botNames = {
-    easy: { name: "Bot Oxy (Tân binh)", speed: 10, accuracy: 0.65, avatar: "🟢" },
-    medium: { name: "Bot Benzen (Chuyên Hóa)", speed: 7, accuracy: 0.8, avatar: "🟡" },
+    easy: { name: "Bot Oxygen (Tân binh)", speed: 10, accuracy: 0.65, avatar: "🟢" },
+    medium: { name: "Bot Benzene (Chuyên Hóa)", speed: 7, accuracy: 0.8, avatar: "🟡" },
     hard: { name: "Bot Kim Cương (Bá Chủ QG)", speed: 4, accuracy: 0.95, avatar: "🔴" },
   };
 
@@ -782,14 +818,27 @@ export default function ChemBattlePage() {
             </div>
 
             {/* Timer Center */}
-            <div className="flex flex-col items-center justify-center text-center">
+            <div className="flex flex-col items-center justify-center text-center gap-1.5">
               <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-400 font-black text-xl shadow-lg">
                 <Timer className="w-5 h-5 animate-spin-slow" />
                 <span>{timeLeft}s</span>
               </div>
-              <span className="text-[11px] text-slate-400 mt-1">
-                {gameMode === "pvp" ? `Phòng ${roomCode} • Câu ${currentQIndex + 1}` : `Câu hỏi ${currentQIndex + 1}`}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] text-slate-400">
+                  {gameMode === "pvp" ? `Phòng ${roomCode} • Câu ${currentQIndex + 1}` : `Câu hỏi ${currentQIndex + 1}`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGameState("lobby");
+                    setRoomCode("");
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 border border-slate-700 hover:border-rose-500/40 text-[11px] text-slate-300 hover:text-rose-300 font-semibold transition cursor-pointer"
+                >
+                  <LogOut className="w-3 h-3" />
+                  <span>Thoát trận</span>
+                </button>
+              </div>
             </div>
 
             {/* Opponent Bar */}
@@ -821,7 +870,7 @@ export default function ChemBattlePage() {
                 Câu hỏi đối kháng:
               </div>
               <h3 className="text-lg sm:text-xl font-bold text-white leading-relaxed">
-                {currentQ.question}
+                <ChemFormula content={currentQ.question} className="font-bold" />
               </h3>
             </div>
 
@@ -847,7 +896,14 @@ export default function ChemBattlePage() {
                     onClick={() => handlePlayerAnswer(idx)}
                     className={`p-4 rounded-2xl border text-left text-sm transition transform hover:scale-[1.01] active:scale-[0.99] flex items-center justify-between gap-3 cursor-pointer ${btnStyle}`}
                   >
-                    <span>{opt}</span>
+                    <span className="flex items-center gap-3 min-w-0">
+                      <span className="w-7 h-7 rounded-lg bg-slate-900/90 border border-slate-700 font-mono font-bold text-xs text-[#00F5D4] flex items-center justify-center shrink-0">
+                        {String.fromCharCode(65 + idx)}
+                      </span>
+                      <span className="min-w-0">
+                        <ChemFormula content={opt} />
+                      </span>
+                    </span>
                     {isAnswerRevealed && idx === currentQ.correctIndex && (
                       <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
                     )}
@@ -861,7 +917,8 @@ export default function ChemBattlePage() {
 
             {isAnswerRevealed && (
               <div className="p-3.5 rounded-2xl bg-teal-500/10 border border-teal-500/30 text-teal-300 text-xs animate-in fade-in">
-                <strong>💡 Giải thích nhanh:</strong> {currentQ.explanation}
+                <strong>💡 Giải thích nhanh:</strong>{" "}
+                <ChemFormula content={currentQ.explanation} />
               </div>
             )}
           </div>

@@ -193,7 +193,7 @@ export const PERIODIC_ELEMENTS: ChemicalElement[] = [
     oxidationStates: "+3",
     electronegativity: 2.04,
     state: "solid",
-    description: "Á kim bán dẫn, thường gặp trong axit boric H₃BO₃ và borax (hàn the).",
+    description: "Á kim bán dẫn, thường gặp trong boric acid H₃BO₃ và borax (hàn the).",
     typicalReactions: [],
   },
   {
@@ -429,9 +429,9 @@ export const PERIODIC_ELEMENTS: ChemicalElement[] = [
     description: "Tồn tại hai dạng thù hình chính: P trắng (rất độc, tự bốc cháy ở 40°C, phát quang trong bóng tối) và P đỏ (bền, không độc, dùng làm diêm).",
     typicalReactions: [
       {
-        title: "Đốt cháy photpho trong oxygen",
+        title: "Đốt cháy phosphorus trong oxygen",
         equation: "$$\\ce{4P + 5O2 ->[t^\\circ] 2P2O5}$$",
-        phenomenon: "Cháy sáng rực rỡ, khói trắng dày đặc gồm các hạt điphotpho pentaoxit lắng đọng.",
+        phenomenon: "Cháy sáng rực rỡ, khói trắng dày đặc gồm các hạt diphosphorus pentoxide lắng đọng.",
       },
     ],
   },
@@ -613,9 +613,9 @@ export const PERIODIC_ELEMENTS: ChemicalElement[] = [
     description: "Kim loại cứng nhất trong tất cả các kim loại (cắt được thủy tinh). Hợp chất Cr(VI) như K₂Cr₂O₇ là chất oxi hóa mạnh.",
     typicalReactions: [
       {
-        title: "Chuyển hóa cromat và đicromat",
+        title: "Chuyển hóa chromate và dichromate",
         equation: "$$\\ce{2CrO4^{2-} (vang) + 2H+ <=> Cr2O7^{2-} (da cam) + H2O}$$",
-        phenomenon: "Trong môi trường axit ion cromat màu vàng chuyển sang ion đicromat màu da cam.",
+        phenomenon: "Trong môi trường acid ion chromate màu vàng chuyển sang ion dichromate màu da cam.",
       },
     ],
   },
@@ -697,7 +697,7 @@ export const PERIODIC_ELEMENTS: ChemicalElement[] = [
     oxidationStates: "+2",
     electronegativity: 1.91,
     state: "solid",
-    description: "Chất xúc tác hydro hóa dầu thực vật thành bơ thực vật, thành phần chính của thép không gỉ inox.",
+    description: "Chất xúc tác hydrogen hóa dầu thực vật thành bơ thực vật, thành phần chính của thép không gỉ inox.",
     typicalReactions: [],
   },
   {
@@ -829,9 +829,9 @@ export const PERIODIC_ELEMENTS: ChemicalElement[] = [
     description: "Phi kim duy nhất ở thể lỏng ở nhiệt độ phòng. Chất lỏng màu nâu đỏ bốc khói độc, làm mất màu liên kết bội C=C.",
     typicalReactions: [
       {
-        title: "Làm mất màu dung dịch brom bởi alkene",
+        title: "Làm mất màu dung dịch bromine bởi alkene",
         equation: "$$\\ce{CH2=CH2 + Br2 -> CH2Br-CH2Br}$$",
-        phenomenon: "Dung dịch brom màu da cam bị mất màu hoàn toàn, phản ứng nhận biết liên kết đôi C=C.",
+        phenomenon: "Dung dịch bromine màu da cam bị mất màu hoàn toàn, phản ứng nhận biết liên kết đôi C=C.",
       },
     ],
   },
@@ -874,7 +874,7 @@ export const PERIODIC_ELEMENTS: ChemicalElement[] = [
       {
         title: "Nhận biết ion Halide",
         equation: "$$\\ce{Ag+ + Cl- -> AgCl v (trang)}$$",
-        phenomenon: "Xuất hiện kết tủa trắng AgCl không tan trong axit mạnh, hóa xám dưới ánh sáng.",
+        phenomenon: "Xuất hiện kết tủa trắng AgCl không tan trong acid mạnh, hóa xám dưới ánh sáng.",
       },
     ],
   },
@@ -913,12 +913,12 @@ export const PERIODIC_ELEMENTS: ChemicalElement[] = [
     oxidationStates: "+2",
     electronegativity: 0.89,
     state: "solid",
-    description: "Kim loại kiềm thổ nặng, cháy với ngọn lửa màu lục táo. Muối BaSO₄ không tan trong axit mạnh dùng cản quang trong y khoa.",
+    description: "Kim loại kiềm thổ nặng, cháy với ngọn lửa màu lục táo. Muối BaSO₄ không tan trong acid mạnh dùng cản quang trong y khoa.",
     typicalReactions: [
       {
         title: "Nhận biết ion sulfate",
         equation: "$$\\ce{Ba^{2+} + SO4^{2-} -> BaSO4 v (trang)}$$",
-        phenomenon: "Kết tủa trắng mịn bền vững, không tan trong axit vô cơ mạnh HCl hoặc HNO₃.",
+        phenomenon: "Kết tủa trắng mịn bền vững, không tan trong acid vô cơ mạnh HCl hoặc HNO₃.",
       },
     ],
   },
@@ -935,7 +935,7 @@ export const PERIODIC_ELEMENTS: ChemicalElement[] = [
     oxidationStates: "+1, +3",
     electronegativity: 2.54,
     state: "solid",
-    description: "Kim loại quý có màu vàng óng ánh, dẻo nhất trong tất cả các kim loại (1g dát mỏng thành lá diện tích 1m²). Không tan trong bất kỳ đơn axit nào, chỉ tan trong nước cường toan (Aqua Regia).",
+    description: "Kim loại quý có màu vàng óng ánh, dẻo nhất trong tất cả các kim loại (1g dát mỏng thành lá diện tích 1m²). Không tan trong bất kỳ đơn acid nào, chỉ tan trong nước cường toan (Aqua Regia).",
     typicalReactions: [
       {
         title: "Tan trong nước cường toan (Aqua Regia: 3HCl + 1HNO₃)",

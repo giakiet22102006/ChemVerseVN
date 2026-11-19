@@ -719,10 +719,22 @@ export default function StudentProfilePage() {
                           className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
                             s.status === "ACTIVE"
                               ? "bg-emerald-500/15 text-emerald-400"
+                              : s.status === "REVOKED_BY_NEW_DEVICE"
+                              ? "bg-amber-500/15 text-amber-300"
+                              : s.status === "EMERGENCY_ACCOUNT_LOCK"
+                              ? "bg-rose-500/15 text-rose-400"
                               : "bg-slate-800 text-slate-400"
                           }`}
                         >
-                          {s.status}
+                          {s.status === "ACTIVE"
+                            ? "Đang hoạt động"
+                            : s.status === "REVOKED_BY_NEW_DEVICE"
+                            ? "Thu hồi (Thiết bị mới)"
+                            : s.status === "EMERGENCY_ACCOUNT_LOCK"
+                            ? "Khóa khẩn cấp"
+                            : s.status === "LOGGED_OUT"
+                            ? "Đã đăng xuất"
+                            : s.status}
                         </span>
                       </div>
                       <div className="text-[11px] text-slate-400 flex items-center justify-between">

@@ -820,7 +820,13 @@ function UsersManagementContent() {
                                   : "text-slate-400"
                               }`}
                             >
-                              {log.status}
+                              {log.status === "ACTIVE"
+                                ? "Đang hoạt động"
+                                : log.status === "REVOKED_BY_NEW_DEVICE"
+                                ? "Thu hồi (Thiết bị mới)"
+                                : log.status === "LOGGED_OUT"
+                                ? "Đã đăng xuất"
+                                : log.status}
                             </span>
                             {log.revokedByDevice && (
                               <div className="text-[9px] text-slate-500 truncate max-w-[120px]">

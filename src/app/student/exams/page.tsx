@@ -132,7 +132,7 @@ export default function StudentExamsListPage() {
             <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
               Cấu trúc chuẩn 2025 gồm 28 câu trong 50 phút với cơ chế chấm điểm lũy tiến Phần II Đúng/Sai
               và ô trả lời ngắn điền số tối đa 4 ký tự Phần III. Tích hợp AI Trap Detector chỉ rõ bẫy Đúng/Sai,
-              hướng dẫn giải theo 4 Định luật Bảo toàn và tính năng **Xuất đề in ấn A4 / Word chuẩn Bộ**.
+              hướng dẫn giải theo 4 Định luật Bảo toàn và tính năng <strong className="text-white font-semibold">Xuất đề in ấn A4 / Word chuẩn Bộ</strong>.
             </p>
           </div>
         </div>
