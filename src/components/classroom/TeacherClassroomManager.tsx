@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
+  AlertCircle,
   Award,
   Bell,
   BookOpen,
@@ -28,6 +29,7 @@ import {
   Users,
 } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
+import { useSessionGuard } from "@/components/security/SessionGuardProvider";
 
 interface ClassroomSummary {
   id: string;
@@ -59,11 +61,13 @@ interface AvailableExam {
 }
 
 export function TeacherClassroomManager() {
+  const { user, isLoading: sessionLoading } = useSessionGuard();
   const [classrooms, setClassrooms] = useState<ClassroomSummary[]>([]);
   const [availableExams, setAvailableExams] = useState<AvailableExam[]>([]);
   const [selectedClassroomId, setSelectedClassroomId] = useState<string | null>(null);
   const [detailData, setDetailData] = useState<any | null>(null);
   const [loadingList, setLoadingList] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
 
   // Sub-tab inside a selected classroom
@@ -122,36 +126,68 @@ export function TeacherClassroomManager() {
     setTimeout(() => setFeedbackMsg(null), 4000);
   };
 
-  const fetchClassrooms = async (keepSelection = true) => {
+  const fetchClassrooms = useCallback(async (keepSelection = true) => {
     setLoadingList(true);
-    try {
-      const res = await fetch("/api/classrooms", { cache: "no-store" });
-      const json = await res.json();
-      if (json.ok) {
-        const list: ClassroomSummary[] = json.classrooms || [];
-        setClassrooms(list);
-        setAvailableExams(json.availableExams || []);
-        if (json.availableExams?.length > 0 && !selectedExamId) {
-          setSelectedExamId(json.availableExams[0].id);
-          setAssignmentTitle(json.availableExams[0].title);
+    setLoadError(null);
+
+    const requestClassrooms = async () => {
+      const res = await fetch("/api/classrooms", {
+        cache: "no-store",
+        credentials: "include",
+      });
+      if (!res.ok) {
+        let errMsg = `Không thể tải danh sách lớp học (HTTP ${res.status}).`;
+        try {
+          const errJson = await res.json();
+          if (errJson?.error) errMsg = errJson.error;
+        } catch {
+          // ignore parse error
         }
-        if (list.length > 0) {
-          if (!keepSelection || !selectedClassroomId) {
-            setSelectedClassroomId(list[0].id);
-          }
-        }
+        throw new Error(errMsg);
       }
-    } catch (e) {
+      const json = await res.json();
+      if (!json?.ok) {
+        throw new Error(json?.error || "Không thể tải danh sách lớp học.");
+      }
+      return json;
+    };
+
+    try {
+      let json;
+      try {
+        json = await requestClassrooms();
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        json = await requestClassrooms();
+      }
+
+      const list: ClassroomSummary[] = json.classrooms || [];
+      setClassrooms(list);
+      setAvailableExams(json.availableExams || []);
+      if (json.availableExams?.length > 0) {
+        const firstExam = json.availableExams[0];
+        setSelectedExamId((prev) => prev || firstExam.id);
+        setAssignmentTitle((prev) => prev || firstExam.title);
+      }
+      if (list.length > 0) {
+        setSelectedClassroomId((prev) => (keepSelection && prev ? prev : list[0].id));
+      }
+      setLoadError(null);
+    } catch (e: any) {
       console.error("Failed to load classrooms:", e);
+      setLoadError(e?.message || "Không thể tải danh sách lớp học. Vui lòng thử lại.");
     } finally {
       setLoadingList(false);
     }
-  };
+  }, []);
 
   const fetchClassroomDetail = async (classroomId: string) => {
     setLoadingDetail(true);
     try {
-      const res = await fetch(`/api/classrooms/${classroomId}`, { cache: "no-store" });
+      const res = await fetch(`/api/classrooms/${classroomId}`, {
+        cache: "no-store",
+        credentials: "include",
+      });
       const json = await res.json();
       if (json.ok) {
         setDetailData(json);
@@ -164,8 +200,13 @@ export function TeacherClassroomManager() {
   };
 
   useEffect(() => {
-    fetchClassrooms(false);
-  }, []);
+    if (sessionLoading) return;
+    if (user?.id) {
+      fetchClassrooms(false);
+    } else {
+      setLoadingList(false);
+    }
+  }, [sessionLoading, user?.id, fetchClassrooms]);
 
   useEffect(() => {
     if (selectedClassroomId) {
@@ -543,8 +584,42 @@ export function TeacherClassroomManager() {
         </form>
       )}
 
+      {loadError && (
+        <div className="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-[#FF2A85] shrink-0" />
+            <span>{loadError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => fetchClassrooms(true)}
+            className="px-3.5 py-1.5 rounded-xl bg-rose-500/25 hover:bg-rose-500/35 border border-rose-400/40 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Thử lại</span>
+          </button>
+        </div>
+      )}
+
       {/* DANH SÁCH THẺ LỚP HỌC CỦA GIÁO VIÊN */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      {loadingList && classrooms.length === 0 ? (
+        <div className="p-10 rounded-2xl bg-slate-900/60 border border-slate-800 text-center space-y-2.5">
+          <RefreshCw className="w-7 h-7 text-[#00F5D4] animate-spin mx-auto" />
+          <div className="text-sm font-bold text-white">Đang tải danh sách lớp học...</div>
+          <p className="text-xs text-slate-400">
+            Hệ thống đang đồng bộ dữ liệu lớp học của bạn.
+          </p>
+        </div>
+      ) : classrooms.length === 0 && !loadError ? (
+        <div className="p-10 rounded-2xl bg-slate-900/60 border border-slate-800 text-center space-y-3">
+          <GraduationCap className="w-9 h-9 text-slate-500 mx-auto" />
+          <div className="text-sm font-bold text-white">Bạn chưa tạo lớp học nào</div>
+          <p className="text-xs text-slate-400 max-w-md mx-auto">
+            Bấm nút &quot;Tạo Lớp Học Mới&quot; ở trên để khởi tạo lớp học và nhận mã lớp 6 ký tự cho học sinh.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {classrooms.map((cls) => {
           const isSelected = cls.id === selectedClassroomId;
           return (
@@ -607,7 +682,8 @@ export function TeacherClassroomManager() {
             </div>
           );
         })}
-      </div>
+        </div>
+      )}
 
       {/* KHU VỰC QUẢN TRỊ CHI TIẾT LỚP HỌC ĐANG CHỌN */}
       {selectedClassroomId && detailData?.classroom && (
@@ -1155,7 +1231,13 @@ export function TeacherClassroomManager() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/70 bg-slate-900/60">
-                    {detailData.members?.map((m: any) => (
+                    {!detailData.members || detailData.members.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="py-8 px-4 text-center text-slate-400">
+                          Chưa có học sinh nào trong lớp học này. Hãy chia sẻ mã lớp hoặc thêm học sinh bằng Gmail.
+                        </td>
+                      </tr>
+                    ) : detailData.members.map((m: any) => (
                       <tr key={m.id} className="hover:bg-slate-800/40 transition">
                         <td className="py-3 px-4 font-bold text-white">{m.student.fullName}</td>
                         <td className="py-3 px-4 text-slate-300 font-mono">{m.student.email}</td>
@@ -1256,7 +1338,16 @@ export function TeacherClassroomManager() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/70 bg-slate-900/60">
-                    {detailData.gradebook.students.map((st: any) => (
+                    {!detailData.gradebook.students || detailData.gradebook.students.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={4 + (detailData.gradebook.assignments?.length || 0)}
+                          className="py-8 px-4 text-center text-slate-400"
+                        >
+                          Chưa có dữ liệu điểm số của học sinh trong lớp này.
+                        </td>
+                      </tr>
+                    ) : detailData.gradebook.students.map((st: any) => (
                       <tr key={st.studentId} className="hover:bg-slate-800/40 transition">
                         <td className="py-3 px-4 font-black text-amber-400">#{st.rank}</td>
                         <td className="py-3 px-4">

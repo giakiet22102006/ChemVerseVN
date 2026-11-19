@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Atom, BookOpen, CheckCircle2, Award, Users, ShieldCheck, ArrowRight, Sparkles } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Giới Thiệu Dự Án & Sứ Mệnh Giáo Dục | ChemVerse VN",
+  title: "Giới Thiệu Dự Án & Sứ Mệnh Giáo Dục",
   description:
     "Tìm hiểu về ChemVerse VN — Nền tảng học tập, ôn luyện và làm chủ môn Hóa học THPT theo chuẩn Chương trình GDPT 2018 và cấu trúc đề thi Tốt nghiệp THPT mới từ năm 2025.",
   alternates: {

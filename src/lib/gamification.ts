@@ -24,7 +24,7 @@ export const KEYSTONE_ELEMENTS: ChemElementBadge[] = [
   {
     z: 1,
     symbol: "H",
-    name: "Hydro",
+    name: "Hydrogen",
     englishName: "Hydrogen",
     category: "nonmetal",
     color: "#38BDF8",
@@ -35,7 +35,7 @@ export const KEYSTONE_ELEMENTS: ChemElementBadge[] = [
   {
     z: 2,
     symbol: "He",
-    name: "Heli",
+    name: "Helium",
     englishName: "Helium",
     category: "noble",
     color: "#F472B6",
@@ -57,7 +57,7 @@ export const KEYSTONE_ELEMENTS: ChemElementBadge[] = [
   {
     z: 8,
     symbol: "O",
-    name: "Oxy",
+    name: "Oxygen",
     englishName: "Oxygen",
     category: "nonmetal",
     color: "#EF4444",
@@ -68,7 +68,7 @@ export const KEYSTONE_ELEMENTS: ChemElementBadge[] = [
   {
     z: 11,
     symbol: "Na",
-    name: "Natri",
+    name: "Sodium",
     englishName: "Sodium",
     category: "alkali",
     color: "#F59E0B",
@@ -79,7 +79,7 @@ export const KEYSTONE_ELEMENTS: ChemElementBadge[] = [
   {
     z: 17,
     symbol: "Cl",
-    name: "Clo",
+    name: "Chlorine",
     englishName: "Chlorine",
     category: "halogen",
     color: "#84CC16",
@@ -96,7 +96,7 @@ export const KEYSTONE_ELEMENTS: ChemElementBadge[] = [
     color: "#94A3B8",
     glowColor: "rgba(148, 163, 184, 0.4)",
     minXp: 2200,
-    funFact: "Cốt lõi của nền văn minh công nghiệp và trung tâm phân tử Hemoglobin vận chuyển oxy trong máu.",
+    funFact: "Cốt lõi của nền văn minh công nghiệp và trung tâm phân tử Hemoglobin vận chuyển oxygen trong máu.",
   },
   {
     z: 29,

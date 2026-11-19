@@ -1,4 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
+import { GEMINI_CANDIDATE_MODELS, raceWithTimeout } from "@/lib/gemini";
 import { prisma } from "./prisma";
 import { TextbookSeries, QuestionType } from "@prisma/client";
 
@@ -189,7 +190,7 @@ export const FALLBACK_QUESTION_BANK: GeneratedQuestion[] = [
     },
     correctOption: "B",
     explanation: "Vinyl acetate ($\\ce{CH3COOCH=CH2}$) thủy phân tạo aldehyde ($\\ce{CH3CHO}$); Phenyl acetate ($\\ce{CH3COOC6H5}$) thủy phân tạo 2 muối và nước. Cả 2 chất đều không sinh ra alcohol. (Ethyl formate sinh ra $\\ce{C2H5OH}$, methyl methacrylate sinh ra $\\ce{CH3OH}$).",
-    conservationMethod: "Nhận diện liên kết ester gắn trực tiếp vào carbon không no $C=C$ (sinh aldehyde/ketone) hoặc vòng benzen (sinh muối phenolate).",
+    conservationMethod: "Nhận diện liên kết ester gắn trực tiếp vào carbon không no $C=C$ (sinh aldehyde/ketone) hoặc vòng benzene (sinh muối phenolate).",
     commonMisconception: "Nghĩ rằng mọi phản ứng xà phòng hóa ester đều tạo ra alcohol.",
     misconceptionCategory: "LAB_PRACTICAL",
     topicTitle: "Ester — Lipid. Xà phòng và Chất giặt rửa",
@@ -632,7 +633,7 @@ export const FALLBACK_QUESTION_BANK: GeneratedQuestion[] = [
         key: "c",
         text: "Tất cả các ester mạch hở khi thủy phân trong môi trường acid đun nóng đều cho sản phẩm là carboxylic acid và alcohol.",
         isTrue: false,
-        trapExplanation: "BẪY SAI: Ester có gốc không no gắn trực tiếp vào oxy (như vinyl acetate) thủy phân tạo aldehyde, hoặc ester của phenol tạo muối và nước.",
+        trapExplanation: "BẪY SAI: Ester có gốc không no gắn trực tiếp vào nguyên tử oxygen (như vinyl acetate) thủy phân tạo aldehyde, hoặc ester của phenol tạo muối và nước.",
         misconceptionCategory: "LAB_PRACTICAL",
       },
       {
@@ -716,7 +717,7 @@ export const FALLBACK_QUESTION_BANK: GeneratedQuestion[] = [
     orderIndex: 27,
     type: "SHORT_ANSWER",
     cognitiveLevel: "VAN_DUNG",
-    stem: "Tính khối lượng khí $\\ce{H2}$ (theo gam) cần dùng để hydro hóa hoàn toàn 44,2 gam triolein ($(\\ce{C17H33COO})3\\ce{C3H5}$) thành tristearin với xúc tác $\\ce{Ni}$, đun nóng. (Lấy nguyên tử khối: $H=1, C=12, O=16$).",
+    stem: "Tính khối lượng khí $\\ce{H2}$ (theo gam) cần dùng để hydrogen hóa hoàn toàn 44,2 gam triolein ($(\\ce{C17H33COO})3\\ce{C3H5}$) thành tristearin với xúc tác $\\ce{Ni}$, đun nóng. (Lấy nguyên tử khối: $H=1, C=12, O=16$).",
     shortAnswerValue: 0.3,
     shortAnswerTolerance: 0.05,
     shortAnswerUnit: "gam",
@@ -1318,29 +1319,30 @@ Yêu cầu trả về định dạng JSON thuần túy có cấu trúc:
   ]
 }`;
 
-    // Danh sách model ưu tiên theo thứ tự khả dụng
-    const candidateModels = [
-      process.env.GEMINI_MODEL,
-      "gemini-3.5-flash",
-      "gemini-3.8-flash",
-      "gemini-3.7-flash",
-      "gemini-flash-latest",
-      "gemini-3-flash-preview",
-    ].filter(Boolean) as string[];
-
+    // Giới hạn tổng thời gian 20s cho toàn bộ danh sách model, tối đa 12s mỗi model
+    const deadline = Date.now() + 20000;
     let lastError: any = null;
 
-    for (const modelCandidate of candidateModels) {
+    for (const modelCandidate of GEMINI_CANDIDATE_MODELS) {
+      const remaining = deadline - Date.now();
+      if (remaining < 1500) {
+        break;
+      }
+
       try {
-        const response = await client.models.generateContent({
-          model: modelCandidate,
-          contents: promptText,
-          config: {
-            systemInstruction: AI_EXAM_SYSTEM_PROMPT,
-            responseMimeType: "application/json",
-            maxOutputTokens: 16384,
-          },
-        });
+        const response = await raceWithTimeout(
+          client.models.generateContent({
+            model: modelCandidate,
+            contents: promptText,
+            config: {
+              systemInstruction: AI_EXAM_SYSTEM_PROMPT,
+              responseMimeType: "application/json",
+              maxOutputTokens: 16384,
+            },
+          }),
+          Math.min(remaining, 12000),
+          `AI Exam Generator timeout (${modelCandidate})`
+        );
 
         const responseText = response.text?.trim() || "";
         if (responseText) {

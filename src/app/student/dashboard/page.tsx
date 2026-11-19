@@ -601,7 +601,7 @@ function StudentDashboardContent() {
               Lộ Trình Chuyên Đề Hóa Học — Lớp {selectedGrade} ({filteredTopics.length} Chuyên đề)
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Thiết kế dạng ô nguyên tố Bảng tuần hoàn kết hợp danh pháp thay thế IUPAC mới
+              Hệ thống chuyên đề theo chương trình GDPT 2018 kết hợp danh pháp thay thế IUPAC mới
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -625,7 +625,7 @@ function StudentDashboardContent() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            {filteredTopics.map((topic) => (
+            {filteredTopics.map((topic, idx) => (
               <PeriodicElementCard
                 key={topic.id}
                 atomicNumber={topic.atomicNumber}
@@ -634,6 +634,8 @@ function StudentDashboardContent() {
                 title={topic.title}
                 grade={topic.grade}
                 textbookSeries={topic.textbookSeries}
+                topicCode={topic.code}
+                chapterIndex={idx + 1}
                 colorAccent={topic.colorAccent}
                 iupacTerms={JSON.parse(topic.iupacTermsJson || "[]")}
                 href={`/student/learn?grade=${topic.grade}#${topic.code}`}
@@ -678,7 +680,7 @@ function StudentDashboardContent() {
               Phòng Thí Nghiệm Ảo
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Mô phỏng phản ứng chuẩn độ axit-bazơ, kết tủa và ăn mòn điện hóa trực quan, sinh động.
+              Mô phỏng phản ứng chuẩn độ acid-base, kết tủa và ăn mòn điện hóa trực quan, sinh động.
             </p>
           </Link>
 

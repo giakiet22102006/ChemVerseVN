@@ -112,8 +112,8 @@ export default function RegisterPage() {
     <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Cột trái: Giới thiệu Quyền lợi Học tập */}
-        <section className="lg:col-span-5 space-y-5">
-          <div className="lab-glass-card rounded-3xl p-6 space-y-4 border border-[#00F5D4]/30">
+        <section className="lg:col-span-5 space-y-5 min-w-0">
+          <div className="lab-glass-card rounded-3xl p-6 space-y-4 border border-[#00F5D4]/30 min-w-0">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40">
               <Sparkles className="w-3.5 h-3.5" />
               GIA NHẬP CHEMVERSE VN • THPT 2025
@@ -148,9 +148,9 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs">
-              <div className="text-slate-400 mb-1 font-medium">Phản ứng Este hóa kinh điển:</div>
-              <div className="text-[#00F5D4] text-sm">
+            <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs min-w-0">
+              <div className="text-slate-400 mb-1 font-medium">Phản ứng Ester hóa kinh điển:</div>
+              <div className="text-[#00F5D4] overflow-x-auto max-w-full pb-1 text-xs sm:text-[13px]">
                 <ChemFormula content="$\ce{C2H5OH + CH3COOH <=>[H2SO4, t^\circ] CH3COOC2H5 + H2O}$" />
               </div>
             </div>
@@ -219,11 +219,15 @@ export default function RegisterPage() {
 
             {/* Họ và tên */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-300">Họ và tên đầy đủ</label>
+              <label htmlFor="register-fullname" className="block text-xs font-semibold text-slate-300">
+                Họ và tên đầy đủ
+              </label>
               <div className="relative">
                 <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
+                  id="register-fullname"
                   type="text"
+                  autoComplete="name"
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
@@ -236,7 +240,7 @@ export default function RegisterPage() {
             {/* Email bắt buộc @gmail.com */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-semibold text-slate-300">
+                <label htmlFor="register-email" className="block text-xs font-semibold text-slate-300">
                   Địa chỉ Gmail xác thực <span className="text-[#FF2A85]">*</span>
                 </label>
                 {gmailStatus === "VALID" && (
@@ -253,7 +257,9 @@ export default function RegisterPage() {
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
+                  id="register-email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -272,8 +278,11 @@ export default function RegisterPage() {
             {/* Khối lớp & Bộ sách giáo khoa */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-300">Khối lớp THPT</label>
+                <label htmlFor="register-grade" className="block text-xs font-semibold text-slate-300">
+                  Khối lớp THPT
+                </label>
                 <select
+                  id="register-grade"
                   value={grade}
                   onChange={(e) => setGrade(Number(e.target.value))}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-[#00F5D4]"
@@ -285,8 +294,11 @@ export default function RegisterPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-300">Bộ sách giáo khoa</label>
+                <label htmlFor="register-series" className="block text-xs font-semibold text-slate-300">
+                  Bộ sách giáo khoa
+                </label>
                 <select
+                  id="register-series"
                   value={textbookSeries}
                   onChange={(e) => setTextbookSeries(e.target.value as "KNTT" | "CTST" | "CD")}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-[#00F5D4]"
@@ -301,13 +313,15 @@ export default function RegisterPage() {
             {/* Mật khẩu & Xác nhận mật khẩu */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-300">
+                <label htmlFor="register-password" className="block text-xs font-semibold text-slate-300">
                   Mật khẩu (tối thiểu 8 ký tự)
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
+                    id="register-password"
                     type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     required
                     minLength={8}
                     value={password}
@@ -318,6 +332,7 @@ export default function RegisterPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -326,13 +341,15 @@ export default function RegisterPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-300">
+                <label htmlFor="register-confirm-password" className="block text-xs font-semibold text-slate-300">
                   Nhập lại mật khẩu
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
+                    id="register-confirm-password"
                     type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     required
                     minLength={8}
                     value={confirmPassword}

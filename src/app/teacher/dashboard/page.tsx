@@ -34,6 +34,13 @@ import { ChemFormula } from "@/components/chem/ChemFormula";
 import { MisconceptionCategory } from "@/lib/ai-exam-generator";
 import { TeacherClassroomManager } from "@/components/classroom/TeacherClassroomManager";
 
+const COGNITIVE_LEVEL_LABELS: Record<string, string> = {
+  NHAN_BIET: "Nhận biết",
+  THONG_HIEU: "Thông hiểu",
+  VAN_DUNG: "Vận dụng",
+  VAN_DUNG_CAO: "Vận dụng cao",
+};
+
 // ============================================================================
 // TYPES
 // ============================================================================
@@ -216,6 +223,63 @@ Câu 23: Thủy phân hoàn toàn 8.8 gam ethyl acetate bằng 100 ml dung dịc
 Đơn vị: gam
 Lời giải: n(ester) = 0.1 mol; n(NaOH) = 0.12 mol. Chất rắn gồm 0.1 mol CH3COONa (8.2g) và 0.02 mol NaOH dư (0.8g). Tổng m = 9.0 gam.`;
 
+const AI_TOPICS_BY_GRADE: Record<number, Array<{ value: string; label: string }>> = {
+  12: [
+    {
+      value: "Ester — Lipid. Xà phòng và Chất giặt rửa",
+      label: "Ester — Lipid. Xà phòng và Chất giặt rửa (Lớp 12)",
+    },
+    {
+      value: "Carbohydrate (Glucose, Fructose, Sucrose, Tinh bột, Cellulose)",
+      label: "Carbohydrate (Glucose, Fructose, Sucrose...) (Lớp 12)",
+    },
+    {
+      value: "Pin điện hóa & Điện phân (Galvanic & Electrolytic Cells)",
+      label: "Pin điện hóa & Điện phân (Lớp 12)",
+    },
+    {
+      value: "Amine — Amino Acid — Peptide — Protein",
+      label: "Amine — Amino Acid — Peptide — Protein (Lớp 12)",
+    },
+    {
+      value: "Đại cương Kim loại, Thế điện cực chuẩn & Hợp chất Iron - Copper",
+      label: "Đại cương Kim loại & Hợp chất Fe, Cu (Lớp 12)",
+    },
+    {
+      value: "Polymer và Vật liệu Polymer",
+      label: "Polymer và Vật liệu Polymer (Lớp 12)",
+    },
+  ],
+  11: [
+    {
+      value: "Cân bằng hóa học & Thuyết Acid - Base Bronsted - Lowry",
+      label: "Cân bằng hóa học & Acid - Base (Lớp 11)",
+    },
+    {
+      value: "Hợp chất Carbonyl (Aldehyde - Ketone) & Carboxylic Acid",
+      label: "Hợp chất Carbonyl & Carboxylic Acid (Lớp 11)",
+    },
+    {
+      value: "Nitrogen, Sulfur và Hiện tượng Mưa acid",
+      label: "Nitrogen, Sulfur và Mưa acid (Lớp 11)",
+    },
+  ],
+  10: [
+    {
+      value: "Năng lượng Hóa học & Biến thiên Enthalpy",
+      label: "Năng lượng Hóa học & Biến thiên Enthalpy (Lớp 10)",
+    },
+    {
+      value: "Tốc độ phản ứng hóa học & Phản ứng Oxi hóa - Khử",
+      label: "Tốc độ phản ứng & Oxi hóa - Khử (Lớp 10)",
+    },
+    {
+      value: "Cấu tạo nguyên tử & Bảng tuần hoàn các nguyên tố hóa học",
+      label: "Cấu tạo nguyên tử & Bảng tuần hoàn (Lớp 10)",
+    },
+  ],
+};
+
 // ============================================================================
 // MAIN COMPONENT
 // ============================================================================
@@ -262,13 +326,56 @@ function TeacherDashboardContent() {
 
   // AI Exam Generator Form State
   const [genGrade, setGenGrade] = useState<number>(12);
-  const [genTopic, setGenTopic] = useState<string>("Ester — Lipid. Xà phòng và Chất giặt rửa");
+  const [genTopic, setGenTopic] = useState<string>(AI_TOPICS_BY_GRADE[12][0].value);
   const [genP1Count, setGenP1Count] = useState<number>(18);
   const [genP2Count, setGenP2Count] = useState<number>(4);
   const [genP3Count, setGenP3Count] = useState<number>(6);
   const [ratioNhanBiet, setRatioNhanBiet] = useState<number>(40);
   const [ratioThongHieu, setRatioThongHieu] = useState<number>(40);
   const [ratioVanDung, setRatioVanDung] = useState<number>(20);
+
+  const handleChangeGenGrade = (g: number) => {
+    setGenGrade(g);
+    const topicsForGrade = AI_TOPICS_BY_GRADE[g] || [];
+    if (topicsForGrade.length > 0) {
+      setGenTopic(topicsForGrade[0].value);
+    }
+  };
+
+  const handleCognitiveRatioChange = (
+    field: "nhanBiet" | "thongHieu" | "vanDung",
+    rawValue: number
+  ) => {
+    const clamped = Math.max(0, Math.min(100, Math.round(rawValue)));
+    const remaining = 100 - clamped;
+
+    const splitRemaining = (curA: number, curB: number): [number, number] => {
+      const sum = curA + curB;
+      if (sum === 0) {
+        const half = Math.floor(remaining / 2);
+        return [half, remaining - half];
+      }
+      const nextA = Math.round((curA / sum) * remaining);
+      return [nextA, remaining - nextA];
+    };
+
+    if (field === "nhanBiet") {
+      const [nextThongHieu, nextVanDung] = splitRemaining(ratioThongHieu, ratioVanDung);
+      setRatioNhanBiet(clamped);
+      setRatioThongHieu(nextThongHieu);
+      setRatioVanDung(nextVanDung);
+    } else if (field === "thongHieu") {
+      const [nextNhanBiet, nextVanDung] = splitRemaining(ratioNhanBiet, ratioVanDung);
+      setRatioThongHieu(clamped);
+      setRatioNhanBiet(nextNhanBiet);
+      setRatioVanDung(nextVanDung);
+    } else {
+      const [nextNhanBiet, nextThongHieu] = splitRemaining(ratioNhanBiet, ratioThongHieu);
+      setRatioVanDung(clamped);
+      setRatioNhanBiet(nextNhanBiet);
+      setRatioThongHieu(nextThongHieu);
+    }
+  };
   const [autoSaveToDb, setAutoSaveToDb] = useState<boolean>(true);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [generatedExam, setGeneratedExam] = useState<GeneratedExamState | null>(null);
@@ -296,6 +403,7 @@ function TeacherDashboardContent() {
   const [parsedQuestions, setParsedQuestions] = useState<any[]>([]);
   const [publishedExamResult, setPublishedExamResult] = useState<any | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedExamId, setCopiedExamId] = useState<string | null>(null);
 
   // Danh Sách Đề Thi Do Giáo Viên Tạo
   const [myExams, setMyExams] = useState<any[]>([]);
@@ -475,9 +583,15 @@ function TeacherDashboardContent() {
 
   const copyShareLink = (examId: string) => {
     const url = `${window.location.origin}/student/exam/${examId}`;
-    navigator.clipboard.writeText(url);
+    navigator.clipboard?.writeText(url);
     setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
+    setCopiedExamId(examId);
+    setRenameToast("Đã sao chép liên kết bài thi vào bộ nhớ tạm!");
+    setTimeout(() => {
+      setCopiedLink(false);
+      setCopiedExamId(null);
+      setRenameToast(null);
+    }, 2200);
   };
 
   // Load Overview Data
@@ -607,9 +721,9 @@ function TeacherDashboardContent() {
       )}
 
       {/* HEADER BANNER */}
-      <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-[#8B5CF6]/40 space-y-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-2">
+      <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-[#8B5CF6]/40 space-y-6 min-w-0">
+        <div className="flex flex-wrap items-start justify-between gap-4 min-w-0">
+          <div className="space-y-2 min-w-0">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-[#8B5CF6]/20 text-purple-300 border border-[#8B5CF6]/40">
               <Sparkles className="w-3.5 h-3.5 text-[#00F5D4]" />
               KHÔNG GIAN GIẢNG DẠY • CHEMVERSE VN
@@ -623,7 +737,7 @@ function TeacherDashboardContent() {
             </p>
           </div>
 
-          <div className="px-4 py-3 rounded-2xl bg-slate-950/90 border border-slate-800 text-xs font-mono">
+          <div className="w-full sm:w-auto max-w-full overflow-x-auto px-4 py-3 rounded-2xl bg-slate-950/90 border border-slate-800 text-xs font-mono">
             <div className="text-[#00F5D4] font-bold mb-1">Phương trình &amp; Danh pháp IUPAC 2018:</div>
             <ChemFormula content="$\ce{CH3COOC6H5 + 2NaOH ->[t^\circ] CH3COONa + C6H5ONa + H2O}$" />
           </div>
@@ -786,7 +900,7 @@ function TeacherDashboardContent() {
           <section className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <BrainCircuit className="w-5 h-5 text-purple-400" />
+                <BrainCircuit className="w-5 h-5 text-purple-400 shrink-0" />
                 Phân Loại 4 Nhóm Lỗ Hổng Kiến Thức Cả Lớp
               </h2>
               <span className="text-xs text-slate-400">Tổng hợp từ tất cả các bài làm của học sinh</span>
@@ -843,12 +957,17 @@ function TeacherDashboardContent() {
           {/* BẢN ĐỒ NHIỆT THEO CHUYÊN ĐỀ (TOPIC HEATMAP) */}
           <section className="space-y-4">
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <Layers className="w-5 h-5 text-[#00F5D4]" />
+              <Layers className="w-5 h-5 text-[#00F5D4] shrink-0" />
               Bản Đồ Nhiệt Theo Chuyên Đề (Topic Risk Heatmap)
             </h2>
 
+            {!analytics?.topicHeatmap || analytics.topicHeatmap.length === 0 ? (
+              <div className="p-8 rounded-2xl bg-slate-900/60 border border-slate-800 text-center text-xs text-slate-400">
+                Chưa có dữ liệu bài làm theo chuyên đề cho khối lớp này. Hãy giao đề kiểm tra để hệ thống tổng hợp bản đồ nhiệt.
+              </div>
+            ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {analytics?.topicHeatmap.map((t) => {
+              {analytics.topicHeatmap.map((t) => {
                 const isCritical = t.riskLevel === "CRITICAL";
                 const isWarning = t.riskLevel === "WARNING";
 
@@ -866,10 +985,10 @@ function TeacherDashboardContent() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
                         <div
-                          className="w-11 h-11 rounded-xl flex items-center justify-center font-black text-slate-950 text-base shadow-md"
+                          className="w-11 h-11 rounded-xl flex items-center justify-center font-black text-slate-950 text-base shadow-md shrink-0"
                           style={{ backgroundColor: t.colorAccent || "#00F5D4" }}
                         >
-                          {t.elementSymbol}
+                          L{t.grade}
                         </div>
                         <div>
                           <div className="text-xs font-mono text-slate-400">Lớp {t.grade} • {t.topicCode}</div>
@@ -909,6 +1028,7 @@ function TeacherDashboardContent() {
                 );
               })}
             </div>
+            )}
           </section>
 
           {/* BẢN ĐỒ NHIỆT TỪNG MỆNH ĐỀ (a, b, c, d) CỦA CÂU ĐÚNG/SAI */}
@@ -928,8 +1048,13 @@ function TeacherDashboardContent() {
               </span>
             </div>
 
+            {!analytics?.statementHeatmap || analytics.statementHeatmap.length === 0 ? (
+              <div className="p-8 rounded-2xl bg-slate-900/60 border border-slate-800 text-center text-xs text-slate-400">
+                Chưa có dữ liệu phân tích mệnh đề Đúng/Sai từ bài nộp của học sinh.
+              </div>
+            ) : (
             <div className="space-y-3">
-              {analytics?.statementHeatmap.slice(0, 12).map((st) => {
+              {analytics.statementHeatmap.slice(0, 12).map((st) => {
                 const isHigh = st.severity === "HIGH";
                 const isMed = st.severity === "MEDIUM";
 
@@ -997,16 +1122,21 @@ function TeacherDashboardContent() {
                 );
               })}
             </div>
+            )}
           </section>
 
           {/* DANH SÁCH HỌC SINH CẦN LƯU Ý (AT RISK STUDENTS) */}
-          {analytics?.atRiskStudents && analytics.atRiskStudents.length > 0 && (
-            <section className="space-y-4">
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5 text-amber-400" />
-                Học Sinh Cần Phụ Đạo &amp; Bổ Trợ Kiến Thức (Điểm &lt; 6.5)
-              </h2>
+          <section className="space-y-4">
+            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-amber-400" />
+              Học Sinh Cần Phụ Đạo &amp; Bổ Trợ Kiến Thức (Điểm &lt; 6.5)
+            </h2>
 
+            {!analytics?.atRiskStudents || analytics.atRiskStudents.length === 0 ? (
+              <div className="p-8 rounded-2xl bg-slate-900/60 border border-slate-800 text-center text-xs text-slate-400">
+                Chưa có học sinh nào nằm trong nhóm nguy cơ (Điểm &lt; 6.5) hoặc lớp chưa có bài nộp.
+              </div>
+            ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs bg-slate-900/80 rounded-2xl border border-slate-800 overflow-hidden">
                   <thead className="text-slate-400 border-b border-slate-800 bg-slate-950/60">
@@ -1034,8 +1164,8 @@ function TeacherDashboardContent() {
                   </tbody>
                 </table>
               </div>
-            </section>
-          )}
+            )}
+          </section>
         </div>
       )}
 
@@ -1072,7 +1202,7 @@ function TeacherDashboardContent() {
                       <button
                         key={g}
                         type="button"
-                        onClick={() => setGenGrade(g)}
+                        onClick={() => handleChangeGenGrade(g)}
                         className={`py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                           genGrade === g
                             ? "bg-[#00F5D4] text-slate-950 shadow-md shadow-[#00F5D4]/20"
@@ -1092,18 +1222,11 @@ function TeacherDashboardContent() {
                     onChange={(e) => setGenTopic(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-[#00F5D4]"
                   >
-                    <option value="Ester — Lipid. Xà phòng và Chất giặt rửa">Ester — Lipid. Xà phòng và Chất giặt rửa (Lớp 12)</option>
-                    <option value="Carbohydrate (Glucose, Fructose, Sucrose, Tinh bột, Cellulose)">Carbohydrate (Glucose, Fructose, Sucrose...) (Lớp 12)</option>
-                    <option value="Pin điện hóa & Điện phân (Galvanic & Electrolytic Cells)">Pin điện hóa &amp; Điện phân (Lớp 12)</option>
-                    <option value="Amine — Amino Acid — Peptide — Protein">Amine — Amino Acid — Peptide — Protein (Lớp 12)</option>
-                    <option value="Đại cương Kim loại, Thế điện cực chuẩn & Hợp chất Iron - Copper">Đại cương Kim loại &amp; Hợp chất Fe, Cu (Lớp 12)</option>
-                    <option value="Polymer và Vật liệu Polymer">Polymer và Vật liệu Polymer (Lớp 12)</option>
-                    <option value="Cân bằng hóa học & Thuyết Acid - Base Bronsted - Lowry">Cân bằng hóa học &amp; Acid - Base (Lớp 11)</option>
-                    <option value="Hợp chất Carbonyl (Aldehyde - Ketone) & Carboxylic Acid">Hợp chất Carbonyl &amp; Carboxylic Acid (Lớp 11)</option>
-                    <option value="Nitrogen, Sulfur và Hiện tượng Mưa acid">Nitrogen, Sulfur và Mưa acid (Lớp 11)</option>
-                    <option value="Năng lượng Hóa học & Biến thiên Enthalpy">Năng lượng Hóa học &amp; Biến thiên Enthalpy (Lớp 10)</option>
-                    <option value="Tốc độ phản ứng hóa học & Phản ứng Oxi hóa - Khử">Tốc độ phản ứng &amp; Oxi hóa - Khử (Lớp 10)</option>
-                    <option value="Cấu tạo nguyên tử & Bảng tuần hoàn các nguyên tố hóa học">Cấu tạo nguyên tử &amp; Bảng tuần hoàn (Lớp 10)</option>
+                    {(AI_TOPICS_BY_GRADE[genGrade] || []).map((t) => (
+                      <option key={t.value} value={t.value}>
+                        {t.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -1116,7 +1239,7 @@ function TeacherDashboardContent() {
                     type="text"
                     value={genCustomTitle}
                     onChange={(e) => setGenCustomTitle(e.target.value)}
-                    placeholder={`VD: Kiểm tra 15 phút Este - Lớp ${genGrade}A1`}
+                    placeholder={`VD: Kiểm tra 15 phút Ester - Lớp ${genGrade}A1`}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#00F5D4]"
                   />
                 </div>
@@ -1137,7 +1260,7 @@ function TeacherDashboardContent() {
 
               {/* CỘT 2: SỐ LƯỢNG CÂU HỎI 3 PHẦN */}
               <div className="space-y-4">
-                <label className="text-xs font-bold text-slate-300 block">3. Số Lượng Câu Hỏi Từng Phần:</label>
+                <label className="text-xs font-bold text-slate-300 block">4. Số Lượng Câu Hỏi Từng Phần:</label>
 
                 <div className="space-y-3 bg-slate-900/80 p-4 rounded-2xl border border-slate-800 text-xs">
                   <div className="flex items-center justify-between">
@@ -1185,7 +1308,7 @@ function TeacherDashboardContent() {
 
               {/* CỘT 3: TỶ LỆ MỨC ĐỘ NHẬN THỨC */}
               <div className="space-y-4">
-                <label className="text-xs font-bold text-slate-300 block">4. Tỷ Lệ Mức Độ Nhận Thức (%):</label>
+                <label className="text-xs font-bold text-slate-300 block">5. Tỷ Lệ Mức Độ Nhận Thức (%):</label>
 
                 <div className="space-y-3 bg-slate-900/80 p-4 rounded-2xl border border-slate-800 text-xs">
                   <div>
@@ -1198,7 +1321,7 @@ function TeacherDashboardContent() {
                       min={0}
                       max={100}
                       value={ratioNhanBiet}
-                      onChange={(e) => setRatioNhanBiet(Number(e.target.value))}
+                      onChange={(e) => handleCognitiveRatioChange("nhanBiet", Number(e.target.value))}
                       className="w-full accent-emerald-400"
                     />
                   </div>
@@ -1213,7 +1336,7 @@ function TeacherDashboardContent() {
                       min={0}
                       max={100}
                       value={ratioThongHieu}
-                      onChange={(e) => setRatioThongHieu(Number(e.target.value))}
+                      onChange={(e) => handleCognitiveRatioChange("thongHieu", Number(e.target.value))}
                       className="w-full accent-[#00F5D4]"
                     />
                   </div>
@@ -1228,9 +1351,16 @@ function TeacherDashboardContent() {
                       min={0}
                       max={100}
                       value={ratioVanDung}
-                      onChange={(e) => setRatioVanDung(Number(e.target.value))}
+                      onChange={(e) => handleCognitiveRatioChange("vanDung", Number(e.target.value))}
                       className="w-full accent-[#FF2A85]"
                     />
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-800 flex justify-between items-center font-bold text-white">
+                    <span className="text-slate-300">Phân bổ ma trận</span>
+                    <span className="text-[#00F5D4] font-mono">
+                      Tổng tỷ lệ: {ratioNhanBiet + ratioThongHieu + ratioVanDung}% / 100%
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1353,7 +1483,9 @@ function TeacherDashboardContent() {
                           <span className="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-slate-800 text-white">
                             Câu {q.orderIndex} (Phần {q.partNumber})
                           </span>
-                          <span className="text-[11px] font-mono text-slate-400">[{q.cognitiveLevel}]</span>
+                          <span className="text-[11px] font-mono text-slate-400">
+                            [{COGNITIVE_LEVEL_LABELS[q.cognitiveLevel] || q.cognitiveLevel}]
+                          </span>
                         </div>
                         {q.misconceptionCategory && (
                           <span className="text-[10px] font-mono text-purple-300 bg-purple-950/40 px-2 py-0.5 rounded border border-purple-800/40">
@@ -1409,7 +1541,7 @@ function TeacherDashboardContent() {
                               </div>
                               {st.trapExplanation && (
                                 <div className="text-[11px] text-amber-300/90 pt-1 border-t border-slate-800/60">
-                                  ⚠️ <strong>Bẫy lý thuyết:</strong> {st.trapExplanation}
+                                  ⚠️ <strong>Bẫy lý thuyết:</strong> <ChemFormula content={st.trapExplanation} />
                                 </div>
                               )}
                             </div>
@@ -1435,7 +1567,7 @@ function TeacherDashboardContent() {
                         </div>
                         {q.conservationMethod && (
                           <div className="text-purple-300 text-[11px] pt-1 border-t border-slate-800">
-                            ⚛️ <strong>Định luật Bảo toàn áp dụng:</strong> {q.conservationMethod}
+                            ⚛️ <strong>Định luật Bảo toàn áp dụng:</strong> <ChemFormula content={q.conservationMethod} />
                           </div>
                         )}
                       </div>
@@ -1816,7 +1948,9 @@ function TeacherDashboardContent() {
                               : "Phần III: Trả lời ngắn điền số"}
                           </span>
                         </span>
-                        <span className="text-[11px] text-purple-400 font-semibold">{q.cognitiveLevel}</span>
+                        <span className="text-[11px] text-purple-400 font-semibold">
+                          {COGNITIVE_LEVEL_LABELS[q.cognitiveLevel] || q.cognitiveLevel}
+                        </span>
                       </div>
 
                       <div className="text-slate-200 text-xs leading-relaxed font-medium">
@@ -1970,8 +2104,17 @@ function TeacherDashboardContent() {
                           onClick={() => copyShareLink(ex.id)}
                           className="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition flex items-center justify-center gap-1 cursor-pointer"
                         >
-                          <Copy className="w-3.5 h-3.5 text-[#00F5D4]" />
-                          <span>Copy link</span>
+                          {copiedExamId === ex.id ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              <span className="text-emerald-400">Đã copy!</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5 text-[#00F5D4]" />
+                              <span>Copy link</span>
+                            </>
+                          )}
                         </button>
 
                         <a
@@ -2031,7 +2174,7 @@ function TeacherDashboardContent() {
                   type="text"
                   value={editingExam.title}
                   onChange={(e) => setEditingExam({ ...editingExam, title: e.target.value })}
-                  placeholder="VD: Đề kiểm tra 15 phút Este - Lớp 12A1"
+                  placeholder="VD: Đề kiểm tra 15 phút Ester - Lớp 12A1"
                   className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
                   autoFocus
                 />

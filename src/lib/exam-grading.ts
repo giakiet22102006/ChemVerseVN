@@ -87,7 +87,7 @@ export interface TrapDetectorItem {
   questionNumber: number;
   subKey: "a" | "b" | "c" | "d";
   statementText: string;
-  userChose: boolean;
+  userChose: boolean | null;
   correctValue: boolean;
   trapExplanation: string;
   detectedKeywords: string[];
@@ -112,7 +112,7 @@ export interface FullGradingResult {
       correctAnswer: any;
       explanation: string;
       conservationMethod?: string | null;
-      subResults?: Record<string, { user: boolean; correct: boolean; isMatch: boolean; trap?: string }>;
+      subResults?: Record<string, { user: boolean | null; correct: boolean; isMatch: boolean; trap?: string }>;
     }
   >;
   trapsDetected: TrapDetectorItem[];
@@ -159,7 +159,7 @@ export function gradeFullExam(
   questions: QuestionGradingInput[],
   answers: {
     part1?: Record<string, string>;
-    part2?: Record<string, Record<string, boolean>>;
+    part2?: Record<string, Record<string, boolean | null | undefined>>;
     part3?: Record<string, string | number>;
   }
 ): FullGradingResult {
@@ -219,19 +219,21 @@ export function gradeFullExam(
       const userAnswersForQ = answers.part2?.[String(qNum)] || answers.part2?.[q.id] || {};
 
       let correctSubsInThisQ = 0;
-      const subResults: Record<string, { user: boolean; correct: boolean; isMatch: boolean; trap?: string }> = {};
+      const subResults: Record<string, { user: boolean | null; correct: boolean; isMatch: boolean; trap?: string }> = {};
 
       for (const st of statements) {
         p2TotalSubs++;
         const userVal = userAnswersForQ[st.key];
-        const isMatch = userVal !== undefined && Boolean(userVal) === Boolean(st.isTrue);
+        const isAnswered = userVal !== undefined && userVal !== null;
+        const normalizedUserVal: boolean | null = isAnswered ? Boolean(userVal) : null;
+        const isMatch = isAnswered && normalizedUserVal === Boolean(st.isTrue);
 
         if (isMatch) {
           correctSubsInThisQ++;
           correctStatementsPart2++;
           p2CorrectSubs++;
-        } else {
-          // Trap detection
+        } else if (isAnswered) {
+          // Trap detection: chỉ ghi nhận bẫy khi học sinh thực sự chọn sai, không gán nhãn cho ý bỏ trống
           const matchedKeywords = COMMON_TRAP_KEYWORDS.filter((kw) =>
             st.text.toLowerCase().includes(kw) || (st.trapExplanation || "").toLowerCase().includes(kw)
           );
@@ -240,7 +242,7 @@ export function gradeFullExam(
             questionNumber: qNum,
             subKey: st.key,
             statementText: st.text,
-            userChose: Boolean(userVal),
+            userChose: normalizedUserVal,
             correctValue: Boolean(st.isTrue),
             trapExplanation: st.trapExplanation || q.explanation,
             detectedKeywords: matchedKeywords.length > 0 ? matchedKeywords : ["Gài bẫy mệnh đề Đúng/Sai"],
@@ -248,7 +250,7 @@ export function gradeFullExam(
         }
 
         subResults[st.key] = {
-          user: Boolean(userVal),
+          user: normalizedUserVal,
           correct: Boolean(st.isTrue),
           isMatch,
           trap: st.trapExplanation,
@@ -324,9 +326,17 @@ export function gradeFullExam(
 
   if (part2Score >= 3.0) {
     strengths.push("Kỹ năng phát hiện bẫy câu hỏi Đúng/Sai chùm 4 mệnh đề rất sắc bén.");
-  } else {
+  } else if (trapsDetected.length > 0) {
     weaknesses.push(`Đã mắc phải ${trapsDetected.length} bẫy Đúng/Sai tinh vi (đặc biệt là bẫy về điều kiện phản ứng và hiện tượng).`);
     actionItems.push("Xem kỹ phân tích AI Trap Detector phía dưới cho từng mệnh đề vừa làm sai.");
+  } else {
+    const unansweredPart2 = Math.max(0, p2TotalSubs - p2CorrectSubs);
+    weaknesses.push(
+      unansweredPart2 > 0
+        ? `Phần II Đúng/Sai chưa hoàn thành (còn ${unansweredPart2}/${p2TotalSubs} mệnh đề bỏ trống chưa chọn).`
+        : "Phần II Đúng/Sai chưa hoàn thành đầy đủ các mệnh đề."
+    );
+    actionItems.push("Hoàn thành đầy đủ cả 4 mệnh đề a, b, c, d ở mỗi câu Phần II để tối ưu điểm lũy tiến.");
   }
 
   if (part3Score >= 1.0) {

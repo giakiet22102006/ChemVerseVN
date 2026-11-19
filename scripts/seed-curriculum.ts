@@ -427,7 +427,7 @@ Cả tinh bột và cellulose đều có công thức phân tử $(\\ce{C6H10O5}
   + **Amylopectin** (70-80%): Chuỗi phân nhánh mạnh qua liên kết $\\alpha-1,4$ và $\\alpha-1,6$-glycosidic.
 - **Cellulose**: Chuỗi mạch thẳng kéo dài gồm các gốc $\\beta$-glucose liên kết qua liên kết $\\beta-1,4$-glycosidic.
 
-### 2. Thí nghiệm Phản ứng Màu với Iodine ($\text{I}_2$)
+### 2. Thí nghiệm Phản ứng Màu với Iodine ($\\text{I}_2$)
 - Nhỏ vài giọt dung dịch Iodine (màu vàng nâu) vào ống nghiệm chứa hồ tinh bột:
   + *Hiện tượng*: Dung dịch lập tức chuyển sang **màu xanh tím đặc trưng**.
   *Bản chất*: Các phân tử $\\ce{I2}$ bị hấp phụ chui lọt vào bên trong cấu trúc xoắn lò xo của amylose.
@@ -466,7 +466,7 @@ Cả tinh bột và cellulose đều có công thức phân tử $(\\ce{C6H10O5}
   + **Amylopectin** (70-80%): Chuỗi phân nhánh mạnh qua liên kết $\\alpha-1,4$ và $\\alpha-1,6$-glycosidic.
 - **Cellulose**: Chuỗi mạch thẳng kéo dài gồm các gốc $\\beta$-glucose liên kết qua liên kết $\\beta-1,4$-glycosidic.
 
-### 2. Thí nghiệm Phản ứng Màu với Iodine ($\text{I}_2$)
+### 2. Thí nghiệm Phản ứng Màu với Iodine ($\\text{I}_2$)
 - Nhỏ vài giọt dung dịch Iodine (màu vàng nâu) vào ống nghiệm chứa hồ tinh bột:
   + *Hiện tượng*: Dung dịch lập tức chuyển sang **màu xanh tím đặc trưng**.
   *Bản chất*: Các phân tử $\\ce{I2}$ bị hấp phụ chui lọt vào bên trong cấu trúc xoắn lò xo của amylose.
@@ -537,7 +537,7 @@ Sản phẩm là **Cellulose trinitrate**, chất dễ cháy nổ mạnh không 
   + Bậc 1: $\\ce{CH3-NH2}$ (Methanamine)
   + Bậc 2: $\\ce{CH3-NH-CH3}$ (N-methylmethanamine / Dimethylamine)
   + Bậc 3: $(\\ce{CH3})_3\\ce{N}$ (N,N-dimethylmethanamine / Trimethylamine)
-- **So sánh lực base**: Alkylamine bậc 2 > Alkylamine bậc 1 > $\\ce{NH3}$ > Aniline ($\to$ Aniline không làm đổi màu quỳ tím).
+- **So sánh lực base**: Alkylamine bậc 2 > Alkylamine bậc 1 > $\\ce{NH3}$ > Aniline ($\\to$ Aniline không làm đổi màu quỳ tím).
 - **Phản ứng đặc trưng của Aniline**: Tác dụng với nước $\\ce{Br2}$ tạo ngay kết tủa trắng 2,4,6-tribromoaniline:
   $$\\ce{C6H5NH2 + 3Br2 -> C6H2Br3NH2 v (trắng) + 3HBr}$$
 
@@ -575,7 +575,7 @@ $$\\ce{H2N-CH2-COOH <=> H3N^+-CH2-COO^-}$$
   + Bậc 1: $\\ce{CH3-NH2}$ (Methanamine)
   + Bậc 2: $\\ce{CH3-NH-CH3}$ (N-methylmethanamine / Dimethylamine)
   + Bậc 3: $(\\ce{CH3})_3\\ce{N}$ (N,N-dimethylmethanamine / Trimethylamine)
-- **So sánh lực base**: Alkylamine bậc 2 > Alkylamine bậc 1 > $\\ce{NH3}$ > Aniline ($\to$ Aniline không làm đổi màu quỳ tím).
+- **So sánh lực base**: Alkylamine bậc 2 > Alkylamine bậc 1 > $\\ce{NH3}$ > Aniline ($\\to$ Aniline không làm đổi màu quỳ tím).
 - **Phản ứng đặc trưng của Aniline**: Tác dụng với nước $\\ce{Br2}$ tạo ngay kết tủa trắng 2,4,6-tribromoaniline:
   $$\\ce{C6H5NH2 + 3Br2 -> C6H2Br3NH2 v (trắng) + 3HBr}$$
 
@@ -723,8 +723,8 @@ $$\\ce{H2N-CH2-COOH <=> H3N^+-CH2-COO^-}$$
 
 ### 2. Mô hình Pin Điện Hóa Galvani (Zn - Cu)
 - Cấu tạo:
-  + **Cực âm (Anode)**: Thanh Kẽm ($\text{Zn}$) nhúng trong cốc dung dịch $\\ce{ZnSO4}$ 1M.
-  + **Cực dương (Cathode)**: Thanh Đồng ($\text{Cu}$) nhúng trong cốc dung dịch $\\ce{CuSO4}$ 1M.
+  + **Cực âm (Anode)**: Thanh Kẽm ($\\text{Zn}$) nhúng trong cốc dung dịch $\\ce{ZnSO4}$ 1M.
+  + **Cực dương (Cathode)**: Thanh Đồng ($\\text{Cu}$) nhúng trong cốc dung dịch $\\ce{CuSO4}$ 1M.
   + **Cầu muối (Salt bridge)**: Ống chữ U chứa dung dịch chất điện li trơ $\\ce{KCl}$ giữ cân bằng điện tích giữa 2 cốc.
 - **Phản ứng xảy ra ở các điện cực**:
   + Tại **Anot (-)**: Quá trình oxi hóa kẽm: $\\ce{Zn -> Zn^{2+} + 2e}$ (thanh kẽm mòn dần).
@@ -757,8 +757,8 @@ $$\\ce{H2N-CH2-COOH <=> H3N^+-CH2-COO^-}$$
 
 ### 2. Mô hình Pin Điện Hóa Galvani (Zn - Cu)
 - Cấu tạo:
-  + **Cực âm (Anode)**: Thanh Kẽm ($\text{Zn}$) nhúng trong cốc dung dịch $\\ce{ZnSO4}$ 1M.
-  + **Cực dương (Cathode)**: Thanh Đồng ($\text{Cu}$) nhúng trong cốc dung dịch $\\ce{CuSO4}$ 1M.
+  + **Cực âm (Anode)**: Thanh Kẽm ($\\text{Zn}$) nhúng trong cốc dung dịch $\\ce{ZnSO4}$ 1M.
+  + **Cực dương (Cathode)**: Thanh Đồng ($\\text{Cu}$) nhúng trong cốc dung dịch $\\ce{CuSO4}$ 1M.
   + **Cầu muối (Salt bridge)**: Ống chữ U chứa dung dịch chất điện li trơ $\\ce{KCl}$ giữ cân bằng điện tích giữa 2 cốc.
 - **Phản ứng xảy ra ở các điện cực**:
   + Tại **Anot (-)**: Quá trình oxi hóa kẽm: $\\ce{Zn -> Zn^{2+} + 2e}$ (thanh kẽm mòn dần).
@@ -797,7 +797,7 @@ $$\\ce{H2N-CH2-COOH <=> H3N^+-CH2-COO^-}$$
   $$\\ce{2H2O -> 4H+ + O2 ^ (sủi bọt khí không màu) + 4e}$$
 - **Phương trình điện phân tổng quát**:
   $$\\ce{2CuSO4 + 2H2O ->[dpdd, cuc trơ] 2Cu v (Catot) + O2 ^ (Anot) + 2H2SO4}$$
-- *Hiện tượng quan sát*: Dung dịch $\\ce{CuSO4}$ màu xanh lam nhạt dần, thanh than chì cực âm bám kim loại đồng màu đỏ, cực dương sủi bọt khí $\\ce{O2}$. Khi $\\ce{Cu^{2+}}$ hết, dung dịch chuyển sang không màu ($\text{H}_2\text{SO}_4$).
+- *Hiện tượng quan sát*: Dung dịch $\\ce{CuSO4}$ màu xanh lam nhạt dần, thanh than chì cực âm bám kim loại đồng màu đỏ, cực dương sủi bọt khí $\\ce{O2}$. Khi $\\ce{Cu^{2+}}$ hết, dung dịch chuyển sang không màu ($\\text{H}_2\\text{SO}_4$).
 
 ### 2. Định luật Faraday
 Khối lượng chất giải phóng ở điện cực tính theo công thức:
@@ -831,7 +831,7 @@ Trong đó: $n_e = \\frac{I \\cdot t}{F}$ (với $F = 96500\\text{ C/mol}$).`,
   $$\\ce{2H2O -> 4H+ + O2 ^ (sủi bọt khí không màu) + 4e}$$
 - **Phương trình điện phân tổng quát**:
   $$\\ce{2CuSO4 + 2H2O ->[dpdd, cuc trơ] 2Cu v (Catot) + O2 ^ (Anot) + 2H2SO4}$$
-- *Hiện tượng quan sát*: Dung dịch $\\ce{CuSO4}$ màu xanh lam nhạt dần, thanh than chì cực âm bám kim loại đồng màu đỏ, cực dương sủi bọt khí $\\ce{O2}$. Khi $\\ce{Cu^{2+}}$ hết, dung dịch chuyển sang không màu ($\text{H}_2\text{SO}_4$).
+- *Hiện tượng quan sát*: Dung dịch $\\ce{CuSO4}$ màu xanh lam nhạt dần, thanh than chì cực âm bám kim loại đồng màu đỏ, cực dương sủi bọt khí $\\ce{O2}$. Khi $\\ce{Cu^{2+}}$ hết, dung dịch chuyển sang không màu ($\\text{H}_2\\text{SO}_4$).
 
 ### 2. Định luật Faraday
 Khối lượng chất giải phóng ở điện cực tính theo công thức:

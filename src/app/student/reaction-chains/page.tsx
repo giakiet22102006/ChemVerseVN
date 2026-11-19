@@ -90,16 +90,16 @@ const REACTION_CHAINS: ReactionChain[] = [
         fromFormula: "\\ce{(C6H10O5)_n}",
         toName: "Glucose",
         toFormula: "\\ce{C6H12O6}",
-        conditionLabel: "H2SO4, t° hoặc Enzyme",
+        conditionLabel: "H₂SO₄, t° hoặc Enzyme",
         balancedEquation: "\\ce{(C6H10O5)_n + n H2O ->[H+, t^\\circ] n C6H12O6}",
-        conditions: "Nhiệt độ đun nóng nhẹ, xúc tác acid vô cơ (H2SO4 loãng) hoặc enzyme amylase trong nước bọt/nấm men.",
+        conditions: "Nhiệt độ đun nóng nhẹ, xúc tác acid vô cơ (H₂SO₄ loãng) hoặc enzyme amylase trong nước bọt/nấm men.",
         reactionType: "Phản ứng thủy phân polysaccharide",
         phenomenon: "Hồ tinh bột đục chuyển thành dung dịch trong suốt có vị ngọt thanh của glucose, mất màu xanh tím với dung dịch iodine.",
         practiceQuestion: {
           question: "Để thử xem tinh bột đã bị thủy phân hoàn toàn hay chưa, ta dùng dung dịch nào sau đây?",
-          options: ["Dung dịch AgNO3 trong NH3", "Dung dịch I2 (Iodine)", "Dung dịch quỳ tím", "Dung dịch NaCl"],
+          options: ["Dung dịch AgNO₃ trong NH₃", "Dung dịch I₂ (Iodine)", "Dung dịch quỳ tím", "Dung dịch NaCl"],
           correctIndex: 1,
-          explanation: "Dung dịch Iodine (I2) tạo màu xanh tím với tinh bột; nếu tinh bột đã thủy phân hoàn toàn thành glucose thì không còn đổi màu I2.",
+          explanation: "Dung dịch Iodine (I₂) tạo màu xanh tím với tinh bột; nếu tinh bột đã thủy phân hoàn toàn thành glucose thì không còn đổi màu I₂.",
         },
       },
       {
@@ -112,12 +112,12 @@ const REACTION_CHAINS: ReactionChain[] = [
         balancedEquation: "\\ce{C6H12O6 ->[men rượu, 30-35^\\circ C] 2C2H5OH + 2CO2 ^}",
         conditions: "Men bia/rượu (zymase), nhiệt độ thích hợp 30 - 35°C trong điều kiện yếm khí.",
         reactionType: "Phản ứng lên men rượu (Alcohol fermentation)",
-        phenomenon: "Sủi bọt khí không màu CO2 làm đục nước vôi trong; dung dịch có mùi cồn rượu đặc trưng.",
+        phenomenon: "Sủi bọt khí không màu CO₂ làm đục nước vôi trong; dung dịch có mùi cồn rượu đặc trưng.",
         practiceQuestion: {
-          question: "Lên men 1 mol Glucose thu được bao nhiêu mol khí CO2 và bao nhiêu mol Ethanol?",
-          options: ["1 mol CO2 và 1 mol Ethanol", "2 mol CO2 và 2 mol Ethanol", "2 mol CO2 và 1 mol Ethanol", "1 mol CO2 và 2 mol Ethanol"],
+          question: "Lên men 1 mol Glucose thu được bao nhiêu mol khí CO₂ và bao nhiêu mol Ethanol?",
+          options: ["1 mol CO₂ và 1 mol Ethanol", "2 mol CO₂ và 2 mol Ethanol", "2 mol CO₂ và 1 mol Ethanol", "1 mol CO₂ và 2 mol Ethanol"],
           correctIndex: 1,
-          explanation: "Phương trình: C6H12O6 -> 2 C2H5OH + 2 CO2 (tỉ lệ mol 1 : 2 : 2).",
+          explanation: "Phương trình: C₆H₁₂O₆ → 2C₂H₅OH + 2CO₂ (tỉ lệ mol 1 : 2 : 2).",
         },
       },
       {
@@ -135,7 +135,7 @@ const REACTION_CHAINS: ReactionChain[] = [
           question: "Quá trình lên men giấm từ rượu etylic cần yếu tố môi trường nào sau đây?",
           options: ["Hoàn toàn không có không khí", "Có mặt oxygen (không khí)", "Nhiệt độ trên 100°C", "Có mặt dung dịch NaOH"],
           correctIndex: 1,
-          explanation: "Lên men giấm là quá trình oxi hóa hiếu khí cần có mặt khí O2 trong không khí.",
+          explanation: "Lên men giấm là quá trình oxi hóa hiếu khí cần có mặt khí O₂ trong không khí.",
         },
       },
       {
@@ -144,16 +144,16 @@ const REACTION_CHAINS: ReactionChain[] = [
         fromFormula: "\\ce{CH3COOH}",
         toName: "Ethyl ethanoate",
         toFormula: "\\ce{CH3COOC2H5}",
-        conditionLabel: "C2H5OH, H2SO4 đặc, t°",
+        conditionLabel: "C₂H₅OH, H₂SO₄ đặc, t°",
         balancedEquation: "\\ce{CH3COOH + C2H5OH <=>[H2SO4 đặc, t^\\circ] CH3COOC2H5 + H2O}",
-        conditions: "Đun hồi lưu cách thủy nhẹ, dùng acid H2SO4 đặc vừa làm xúc tác vừa hút nước chuyển dịch cân bằng.",
+        conditions: "Đun hồi lưu cách thủy nhẹ, dùng acid H₂SO₄ đặc vừa làm xúc tác vừa hút nước chuyển dịch cân bằng.",
         reactionType: "Phản ứng ester hóa thuận nghịch",
         phenomenon: "Sau phản ứng rót dung dịch vào nước muối NaCl bão hòa, ester nổi lên thành lớp chất lỏng nhẹ hơn nước, có mùi thơm hoa quả.",
         practiceQuestion: {
-          question: "Vai trò chính của H2SO4 đặc trong phản ứng ester hóa giữa CH3COOH và C2H5OH là:",
+          question: "Vai trò chính của H₂SO₄ đặc trong phản ứng ester hóa giữa CH₃COOH và C₂H₅OH là:",
           options: ["Chỉ làm chất oxi hóa", "Làm xúc tác và hút nước để cân bằng chuyển dịch theo chiều thuận", "Làm dung môi hòa tan", "Chỉ làm tăng độ sôi của hỗn hợp"],
           correctIndex: 1,
-          explanation: "H2SO4 đặc vừa làm xúc tác cho phản ứng thuận nghịch, vừa hút nước làm giảm nồng độ H2O giúp cân bằng dịch chuyển sang chiều tạo ester.",
+          explanation: "H₂SO₄ đặc vừa làm xúc tác cho phản ứng thuận nghịch, vừa hút nước làm giảm nồng độ H₂O giúp cân bằng dịch chuyển sang chiều tạo ester.",
         },
       },
       {
@@ -184,7 +184,7 @@ const REACTION_CHAINS: ReactionChain[] = [
         balancedEquation: "\\ce{CH3COONa (rắn) + NaOH (rắn) ->[CaO, t^\\circ] CH4 ^ + Na2CO3}",
         conditions: "Nung hỗn hợp chất rắn khan (Sodium acetate + vôi tôi xút CaO/NaOH) trong ống nghiệm chịu nhiệt.",
         reactionType: "Phản ứng vôi tôi xút (Decarboxylation - Tách nhóm carboxyl)",
-        phenomenon: "Thu được khí Methane (CH4) không màu, nhẹ hơn không khí, thu bằng phương pháp đẩy nước.",
+        phenomenon: "Thu được khí Methane (CH₄) không màu, nhẹ hơn không khí, thu bằng phương pháp đẩy nước.",
         practiceQuestion: {
           question: "Vai trò của CaO trong hỗn hợp vôi tôi xút điều chế methane trong phòng thí nghiệm là:",
           options: [
@@ -223,19 +223,19 @@ const REACTION_CHAINS: ReactionChain[] = [
         toFormula: "\\ce{C2H2}",
         conditionLabel: "1500°C, làm lạnh nhanh",
         balancedEquation: "\\ce{2CH4 ->[1500^\\circ C, \\text{làm lạnh nhanh}] C2H2 + 3H2 ^}",
-        conditions: "Nhiệt phân khí methane ở nhiệt độ cực cao 1500°C rồi làm lạnh đột ngột để ngăn acetylene phân hủy thành C và H2.",
+        conditions: "Nhiệt phân khí methane ở nhiệt độ cực cao 1500°C rồi làm lạnh đột ngột để ngăn acetylene phân hủy thành C và H₂.",
         reactionType: "Nhiệt phân phân tử nhỏ (Cracking dehydrogenation)",
         phenomenon: "Tạo hỗn hợp khí nhẹ hơn không khí, làm mất màu nước bromine.",
         practiceQuestion: {
-          question: "Tại sao trong phản ứng nhiệt phân CH4 thành C2H2 cần phải làm lạnh nhanh?",
+          question: "Tại sao trong phản ứng nhiệt phân CH₄ thành C₂H₂ cần phải làm lạnh nhanh?",
           options: [
-            "Để ngăn C2H2 bị phân hủy tiếp thành carbon và hydrogen",
-            "Để ngưng tụ C2H2 thành chất lỏng",
-            "Để tăng hiệu suất tạo CO2",
+            "Để ngăn C₂H₂ bị phân hủy tiếp thành carbon và hydrogen",
+            "Để ngưng tụ C₂H₂ thành chất lỏng",
+            "Để tăng hiệu suất tạo CO₂",
             "Để khử độc hỗn hợp",
           ],
           correctIndex: 0,
-          explanation: "Làm lạnh nhanh giúp kìm hãm phản ứng phân hủy sâu của C2H2 thành C (muội than) và H2.",
+          explanation: "Làm lạnh nhanh giúp kìm hãm phản ứng phân hủy sâu của C₂H₂ thành C (muội than) và H₂.",
         },
       },
       {
@@ -244,16 +244,16 @@ const REACTION_CHAINS: ReactionChain[] = [
         fromFormula: "\\ce{C2H2}",
         toName: "Vinyl chloride",
         toFormula: "\\ce{CH2=CHCl}",
-        conditionLabel: "HCl, HgCl2, 150-200°C",
+        conditionLabel: "HCl, HgCl₂, 150-200°C",
         balancedEquation: "\\ce{CH#CH + HCl ->[HgCl2, 150-200^\\circ C] CH2=CHCl}",
-        conditions: "Cộng HCl vào alkyne theo tỉ lệ mol 1:1, xúc tác muối thủy ngân HgCl2.",
-        reactionType: "Phản ứng cộng hydro halogenua (Electrophilic Addition)",
+        conditions: "Cộng HCl vào alkyne theo tỉ lệ mol 1:1, xúc tác muối thủy ngân HgCl₂.",
+        reactionType: "Phản ứng cộng hydrogen halide (Electrophilic Addition)",
         phenomenon: "Khí acetylene phản ứng tạo vinyl chloride có mùi ete nhẹ.",
         practiceQuestion: {
           question: "Chất xúc tác chọn lọc để cộng 1 phân tử HCl vào Acetylene tạo Vinyl chloride là:",
-          options: ["HgCl2", "Ni, t°", "H2SO4 đặc", "FeCl3"],
+          options: ["HgCl₂", "Ni, t°", "H₂SO₄ đặc", "FeCl₃"],
           correctIndex: 0,
-          explanation: "HgCl2 ở nhiệt độ 150-200°C là xúc tác chuẩn xác để phản ứng dừng lại ở giai đoạn tạo liên kết đôi CH2=CHCl.",
+          explanation: "HgCl₂ ở nhiệt độ 150-200°C là xúc tác chuẩn xác để phản ứng dừng lại ở giai đoạn tạo liên kết đôi CH₂=CHCl.",
         },
       },
       {
@@ -298,16 +298,16 @@ const REACTION_CHAINS: ReactionChain[] = [
         fromFormula: "\\ce{C6H6}",
         toName: "Nitrobenzene",
         toFormula: "\\ce{C6H5NO2}",
-        conditionLabel: "HNO3 đặc + H2SO4 đặc, 60°C",
+        conditionLabel: "HNO₃ đặc + H₂SO₄ đặc, 60°C",
         balancedEquation: "\\ce{C6H6 + HNO3 (đặc) ->[H2SO4 đặc, 60^\\circ C] C6H5NO2 + H2O}",
-        conditions: "Hỗn hợp nitro hóa (HNO3 đặc và H2SO4 đặc tỉ lệ 1:2), ngâm cách thủy ở 50 - 60°C.",
+        conditions: "Hỗn hợp nitro hóa (HNO₃ đặc và H₂SO₄ đặc tỉ lệ 1:2), ngâm cách thủy ở 50 - 60°C.",
         reactionType: "Phản ứng thế ái điện tử vào vòng thơm (Electrophilic Aromatic Substitution)",
         phenomenon: "Xuất hiện lớp chất lỏng màu vàng nhạt, mùi hạnh nhân đắng, nặng hơn nước chìm xuống đáy.",
         practiceQuestion: {
-          question: "Sản phẩm của phản ứng giữa benzene và hỗn hợp HNO3 đặc/H2SO4 đặc ở 60°C là:",
+          question: "Sản phẩm của phản ứng giữa benzene và hỗn hợp HNO₃ đặc/H₂SO₄ đặc ở 60°C là:",
           options: ["Nitrobenzene", "Aniline", "Phenol", "Toluene"],
           correctIndex: 0,
-          explanation: "Nitro hóa benzene ở nhiệt độ khoảng 60°C cho sản phẩm chính là Nitrobenzene (C6H5NO2).",
+          explanation: "Nitro hóa benzene ở nhiệt độ khoảng 60°C cho sản phẩm chính là Nitrobenzene (C₆H₅NO₂).",
         },
       },
       {
@@ -319,11 +319,11 @@ const REACTION_CHAINS: ReactionChain[] = [
         conditionLabel: "Fe + HCl, sau đó + NaOH",
         balancedEquation: "\\ce{C6H5NO2 + 6[H] ->[Fe + HCl] C6H5NH2 + 2H2O}",
         conditions: "Chất khử Fe kim loại trong dung dịch acid HCl sinh ra nguyên tử [H] hoạt động, sau đó kiềm hóa bằng NaOH.",
-        reactionType: "Phản ứng khử nhóm nitro (-NO2) thành amine (-NH2)",
+        reactionType: "Phản ứng khử nhóm nitro (-NO₂) thành amine (-NH₂)",
         phenomenon: "Chất lỏng màu vàng nitrobenzene biến mất, tạo muối phenyllammonium tan, sau đó thêm NaOH tách ra aniline dạng dầu.",
         practiceQuestion: {
-          question: "Để khử nhóm -NO2 trong nitrobenzene thành -NH2 người ta thường dùng cặp chất nào?",
-          options: ["Fe + HCl", "Cu + HNO3", "NaOH + H2O", "KMnO4"],
+          question: "Để khử nhóm -NO₂ trong nitrobenzene thành -NH₂ người ta thường dùng cặp chất nào?",
+          options: ["Fe + HCl", "Cu + HNO₃", "NaOH + H₂O", "KMnO₄"],
           correctIndex: 0,
           explanation: "Bột sắt (Fe) kết hợp dung dịch HCl là chất khử kinh điển khử nitro thành amine thơm.",
         },
@@ -334,10 +334,10 @@ const REACTION_CHAINS: ReactionChain[] = [
         fromFormula: "\\ce{C6H5NH2}",
         toName: "2,4,6-tribromoaniline",
         toFormula: "\\ce{C6H2Br3NH2}",
-        conditionLabel: "Nước Bromine (Br2)",
+        conditionLabel: "Nước Bromine (Br₂)",
         balancedEquation: "\\ce{C6H5NH2 + 3Br2 -> C6H2Br3NH2 v (trắng) + 3HBr}",
         conditions: "Nhiệt độ phòng, nhỏ dung dịch nước bromine vào ống nghiệm chứa aniline.",
-        reactionType: "Phản ứng thế 3 vị trí ortho/para do nhóm -NH2 kích hoạt vòng thơm",
+        reactionType: "Phản ứng thế 3 vị trí ortho/para do nhóm -NH₂ kích hoạt vòng thơm",
         phenomenon: "Xuất hiện KẾT TỦA MÀU TRẮNG ngay lập tức và nước bromine da cam bị mất màu hoàn toàn (Thuốc thử nhận biết Aniline)!",
         practiceQuestion: {
           question: "Hiện tượng quan sát được khi nhỏ nước Bromine vào dung dịch Aniline là:",
@@ -348,7 +348,7 @@ const REACTION_CHAINS: ReactionChain[] = [
             "Không có hiện tượng gì",
           ],
           correctIndex: 0,
-          explanation: "Nhóm -NH2 đẩy electron rất mạnh kích hoạt vòng benzen ở các vị trí 2, 4, 6 tạo kết tủa trắng 2,4,6-tribromoaniline.",
+          explanation: "Nhóm -NH₂ đẩy electron rất mạnh kích hoạt vòng benzene ở các vị trí 2, 4, 6 tạo kết tủa trắng 2,4,6-tribromoaniline.",
         },
       },
     ],
@@ -382,10 +382,10 @@ const REACTION_CHAINS: ReactionChain[] = [
         reactionType: "Phản ứng nhiệt phân",
         phenomenon: "Sinh khí không màu Acetylene và Hydrogen.",
         practiceQuestion: {
-          question: "Tỉ lệ mol CH4 : C2H2 trong phản ứng nhiệt phân 1500°C là:",
+          question: "Tỉ lệ mol CH₄ : C₂H₂ trong phản ứng nhiệt phân 1500°C là:",
           options: ["2 : 1", "1 : 1", "3 : 1", "1 : 2"],
           correctIndex: 0,
-          explanation: "Phương trình: 2 CH4 -> C2H2 + 3 H2 (tỉ lệ 2 : 1).",
+          explanation: "Phương trình: 2CH₄ → C₂H₂ + 3H₂ (tỉ lệ 2 : 1).",
         },
       },
       {
@@ -394,16 +394,16 @@ const REACTION_CHAINS: ReactionChain[] = [
         fromFormula: "\\ce{C2H2}",
         toName: "Vinylacetylene",
         toFormula: "\\ce{CH2=CH-C#CH}",
-        conditionLabel: "Dimer hóa (CuCl, NH4Cl, t°)",
+        conditionLabel: "Dimer hóa (CuCl, NH₄Cl, t°)",
         balancedEquation: "\\ce{2CH#CH ->[CuCl, NH4Cl, 100^\\circ C] CH2=CH-C#CH}",
-        conditions: "Đun nóng ở 100°C có xúc tác muối CuCl và NH4Cl.",
+        conditions: "Đun nóng ở 100°C có xúc tác muối CuCl và NH₄Cl.",
         reactionType: "Phản ứng nhị hợp (Dimerization)",
         phenomenon: "2 phân tử acetylene kết hợp tạo 1 phân tử vinylacetylene chứa đồng thời liên kết đôi và ba.",
         practiceQuestion: {
           question: "Vinylacetylene có bao nhiêu liên kết pi trong phân tử?",
           options: ["3 liên kết pi", "2 liên kết pi", "1 liên kết pi", "4 liên kết pi"],
           correctIndex: 0,
-          explanation: "Vinylacetylene chứa 1 liên kết đôi (1 pi) và 1 liên kết ba (2 pi) -> Tổng = 3 liên kết pi.",
+          explanation: "Vinylacetylene chứa 1 liên kết đôi (1 pi) và 1 liên kết ba (2 pi) → Tổng = 3 liên kết pi.",
         },
       },
       {
@@ -412,16 +412,16 @@ const REACTION_CHAINS: ReactionChain[] = [
         fromFormula: "\\ce{CH2=CH-C#CH}",
         toName: "Buta-1,3-diene",
         toFormula: "\\ce{CH2=CH-CH=CH2}",
-        conditionLabel: "H2 (1 mol), Pd/PbCO3, t°",
+        conditionLabel: "H₂ (1 mol), Pd/PbCO₃, t°",
         balancedEquation: "\\ce{CH2=CH-C#CH + H2 ->[Pd/PbCO3, t^\\circ] CH2=CH-CH=CH2}",
-        conditions: "Hydrogen hóa chọn lọc liên kết ba nhờ chất xúc tác nhiễm độc Lindlar (Pd/PbCO3).",
-        reactionType: "Phản ứng hydro hóa chọn lọc alkyne thành diene",
+        conditions: "Hydrogen hóa chọn lọc liên kết ba nhờ chất xúc tác nhiễm độc Lindlar (Pd/PbCO₃).",
+        reactionType: "Phản ứng hydrogen hóa chọn lọc alkyne thành diene",
         phenomenon: "Liên kết ba bị khử thành liên kết đôi, giữ nguyên liên kết đôi còn lại.",
         practiceQuestion: {
-          question: "Để cộng H2 có chọn lọc vào liên kết ba của Vinylacetylene dừng lại ở liên kết đôi, ta dùng xúc tác:",
-          options: ["Pd/PbCO3, t°", "Ni, t° cao", "H2SO4 đặc", "KMnO4"],
+          question: "Để cộng H₂ có chọn lọc vào liên kết ba của Vinylacetylene dừng lại ở liên kết đôi, ta dùng xúc tác:",
+          options: ["Pd/PbCO₃, t°", "Ni, t° cao", "H₂SO₄ đặc", "KMnO₄"],
           correctIndex: 0,
-          explanation: "Pd/PbCO3 chỉ cho phép cộng 1 phân tử H2 vào liên kết ba mà không làm no hoàn toàn phân tử.",
+          explanation: "Pd/PbCO₃ chỉ cho phép cộng 1 phân tử H₂ vào liên kết ba mà không làm no hoàn toàn phân tử.",
         },
       },
       {
@@ -437,9 +437,9 @@ const REACTION_CHAINS: ReactionChain[] = [
         phenomenon: "Tạo thành chất dẻo đàn hồi cao su nhân tạo Buna ứng dụng làm lốp xe ô tô.",
         practiceQuestion: {
           question: "Tên gọi 'Buna' bắt nguồn từ việc trùng hợp chất nào với xúc tác nào?",
-          options: ["Buta-1,3-diene với xúc tác Natri (Na)", "Benzene với Natri", "Butanol với Acid", "Butane với Na"],
+          options: ["Buta-1,3-diene với xúc tác Sodium (Na)", "Benzene với Sodium", "Butanol với Acid", "Butane với Na"],
           correctIndex: 0,
-          explanation: "'Bu' đại diện cho Butadiene và 'Na' là ký hiệu của kim loại Natri làm xúc tác.",
+          explanation: "'Bu' đại diện cho Butadiene và 'Na' là ký hiệu của kim loại Sodium (Natri) làm xúc tác.",
         },
       },
     ],
@@ -450,7 +450,7 @@ const REACTION_CHAINS: ReactionChain[] = [
   // ==========================================================================
   {
     id: "inorganic-iron",
-    title: "Chuỗi Vô Cơ 1: Sắt (Fe) ➔ FeCl2 ➔ Fe(OH)2 ➔ Fe(OH)3 ➔ Fe2O3 ➔ Fe",
+    title: "Chuỗi Vô Cơ 1: Sắt (Fe) ➔ FeCl₂ ➔ Fe(OH)₂ ➔ Fe(OH)₃ ➔ Fe₂O₃ ➔ Fe",
     shortTitle: "Chuỗi Sắt (Fe)",
     category: "VÔ CƠ",
     grade: 12,
@@ -470,56 +470,56 @@ const REACTION_CHAINS: ReactionChain[] = [
         stepIndex: 1,
         fromName: "Fe",
         fromFormula: "\\ce{Fe}",
-        toName: "FeCl2",
+        toName: "FeCl₂",
         toFormula: "\\ce{FeCl2}",
         conditionLabel: "HCl dư, nhiệt độ phòng",
         balancedEquation: "\\ce{Fe + 2HCl -> FeCl2 + H2 ^}",
         conditions: "Dung dịch acid HCl nồng độ 1 - 2M ở nhiệt độ phòng.",
-        reactionType: "Phản ứng thế kim loại với acid (tạo ion Fe2+)",
-        phenomenon: "Đinh sắt tan dần, sủi bọt khí H2 không màu, dung dịch chuyển sang màu xanh rêu nhạt của FeCl2.",
+        reactionType: "Phản ứng thế kim loại với acid (tạo ion Fe²⁺)",
+        phenomenon: "Đinh sắt tan dần, sủi bọt khí H₂ không màu, dung dịch chuyển sang màu xanh rêu nhạt của FeCl₂.",
         practiceQuestion: {
           question: "Khi cho kim loại Fe tác dụng với dung dịch HCl, muối sắt thu được là:",
-          options: ["FeCl2", "FeCl3", "Hỗn hợp FeCl2 và FeCl3", "FeCl"],
+          options: ["FeCl₂", "FeCl₃", "Hỗn hợp FeCl₂ và FeCl₃", "FeCl"],
           correctIndex: 0,
-          explanation: "HCl là acid không có tính oxi hóa mạnh của gốc acid, chỉ oxi hóa Fe lên mức +2 (FeCl2).",
+          explanation: "HCl là acid không có tính oxi hóa mạnh của gốc acid, chỉ oxi hóa Fe lên mức +2 (FeCl₂).",
         },
       },
       {
         stepIndex: 2,
-        fromName: "FeCl2",
+        fromName: "FeCl₂",
         fromFormula: "\\ce{FeCl2}",
-        toName: "Fe(OH)2",
+        toName: "Fe(OH)₂",
         toFormula: "\\ce{Fe(OH)2}",
         conditionLabel: "NaOH không có không khí",
         balancedEquation: "\\ce{FeCl2 + 2NaOH -> Fe(OH)2 v (trắng xanh) + 2NaCl}",
-        conditions: "Dung dịch kiềm NaOH vừa đun sôi đuổi hết khí O2 hòa tan, bịt kín tránh tiếp xúc không khí.",
+        conditions: "Dung dịch kiềm NaOH vừa đun sôi đuổi hết khí O₂ hòa tan, bịt kín tránh tiếp xúc không khí.",
         reactionType: "Phản ứng trao đổi ion trong dung dịch",
-        phenomenon: "Xuất hiện kết tủa màu trắng xanh Fe(OH)2.",
+        phenomenon: "Xuất hiện kết tủa màu trắng xanh Fe(OH)₂.",
         practiceQuestion: {
-          question: "Để quan sát được màu trắng xanh của Fe(OH)2 bền lâu, người ta thường:",
+          question: "Để quan sát được màu trắng xanh của Fe(OH)₂ bền lâu, người ta thường:",
           options: [
             "Đun nóng thật mạnh ống nghiệm",
-            "Phủ một lớp dầu hỏa lên bề mặt dung dịch để ngăn tiếp xúc với O2 không khí",
-            "Cho thêm dung dịch HNO3",
-            "Sục khí Cl2 vào dung dịch",
+            "Phủ một lớp dầu hỏa lên bề mặt dung dịch để ngăn tiếp xúc với O₂ không khí",
+            "Cho thêm dung dịch HNO₃",
+            "Sục khí Cl₂ vào dung dịch",
           ],
           correctIndex: 1,
-          explanation: "Lớp dầu hỏa nhẹ hơn nước giúp ngăn cản oxygen trong không khí khuếch tán vào oxi hóa Fe(OH)2.",
+          explanation: "Lớp dầu hỏa nhẹ hơn nước giúp ngăn cản oxygen trong không khí khuếch tán vào oxi hóa Fe(OH)₂.",
         },
       },
       {
         stepIndex: 3,
-        fromName: "Fe(OH)2",
+        fromName: "Fe(OH)₂",
         fromFormula: "\\ce{Fe(OH)2}",
-        toName: "Fe(OH)3",
+        toName: "Fe(OH)₃",
         toFormula: "\\ce{Fe(OH)3}",
-        conditionLabel: "O2 không khí + H2O",
+        conditionLabel: "O₂ không khí + H₂O",
         balancedEquation: "\\ce{4Fe(OH)2 + O2 + 2H2O -> 4Fe(OH)3 v (nâu đỏ)}",
         conditions: "Tiếp xúc với oxygen trong không khí ẩm.",
         reactionType: "Phản ứng oxi hóa - khử",
-        phenomenon: "Kết tủa màu trắng xanh nhanh chóng chuyển dần sang màu nâu đỏ đặc trưng của Fe(OH)3.",
+        phenomenon: "Kết tủa màu trắng xanh nhanh chóng chuyển dần sang màu nâu đỏ đặc trưng của Fe(OH)₃.",
         practiceQuestion: {
-          question: "Hiện tượng nào sau đây diễn ra khi để kết tủa Fe(OH)2 ngoài không khí ẩm?",
+          question: "Hiện tượng nào sau đây diễn ra khi để kết tủa Fe(OH)₂ ngoài không khí ẩm?",
           options: [
             "Kết tủa tan hoàn toàn tạo dung dịch không màu",
             "Kết tủa trắng xanh chuyển dần thành kết tủa màu nâu đỏ",
@@ -527,55 +527,55 @@ const REACTION_CHAINS: ReactionChain[] = [
             "Kết tủa chuyển sang màu xanh thẫm",
           ],
           correctIndex: 1,
-          explanation: "Fe(OH)2 bị oxi hóa bởi O2 và H2O tạo thành Fe(OH)3 kết tủa màu nâu đỏ.",
+          explanation: "Fe(OH)₂ bị oxi hóa bởi O₂ và H₂O tạo thành Fe(OH)₃ kết tủa màu nâu đỏ.",
         },
       },
       {
         stepIndex: 4,
-        fromName: "Fe(OH)3",
+        fromName: "Fe(OH)₃",
         fromFormula: "\\ce{Fe(OH)3}",
-        toName: "Fe2O3",
+        toName: "Fe₂O₃",
         toFormula: "\\ce{Fe2O3}",
         conditionLabel: "Nung ở nhiệt độ cao (t°)",
         balancedEquation: "\\ce{2Fe(OH)3 ->[t^\\circ] Fe2O3 + 3H2O}",
         conditions: "Nung trong chén sứ ở nhiệt độ khoảng 500 - 600°C.",
         reactionType: "Phản ứng nhiệt phân base không tan",
-        phenomenon: "Chất rắn màu nâu đỏ mất nước chuyển thành bột mịn Iron(III) oxide (Fe2O3).",
+        phenomenon: "Chất rắn màu nâu đỏ mất nước chuyển thành bột mịn Iron(III) oxide (Fe₂O₃).",
         practiceQuestion: {
-          question: "Nung Fe(OH)3 đến khối lượng không đổi trong không khí thu được chất rắn nào?",
-          options: ["FeO", "Fe3O4", "Fe2O3", "Fe"],
+          question: "Nung Fe(OH)₃ đến khối lượng không đổi trong không khí thu được chất rắn nào?",
+          options: ["FeO", "Fe₃O₄", "Fe₂O₃", "Fe"],
           correctIndex: 2,
-          explanation: "2 Fe(OH)3 -> Fe2O3 + 3 H2O (chất rắn thu được là Fe2O3 màu nâu đỏ).",
+          explanation: "2Fe(OH)₃ → Fe₂O₃ + 3H₂O (chất rắn thu được là Fe₂O₃ màu nâu đỏ).",
         },
       },
       {
         stepIndex: 5,
-        fromName: "Fe2O3",
+        fromName: "Fe₂O₃",
         fromFormula: "\\ce{Fe2O3}",
         toName: "Fe",
         toFormula: "\\ce{Fe}",
         conditionLabel: "CO dư, t° cao",
         balancedEquation: "\\ce{Fe2O3 + 3CO ->[t^\\circ cao] 2Fe + 3CO2 ^}",
-        conditions: "Dẫn khí khử CO qua bột Fe2O3 nung nóng trong lò cao luyện gang thép.",
+        conditions: "Dẫn khí khử CO qua bột Fe₂O₃ nung nóng trong lò cao luyện gang thép.",
         reactionType: "Phản ứng nhiệt luyện (Khử oxide kim loại)",
-        phenomenon: "Bột màu nâu đỏ Fe2O3 chuyển dần thành chất rắn màu xám đen có từ tính (bị nam châm hút mạnh).",
+        phenomenon: "Bột màu nâu đỏ Fe₂O₃ chuyển dần thành chất rắn màu xám đen có từ tính (bị nam châm hút mạnh).",
         practiceQuestion: {
-          question: "Để khử 1 mol Fe2O3 thành Fe hoàn toàn cần tối thiểu bao nhiêu mol khí CO?",
+          question: "Để khử 1 mol Fe₂O₃ thành Fe hoàn toàn cần tối thiểu bao nhiêu mol khí CO?",
           options: ["1 mol", "2 mol", "3 mol", "4 mol"],
           correctIndex: 2,
-          explanation: "Phương trình: Fe2O3 + 3 CO -> 2 Fe + 3 CO2 (cần đúng 3 mol CO để lấy 3 nguyên tử Oxygen).",
+          explanation: "Phương trình: Fe₂O₃ + 3CO → 2Fe + 3CO₂ (cần đúng 3 mol CO để lấy 3 nguyên tử Oxygen).",
         },
       },
     ],
   },
   {
     id: "inorganic-aluminium",
-    title: "Chuỗi Vô Cơ 2: Nhôm (Al) ➔ Na[Al(OH)4] ➔ Al(OH)3 ➔ Al2O3 ➔ AlCl3",
+    title: "Chuỗi Vô Cơ 2: Nhôm (Al) ➔ Na[Al(OH)₄] ➔ Al(OH)₃ ➔ Al₂O₃ ➔ AlCl₃",
     shortTitle: "Chuỗi Nhôm (Al)",
     category: "VÔ CƠ",
     grade: 12,
     colorAccent: "#EC4899",
-    description: "Tính chất lưỡng tính đặc trưng của Aluminium, Al(OH)3 và phức chất Tetrahydroxidoaluminate.",
+    description: "Tính chất lưỡng tính đặc trưng của Aluminium, Al(OH)₃ và phức chất Tetrahydroxidoaluminate.",
     mysteryMaskIndex: 3, // Ẩn Al(OH)3 thành [X]
     nodes: [
       { formula: "\\ce{Al}", name: "Aluminium", state: "Kim loại" },
@@ -589,48 +589,48 @@ const REACTION_CHAINS: ReactionChain[] = [
         stepIndex: 1,
         fromName: "Al",
         fromFormula: "\\ce{Al}",
-        toName: "Na[Al(OH)4]",
+        toName: "Na[Al(OH)₄]",
         toFormula: "\\ce{Na[Al(OH)4]}",
-        conditionLabel: "NaOH dư + H2O",
+        conditionLabel: "NaOH dư + H₂O",
         balancedEquation: "\\ce{2Al + 2NaOH + 6H2O -> 2Na[Al(OH)4] + 3H2 ^}",
         conditions: "Dung dịch kiềm NaOH ở nhiệt độ thường.",
         reactionType: "Phản ứng kim loại có màng oxit tan trong kiềm",
-        phenomenon: "Lá nhôm tan nhanh, sủi bọt khí H2 thoát ra mãnh liệt, tỏa nhiều nhiệt.",
+        phenomenon: "Lá nhôm tan nhanh, sủi bọt khí H₂ thoát ra mãnh liệt, tỏa nhiều nhiệt.",
         practiceQuestion: {
-          question: "Khi cho 1 mol Al tác dụng hoàn toàn với dung dịch NaOH dư, số mol khí H2 sinh ra là:",
+          question: "Khi cho 1 mol Al tác dụng hoàn toàn với dung dịch NaOH dư, số mol khí H₂ sinh ra là:",
           options: ["1,5 mol", "1,0 mol", "3,0 mol", "0,5 mol"],
           correctIndex: 0,
-          explanation: "Phương trình: Al + NaOH + 3 H2O -> Na[Al(OH)4] + 1,5 H2 ^.",
+          explanation: "Phương trình: Al + NaOH + 3H₂O → Na[Al(OH)₄] + 1,5H₂↑.",
         },
       },
       {
         stepIndex: 2,
-        fromName: "Na[Al(OH)4]",
+        fromName: "Na[Al(OH)₄]",
         fromFormula: "\\ce{Na[Al(OH)4]}",
-        toName: "Al(OH)3",
+        toName: "Al(OH)₃",
         toFormula: "\\ce{Al(OH)3}",
-        conditionLabel: "Sục CO2 dư",
+        conditionLabel: "Sục CO₂ dư",
         balancedEquation: "\\ce{Na[Al(OH)4] + CO2 -> Al(OH)3 v (keo trắng) + NaHCO3}",
-        conditions: "Sục từ từ khí CO2 đến dư vào dung dịch.",
+        conditions: "Sục từ từ khí CO₂ đến dư vào dung dịch.",
         reactionType: "Phản ứng tạo kết tủa của acid yếu với muối aluminate",
-        phenomenon: "Xuất hiện kết tủa keo trắng Al(OH)3 và kết tủa KHÔNG bị tan ngay cả khi CO2 dư.",
+        phenomenon: "Xuất hiện kết tủa keo trắng Al(OH)₃ và kết tủa KHÔNG bị tan ngay cả khi CO₂ dư.",
         practiceQuestion: {
-          question: "Tại sao khi sục CO2 dư vào dung dịch Na[Al(OH)4] thì kết tủa Al(OH)3 không bị hòa tan?",
+          question: "Tại sao khi sục CO₂ dư vào dung dịch Na[Al(OH)₄] thì kết tủa Al(OH)₃ không bị hòa tan?",
           options: [
-            "Vì acid H2CO3 có tính acid quá yếu, không thể hòa tan được Al(OH)3",
-            "Vì Al(OH)3 là base mạnh",
-            "Vì CO2 không có phản ứng",
-            "Vì sinh ra muối kết tủa CaCO3",
+            "Vì acid H₂CO₃ có tính acid quá yếu, không thể hòa tan được Al(OH)₃",
+            "Vì Al(OH)₃ là base mạnh",
+            "Vì CO₂ không có phản ứng",
+            "Vì sinh ra muối kết tủa CaCO₃",
           ],
           correctIndex: 0,
-          explanation: "Al(OH)3 chỉ tan được trong các acid mạnh như HCl, H2SO4; acid H2CO3 quá yếu nên không thể hòa tan kết tủa.",
+          explanation: "Al(OH)₃ chỉ tan được trong các acid mạnh như HCl, H₂SO₄; acid H₂CO₃ quá yếu nên không thể hòa tan kết tủa.",
         },
       },
       {
         stepIndex: 3,
-        fromName: "Al(OH)3",
+        fromName: "Al(OH)₃",
         fromFormula: "\\ce{Al(OH)3}",
-        toName: "Al2O3",
+        toName: "Al₂O₃",
         toFormula: "\\ce{Al2O3}",
         conditionLabel: "Nhiệt phân (t° cao)",
         balancedEquation: "\\ce{2Al(OH)3 ->[t^\\circ] Al2O3 + 3H2O}",
@@ -638,35 +638,35 @@ const REACTION_CHAINS: ReactionChain[] = [
         reactionType: "Phản ứng nhiệt phân hydroxide lưỡng tính",
         phenomenon: "Kết tủa keo trắng mất nước hoàn toàn tạo bột oxide màu trắng.",
         practiceQuestion: {
-          question: "Nhiệt phân 2 mol Al(OH)3 thu được bao nhiêu mol Al2O3?",
+          question: "Nhiệt phân 2 mol Al(OH)₃ thu được bao nhiêu mol Al₂O₃?",
           options: ["1 mol", "2 mol", "0,5 mol", "3 mol"],
           correctIndex: 0,
-          explanation: "Phương trình: 2 Al(OH)3 -> Al2O3 + 3 H2O (2 mol Al(OH)3 cho đúng 1 mol Al2O3).",
+          explanation: "Phương trình: 2Al(OH)₃ → Al₂O₃ + 3H₂O (2 mol Al(OH)₃ cho đúng 1 mol Al₂O₃).",
         },
       },
       {
         stepIndex: 4,
-        fromName: "Al2O3",
+        fromName: "Al₂O₃",
         fromFormula: "\\ce{Al2O3}",
-        toName: "AlCl3",
+        toName: "AlCl₃",
         toFormula: "\\ce{AlCl3}",
         conditionLabel: "HCl loãng",
         balancedEquation: "\\ce{Al2O3 + 6HCl -> 2AlCl3 + 3H2O}",
         conditions: "Dung dịch acid HCl khuấy đều.",
         reactionType: "Phản ứng acid - base (oxide lưỡng tính tan trong acid)",
-        phenomenon: "Bột Al2O3 tan dần tạo thành dung dịch trong suốt không màu của Aluminium chloride.",
+        phenomenon: "Bột Al₂O₃ tan dần tạo thành dung dịch trong suốt không màu của Aluminium chloride.",
         practiceQuestion: {
-          question: "Để hòa tan hoàn toàn 0,1 mol Al2O3 cần bao nhiêu mol acid HCl?",
+          question: "Để hòa tan hoàn toàn 0,1 mol Al₂O₃ cần bao nhiêu mol acid HCl?",
           options: ["0,3 mol", "0,6 mol", "0,2 mol", "0,1 mol"],
           correctIndex: 1,
-          explanation: "Phương trình: Al2O3 + 6 HCl -> 2 AlCl3 + 3 H2O (0,1 mol Al2O3 cần 0,6 mol HCl).",
+          explanation: "Phương trình: Al₂O₃ + 6HCl → 2AlCl₃ + 3H₂O (0,1 mol Al₂O₃ cần 0,6 mol HCl).",
         },
       },
     ],
   },
   {
     id: "inorganic-nitrogen-fertilizer",
-    title: "Chuỗi Vô Cơ 3: Nitrogen (N2) ➔ NH3 ➔ NO ➔ NO2 ➔ HNO3 ➔ NH4NO3 (Phân Đạm)",
+    title: "Chuỗi Vô Cơ 3: Nitrogen (N₂) ➔ NH₃ ➔ NO ➔ NO₂ ➔ HNO₃ ➔ NH₄NO₃ (Phân Đạm)",
     shortTitle: "Nitrogen ➔ Phân Đạm",
     category: "VÔ CƠ",
     grade: 11,
@@ -684,100 +684,100 @@ const REACTION_CHAINS: ReactionChain[] = [
     steps: [
       {
         stepIndex: 1,
-        fromName: "N2",
+        fromName: "N₂",
         fromFormula: "\\ce{N2}",
-        toName: "NH3",
+        toName: "NH₃",
         toFormula: "\\ce{NH3}",
-        conditionLabel: "H2, Fe, 450°C, 200 atm",
+        conditionLabel: "H₂, Fe, 450°C, 200 atm",
         balancedEquation: "\\ce{N2 + 3H2 <=>[Fe, 450^\\circ C, 200 atm] 2NH3}",
         conditions: "Quy trình Haber-Bosch: Nhiệt độ 450°C, áp suất cực cao 200 atm, chất xúc tác Fe được hoạt hóa.",
         reactionType: "Phản ứng tổng hợp ammonia thuận nghịch tỏa nhiệt",
         phenomenon: "Hỗn hợp khí sau phản ứng có mùi khai đặc trưng, làm xanh giấy quỳ tím ẩm.",
         practiceQuestion: {
-          question: "Để tăng hiệu suất tổng hợp NH3 trong quy trình Haber, người ta áp dụng biện pháp nào?",
+          question: "Để tăng hiệu suất tổng hợp NH₃ trong quy trình Haber, người ta áp dụng biện pháp nào?",
           options: ["Tăng áp suất và giảm nhiệt độ thích hợp", "Giảm áp suất và tăng nhiệt độ", "Dùng chất xúc tác acid", "Tăng thể tích bình phản ứng"],
           correctIndex: 0,
-          explanation: "Phản ứng thuận làm giảm số mol khí và tỏa nhiệt, do đó tăng áp suất và giữ nhiệt độ thích hợp làm cân bằng dịch chuyển sang chiều tạo NH3.",
+          explanation: "Phản ứng thuận làm giảm số mol khí và tỏa nhiệt, do đó tăng áp suất và giữ nhiệt độ thích hợp làm cân bằng dịch chuyển sang chiều tạo NH₃.",
         },
       },
       {
         stepIndex: 2,
-        fromName: "NH3",
+        fromName: "NH₃",
         fromFormula: "\\ce{NH3}",
         toName: "NO",
         toFormula: "\\ce{NO}",
-        conditionLabel: "O2, Pt, 850-900°C",
+        conditionLabel: "O₂, Pt, 850-900°C",
         balancedEquation: "\\ce{4NH3 + 5O2 ->[Pt, 850-900^\\circ C] 4NO + 6H2O}",
-        conditions: "Oxi hóa NH3 bằng khí O2 qua lưới xúc tác bạch kim Pt ở 850 - 900°C (Quy trình Ostwald).",
+        conditions: "Oxi hóa NH₃ bằng khí O₂ qua lưới xúc tác bạch kim Pt ở 850 - 900°C (Quy trình Ostwald).",
         reactionType: "Oxi hóa có xúc tác",
         phenomenon: "Lưới bạch kim nóng đỏ rực rỡ, sinh ra khí không màu NO.",
         practiceQuestion: {
-          question: "Nếu đốt cháy NH3 trong khí O2 không có chất xúc tác Pt thì sản phẩm thu được là:",
-          options: ["N2 và H2O", "NO và H2O", "NO2 và H2O", "HNO3"],
+          question: "Nếu đốt cháy NH₃ trong khí O₂ không có chất xúc tác Pt thì sản phẩm thu được là:",
+          options: ["N₂ và H₂O", "NO và H₂O", "NO₂ và H₂O", "HNO₃"],
           correctIndex: 0,
-          explanation: "Không có xúc tác Pt, NH3 cháy với ngọn lửa màu vàng tạo khí N2 và H2O.",
+          explanation: "Không có xúc tác Pt, NH₃ cháy với ngọn lửa màu vàng tạo khí N₂ và H₂O.",
         },
       },
       {
         stepIndex: 3,
         fromName: "NO",
         fromFormula: "\\ce{NO}",
-        toName: "NO2",
+        toName: "NO₂",
         toFormula: "\\ce{NO2}",
-        conditionLabel: "O2 không khí ở nhiệt độ thường",
+        conditionLabel: "O₂ không khí ở nhiệt độ thường",
         balancedEquation: "\\ce{2NO + O2 -> 2NO2 (màu nâu đỏ)}",
         conditions: "Nhiệt độ phòng, phản ứng diễn ra tức thì khi tiếp xúc không khí.",
         reactionType: "Phản ứng oxi hóa tự phát",
-        phenomenon: "Khí không màu NO lập tức hóa thành MÀU NÂU ĐỎ đặc trưng của Nitrogen dioxide (NO2).",
+        phenomenon: "Khí không màu NO lập tức hóa thành MÀU NÂU ĐỎ đặc trưng của Nitrogen dioxide (NO₂).",
         practiceQuestion: {
-          question: "Khí NO2 có màu đặc trưng nào sau đây?",
+          question: "Khí NO₂ có màu đặc trưng nào sau đây?",
           options: ["Màu nâu đỏ", "Không màu", "Màu vàng lục", "Màu xanh lam"],
           correctIndex: 0,
-          explanation: "Khí NO2 ở nhiệt độ phòng có màu nâu đỏ rất đặc trưng.",
+          explanation: "Khí NO₂ ở nhiệt độ phòng có màu nâu đỏ rất đặc trưng.",
         },
       },
       {
         stepIndex: 4,
-        fromName: "NO2",
+        fromName: "NO₂",
         fromFormula: "\\ce{NO2}",
-        toName: "HNO3",
+        toName: "HNO₃",
         toFormula: "\\ce{HNO3}",
-        conditionLabel: "O2 + H2O",
+        conditionLabel: "O₂ + H₂O",
         balancedEquation: "\\ce{4NO2 + O2 + 2H2O -> 4HNO3}",
-        conditions: "Hấp thụ hỗn hợp khí NO2 và O2 vào tháp nước.",
+        conditions: "Hấp thụ hỗn hợp khí NO₂ và O₂ vào tháp nước.",
         reactionType: "Phản ứng hấp thụ tạo acid",
         phenomenon: "Màu nâu đỏ của khí biến mất, tạo dung dịch Nitric acid có tính acid mạnh và tính oxi hóa mạnh.",
         practiceQuestion: {
-          question: "Quá trình hấp thụ NO2 vào nước có mặt O2 tạo thành dung dịch gì?",
-          options: ["Dung dịch HNO3", "Dung dịch NH3", "Dung dịch NH4NO3", "Dung dịch H2SO4"],
+          question: "Quá trình hấp thụ NO₂ vào nước có mặt O₂ tạo thành dung dịch gì?",
+          options: ["Dung dịch HNO₃", "Dung dịch NH₃", "Dung dịch NH₄NO₃", "Dung dịch H₂SO₄"],
           correctIndex: 0,
-          explanation: "4 NO2 + O2 + 2 H2O -> 4 HNO3.",
+          explanation: "4NO₂ + O₂ + 2H₂O → 4HNO₃.",
         },
       },
       {
         stepIndex: 5,
-        fromName: "HNO3",
+        fromName: "HNO₃",
         fromFormula: "\\ce{HNO3}",
-        toName: "NH4NO3",
+        toName: "NH₄NO₃",
         toFormula: "\\ce{NH4NO3}",
-        conditionLabel: "Khí NH3",
+        conditionLabel: "Khí NH₃",
         balancedEquation: "\\ce{NH3 + HNO3 -> NH4NO3 (phân đạm 2 lá)}",
-        conditions: "Dẫn khí NH3 vào dung dịch acid HNO3.",
+        conditions: "Dẫn khí NH₃ vào dung dịch acid HNO₃.",
         reactionType: "Phản ứng trung hòa acid - base",
         phenomenon: "Tạo muối Ammonium nitrate dạng tinh thể rắn màu trắng, dễ tan trong nước, dùng làm phân bón cung cấp đạm.",
         practiceQuestion: {
-          question: "Muối NH4NO3 được sử dụng trong nông nghiệp chủ yếu làm:",
+          question: "Muối NH₄NO₃ được sử dụng trong nông nghiệp chủ yếu làm:",
           options: ["Phân đạm cung cấp nguyên tố Nitrogen", "Phân lân cung cấp Phosphorus", "Phân kali cung cấp Potassium", "Thuốc trừ sâu"],
           correctIndex: 0,
-          explanation: "NH4NO3 chứa 35% hàm lượng Nitrogen, là loại phân đạm có hàm lượng đạm rất cao.",
+          explanation: "NH₄NO₃ chứa 35% hàm lượng Nitrogen, là loại phân đạm có hàm lượng đạm rất cao.",
         },
       },
     ],
   },
   {
     id: "inorganic-sulfur-acid",
-    title: "Chuỗi Vô Cơ 4: Quặng Pyrite (FeS2) ➔ SO2 ➔ SO3 ➔ H2SO4 ➔ Oleum",
-    shortTitle: "Quặng Pyrite ➔ H2SO4",
+    title: "Chuỗi Vô Cơ 4: Quặng Pyrite (FeS₂) ➔ SO₂ ➔ SO₃ ➔ H₂SO₄ ➔ Oleum",
+    shortTitle: "Quặng Pyrite ➔ H₂SO₄",
     category: "VÔ CƠ",
     grade: 10,
     colorAccent: "#EAB308",
@@ -793,86 +793,86 @@ const REACTION_CHAINS: ReactionChain[] = [
     steps: [
       {
         stepIndex: 1,
-        fromName: "FeS2",
+        fromName: "FeS₂",
         fromFormula: "\\ce{FeS2}",
-        toName: "SO2",
+        toName: "SO₂",
         toFormula: "\\ce{SO2}",
-        conditionLabel: "Đốt trong O2 (lò nung)",
+        conditionLabel: "Đốt trong O₂ (lò nung)",
         balancedEquation: "\\ce{4FeS2 + 11O2 ->[t^\\circ] 2Fe2O3 + 8SO2 ^}",
         conditions: "Nung quặng pyrite nghiền mịn trong lò đốt quặng ở nhiệt độ cao 700 - 800°C.",
         reactionType: "Phản ứng đốt cháy quặng sulfide",
-        phenomenon: "Quặng cháy tạo bột màu nâu đỏ Fe2O3 và khí SO2 mùi hắc nồng nặc.",
+        phenomenon: "Quặng cháy tạo bột màu nâu đỏ Fe₂O₃ và khí SO₂ mùi hắc nồng nặc.",
         practiceQuestion: {
-          question: "Đốt cháy 1 mol FeS2 hoàn toàn thu được bao nhiêu mol khí SO2?",
+          question: "Đốt cháy 1 mol FeS₂ hoàn toàn thu được bao nhiêu mol khí SO₂?",
           options: ["2 mol", "1 mol", "4 mol", "8 mol"],
           correctIndex: 0,
-          explanation: "4 FeS2 -> 8 SO2 (tỉ lệ 1 : 2, đốt 1 mol FeS2 thu được đúng 2 mol SO2).",
+          explanation: "4FeS₂ → 8SO₂ (tỉ lệ 1 : 2, đốt 1 mol FeS₂ thu được đúng 2 mol SO₂).",
         },
       },
       {
         stepIndex: 2,
-        fromName: "SO2",
+        fromName: "SO₂",
         fromFormula: "\\ce{SO2}",
-        toName: "SO3",
+        toName: "SO₃",
         toFormula: "\\ce{SO3}",
-        conditionLabel: "O2, V2O5, 450°C",
+        conditionLabel: "O₂, V₂O₅, 450°C",
         balancedEquation: "\\ce{2SO2 + O2 <=>[V2O5, 450^\\circ C] 2SO3}",
-        conditions: "Xúc tác Vanadium(V) oxide V2O5 ở nhiệt độ khoảng 450°C.",
+        conditions: "Xúc tác Vanadium(V) oxide V₂O₅ ở nhiệt độ khoảng 450°C.",
         reactionType: "Oxi hóa có xúc tác thuận nghịch",
-        phenomenon: "Khí SO2 phản ứng với O2 chuyển thành hơi Sulfur trioxide (SO3).",
+        phenomenon: "Khí SO₂ phản ứng với O₂ chuyển thành hơi Sulfur trioxide (SO₃).",
         practiceQuestion: {
-          question: "Chất xúc tác bắt buộc trong giai đoạn oxi hóa SO2 thành SO3 là:",
-          options: ["V2O5", "Fe", "Pt", "Ni"],
+          question: "Chất xúc tác bắt buộc trong giai đoạn oxi hóa SO₂ thành SO₃ là:",
+          options: ["V₂O₅", "Fe", "Pt", "Ni"],
           correctIndex: 0,
-          explanation: "V2O5 (Vanadium pentoxide) là chất xúc tác kinh điển trong tháp tiếp xúc sản xuất acid sulfuric.",
+          explanation: "V₂O₅ (Vanadium pentoxide) là chất xúc tác kinh điển trong tháp tiếp xúc sản xuất acid sulfuric.",
         },
       },
       {
         stepIndex: 3,
-        fromName: "SO3",
+        fromName: "SO₃",
         fromFormula: "\\ce{SO3}",
-        toName: "H2SO4",
+        toName: "H₂SO₄",
         toFormula: "\\ce{H2SO4}",
-        conditionLabel: "H2SO4 đặc 98% (tạo Oleum rồi pha loãng)",
+        conditionLabel: "H₂SO₄ đặc 98% (tạo Oleum rồi pha loãng)",
         balancedEquation: "\\ce{SO3 + H2O -> H2SO4 (rất tỏa nhiệt)}",
-        conditions: "Trong công nghiệp, dùng H2SO4 đặc 98% để hấp thụ SO3 tạo Oleum, sau đó pha loãng Oleum với nước để tránh tạo mù acid khó thu hồi.",
+        conditions: "Trong công nghiệp, dùng H₂SO₄ đặc 98% để hấp thụ SO₃ tạo Oleum, sau đó pha loãng Oleum với nước để tránh tạo mù acid khó thu hồi.",
         reactionType: "Hợp nước",
         phenomenon: "Dung dịch tỏa nhiệt cực kỳ mãnh liệt, tạo chất lỏng sánh như dầu ăn.",
         practiceQuestion: {
-          question: "Tại sao trong công nghiệp người ta không dùng nước cất trực tiếp để hấp thụ khí SO3?",
+          question: "Tại sao trong công nghiệp người ta không dùng nước cất trực tiếp để hấp thụ khí SO₃?",
           options: [
-            "Vì phản ứng tỏa nhiệt dữ dội tạo màn sương mù acid H2SO4 bay theo dòng khí khó thu hồi",
-            "Vì SO3 không tan trong nước",
+            "Vì phản ứng tỏa nhiệt dữ dội tạo màn sương mù acid H₂SO₄ bay theo dòng khí khó thu hồi",
+            "Vì SO₃ không tan trong nước",
             "Vì tạo dung dịch loãng vô ích",
             "Vì nước phá hủy tháp hấp thụ",
           ],
           correctIndex: 0,
-          explanation: "Hấp thụ SO3 trực tiếp bằng nước tạo màn sương mù acid cực mịn không ngưng tụ được, bay thoát ra ngoài gây ô nhiễm.",
+          explanation: "Hấp thụ SO₃ trực tiếp bằng nước tạo màn sương mù acid cực mịn không ngưng tụ được, bay thoát ra ngoài gây ô nhiễm.",
         },
       },
       {
         stepIndex: 4,
-        fromName: "H2SO4",
+        fromName: "H₂SO₄",
         fromFormula: "\\ce{H2SO4}",
         toName: "Oleum",
         toFormula: "\\ce{H2SO4.nSO3}",
-        conditionLabel: "Hấp thụ thêm SO3 khí",
+        conditionLabel: "Hấp thụ thêm SO₃ khí",
         balancedEquation: "\\ce{H2SO4 + n SO3 -> H2SO4 . n SO3 (Oleum)}",
-        conditions: "Sục tiếp khí SO3 vào dung dịch H2SO4 đặc 98%.",
+        conditions: "Sục tiếp khí SO₃ vào dung dịch H₂SO₄ đặc 98%.",
         reactionType: "Tạo acid bốc khói",
         phenomenon: "Thu được chất lỏng Oleum bốc khói mù mịt trong không khí ẩm.",
         practiceQuestion: {
           question: "Oleum là công thức hóa học biểu diễn của hỗn hợp nào?",
-          options: ["H2SO4 ngậm thêm SO3", "H2SO4 loãng", "H2SO4 ngậm nước", "SO2 tan trong nước"],
+          options: ["H₂SO₄ ngậm thêm SO₃", "H₂SO₄ loãng", "H₂SO₄ ngậm nước", "SO₂ tan trong nước"],
           correctIndex: 0,
-          explanation: "Oleum có công thức chung H2SO4.nSO3 (acid sulfuric bốc khói).",
+          explanation: "Oleum có công thức chung H₂SO₄·nSO₃ (acid sulfuric bốc khói).",
         },
       },
     ],
   },
   {
     id: "inorganic-calcium-water",
-    title: "Chuỗi Vô Cơ 5: Đá Vôi (CaCO3) ➔ Vôi Sống (CaO) ➔ Ca(OH)2 ➔ Ca(HCO3)2 ➔ CaCO3",
+    title: "Chuỗi Vô Cơ 5: Đá Vôi (CaCO₃) ➔ Vôi Sống (CaO) ➔ Ca(OH)₂ ➔ Ca(HCO₃)₂ ➔ CaCO₃",
     shortTitle: "Đá Vôi ➔ Nước Cứng",
     category: "VÔ CƠ",
     grade: 11,
@@ -889,7 +889,7 @@ const REACTION_CHAINS: ReactionChain[] = [
     steps: [
       {
         stepIndex: 1,
-        fromName: "CaCO3",
+        fromName: "CaCO₃",
         fromFormula: "\\ce{CaCO3}",
         toName: "CaO",
         toFormula: "\\ce{CaO}",
@@ -897,21 +897,21 @@ const REACTION_CHAINS: ReactionChain[] = [
         balancedEquation: "\\ce{CaCO3 ->[900-1000^\\circ C] CaO + CO2 ^}",
         conditions: "Nung đá vôi trong lò thủ công hoặc lò liên hoàn công nghiệp.",
         reactionType: "Nhiệt phân muối carbonate",
-        phenomenon: "Đá vôi xốp dần, sinh khí CO2, thu được cục vôi sống CaO màu trắng.",
+        phenomenon: "Đá vôi xốp dần, sinh khí CO₂, thu được cục vôi sống CaO màu trắng.",
         practiceQuestion: {
-          question: "Nhiệt phân 100g CaCO3 nguyên chất thu được bao nhiêu gam vôi sống CaO?",
+          question: "Nhiệt phân 100g CaCO₃ nguyên chất thu được bao nhiêu gam vôi sống CaO?",
           options: ["56g", "44g", "100g", "28g"],
           correctIndex: 0,
-          explanation: "100g CaCO3 (1 mol) phân hủy cho 1 mol CaO = 56g và 1 mol CO2 = 44g.",
+          explanation: "100g CaCO₃ (1 mol) phân hủy cho 1 mol CaO = 56g và 1 mol CO₂ = 44g.",
         },
       },
       {
         stepIndex: 2,
         fromName: "CaO",
         fromFormula: "\\ce{CaO}",
-        toName: "Ca(OH)2",
+        toName: "Ca(OH)₂",
         toFormula: "\\ce{Ca(OH)2}",
-        conditionLabel: "H2O (Tôi vôi)",
+        conditionLabel: "H₂O (Tôi vôi)",
         balancedEquation: "\\ce{CaO + H2O -> Ca(OH)2 (tỏa nhiều nhiệt)}",
         conditions: "Rót nước vào vôi cục.",
         reactionType: "Phản ứng tôi vôi",
@@ -925,49 +925,103 @@ const REACTION_CHAINS: ReactionChain[] = [
       },
       {
         stepIndex: 3,
-        fromName: "Ca(OH)2",
+        fromName: "Ca(OH)₂",
         fromFormula: "\\ce{Ca(OH)2}",
-        toName: "Ca(HCO3)2",
+        toName: "Ca(HCO₃)₂",
         toFormula: "\\ce{Ca(HCO3)2}",
-        conditionLabel: "CO2 dư + H2O",
+        conditionLabel: "CO₂ dư + H₂O",
         balancedEquation: "\\ce{Ca(OH)2 + 2CO2 -> Ca(HCO3)2}",
-        conditions: "Sục khí CO2 liên tục đến dư vào nước vôi trong.",
+        conditions: "Sục khí CO₂ liên tục đến dư vào nước vôi trong.",
         reactionType: "Tạo muối acid tan",
-        phenomenon: "Nước vôi ban đầu đục do tạo CaCO3, sau đó tiếp tục sục CO2 thì dung dịch trong suốt trở lại tạo Ca(HCO3)2.",
+        phenomenon: "Nước vôi ban đầu đục do tạo CaCO₃, sau đó tiếp tục sục CO₂ thì dung dịch trong suốt trở lại tạo Ca(HCO₃)₂.",
         practiceQuestion: {
-          question: "Muối Ca(HCO3)2 tan trong nước gây ra loại nước cứng nào sau đây?",
-          options: ["Nước cứng tạm thời", "Nước cứng vĩnh cửu", "Nước mềm", "Nước cứng toàn phần chỉ chứa Cl-"],
+          question: "Muối Ca(HCO₃)₂ tan trong nước gây ra loại nước cứng nào sau đây?",
+          options: ["Nước cứng tạm thời", "Nước cứng vĩnh cửu", "Nước mềm", "Nước cứng toàn phần chỉ chứa Cl⁻"],
           correctIndex: 0,
-          explanation: "Muối Ca(HCO3)2 và Mg(HCO3)2 là nguyên nhân gây ra tính cứng tạm thời của nước.",
+          explanation: "Muối Ca(HCO₃)₂ và Mg(HCO₃)₂ là nguyên nhân gây ra tính cứng tạm thời của nước.",
         },
       },
       {
         stepIndex: 4,
-        fromName: "Ca(HCO3)2",
+        fromName: "Ca(HCO₃)₂",
         fromFormula: "\\ce{Ca(HCO3)2}",
-        toName: "CaCO3",
+        toName: "CaCO₃",
         toFormula: "\\ce{CaCO3}",
-        conditionLabel: "Đun sôi hoặc mất CO2 (thạch nhũ)",
+        conditionLabel: "Đun sôi hoặc mất CO₂ (thạch nhũ)",
         balancedEquation: "\\ce{Ca(HCO3)2 ->[t^\\circ] CaCO3 v + CO2 ^ + H2O}",
-        conditions: "Đun nóng nước cứng hoặc nước nhỏ giọt từ từ mất khí CO2 trong hang động theo thời gian hàng triệu năm.",
+        conditions: "Đun nóng nước cứng hoặc nước nhỏ giọt từ từ mất khí CO₂ trong hang động theo thời gian hàng triệu năm.",
         reactionType: "Nhiệt phân muối hydrogencarbonate",
-        phenomenon: "Đáy ấm đun nước bám cặn trắng CaCO3; trong hang động tạo nên các thạch nhũ đá vôi tuyệt đẹp.",
+        phenomenon: "Đáy ấm đun nước bám cặn trắng CaCO₃; trong hang động tạo nên các thạch nhũ đá vôi tuyệt đẹp.",
         practiceQuestion: {
           question: "Phương pháp đơn giản nhất để làm mềm nước cứng tạm thời tại gia đình là:",
-          options: ["Đun sôi nước", "Thêm acid HCl", "Thêm muối ăn NaCl", "Sục thêm khí CO2"],
+          options: ["Đun sôi nước", "Thêm acid HCl", "Thêm muối ăn NaCl", "Sục thêm khí CO₂"],
           correctIndex: 0,
-          explanation: "Khi đun sôi, Ca(HCO3)2 phân hủy tạo kết tủa CaCO3 cặn lắng xuống đáy, loại bỏ được ion Ca2+ ra khỏi nước.",
+          explanation: "Khi đun sôi, Ca(HCO₃)₂ phân hủy tạo kết tủa CaCO₃ cặn lắng xuống đáy, loại bỏ được ion Ca²⁺ ra khỏi nước.",
         },
       },
     ],
   },
 ];
 
+const MYSTERY_DISTRACTORS: Record<string, Array<{ formula: string; name: string }>> = {
+  "organic-carb-ester": [
+    { formula: "\\ce{CH3CHO}", name: "Ethanal (Acetaldehyde)" },
+    { formula: "\\ce{HCOOH}", name: "Methanoic acid" },
+    { formula: "\\ce{CH3COOC2H5}", name: "Ethyl ethanoate" },
+  ],
+  "organic-methane-pvc": [
+    { formula: "\\ce{CH2Cl-CH2Cl}", name: "1,2-dichloroethane" },
+    { formula: "\\ce{CH2=CH2}", name: "Ethylene" },
+    { formula: "\\ce{C2H5Cl}", name: "Chloroethane" },
+  ],
+  "organic-benzene-aniline": [
+    { formula: "\\ce{C6H5OH}", name: "Phenol" },
+    { formula: "\\ce{C6H5NO2}", name: "Nitrobenzene" },
+    { formula: "\\ce{C6H5CH2NH2}", name: "Benzylamine" },
+  ],
+  "organic-buna-rubber": [
+    { formula: "\\ce{CH2=C(CH3)-CH=CH2}", name: "Isoprene" },
+    { formula: "\\ce{CH3-CH=CH-CH3}", name: "But-2-ene" },
+    { formula: "\\ce{CH2=CH-C#CH}", name: "Vinylacetylene" },
+  ],
+  "inorganic-iron": [
+    { formula: "\\ce{Fe(OH)3}", name: "Iron(III) hydroxide" },
+    { formula: "\\ce{FeO}", name: "Iron(II) oxide" },
+    { formula: "\\ce{FeSO4}", name: "Iron(II) sulfate" },
+  ],
+  "inorganic-aluminium": [
+    { formula: "\\ce{Al2O3}", name: "Alumina" },
+    { formula: "\\ce{AlCl3}", name: "Aluminium chloride" },
+    { formula: "\\ce{NaAlO2}", name: "Sodium aluminate" },
+  ],
+  "inorganic-nitrogen-fertilizer": [
+    { formula: "\\ce{NO}", name: "Nitrogen monoxide" },
+    { formula: "\\ce{N2O}", name: "Dinitrogen monoxide" },
+    { formula: "\\ce{HNO3}", name: "Nitric acid" },
+  ],
+  "inorganic-sulfur-acid": [
+    { formula: "\\ce{SO2}", name: "Sulfur dioxide" },
+    { formula: "\\ce{H2SO3}", name: "Sulfurous acid" },
+    { formula: "\\ce{H2SO4}", name: "Sulfuric acid" },
+  ],
+  "inorganic-calcium-water": [
+    { formula: "\\ce{CaCO3}", name: "Calcium carbonate" },
+    { formula: "\\ce{Ca(OH)2}", name: "Calcium hydroxide" },
+    { formula: "\\ce{CaCl2}", name: "Calcium chloride" },
+  ],
+};
+
 export default function ReactionChainsPage() {
   const [selectedChainId, setSelectedChainId] = useState<string>("organic-carb-ester");
   const [activeCategory, setActiveCategory] = useState<ChainCategory>("ALL");
   const [isMysteryMode, setIsMysteryMode] = useState(false);
   const [revealedNodes, setRevealedNodes] = useState<Record<string, boolean>>({});
+  const [mysteryChallenge, setMysteryChallenge] = useState<{
+    chainId: string;
+    nodeIndex: number;
+  } | null>(null);
+  const [mysteryChoiceFormula, setMysteryChoiceFormula] = useState<string | null>(null);
+  const [mysteryFeedback, setMysteryFeedback] = useState<"idle" | "wrong" | "correct">("idle");
 
   const [activeStep, setActiveStep] = useState<ReactionStep | null>(
     REACTION_CHAINS[0].steps[0]
@@ -983,6 +1037,16 @@ export default function ReactionChainsPage() {
   const [isAiBoxOpen, setIsAiBoxOpen] = useState(false);
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  const totalChainsCount = REACTION_CHAINS.length;
+  const organicChainsCount = useMemo(
+    () => REACTION_CHAINS.filter((c) => c.category === "HỮU CƠ").length,
+    []
+  );
+  const inorganicChainsCount = useMemo(
+    () => REACTION_CHAINS.filter((c) => c.category === "VÔ CƠ").length,
+    []
+  );
 
   // Filter chains by category/grade
   const filteredChains = useMemo(() => {
@@ -1022,6 +1086,9 @@ export default function ReactionChainsPage() {
     setActiveStep(chain.steps[0]);
     setUserQuizChoice(null);
     setQuizSubmitted(false);
+    setMysteryChallenge(null);
+    setMysteryChoiceFormula(null);
+    setMysteryFeedback("idle");
   };
 
   const handleRevealMysteryNode = (chainId: string, index: number) => {
@@ -1030,6 +1097,50 @@ export default function ReactionChainsPage() {
       [`${chainId}-${index}`]: true,
     }));
   };
+
+  const handleOpenMysteryChallenge = (chainId: string, nodeIndex: number) => {
+    setMysteryChallenge({ chainId, nodeIndex });
+    setMysteryChoiceFormula(null);
+    setMysteryFeedback("idle");
+  };
+
+  const activeMysteryData = useMemo(() => {
+    if (!mysteryChallenge || !isMysteryMode || mysteryChallenge.chainId !== currentChain.id) {
+      return null;
+    }
+    const targetNode = currentChain.nodes[mysteryChallenge.nodeIndex - 1];
+    if (!targetNode) return null;
+
+    const prevNode = mysteryChallenge.nodeIndex > 1 ? currentChain.nodes[mysteryChallenge.nodeIndex - 2] : null;
+    const nextNode =
+      mysteryChallenge.nodeIndex < currentChain.nodes.length
+        ? currentChain.nodes[mysteryChallenge.nodeIndex]
+        : null;
+    const incomingStep = currentChain.steps.find(
+      (s) => s.stepIndex === mysteryChallenge.nodeIndex - 1
+    );
+    const outgoingStep = currentChain.steps.find(
+      (s) => s.stepIndex === mysteryChallenge.nodeIndex
+    );
+
+    const distractors = MYSTERY_DISTRACTORS[currentChain.id] || [];
+    const sorted = [
+      { formula: targetNode.formula, name: targetNode.name },
+      ...distractors.filter((d) => d.formula !== targetNode.formula).slice(0, 3),
+    ].sort((a, b) => a.name.localeCompare(b.name));
+
+    const shift = (currentChain.id.length + mysteryChallenge.nodeIndex) % sorted.length;
+    const options = [...sorted.slice(shift), ...sorted.slice(0, shift)];
+
+    return {
+      targetNode,
+      prevNode,
+      nextNode,
+      incomingStep,
+      outgoingStep,
+      options,
+    };
+  }, [mysteryChallenge, isMysteryMode, currentChain]);
 
   // Call AI Socratic Chain Planner
   const handleAiSolveChain = async (e?: React.FormEvent) => {
@@ -1070,7 +1181,7 @@ export default function ReactionChainsPage() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-sky-500/15 text-sky-400 border border-sky-500/40">
                 <GitFork className="w-3.5 h-3.5" />
-                DYNAMIC REACTION GRAPHS • GDPT 2018 (TRỌN BỘ 11 CHUỖI)
+                DYNAMIC REACTION GRAPHS • GDPT 2018 (TRỌN BỘ {totalChainsCount} CHUỖI)
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40">
                 <Sparkles className="w-3.5 h-3.5" />
@@ -1099,7 +1210,17 @@ export default function ReactionChainsPage() {
 
             <button
               type="button"
-              onClick={() => setIsMysteryMode((v) => !v)}
+              onClick={() => {
+                setIsMysteryMode((v) => {
+                  const next = !v;
+                  if (!next) {
+                    setMysteryChallenge(null);
+                    setMysteryChoiceFormula(null);
+                    setMysteryFeedback("idle");
+                  }
+                  return next;
+                });
+              }}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer border ${
                 isMysteryMode
                   ? "bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/25 font-black"
@@ -1168,11 +1289,11 @@ export default function ReactionChainsPage() {
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
               <span className="text-[11px] text-slate-400">Gợi ý nhanh:</span>
               {[
-                { s: "CH4", t: "Nhựa PVC" },
-                { s: "CaC2", t: "Cao su Buna" },
-                { s: "N2", t: "Phân đạm NH4NO3" },
-                { s: "FeS2", t: "H2SO4" },
-                { s: "Benzene", t: "Aniline" },
+                { s: "CH4", t: "Nhựa PVC", label: "CH₄ ➔ Nhựa PVC" },
+                { s: "CaC2", t: "Cao su Buna", label: "CaC₂ ➔ Cao su Buna" },
+                { s: "N2", t: "Phân đạm NH4NO3", label: "N₂ ➔ Phân đạm NH₄NO₃" },
+                { s: "FeS2", t: "H2SO4", label: "FeS₂ ➔ H₂SO₄" },
+                { s: "Benzene", t: "Aniline", label: "Benzene ➔ Aniline" },
               ].map((preset, idx) => (
                 <button
                   key={idx}
@@ -1181,17 +1302,17 @@ export default function ReactionChainsPage() {
                     setAiStartCompound(preset.s);
                     setAiTargetCompound(preset.t);
                   }}
-                  className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-purple-500/30 text-[11px] font-mono text-purple-200 transition"
+                  className="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-purple-500/30 text-[11px] font-mono text-purple-200 transition cursor-pointer"
                 >
-                  {preset.s} ➔ {preset.t}
+                  {preset.label}
                 </button>
               ))}
             </div>
 
             {/* AI Result Card */}
             {aiResult && (
-              <div className="p-4 rounded-xl bg-slate-950/90 border border-purple-500/50 space-y-2 text-xs text-slate-200 font-mono whitespace-pre-line leading-relaxed max-h-80 overflow-y-auto">
-                {aiResult}
+              <div className="p-4 rounded-xl bg-slate-950/90 border border-purple-500/50 space-y-2 text-xs text-slate-200 leading-relaxed max-h-80 overflow-y-auto">
+                <ChemFormula content={aiResult} />
               </div>
             )}
           </div>
@@ -1209,7 +1330,7 @@ export default function ReactionChainsPage() {
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>Tất cả (11 Chuỗi)</span>
+            <span>Tất cả ({totalChainsCount} Chuỗi)</span>
           </button>
 
           <button
@@ -1260,7 +1381,7 @@ export default function ReactionChainsPage() {
                 : "bg-slate-900 text-slate-400 hover:text-white border border-slate-800"
             }`}
           >
-            <span>Hóa Hữu Cơ (4)</span>
+            <span>Hóa Hữu Cơ ({organicChainsCount})</span>
           </button>
 
           <button
@@ -1272,7 +1393,7 @@ export default function ReactionChainsPage() {
                 : "bg-slate-900 text-slate-400 hover:text-white border border-slate-800"
             }`}
           >
-            <span>Hóa Vô Cơ (5)</span>
+            <span>Hóa Vô Cơ ({inorganicChainsCount})</span>
           </button>
         </div>
 
@@ -1382,10 +1503,10 @@ export default function ReactionChainsPage() {
                     <div
                       onClick={() => {
                         if (isMysteryMasked) {
-                          handleRevealMysteryNode(currentChain.id, idx + 1);
+                          handleOpenMysteryChallenge(currentChain.id, idx + 1);
                         }
                       }}
-                      className={`flex flex-col items-center justify-center p-3.5 sm:p-4 rounded-2xl border transition-all text-center min-w-[130px] sm:min-w-[150px] max-w-[190px] shrink-0 cursor-pointer ${
+                      className={`flex flex-col items-center justify-center p-3.5 sm:p-4 rounded-2xl border transition-all text-center min-w-[150px] sm:min-w-[170px] w-max max-w-[280px] overflow-visible shrink-0 cursor-pointer ${
                         isMysteryMasked
                           ? "bg-amber-950/30 border-amber-500/60 shadow-lg shadow-amber-500/15 animate-pulse"
                           : isSourceActive || isTargetActive
@@ -1394,9 +1515,9 @@ export default function ReactionChainsPage() {
                       }`}
                     >
                       <div className="text-[11px] font-mono text-slate-400 mb-1">({idx + 1})</div>
-                      <div className="text-sm sm:text-base font-bold text-white font-mono my-1 px-1">
+                      <div className="text-sm sm:text-base font-bold text-white font-mono my-1 px-1 overflow-visible">
                         {isMysteryMasked ? (
-                          <span className="text-amber-400 font-black text-lg px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40">
+                          <span className="text-amber-400 font-black text-lg px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 whitespace-nowrap">
                             ? Ẩn số [X] ?
                           </span>
                         ) : (
@@ -1455,6 +1576,139 @@ export default function ReactionChainsPage() {
         </div>
       </section>
 
+      {/* Interactive Mystery Challenge Card */}
+      {isMysteryMode &&
+        mysteryChallenge &&
+        activeMysteryData &&
+        !revealedNodes[`${mysteryChallenge.chainId}-${mysteryChallenge.nodeIndex}`] && (
+          <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-amber-500/50 bg-amber-950/15 space-y-5 animate-in fade-in duration-200">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/20 pb-4">
+              <div className="flex items-center gap-3">
+                <span className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-300 font-mono font-black text-sm">
+                  [X]
+                </span>
+                <div>
+                  <h3 className="text-base sm:text-lg font-bold text-white">
+                    Thử Thách Giải Mã Ẩn Số [X]
+                  </h3>
+                  <p className="text-xs text-amber-200/80">
+                    Xác định chất tại vị trí ({mysteryChallenge.nodeIndex}) dựa vào gợi ý điều kiện phản ứng trong chuỗi
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMysteryChallenge(null);
+                  setMysteryChoiceFormula(null);
+                  setMysteryFeedback("idle");
+                }}
+                className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-300 cursor-pointer"
+              >
+                Đóng
+              </button>
+            </div>
+
+            {/* Context Clue */}
+            <div className="p-4 rounded-2xl bg-slate-950/90 border border-amber-500/30 flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs sm:text-sm">
+              {activeMysteryData.prevNode && (
+                <>
+                  <span className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold">
+                    <ChemFormula content={activeMysteryData.prevNode.formula} />
+                  </span>
+                  <span className="text-amber-300 font-mono text-xs flex items-center gap-1">
+                    ➔ ({activeMysteryData.incomingStep?.conditionLabel || "phản ứng"}) ➔
+                  </span>
+                </>
+              )}
+              <span className="px-3.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-300 font-black font-mono">
+                [X]
+              </span>
+              {activeMysteryData.nextNode && (
+                <>
+                  <span className="text-amber-300 font-mono text-xs flex items-center gap-1">
+                    ➔ ({activeMysteryData.outgoingStep?.conditionLabel || "phản ứng"}) ➔
+                  </span>
+                  <span className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold">
+                    <ChemFormula content={activeMysteryData.nextNode.formula} />
+                  </span>
+                </>
+              )}
+            </div>
+
+            {/* 4 Candidate Options */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {activeMysteryData.options.map((opt, idx) => {
+                const isSelected = mysteryChoiceFormula === opt.formula;
+                return (
+                  <button
+                    key={opt.formula}
+                    type="button"
+                    onClick={() => {
+                      setMysteryChoiceFormula(opt.formula);
+                      setMysteryFeedback("idle");
+                    }}
+                    className={`p-3.5 rounded-2xl border text-left transition flex items-center gap-3 cursor-pointer ${
+                      isSelected
+                        ? "bg-amber-500/20 border-amber-400 text-white shadow-md shadow-amber-500/15"
+                        : "bg-slate-900/90 border-slate-800 text-slate-300 hover:border-slate-600 hover:text-white"
+                    }`}
+                  >
+                    <span className="w-6 h-6 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-mono font-bold text-xs shrink-0">
+                      {String.fromCharCode(65 + idx)}
+                    </span>
+                    <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+                      <span className="font-bold text-white">
+                        <ChemFormula content={opt.formula} />
+                      </span>
+                      <span className="text-slate-400">— {opt.name}</span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {mysteryFeedback === "wrong" && (
+              <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-semibold flex items-center gap-2">
+                <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                <span>Chưa chính xác, thử lại nhé!</span>
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  handleRevealMysteryNode(mysteryChallenge.chainId, mysteryChallenge.nodeIndex);
+                  setMysteryChallenge(null);
+                  setMysteryChoiceFormula(null);
+                  setMysteryFeedback("idle");
+                }}
+                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer"
+              >
+                Hé lộ đáp án
+              </button>
+              <button
+                type="button"
+                disabled={!mysteryChoiceFormula}
+                onClick={() => {
+                  if (mysteryChoiceFormula === activeMysteryData.targetNode.formula) {
+                    handleRevealMysteryNode(mysteryChallenge.chainId, mysteryChallenge.nodeIndex);
+                    setMysteryFeedback("correct");
+                  } else {
+                    setMysteryFeedback("wrong");
+                  }
+                }}
+                className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 font-black text-xs flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Kiểm Tra Đáp Án</span>
+              </button>
+            </div>
+          </section>
+        )}
+
       {/* Reaction Inspector Detail Modal/Card */}
       {activeStep && (
         <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-cyan-500/40 space-y-6">
@@ -1499,7 +1753,9 @@ export default function ReactionChainsPage() {
                 <Flame className="w-3.5 h-3.5 text-amber-400" />
                 Điều kiện xúc tác &amp; Nhiệt độ:
               </div>
-              <p className="text-xs text-slate-300 leading-relaxed">{activeStep.conditions}</p>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                <ChemFormula content={activeStep.conditions} />
+              </p>
             </div>
 
             <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1.5">
@@ -1507,7 +1763,9 @@ export default function ReactionChainsPage() {
                 <Droplet className="w-3.5 h-3.5 text-cyan-400" />
                 Hiện tượng phòng thí nghiệm:
               </div>
-              <p className="text-xs text-slate-300 leading-relaxed">{activeStep.phenomenon}</p>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                <ChemFormula content={activeStep.phenomenon} />
+              </p>
             </div>
           </div>
 
@@ -1522,7 +1780,7 @@ export default function ReactionChainsPage() {
             </div>
 
             <p className="text-xs sm:text-sm font-semibold text-white leading-relaxed">
-              {activeStep.practiceQuestion.question}
+              <ChemFormula content={activeStep.practiceQuestion.question} className="font-semibold" />
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -1553,7 +1811,9 @@ export default function ReactionChainsPage() {
                     <span className="w-5 h-5 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-mono font-bold text-[10px] shrink-0 mt-0.5">
                       {String.fromCharCode(65 + optIdx)}
                     </span>
-                    <span className="leading-snug">{opt}</span>
+                    <span className="leading-snug">
+                      <ChemFormula content={opt} />
+                    </span>
                   </button>
                 );
               })}
@@ -1596,7 +1856,7 @@ export default function ReactionChainsPage() {
                   )}
                 </div>
                 <p className="text-slate-300 pl-5 leading-relaxed">
-                  <strong>Giải thích:</strong> {activeStep.practiceQuestion.explanation}
+                  <strong>Giải thích:</strong> <ChemFormula content={activeStep.practiceQuestion.explanation} />
                 </p>
               </div>
             )}

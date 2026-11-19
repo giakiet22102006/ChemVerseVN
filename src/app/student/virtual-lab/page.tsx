@@ -61,19 +61,19 @@ const EXPERIMENTS: LabExperiment[] = [
   // ==========================================================================
   {
     id: "alcl3-naoh",
-    name: "AlCl3 + NaOH (Tạo kết tủa keo trắng Al(OH)3 và tan trong kiềm dư)",
-    shortName: "AlCl3 + NaOH",
+    name: "AlCl₃ + NaOH (Tạo kết tủa keo trắng Al(OH)₃ và tan trong kiềm dư)",
+    shortName: "AlCl₃ + NaOH",
     category: "inorganic",
     grade: 12,
-    initialSolution: "Aluminium chloride (1 mol AlCl3)",
+    initialSolution: "Aluminium chloride (1 mol AlCl₃)",
     initialFormula: "\\ce{AlCl3}",
     reagent: "Sodium hydroxide (NaOH)",
     reagentFormula: "\\ce{NaOH}",
     reagentMaxMol: 4.0,
     initialColor: "rgba(148, 163, 184, 0.15)",
-    initialDescription: "Dung dịch AlCl3 1M trong suốt, không màu trong ống nghiệm.",
-    yAxisLabel: "n_kết tủa (mol)",
-    xAxisLabel: "n_NaOH (mol)",
+    initialDescription: "Dung dịch AlCl₃ 1M trong suốt, không màu trong ống nghiệm.",
+    yAxisLabel: "n(kết tủa) (mol)",
+    xAxisLabel: "n(NaOH) (mol)",
     calculateState: (x) => {
       let ppt = 0;
       let stage = "";
@@ -82,29 +82,29 @@ const EXPERIMENTS: LabExperiment[] = [
 
       if (x <= 0.05) {
         ppt = 0;
-        stage = "Dung dịch AlCl3 ban đầu trong suốt, chưa có phản ứng.";
+        stage = "Dung dịch AlCl₃ ban đầu trong suốt, chưa có phản ứng.";
         eq = "\\ce{AlCl3 + NaOH -> \\text{chưa nhỏ thuốc thử}}";
         net = "\\ce{Al^{3+} + 3Cl-}";
       } else if (x <= 3.0) {
         ppt = x / 3.0;
-        stage = "Xuất hiện kết tủa keo trắng Al(OH)3 tăng dần theo số mol NaOH nhỏ vào (đạt cực đại 1 mol tại 3 mol NaOH).";
+        stage = "Xuất hiện kết tủa keo trắng Al(OH)₃ tăng dần theo số mol NaOH nhỏ vào (đạt cực đại 1 mol tại 3 mol NaOH).";
         eq = "\\ce{AlCl3 + 3NaOH -> Al(OH)3 v (keo trắng) + 3NaCl}";
         net = "\\ce{Al^{3+} + 3OH- -> Al(OH)3 v}";
       } else if (x < 4.0) {
         ppt = Math.max(0, 1.0 - (x - 3.0));
-        stage = "NaOH dư hòa tan dần kết tủa keo trắng tạo phức tan Sodium tetrahydroxidoaluminate Na[Al(OH)4].";
+        stage = "NaOH dư hòa tan dần kết tủa keo trắng tạo phức tan Sodium tetrahydroxidoaluminate Na[Al(OH)₄].";
         eq = "\\ce{Al(OH)3 + NaOH -> Na[Al(OH)4]}";
         net = "\\ce{Al(OH)3 + OH- -> [Al(OH)4]^-}";
       } else {
         ppt = 0;
-        stage = "Kết tủa keo trắng Al(OH)3 đã tan hoàn toàn, dung dịch trở lại trong suốt đồng nhất.";
+        stage = "Kết tủa keo trắng Al(OH)₃ đã tan hoàn toàn, dung dịch trở lại trong suốt đồng nhất.";
         eq = "\\ce{AlCl3 + 4NaOH -> Na[Al(OH)4] + 3NaCl}";
         net = "\\ce{Al^{3+} + 4OH- -> [Al(OH)4]^-}";
       }
 
       return {
         precipitateMol: Math.min(1.0, Math.max(0, ppt)),
-        precipitateName: "Al(OH)3 (Keo trắng)",
+        precipitateName: "Al(OH)₃ (Keo trắng)",
         precipitateColor: "rgba(255, 255, 255, 0.9)",
         solutionColor: "rgba(148, 163, 184, 0.15)",
         gasBubbles: false,
@@ -116,25 +116,25 @@ const EXPERIMENTS: LabExperiment[] = [
     },
     graphPoints: [
       { x: 0, y: 0, label: "Gốc O (0, 0)" },
-      { x: 3, y: 1.0, label: "Cực đại: 3 mol NaOH -> 1 mol Al(OH)3" },
-      { x: 4, y: 0, label: "Tan hết: 4 mol NaOH -> 0 mol" },
+      { x: 3, y: 1.0, label: "Cực đại: 3 mol NaOH → 1 mol Al(OH)₃" },
+      { x: 4, y: 0, label: "Tan hết: 4 mol NaOH → 0 mol" },
     ],
   },
   {
     id: "caoh2-co2",
-    name: "Ca(OH)2 + CO2 (Sục khí CO2 vào nước vôi trong và tan khi dư)",
-    shortName: "Ca(OH)2 + CO2",
+    name: "Ca(OH)₂ + CO₂ (Sục khí CO₂ vào nước vôi trong và tan khi dư)",
+    shortName: "Ca(OH)₂ + CO₂",
     category: "inorganic",
     grade: 11,
-    initialSolution: "Nước vôi trong (1 mol Ca(OH)2)",
+    initialSolution: "Nước vôi trong (1 mol Ca(OH)₂)",
     initialFormula: "\\ce{Ca(OH)2}",
-    reagent: "Khí Carbon dioxide (CO2)",
+    reagent: "Khí Carbon dioxide (CO₂)",
     reagentFormula: "\\ce{CO2}",
     reagentMaxMol: 2.5,
     initialColor: "rgba(148, 163, 184, 0.15)",
-    initialDescription: "Dung dịch Ca(OH)2 (nước vôi trong) trong suốt.",
-    yAxisLabel: "n_kết tủa (mol)",
-    xAxisLabel: "n_CO2 (mol)",
+    initialDescription: "Dung dịch Ca(OH)₂ (nước vôi trong) trong suốt.",
+    yAxisLabel: "n(kết tủa) (mol)",
+    xAxisLabel: "n(CO₂) (mol)",
     calculateState: (x) => {
       let ppt = 0;
       let stage = "";
@@ -143,29 +143,29 @@ const EXPERIMENTS: LabExperiment[] = [
 
       if (x <= 0.05) {
         ppt = 0;
-        stage = "Dung dịch Ca(OH)2 trong suốt chưa sục khí CO2.";
+        stage = "Dung dịch Ca(OH)₂ trong suốt chưa sục khí CO₂.";
         eq = "\\ce{Ca(OH)2 + CO2 -> \\text{bắt đầu sục khí}}";
         net = "\\ce{Ca^{2+} + 2OH-}";
       } else if (x <= 1.0) {
         ppt = x;
-        stage = "Nước vôi trong vẩn đục do tạo kết tủa trắng mịn CaCO3, đạt cực đại tại 1 mol CO2.";
+        stage = "Nước vôi trong vẩn đục do tạo kết tủa trắng mịn CaCO₃, đạt cực đại tại 1 mol CO₂.";
         eq = "\\ce{CO2 + Ca(OH)2 -> CaCO3 v (trắng) + H2O}";
         net = "\\ce{CO2 + Ca^{2+} + 2OH- -> CaCO3 v + H2O}";
       } else if (x < 2.0) {
         ppt = Math.max(0, 1.0 - (x - 1.0));
-        stage = "Khí CO2 dư tiếp tục sục vào hòa tan kết tủa CaCO3 tạo muối tan Calcium hydrogencarbonate Ca(HCO3)2.";
+        stage = "Khí CO₂ dư tiếp tục sục vào hòa tan kết tủa CaCO₃ tạo muối tan Calcium hydrogencarbonate Ca(HCO₃)₂.";
         eq = "\\ce{CaCO3 + CO2 + H2O -> Ca(HCO3)2}";
         net = "\\ce{CaCO3 + CO2 + H2O -> Ca^{2+} + 2HCO3-}";
       } else {
         ppt = 0;
-        stage = "Toàn bộ kết tủa CaCO3 đã bị hòa tan hết, dung dịch nước vôi trong trong suốt trở lại.";
+        stage = "Toàn bộ kết tủa CaCO₃ đã bị hòa tan hết, dung dịch nước vôi trong trong suốt trở lại.";
         eq = "\\ce{2CO2 + Ca(OH)2 -> Ca(HCO3)2}";
         net = "\\ce{2CO2 + Ca^{2+} + 2OH- -> Ca^{2+} + 2HCO3-}";
       }
 
       return {
         precipitateMol: Math.min(1.0, Math.max(0, ppt)),
-        precipitateName: "CaCO3 (Trắng)",
+        precipitateName: "CaCO₃ (Trắng)",
         precipitateColor: "rgba(248, 250, 252, 0.9)",
         solutionColor: "rgba(148, 163, 184, 0.15)",
         gasBubbles: x > 0.05,
@@ -177,25 +177,25 @@ const EXPERIMENTS: LabExperiment[] = [
     },
     graphPoints: [
       { x: 0, y: 0, label: "Bắt đầu (0, 0)" },
-      { x: 1, y: 1.0, label: "Vẩn đục cực đại (1 mol CO2 -> 1 mol CaCO3)" },
-      { x: 2, y: 0, label: "Tan hoàn toàn (2 mol CO2 -> 0 mol)" },
+      { x: 1, y: 1.0, label: "Vẩn đục cực đại (1 mol CO₂ → 1 mol CaCO₃)" },
+      { x: 2, y: 0, label: "Tan hoàn toàn (2 mol CO₂ → 0 mol)" },
     ],
   },
   {
     id: "znso4-baoh2",
-    name: "ZnSO4 + Ba(OH)2 (Đồ thị 2 kết tủa đồng thời và tan kết tủa lưỡng tính)",
-    shortName: "ZnSO4 + Ba(OH)2",
+    name: "ZnSO₄ + Ba(OH)₂ (Đồ thị 2 kết tủa đồng thời và tan kết tủa lưỡng tính)",
+    shortName: "ZnSO₄ + Ba(OH)₂",
     category: "inorganic",
     grade: 12,
-    initialSolution: "Zinc sulfate (1 mol ZnSO4)",
+    initialSolution: "Zinc sulfate (1 mol ZnSO₄)",
     initialFormula: "\\ce{ZnSO4}",
-    reagent: "Barium hydroxide (Ba(OH)2)",
+    reagent: "Barium hydroxide (Ba(OH)₂)",
     reagentFormula: "\\ce{Ba(OH)2}",
     reagentMaxMol: 3.0,
     initialColor: "rgba(148, 163, 184, 0.15)",
-    initialDescription: "Dung dịch ZnSO4 trong suốt không màu.",
-    yAxisLabel: "Tổng n_kết tủa (mol)",
-    xAxisLabel: "n_Ba(OH)2 (mol)",
+    initialDescription: "Dung dịch ZnSO₄ trong suốt không màu.",
+    yAxisLabel: "Tổng n(kết tủa) (mol)",
+    xAxisLabel: "n(Ba(OH)₂) (mol)",
     calculateState: (x) => {
       let ppt = 0;
       let stage = "";
@@ -204,24 +204,24 @@ const EXPERIMENTS: LabExperiment[] = [
 
       if (x <= 0.05) {
         ppt = 0;
-        stage = "Dung dịch ZnSO4 trong suốt ban đầu.";
+        stage = "Dung dịch ZnSO₄ trong suốt ban đầu.";
         eq = "\\ce{ZnSO4 + Ba(OH)2 -> \\text{chưa nhỏ}}";
         net = "\\ce{Zn^{2+} + SO4^{2-}}";
       } else if (x <= 1.0) {
         // Cả 2 kết tủa tạo thành: 1 mol BaSO4 + x mol Zn(OH)2 -> cực đại 2 mol tại x = 1
         ppt = 2 * x;
-        stage = "Xuất hiện đồng thời 2 kết tủa trắng: BaSO4 và Zn(OH)2. Đạt cực đại 2.0 mol kết tủa tại 1 mol Ba(OH)2.";
+        stage = "Xuất hiện đồng thời 2 kết tủa trắng: BaSO₄ và Zn(OH)₂. Đạt cực đại 2.0 mol kết tủa tại 1 mol Ba(OH)₂.";
         eq = "\\ce{ZnSO4 + Ba(OH)2 -> BaSO4 v (trắng) + Zn(OH)2 v (trắng)}";
         net = "\\ce{Ba^{2+} + SO4^{2-} + Zn^{2+} + 2OH- -> BaSO4 v + Zn(OH)2 v}";
       } else if (x < 2.0) {
         // Ba(OH)2 hòa tan Zn(OH)2: Zn(OH)2 + Ba(OH)2 -> Ba[Zn(OH)4]. BaSO4 không đổi = 1 mol
         ppt = 2.0 - (x - 1.0);
-        stage = "Ba(OH)2 dư hòa tan dần kết tủa Zn(OH)2 tạo phức chất tan Ba[Zn(OH)4]. Kết tủa BaSO4 giữ nguyên không tan.";
+        stage = "Ba(OH)₂ dư hòa tan dần kết tủa Zn(OH)₂ tạo phức chất tan Ba[Zn(OH)₄]. Kết tủa BaSO₄ giữ nguyên không tan.";
         eq = "\\ce{Zn(OH)2 + Ba(OH)2 -> Ba[Zn(OH)4]}";
         net = "\\ce{Zn(OH)2 + 2OH- -> [Zn(OH)4]^{2-}}";
       } else {
         ppt = 1.0;
-        stage = "Zn(OH)2 đã tan hết hoàn toàn. Lượng kết tủa cố định không đổi là 1.0 mol BaSO4.";
+        stage = "Zn(OH)₂ đã tan hết hoàn toàn. Lượng kết tủa cố định không đổi là 1.0 mol BaSO₄.";
         eq = "\\ce{ZnSO4 + 2Ba(OH)2 -> BaSO4 v + Ba[Zn(OH)4]}";
         net = "\\ce{Zn^{2+} + SO4^{2-} + Ba^{2+} + 4OH- -> BaSO4 v + [Zn(OH)4]^{2-}}";
       }
@@ -229,7 +229,7 @@ const EXPERIMENTS: LabExperiment[] = [
       return {
         precipitateMol: Math.min(1.0, ppt / 2.0),
         metricValue: `${ppt.toFixed(2)} mol`,
-        precipitateName: ppt > 1.0 ? "BaSO4 + Zn(OH)2 (Trắng)" : "BaSO4 (Trắng không tan)",
+        precipitateName: ppt > 1.0 ? "BaSO₄ + Zn(OH)₂ (Trắng)" : "BaSO₄ (Trắng không tan)",
         precipitateColor: "rgba(241, 245, 249, 0.95)",
         solutionColor: "rgba(148, 163, 184, 0.15)",
         gasBubbles: false,
@@ -241,26 +241,26 @@ const EXPERIMENTS: LabExperiment[] = [
     },
     graphPoints: [
       { x: 0, y: 0, label: "(0, 0)" },
-      { x: 1, y: 1.0, label: "Cực đại 2 mol kết tủa (BaSO4 + Zn(OH)2)" },
-      { x: 2, y: 0.5, label: "Zn(OH)2 tan hết, còn 1 mol BaSO4" },
-      { x: 3, y: 0.5, label: "Không đổi khi dư Ba(OH)2" },
+      { x: 1, y: 1.0, label: "Cực đại 2 mol kết tủa (BaSO₄ + Zn(OH)₂)" },
+      { x: 2, y: 0.5, label: "Zn(OH)₂ tan hết, còn 1 mol BaSO₄" },
+      { x: 3, y: 0.5, label: "Không đổi khi dư Ba(OH)₂" },
     ],
   },
   {
     id: "cuso4-nh3",
-    name: "CuSO4 + NH3 (Kết tủa xanh lam Cu(OH)2 tan tạo phức xanh thẫm)",
-    shortName: "CuSO4 + NH3",
+    name: "CuSO₄ + NH₃ (Kết tủa xanh lam Cu(OH)₂ tan tạo phức xanh thẫm)",
+    shortName: "CuSO₄ + NH₃",
     category: "inorganic",
     grade: 12,
-    initialSolution: "Copper(II) sulfate (1 mol CuSO4)",
+    initialSolution: "Copper(II) sulfate (1 mol CuSO₄)",
     initialFormula: "\\ce{CuSO4}",
-    reagent: "Dung dịch Ammonia (NH3)",
+    reagent: "Dung dịch Ammonia (NH₃)",
     reagentFormula: "\\ce{NH3}",
     reagentMaxMol: 6.0,
     initialColor: "rgba(14, 165, 233, 0.45)",
-    initialDescription: "Dung dịch CuSO4 màu xanh lam đặc trưng của ion Cu2+.",
-    yAxisLabel: "n_kết tủa (mol)",
-    xAxisLabel: "n_NH3 (mol)",
+    initialDescription: "Dung dịch CuSO₄ màu xanh lam đặc trưng của ion Cu²⁺.",
+    yAxisLabel: "n(kết tủa) (mol)",
+    xAxisLabel: "n(NH₃) (mol)",
     calculateState: (x) => {
       let ppt = 0;
       let stage = "";
@@ -268,23 +268,23 @@ const EXPERIMENTS: LabExperiment[] = [
 
       if (x <= 0.05) {
         ppt = 0;
-        stage = "Dung dịch CuSO4 xanh lam ban đầu.";
+        stage = "Dung dịch CuSO₄ xanh lam ban đầu.";
       } else if (x <= 2.0) {
         ppt = x / 2.0;
-        stage = "Tạo kết tủa màu xanh lam Cu(OH)2 tăng dần khi nhỏ dung dịch NH3.";
+        stage = "Tạo kết tủa màu xanh lam Cu(OH)₂ tăng dần khi nhỏ dung dịch NH₃.";
       } else if (x < 6.0) {
         ppt = Math.max(0, 1.0 - (x - 2.0) / 4.0);
-        stage = "NH3 dư hòa tan dần kết tủa Cu(OH)2 tạo phức chất tetraamminecopper(II) [Cu(NH3)4]2+ có màu xanh thẫm (lam đậm).";
+        stage = "NH₃ dư hòa tan dần kết tủa Cu(OH)₂ tạo phức chất tetraamminecopper(II) [Cu(NH₃)₄]²⁺ có màu xanh thẫm (lam đậm).";
         solColor = "rgba(30, 58, 138, 0.85)";
       } else {
         ppt = 0;
-        stage = "Kết tủa Cu(OH)2 tan hoàn toàn, thu được dung dịch phức chất [Cu(NH3)4]SO4 màu xanh thẫm trong suốt.";
+        stage = "Kết tủa Cu(OH)₂ tan hoàn toàn, thu được dung dịch phức chất [Cu(NH₃)₄]SO₄ màu xanh thẫm trong suốt.";
         solColor = "rgba(30, 58, 138, 0.95)";
       }
 
       return {
         precipitateMol: Math.min(1.0, Math.max(0, ppt)),
-        precipitateName: "Cu(OH)2 (Xanh lam)",
+        precipitateName: "Cu(OH)₂ (Xanh lam)",
         precipitateColor: "rgba(6, 182, 212, 0.95)",
         solutionColor: solColor,
         gasBubbles: false,
@@ -302,39 +302,39 @@ const EXPERIMENTS: LabExperiment[] = [
     },
     graphPoints: [
       { x: 0, y: 0 },
-      { x: 2, y: 1.0, label: "Cực đại kết tủa xanh lam (2 mol NH3)" },
-      { x: 6, y: 0, label: "Tan hết tạo phức xanh thẫm (6 mol NH3)" },
+      { x: 2, y: 1.0, label: "Cực đại kết tủa xanh lam (2 mol NH₃)" },
+      { x: 6, y: 0, label: "Tan hết tạo phức xanh thẫm (6 mol NH₃)" },
     ],
   },
   {
     id: "fecl3-naoh",
-    name: "FeCl3 + NaOH (Tạo kết tủa nâu đỏ Fe(OH)3 không tan trong kiềm dư)",
-    shortName: "FeCl3 + NaOH",
+    name: "FeCl₃ + NaOH (Tạo kết tủa nâu đỏ Fe(OH)₃ không tan trong kiềm dư)",
+    shortName: "FeCl₃ + NaOH",
     category: "inorganic",
     grade: 12,
-    initialSolution: "Iron(III) chloride (1 mol FeCl3)",
+    initialSolution: "Iron(III) chloride (1 mol FeCl₃)",
     initialFormula: "\\ce{FeCl3}",
     reagent: "Sodium hydroxide (NaOH)",
     reagentFormula: "\\ce{NaOH}",
     reagentMaxMol: 5.0,
     initialColor: "rgba(217, 119, 6, 0.4)",
-    initialDescription: "Dung dịch FeCl3 màu vàng nâu của ion Fe3+.",
-    yAxisLabel: "n_kết tủa (mol)",
-    xAxisLabel: "n_NaOH (mol)",
+    initialDescription: "Dung dịch FeCl₃ màu vàng nâu của ion Fe³⁺.",
+    yAxisLabel: "n(kết tủa) (mol)",
+    xAxisLabel: "n(NaOH) (mol)",
     calculateState: (x) => {
       const ppt = Math.min(1.0, x / 3.0);
       let stage = "";
       if (x <= 0.05) {
-        stage = "Dung dịch FeCl3 màu vàng nâu ban đầu.";
+        stage = "Dung dịch FeCl₃ màu vàng nâu ban đầu.";
       } else if (x < 3.0) {
-        stage = "Nhỏ NaOH xuất hiện kết tủa màu nâu đỏ Fe(OH)3 tăng dần.";
+        stage = "Nhỏ NaOH xuất hiện kết tủa màu nâu đỏ Fe(OH)₃ tăng dần.";
       } else {
-        stage = "Đạt lượng kết tủa cực đại (1 mol Fe(OH)3). Vì Fe(OH)3 không có tính lưỡng tính nên kết tủa KHÔNG tan trong NaOH dư!";
+        stage = "Đạt lượng kết tủa cực đại (1 mol Fe(OH)₃). Vì Fe(OH)₃ không có tính lưỡng tính nên kết tủa KHÔNG tan trong NaOH dư!";
       }
 
       return {
         precipitateMol: ppt,
-        precipitateName: "Fe(OH)3 (Nâu đỏ)",
+        precipitateName: "Fe(OH)₃ (Nâu đỏ)",
         precipitateColor: "rgba(180, 83, 9, 0.95)",
         solutionColor: x >= 3.0 ? "rgba(148, 163, 184, 0.15)" : "rgba(217, 119, 6, 0.3)",
         gasBubbles: false,
@@ -352,35 +352,35 @@ const EXPERIMENTS: LabExperiment[] = [
   },
   {
     id: "fe-h2so4",
-    name: "Fe + H2SO4 loãng (Phản ứng sinh bọt khí H2 mãnh liệt & tạo Fe2+)",
-    shortName: "Fe + H2SO4 loãng",
+    name: "Fe + H₂SO₄ loãng (Phản ứng sinh bọt khí H₂ mãnh liệt & tạo Fe²⁺)",
+    shortName: "Fe + H₂SO₄ loãng",
     category: "inorganic",
     grade: 10,
     initialSolution: "Đinh sắt / Bột sắt (1 mol Fe)",
     initialFormula: "\\ce{Fe}",
-    reagent: "Dung dịch Sulfuric acid loãng (H2SO4)",
+    reagent: "Dung dịch Sulfuric acid loãng (H₂SO₄)",
     reagentFormula: "\\ce{H2SO4}",
     reagentMaxMol: 2.0,
     initialColor: "rgba(148, 163, 184, 0.15)",
     initialDescription: "Mảnh kim loại sắt (Fe) màu xám ở đáy ống nghiệm.",
-    yAxisLabel: "V_khí H2 (Lít đkc)",
-    xAxisLabel: "n_H2SO4 (mol)",
+    yAxisLabel: "V(khí H₂) (Lít đkc)",
+    xAxisLabel: "n(H₂SO₄) (mol)",
     calculateState: (x) => {
       const reacted = Math.min(1.0, x);
       const litH2 = reacted * 24.79;
       let stage = "";
 
       if (x <= 0.05) {
-        stage = "Chưa nhỏ acid H2SO4 vào ống nghiệm.";
+        stage = "Chưa nhỏ acid H₂SO₄ vào ống nghiệm.";
       } else if (x < 1.0) {
-        stage = `Bọt khí Hydrogen (H2) sủi bọt mãnh liệt trên bề mặt kim loại Fe. Dung dịch chuyển dần sang màu xanh rêu nhạt của ion Fe2+. Thu được ${(reacted * 24.79).toFixed(1)} Lít H2 (đkc).`;
+        stage = `Bọt khí Hydrogen (H₂) sủi bọt mãnh liệt trên bề mặt kim loại Fe. Dung dịch chuyển dần sang màu xanh rêu nhạt của ion Fe²⁺. Thu được ${(reacted * 24.79).toFixed(1)} Lít H₂ (đkc).`;
       } else {
-        stage = "1 mol Fe đã tan hết hoàn toàn! Thu được tối đa 24.79 Lít khí H2 (đkc). Acid dư không làm khí sinh thêm.";
+        stage = "1 mol Fe đã tan hết hoàn toàn! Thu được tối đa 24.79 Lít khí H₂ (đkc). Acid dư không làm khí sinh thêm.";
       }
 
       return {
         precipitateMol: Math.max(0, 1.0 - reacted), // Kim loại Fe tan dần
-        metricValue: `${litH2.toFixed(1)} L H2`,
+        metricValue: `${litH2.toFixed(1)} L H₂`,
         precipitateName: reacted >= 1.0 ? "Đã tan hết" : "Kim loại Fe (xám)",
         precipitateColor: "rgba(71, 85, 105, 0.95)",
         solutionColor: reacted > 0.05 ? "rgba(16, 185, 129, 0.35)" : "rgba(148, 163, 184, 0.15)",
@@ -393,25 +393,25 @@ const EXPERIMENTS: LabExperiment[] = [
     },
     graphPoints: [
       { x: 0, y: 0 },
-      { x: 1, y: 1.0, label: "Tan hết 1 mol Fe -> 24.79 L khí H2" },
+      { x: 1, y: 1.0, label: "Tan hết 1 mol Fe → 24.79 L khí H₂" },
       { x: 2, y: 1.0, label: "Lượng khí không đổi khi acid dư" },
     ],
   },
   {
     id: "halogen-agno3",
-    name: "Phân biệt ion Halide (Cl-, Br-, I-) với dung dịch AgNO3",
-    shortName: "Halide + AgNO3",
+    name: "Phân biệt ion Halide (Cl⁻, Br⁻, I⁻) với dung dịch AgNO₃",
+    shortName: "Halide + AgNO₃",
     category: "inorganic",
     grade: 10,
-    initialSolution: "Dung dịch hỗn hợp ion Halide (1 mol Cl-, Br-, I-)",
+    initialSolution: "Dung dịch hỗn hợp ion Halide (1 mol Cl⁻, Br⁻, I⁻)",
     initialFormula: "\\ce{NaCl + NaBr + NaI}",
-    reagent: "Bạc nitrat (AgNO3)",
+    reagent: "Silver nitrate (AgNO₃)",
     reagentFormula: "\\ce{AgNO3}",
     reagentMaxMol: 3.0,
     initialColor: "rgba(148, 163, 184, 0.15)",
     initialDescription: "Dung dịch muối Halide trong suốt không màu.",
-    yAxisLabel: "Tổng n_kết tủa (mol)",
-    xAxisLabel: "n_AgNO3 (mol)",
+    yAxisLabel: "Tổng n(kết tủa) (mol)",
+    xAxisLabel: "n(AgNO₃) (mol)",
     calculateState: (x) => {
       let stage = "";
       let pptName = "AgX";
@@ -420,15 +420,15 @@ const EXPERIMENTS: LabExperiment[] = [
       if (x <= 0.05) {
         stage = "Dung dịch Halide ban đầu chưa nhỏ thuốc thử.";
       } else if (x <= 1.0) {
-        stage = "Ion I- kết tủa trước tiên tạo AgI kết tủa màu vàng đậm không tan trong NH3.";
+        stage = "Ion I⁻ kết tủa trước tiên tạo AgI kết tủa màu vàng đậm không tan trong NH₃.";
         pptName = "AgI (Vàng đậm)";
         pptColor = "rgba(234, 179, 8, 0.95)";
       } else if (x <= 2.0) {
-        stage = "Ion Br- tiếp tục kết tủa tạo AgBr kết tủa màu vàng nhạt (ít tan trong NH3).";
+        stage = "Ion Br⁻ tiếp tục kết tủa tạo AgBr kết tủa màu vàng nhạt (ít tan trong NH₃).";
         pptName = "AgI + AgBr (Vàng nhạt)";
         pptColor = "rgba(253, 224, 71, 0.95)";
       } else {
-        stage = "Ion Cl- kết tủa tạo AgCl kết tủa màu trắng (tan hoàn toàn trong NH3 dư tạo phức).";
+        stage = "Ion Cl⁻ kết tủa tạo AgCl kết tủa màu trắng (tan hoàn toàn trong NH₃ dư tạo phức).";
         pptName = "AgI + AgBr + AgCl (Trắng)";
         pptColor = "rgba(248, 250, 252, 0.95)";
       }
@@ -463,7 +463,7 @@ const EXPERIMENTS: LabExperiment[] = [
     shortName: "Chuẩn độ HCl + NaOH",
     category: "titration",
     grade: 11,
-    initialSolution: "Dung dịch HCl 0.1M (100 mL, 0.01 mol H+)",
+    initialSolution: "Dung dịch HCl 0.1M (100 mL, 0.01 mol H⁺)",
     initialFormula: "\\ce{HCl (100 mL, 0.1M)}",
     reagent: "Dung dịch chuẩn NaOH 0.1M",
     reagentFormula: "\\ce{NaOH 0.1M}",
@@ -472,7 +472,7 @@ const EXPERIMENTS: LabExperiment[] = [
     initialColor: "rgba(148, 163, 184, 0.15)",
     initialDescription: "Dung dịch acid HCl có sẵn vài giọt chỉ thị Phenolphthalein (không màu trong acid).",
     yAxisLabel: "Giá trị pH dung dịch",
-    xAxisLabel: "V_NaOH nhỏ vào (mL)",
+    xAxisLabel: "V(NaOH) nhỏ vào (mL)",
     calculateState: (v) => {
       // v (mL) từ 0 đến 200
       let pH = 1.0;
@@ -514,7 +514,7 @@ const EXPERIMENTS: LabExperiment[] = [
     graphPoints: [
       { x: 0, y: 1 / 14, label: "pH=1.0 (Ban đầu)" },
       { x: 90, y: 2 / 14, label: "pH=2.0" },
-      { x: 100, y: 7 / 14, label: "Điểm tương đương (pH=7.0 -> Bước nhảy 8.3 hồng)" },
+      { x: 100, y: 7 / 14, label: "Điểm tương đương (pH=7.0 → Bước nhảy 8.3 hồng)" },
       { x: 110, y: 12 / 14, label: "pH=12.0" },
       { x: 200, y: 13 / 14, label: "pH=13.0 (Kiềm dư)" },
     ],
@@ -529,15 +529,15 @@ const EXPERIMENTS: LabExperiment[] = [
     shortName: "Glucose + Tollens",
     category: "organic",
     grade: 12,
-    initialSolution: "Dung dịch Glucose 1M (C6H12O6)",
+    initialSolution: "Dung dịch Glucose 1M (C₆H₁₂O₆)",
     initialFormula: "\\ce{C6H12O6}",
-    reagent: "Thuốc thử Tollens ([Ag(NH3)2]OH)",
+    reagent: "Thuốc thử Tollens ([Ag(NH₃)₂]OH)",
     reagentFormula: "\\ce{[Ag(NH3)2]OH}",
     reagentMaxMol: 3.0,
     initialColor: "rgba(148, 163, 184, 0.15)",
     initialDescription: "Dung dịch Glucose không màu trong suốt, thử với thuốc thử Tollens đun nóng.",
-    yAxisLabel: "n_Ag (mol)",
-    xAxisLabel: "n_Tollens (mol)",
+    yAxisLabel: "n(Ag) (mol)",
+    xAxisLabel: "n(Tollens) (mol)",
     calculateState: (x) => {
       const agPpt = Math.min(2.0, x);
       let stage = "";
@@ -546,7 +546,7 @@ const EXPERIMENTS: LabExperiment[] = [
       if (x <= 0.05) {
         stage = "Dung dịch Glucose và thuốc thử Tollens chưa đun nóng.";
       } else if (x < 2.0) {
-        stage = "Khi đun nóng nhẹ, nhóm aldehyde (-CHO) của Glucose khử ion [Ag(NH3)2]+ giải phóng kim loại Silver (Ag) sáng bóng.";
+        stage = "Khi đun nóng nhẹ, nhóm aldehyde (-CHO) của Glucose khử ion [Ag(NH₃)₂]⁺ giải phóng kim loại Silver (Ag) sáng bóng.";
         mirror = true;
       } else {
         stage = "1 mol Glucose đã khử hoàn toàn tạo 2 mol kim loại Silver (Ag) bám dính sáng loáng như gương soi trên thành ống nghiệm!";
@@ -574,27 +574,27 @@ const EXPERIMENTS: LabExperiment[] = [
   },
   {
     id: "biuret-protein",
-    name: "Phản ứng màu Biuret: Lòng trắng trứng (Protein) + Cu(OH)2 tím",
+    name: "Phản ứng màu Biuret: Lòng trắng trứng (Protein) + Cu(OH)₂ tím",
     shortName: "Protein + Biuret",
     category: "organic",
     grade: 12,
     initialSolution: "Dung dịch lòng trắng trứng (Albumin/Protein)",
     initialFormula: "\\ce{Albumin (Protein)}",
-    reagent: "Dung dịch CuSO4 trong môi trường NaOH",
+    reagent: "Dung dịch CuSO₄ trong môi trường NaOH",
     reagentFormula: "\\ce{CuSO4 + NaOH}",
     reagentMaxMol: 2.0,
     initialColor: "rgba(241, 245, 249, 0.25)",
     initialDescription: "Dung dịch lòng trắng trứng (protein) hơi sánh, có sẵn môi trường kiềm NaOH.",
     yAxisLabel: "Độ đậm phức màu tím",
-    xAxisLabel: "Lượng Cu2+ nhỏ vào (mol)",
+    xAxisLabel: "Lượng Cu²⁺ nhỏ vào (mol)",
     calculateState: (x) => {
       let stage = "";
       let solColor = "rgba(241, 245, 249, 0.25)";
 
       if (x <= 0.05) {
-        stage = "Dung dịch protein trong môi trường kiềm chưa nhỏ CuSO4.";
+        stage = "Dung dịch protein trong môi trường kiềm chưa nhỏ CuSO₄.";
       } else if (x < 1.0) {
-        stage = "Nhỏ vài giọt CuSO4, Cu(OH)2 sinh ra lập tức phản ứng với các liên kết peptide (-CO-NH-) của protein tạo phức chất màu tím nhạt.";
+        stage = "Nhỏ vài giọt CuSO₄, Cu(OH)₂ sinh ra lập tức phản ứng với các liên kết peptide (-CO-NH-) của protein tạo phức chất màu tím nhạt.";
         solColor = "rgba(168, 85, 247, 0.6)"; // Tím nhạt
       } else {
         stage = "Các liên kết peptide đã tạo phức hoàn toàn với ion đồng, dung dịch chuyển sang MÀU TÍM ĐẶC TRƯNG (Phản ứng màu Biuret nhận biết protein)!";
@@ -616,25 +616,25 @@ const EXPERIMENTS: LabExperiment[] = [
     },
     graphPoints: [
       { x: 0, y: 0 },
-      { x: 1, y: 1.0, label: "Tạo phức màu tím cực đại (1 mol Cu2+)" },
+      { x: 1, y: 1.0, label: "Tạo phức màu tím cực đại (1 mol Cu²⁺)" },
       { x: 2, y: 1.0, label: "Màu tím ổn định không đổi" },
     ],
   },
   {
     id: "starch-iodine",
-    name: "Hồ tinh bột + Dung dịch I2 (Tạo phức màu xanh tím đặc trưng)",
-    shortName: "Tinh bột + I2",
+    name: "Hồ tinh bột + Dung dịch I₂ (Tạo phức màu xanh tím đặc trưng)",
+    shortName: "Tinh bột + I₂",
     category: "organic",
     grade: 12,
     initialSolution: "Dung dịch hồ tinh bột",
     initialFormula: "\\ce{(C6H10O5)_n}",
-    reagent: "Dung dịch Iodine (I2)",
+    reagent: "Dung dịch Iodine (I₂)",
     reagentFormula: "\\ce{I2}",
     reagentMaxMol: 2.0,
     initialColor: "rgba(248, 250, 252, 0.2)",
     initialDescription: "Dung dịch hồ tinh bột màu trắng sữa mờ.",
     yAxisLabel: "Cường độ màu xanh tím",
-    xAxisLabel: "Lượng I2 nhỏ vào (giọt)",
+    xAxisLabel: "Lượng I₂ nhỏ vào (giọt)",
     calculateState: (x) => {
       let stage = "";
       let solColor = "rgba(248, 250, 252, 0.2)";
@@ -642,17 +642,17 @@ const EXPERIMENTS: LabExperiment[] = [
       if (x <= 0.05) {
         stage = "Dung dịch hồ tinh bột ban đầu.";
       } else if (x < 1.0) {
-        stage = "Phân tử Iodine (I2) chui vào các ống xoắn của Amylose trong tinh bột, tạo phức màu xanh tím bắt mắt.";
+        stage = "Phân tử Iodine (I₂) chui vào các ống xoắn của Amylose trong tinh bột, tạo phức màu xanh tím bắt mắt.";
         solColor = "rgba(30, 58, 138, 0.7)";
       } else {
-        stage = "Toàn bộ cấu trúc xoắn của tinh bột đã hấp phụ I2, tạo MÀU XANH TÍM ĐẬM ĐẶC TRƯNG! (Nếu đun nóng thì mất màu, để nguội màu xanh tím xuất hiện lại).";
+        stage = "Toàn bộ cấu trúc xoắn của tinh bột đã hấp phụ I₂, tạo MÀU XANH TÍM ĐẬM ĐẶC TRƯNG! (Nếu đun nóng thì mất màu, để nguội màu xanh tím xuất hiện lại).";
         solColor = "rgba(30, 27, 75, 0.95)";
       }
 
       return {
         precipitateMol: Math.min(1.0, x),
         metricValue: x >= 1.0 ? "Xanh tím đậm" : "Xanh tím nhạt",
-        precipitateName: "Phức Amylose - I2",
+        precipitateName: "Phức Amylose - I₂",
         precipitateColor: "rgba(30, 27, 75, 0.95)",
         solutionColor: solColor,
         gasBubbles: false,
@@ -670,19 +670,19 @@ const EXPERIMENTS: LabExperiment[] = [
   },
   {
     id: "ethylene-bromine",
-    name: "Khí Ethylene (C2H4) làm mất màu nước Bromine da cam",
-    shortName: "Ethylene + Br2",
+    name: "Khí Ethylene (C₂H₄) làm mất màu nước Bromine da cam",
+    shortName: "Ethylene + Br₂",
     category: "organic",
     grade: 11,
-    initialSolution: "Nước Bromine da cam (1 mol Br2)",
+    initialSolution: "Nước Bromine da cam (1 mol Br₂)",
     initialFormula: "\\ce{Br2 (dung dịch da cam)}",
-    reagent: "Khí Ethylene (C2H4)",
+    reagent: "Khí Ethylene (C₂H₄)",
     reagentFormula: "\\ce{C2H4}",
     reagentMaxMol: 2.0,
     initialColor: "rgba(234, 88, 12, 0.85)", // Da cam đỏ
-    initialDescription: "Dung dịch nước Bromine (Br2) có màu vàng da cam đặc trưng.",
-    yAxisLabel: "Độ đậm màu dung dịch Br2",
-    xAxisLabel: "n_C2H4 sục vào (mol)",
+    initialDescription: "Dung dịch nước Bromine (Br₂) có màu vàng da cam đặc trưng.",
+    yAxisLabel: "Độ đậm màu dung dịch Br₂",
+    xAxisLabel: "n(C₂H₄) sục vào (mol)",
     calculateState: (x) => {
       const reacted = Math.min(1.0, x);
       const remainingColor = 1.0 - reacted;
@@ -691,7 +691,7 @@ const EXPERIMENTS: LabExperiment[] = [
       if (x <= 0.05) {
         stage = "Dung dịch nước Bromine màu da cam ban đầu chưa sục khí.";
       } else if (x < 1.0) {
-        stage = `Khí Ethylene sục vào phá vỡ liên kết pi (C=C), dung dịch da cam nhạt màu dần do Br2 phản ứng tạo 1,2-dibromoethane.`;
+        stage = `Khí Ethylene sục vào phá vỡ liên kết pi (C=C), dung dịch da cam nhạt màu dần do Br₂ phản ứng tạo 1,2-dibromoethane.`;
       } else {
         stage = "Dung dịch nước Bromine đã BỊ MẤT MÀU HOÀN TOÀN, trở nên trong suốt không màu!";
       }
@@ -710,8 +710,8 @@ const EXPERIMENTS: LabExperiment[] = [
       };
     },
     graphPoints: [
-      { x: 0, y: 1.0, label: "Br2 nguyên vẹn (100% màu da cam)" },
-      { x: 1, y: 0, label: "Mất màu hoàn toàn (1 mol C2H4 -> 0 mol Br2)" },
+      { x: 0, y: 1.0, label: "Br₂ nguyên vẹn (100% màu da cam)" },
+      { x: 1, y: 0, label: "Mất màu hoàn toàn (1 mol C₂H₄ → 0 mol Br₂)" },
       { x: 2, y: 0, label: "Dung dịch trong suốt" },
     ],
   },
@@ -721,19 +721,19 @@ const EXPERIMENTS: LabExperiment[] = [
   // ==========================================================================
   {
     id: "galvanic-zn-cu",
-    name: "Pin điện hóa Galvani Zn - Cu (Suất điện động chuẩn E° = 1.10 V)",
+    name: "Pin điện hóa Galvani Zn - Cu (Sức điện động chuẩn E° = 1.10 V)",
     shortName: "Pin Galvani Zn-Cu",
     category: "electrochem",
     grade: 12,
-    initialSolution: "Điện cực Kẽm (Zn) nhúng trong ZnSO4 1M",
+    initialSolution: "Điện cực Kẽm (Zn) nhúng trong ZnSO₄ 1M",
     initialFormula: "\\ce{Zn | ZnSO4 (1M) || CuSO4 (1M) | Cu}",
     reagent: "Cầu muối KCl & Đóng mạch điện",
     reagentFormula: "\\ce{KCl}",
     reagentMaxMol: 10.0, // phút hoạt động
     reagentUnit: "phút",
     initialColor: "rgba(14, 165, 233, 0.45)",
-    initialDescription: "Hai nửa pin Zn/Zn2+ và Cu/Cu2+ nối qua cầu muối KCl và vôn kế.",
-    yAxisLabel: "Suất điện động Pin E (V)",
+    initialDescription: "Hai nửa pin Zn/Zn²⁺ và Cu/Cu²⁺ nối qua cầu muối KCl và vôn kế.",
+    yAxisLabel: "Sức điện động Pin E (V)",
     xAxisLabel: "Thời gian phóng điện (phút)",
     calculateState: (t) => {
       const voltage = t > 0.05 ? 1.10 : 0.0;
@@ -742,9 +742,9 @@ const EXPERIMENTS: LabExperiment[] = [
       if (t <= 0.05) {
         stage = "Mạch hở: Chưa cắm cầu muối, điện thế kế chỉ 0.00 V.";
       } else if (t < 5.0) {
-        stage = "ĐÓNG MẠCH ĐIỆN: Vôn kế đo được suất điện động E° = 1.10 V. Dòng electron dịch chuyển từ cực âm Zn sang cực dương Cu qua dây dẫn!";
+        stage = "ĐÓNG MẠCH ĐIỆN: Vôn kế đo được sức điện động E° = 1.10 V. Dòng electron dịch chuyển từ cực âm Zn sang cực dương Cu qua dây dẫn!";
       } else {
-        stage = "Phản ứng tiếp diễn: Cực âm Zn tan dần (Zn -> Zn2+ + 2e), cực dương Cu có kim loại đồng đỏ bám dày thêm (Cu2+ + 2e -> Cu).";
+        stage = "Phản ứng tiếp diễn: Cực âm Zn tan dần (Zn → Zn²⁺ + 2e), cực dương Cu có kim loại đồng đỏ bám dày thêm (Cu²⁺ + 2e → Cu).";
       }
 
       return {
@@ -762,24 +762,24 @@ const EXPERIMENTS: LabExperiment[] = [
     },
     graphPoints: [
       { x: 0, y: 0, label: "Mạch hở (0V)" },
-      { x: 0.2, y: 1.1 / 1.5, label: "Suất điện động chuẩn E° = 1.10 V" },
+      { x: 0.2, y: 1.1 / 1.5, label: "Sức điện động chuẩn E° = 1.10 V" },
       { x: 10, y: 1.1 / 1.5, label: "Duy trì ổn định 1.10 V" },
     ],
   },
   {
     id: "electrolysis-cuso4",
-    name: "Điện phân dung dịch CuSO4 điện cực trơ (Thoát khí O2 & bám Cu đỏ)",
-    shortName: "Điện phân CuSO4",
+    name: "Điện phân dung dịch CuSO₄ điện cực trơ (Thoát khí O₂ & bám Cu đỏ)",
+    shortName: "Điện phân CuSO₄",
     category: "electrochem",
     grade: 12,
-    initialSolution: "Dung dịch Copper(II) sulfate (1 mol CuSO4)",
+    initialSolution: "Dung dịch Copper(II) sulfate (1 mol CuSO₄)",
     initialFormula: "\\ce{CuSO4}",
     reagent: "Dòng điện 1 chiều (Điện áp U)",
     reagentFormula: "\\ce{e^{-}}",
     reagentMaxMol: 4.0, // Faraday
     reagentUnit: "F",
     initialColor: "rgba(14, 165, 233, 0.65)", // Xanh lam
-    initialDescription: "Dung dịch CuSO4 màu xanh lam với 2 điện cực than chì (Graphite).",
+    initialDescription: "Dung dịch CuSO₄ màu xanh lam với 2 điện cực than chì (Graphite).",
     yAxisLabel: "Khối lượng Cu bám (mol)",
     xAxisLabel: "Điện lượng q (F)",
     calculateState: (q) => {
@@ -788,11 +788,11 @@ const EXPERIMENTS: LabExperiment[] = [
       let stage = "";
 
       if (q <= 0.05) {
-        stage = "Dung dịch CuSO4 xanh lam ban đầu chưa bật dòng điện.";
+        stage = "Dung dịch CuSO₄ xanh lam ban đầu chưa bật dòng điện.";
       } else if (q < 2.0) {
-        stage = `Đang điện phân: Cathode (-) bám kim loại Đồng (Cu) màu đỏ; Anode (+) sủi bọt khí Oxygen (O2) không màu. Dung dịch nhạt màu dần.`;
+        stage = `Đang điện phân: Cathode (-) bám kim loại Đồng (Cu) màu đỏ; Anode (+) sủi bọt khí Oxygen (O₂) không màu. Dung dịch nhạt màu dần.`;
       } else {
-        stage = "Cu2+ đã điện phân hết hoàn toàn! Dung dịch chuyển thành H2SO4 trong suốt. Tiếp tục điện phân sẽ chỉ điện phân nước (H2O).";
+        stage = "Cu²⁺ đã điện phân hết hoàn toàn! Dung dịch chuyển thành H₂SO₄ trong suốt. Tiếp tục điện phân sẽ chỉ điện phân nước (H₂O).";
       }
 
       return {
@@ -804,14 +804,14 @@ const EXPERIMENTS: LabExperiment[] = [
         gasBubbles: q > 0.05,
         silverMirror: false,
         stageDescription: stage,
-        currentEquation: "\\ce{2CuSO4 + 2H2O ->[dpdd] 2Cu v (đỏ ở Catot) + O2 ^ (ở Anot) + 2H2SO4}",
+        currentEquation: "\\ce{2CuSO4 + 2H2O ->[dpdd] 2Cu v (đỏ ở Cathode) + O2 ^ (ở Anode) + 2H2SO4}",
         netIonicEquation: "\\ce{2Cu^{2+} + 2H2O ->[dpdd] 2Cu v + O2 ^ + 4H+}",
       };
     },
     graphPoints: [
       { x: 0, y: 0 },
       { x: 2, y: 1.0, label: "1 mol Cu bám (64g) khi truyền 2 Faraday" },
-      { x: 4, y: 1.0, label: "Lượng Cu bão hòa, bắt đầu điện phân H2O" },
+      { x: 4, y: 1.0, label: "Lượng Cu bão hòa, bắt đầu điện phân H₂O" },
     ],
   },
 ];
@@ -952,13 +952,13 @@ function ElectrolysisApparatus({
           {/* ANODE (+) TRÁI: Than chì trơ thoát khí O2 */}
           <div className="relative flex flex-col items-center w-10">
             <span className="text-[9px] font-mono font-black text-rose-300 bg-slate-950/95 px-2 py-0.5 rounded-full border border-rose-500/50 -mt-2 shadow-md">
-              ANOT (+)
+              ANODE (+)
             </span>
             {/* Đầu kẹp kim loại cực dương */}
             <div className="w-5 h-3.5 bg-gradient-to-r from-rose-600 to-rose-700 rounded-t border border-rose-400 shadow mt-0.5" />
             {/* Thân điện cực than chì Graphite đen mờ */}
             <div className="w-5 h-40 bg-gradient-to-r from-slate-800 via-slate-700 to-slate-900 rounded-b shadow-2xl border border-slate-600 relative overflow-hidden flex flex-col justify-around items-center">
-              {/* Luồng bọt khí Oxy sủi tăm liên tục khi có dòng điện */}
+              {/* Luồng bọt khí Oxygen sủi tăm liên tục khi có dòng điện */}
               {isOperating && (
                 <div className="absolute inset-0 flex flex-col justify-around items-center overflow-hidden">
                   <div className="w-2 h-2 rounded-full bg-white animate-bounce delay-75 shadow-sm" />
@@ -980,7 +980,7 @@ function ElectrolysisApparatus({
           {/* CATHODE (-) PHẢI: Than chì bám kim loại Đồng đỏ sáng bóng */}
           <div className="relative flex flex-col items-center w-10">
             <span className="text-[9px] font-mono font-black text-cyan-300 bg-slate-950/95 px-2 py-0.5 rounded-full border border-cyan-500/50 -mt-2 shadow-md">
-              CATOT (-)
+              CATHODE (-)
             </span>
             {/* Đầu kẹp kim loại cực âm */}
             <div className="w-5 h-3.5 bg-gradient-to-r from-slate-700 to-slate-800 rounded-t border border-slate-500 shadow mt-0.5" />
@@ -1063,14 +1063,14 @@ function GalvanicCellApparatus({
               DIGITAL VOLTMETER
             </span>
             <span className="text-[8px] font-mono text-slate-400">
-              {isOperating ? "MẠCH KÍN • ĐO SUẤT ĐIỆN ĐỘNG" : "MẠCH HỞ • CHƯA NỐI CẦU MUỐI"}
+              {isOperating ? "MẠCH KÍN • ĐO SỨC ĐIỆN ĐỘNG" : "MẠCH HỞ • CHƯA NỐI CẦU MUỐI"}
             </span>
           </div>
         </div>
 
         {/* LED Màn hình đo điện thế pin */}
         <div className="bg-black/95 px-3 py-1 rounded-lg border border-amber-500/40 shadow-inner flex flex-col items-center">
-          <span className="text-[8px] font-mono text-slate-400 font-bold">SUẤT ĐIỆN ĐỘNG (E°)</span>
+          <span className="text-[8px] font-mono text-slate-400 font-bold">SỨC ĐIỆN ĐỘNG (E°)</span>
           <span className="text-sm font-mono font-black text-amber-400 tracking-wider">
             {voltage}
           </span>
@@ -1128,7 +1128,7 @@ function GalvanicCellApparatus({
           {/* Dung dịch ZnSO4 không màu */}
           <div className="w-full h-[68%] bg-slate-400/15 border-t border-white/25 relative flex flex-col justify-end">
             <div className="w-full text-center pb-1 text-[8px] font-mono font-bold text-slate-300 bg-slate-950/60 py-0.5">
-              ZnSO₄ 1M (Cực âm Anot)
+              ZnSO₄ 1M (Cực âm Anode)
             </div>
           </div>
         </div>
@@ -1184,7 +1184,7 @@ function GalvanicCellApparatus({
           {/* Dung dịch CuSO4 màu xanh lam đậm đà */}
           <div className="w-full h-[68%] bg-sky-500/40 border-t border-white/25 relative flex flex-col justify-end shadow-inner">
             <div className="w-full text-center pb-1 text-[8px] font-mono font-bold text-cyan-200 bg-slate-950/60 py-0.5">
-              CuSO₄ 1M (Cực dương Catot)
+              CuSO₄ 1M (Cực dương Cathode)
             </div>
           </div>
         </div>
@@ -1979,7 +1979,7 @@ export default function VirtualLabPage() {
                     </div>
                   </div>
                   <div className="hidden sm:block text-right font-mono text-[11px] text-slate-400">
-                    <div>T_ban_đầu = 25.0°C</div>
+                    <div>T ban đầu = 25.0°C</div>
                     <div>ΔT = +{(sensorData.tempC - 25.0).toFixed(1)}°C</div>
                   </div>
                 </div>
@@ -2094,7 +2094,7 @@ export default function VirtualLabPage() {
                 Đồ Thị Biến Thiên Theo Thời Gian Thực
               </h3>
               <span className="text-xs font-mono text-amber-400 font-bold">
-                {state.metricValue || `n_kết tủa = ${state.precipitateMol.toFixed(2)} mol`}
+                {state.metricValue || `n(kết tủa) = ${state.precipitateMol.toFixed(2)} mol`}
               </span>
             </div>
 
@@ -2138,7 +2138,7 @@ export default function VirtualLabPage() {
                   textAnchor="end"
                   fontFamily="monospace"
                 >
-                  {experiment.xAxisLabel || "n_thuốc thử"}
+                  {experiment.xAxisLabel || "n(thuốc thử)"}
                 </text>
                 <text
                   x={padding - 8}
@@ -2148,7 +2148,7 @@ export default function VirtualLabPage() {
                   textAnchor="end"
                   fontFamily="monospace"
                 >
-                  {experiment.yAxisLabel || "n_kết tủa"}
+                  {experiment.yAxisLabel || "n(kết tủa)"}
                 </text>
 
                 {/* Theoretical Curve Line */}

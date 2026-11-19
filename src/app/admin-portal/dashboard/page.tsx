@@ -476,7 +476,7 @@ function AdminDashboardContent() {
                         </span>
                       ) : (
                         <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">
-                          {log.status}
+                          {log.status === "LOGGED_OUT" ? "Đã đăng xuất" : log.status}
                         </span>
                       )}
                     </td>

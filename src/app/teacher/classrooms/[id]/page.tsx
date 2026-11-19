@@ -597,44 +597,44 @@ export default function TeacherClassroomDetailPage({
       )}
 
       {/* 4 MAIN TABS */}
-      <section className="space-y-6">
-        <div className="flex items-center gap-2 overflow-x-auto sm:flex-wrap border-b border-slate-800/90 pb-3 scrollbar-none">
+      <section className="space-y-6 min-w-0">
+        <div className="flex items-center gap-2 overflow-x-auto sm:flex-wrap border-b border-slate-800/90 pb-3 scrollbar-none w-full max-w-full">
           <button
             type="button"
             onClick={() => setActiveTab("STREAM")}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
               activeTab === "STREAM"
                 ? "bg-[#00F5D4] text-slate-950 shadow-md shadow-[#00F5D4]/20"
                 : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800"
             }`}
           >
-            <Megaphone className="w-4 h-4" />
+            <Megaphone className="w-4 h-4 shrink-0" />
             <span>1. Bảng Tin &amp; Học Liệu ({detailData?.announcements?.length || 0})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("ASSIGNMENTS")}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
               activeTab === "ASSIGNMENTS"
                 ? "bg-[#00F5D4] text-slate-950 shadow-md shadow-[#00F5D4]/20"
                 : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800"
             }`}
           >
-            <FileCheck2 className="w-4 h-4" />
+            <FileCheck2 className="w-4 h-4 shrink-0" />
             <span>2. Bài Tập &amp; Kiểm Tra ({detailData?.assignments?.length || 0})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("MEMBERS")}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
               activeTab === "MEMBERS"
                 ? "bg-[#00F5D4] text-slate-950 shadow-md shadow-[#00F5D4]/20"
                 : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800"
             }`}
           >
-            <Users className="w-4 h-4" />
+            <Users className="w-4 h-4 shrink-0" />
             <span>3. Thành Viên Lớp ({detailData?.members?.length || 0})</span>
             {gradebook?.pendingMembersCount > 0 && (
               <span className="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black">
@@ -646,26 +646,26 @@ export default function TeacherClassroomDetailPage({
           <button
             type="button"
             onClick={() => setActiveTab("GRADEBOOK")}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
               activeTab === "GRADEBOOK"
                 ? "bg-[#00F5D4] text-slate-950 shadow-md shadow-[#00F5D4]/20"
                 : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800"
             }`}
           >
-            <FileSpreadsheet className="w-4 h-4" />
+            <FileSpreadsheet className="w-4 h-4 shrink-0" />
             <span>4. Bảng Điểm &amp; Phân Tích Lỗ Hổng</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("PROCTOR")}
-            className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
               activeTab === "PROCTOR"
                 ? "bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-md shadow-rose-500/25"
                 : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800"
             }`}
           >
-            <Video className="w-4 h-4 text-rose-400" />
+            <Video className="w-4 h-4 shrink-0 text-rose-400" />
             <span>5. Giám Sát Thi Trực Tiếp &amp; Camera</span>
             {activeProctorSessions.length > 0 && (
               <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black animate-pulse">
@@ -677,11 +677,11 @@ export default function TeacherClassroomDetailPage({
 
         {/* TAB 1: BẢNG TIN & HỌC LIỆU */}
         {activeTab === "STREAM" && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-in fade-in duration-150">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-in fade-in duration-150 min-w-0">
             {/* Form đăng tin */}
             <form
               onSubmit={handlePostAnnouncement}
-              className="lg:col-span-1 p-5 rounded-3xl bg-slate-900/90 border border-slate-800 space-y-4 h-fit"
+              className="lg:col-span-1 min-w-0 p-5 rounded-3xl bg-slate-900/90 border border-slate-800 space-y-4 h-fit"
             >
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
                 <Send className="w-4 h-4 text-[#00F5D4]" />
@@ -690,7 +690,7 @@ export default function TeacherClassroomDetailPage({
 
               <div className="space-y-1.5">
                 <label className="text-xs text-slate-300 font-semibold">
-                  Nội dung thông báo (hỗ trợ KaTeX + \\ce&#123;...&#125;) *
+                  Nội dung thông báo (hỗ trợ công thức Hóa học KaTeX) *
                 </label>
                 <textarea
                   rows={4}
@@ -725,7 +725,7 @@ export default function TeacherClassroomDetailPage({
             </form>
 
             {/* Danh sách thông báo */}
-            <div className="lg:col-span-2 space-y-4">
+            <div className="lg:col-span-2 min-w-0 space-y-4">
               {detailData?.announcements?.length === 0 ? (
                 <div className="p-10 rounded-3xl bg-slate-900/50 border border-slate-800 text-center text-xs text-slate-400">
                   Chưa có thông báo nào trên bảng tin lớp học này.
@@ -781,17 +781,17 @@ export default function TeacherClassroomDetailPage({
 
         {/* TAB 2: BÀI TẬP & KIỂM TRA */}
         {activeTab === "ASSIGNMENTS" && (
-          <div className="space-y-4 animate-in fade-in duration-150">
-            <div className="flex items-center justify-between">
+          <div className="space-y-4 animate-in fade-in duration-150 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <FileCheck2 className="w-4 h-4 text-[#00F5D4]" />
+                <FileCheck2 className="w-4 h-4 shrink-0 text-[#00F5D4]" />
                 Các Bài Kiểm Tra &amp; Đề Thi Đã Giao ({detailData?.assignments?.length || 0})
               </h3>
 
               <button
                 type="button"
                 onClick={() => setShowAssignModal(true)}
-                className="px-4 py-2 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs flex items-center gap-1.5 hover:brightness-110 cursor-pointer shadow-md shadow-[#00F5D4]/20"
+                className="px-4 py-2 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs flex items-center gap-1.5 hover:brightness-110 cursor-pointer shadow-md shadow-[#00F5D4]/20 shrink-0"
               >
                 <Plus className="w-4 h-4" />
                 <span>Giao Đề Kiểm Tra Mới</span>
@@ -913,12 +913,12 @@ export default function TeacherClassroomDetailPage({
 
         {/* TAB 3: THÀNH VIÊN LỚP */}
         {activeTab === "MEMBERS" && (
-          <div className="space-y-5 animate-in fade-in duration-150">
+          <div className="space-y-5 animate-in fade-in duration-150 min-w-0">
             {/* Top Bar thêm học sinh & duyệt tất cả */}
-            <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
+            <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-slate-900/90 border border-slate-800 min-w-0">
               <form
                 onSubmit={handleAddStudent}
-                className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]"
+                className="flex flex-wrap items-center gap-2 flex-1 min-w-0 w-full sm:w-auto"
               >
                 <input
                   type="email"
@@ -926,12 +926,12 @@ export default function TeacherClassroomDetailPage({
                   value={studentEmail}
                   onChange={(e) => setStudentEmail(e.target.value)}
                   placeholder="Thêm học sinh qua địa chỉ @gmail.com..."
-                  className="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
+                  className="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={addingStudent}
-                  className="px-4 py-2 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer shrink-0"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   <span>{addingStudent ? "Đang thêm..." : "Thêm Vào Lớp"}</span>
@@ -951,8 +951,8 @@ export default function TeacherClassroomDetailPage({
             </div>
 
             {/* Table danh sách học sinh */}
-            <div className="overflow-x-auto rounded-2xl border border-slate-800">
-              <table className="w-full text-left border-collapse text-xs">
+            <div className="w-full max-w-full overflow-x-auto rounded-2xl border border-slate-800">
+              <table className="w-full min-w-[640px] text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-950/90 text-slate-400 border-b border-slate-800">
                     <th className="py-3 px-4">Họ và Tên Học Sinh</th>
@@ -965,7 +965,13 @@ export default function TeacherClassroomDetailPage({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/70 bg-slate-900/60">
-                  {detailData?.members?.map((m: any) => (
+                  {!detailData?.members || detailData.members.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="py-8 px-4 text-center text-slate-400">
+                        Chưa có học sinh nào trong lớp học này. Hãy chia sẻ mã lớp hoặc thêm học sinh bằng Gmail.
+                      </td>
+                    </tr>
+                  ) : detailData.members.map((m: any) => (
                     <tr key={m.id} className="hover:bg-slate-800/40 transition">
                       <td className="py-3.5 px-4 font-bold text-white">{m.student.fullName}</td>
                       <td className="py-3.5 px-4 text-slate-300 font-mono">{m.student.email}</td>
@@ -1021,7 +1027,7 @@ export default function TeacherClassroomDetailPage({
 
         {/* TAB 4: BẢNG ĐIỂM & PHÂN TÍCH LỖ HỔNG CỦA LỚP */}
         {activeTab === "GRADEBOOK" && gradebook && (
-          <div className="space-y-6 animate-in fade-in duration-150">
+          <div className="space-y-6 animate-in fade-in duration-150 min-w-0">
             {/* Top Gradebook Summary Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
               <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
@@ -1051,24 +1057,24 @@ export default function TeacherClassroomDetailPage({
             </div>
 
             {/* BẢNG ĐIỂM CHI TIẾT TỪNG HỌC SINH */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
+            <div className="space-y-3 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <FileSpreadsheet className="w-4 h-4 text-[#00F5D4]" />
+                  <FileSpreadsheet className="w-4 h-4 shrink-0 text-[#00F5D4]" />
                   Bảng Điểm Tổng Hợp Toàn Bộ Đề Kiểm Tra Trong Lớp
                 </h3>
                 <button
                   type="button"
                   onClick={handleDownloadCsv}
-                  className="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
                 >
-                  <Download className="w-3.5 h-3.5" />
+                  <Download className="w-3.5 h-3.5 shrink-0" />
                   <span>Xuất File CSV (Excel)</span>
                 </button>
               </div>
 
-              <div className="overflow-x-auto rounded-2xl border border-slate-800">
-                <table className="w-full text-left border-collapse text-xs">
+              <div className="w-full max-w-full overflow-x-auto rounded-2xl border border-slate-800">
+                <table className="w-full min-w-[640px] text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-950/90 text-slate-400 border-b border-slate-800">
                       <th className="py-3 px-4">Hạng</th>
@@ -1084,7 +1090,16 @@ export default function TeacherClassroomDetailPage({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/70 bg-slate-900/60">
-                    {gradebook.students.map((st: any) => (
+                    {!gradebook.students || gradebook.students.length === 0 ? (
+                      <tr>
+                        <td
+                          colSpan={4 + (gradebook.assignments?.length || 0)}
+                          className="py-8 px-4 text-center text-slate-400"
+                        >
+                          Chưa có dữ liệu điểm số của học sinh trong lớp này.
+                        </td>
+                      </tr>
+                    ) : gradebook.students.map((st: any) => (
                       <tr key={st.studentId} className="hover:bg-slate-800/40 transition">
                         <td className="py-3.5 px-4 font-black text-amber-400">#{st.rank}</td>
                         <td className="py-3.5 px-4">
@@ -1127,7 +1142,7 @@ export default function TeacherClassroomDetailPage({
 
             {/* PHÂN TÍCH LỖ HỔNG KIẾN THỨC CỦA LỚP */}
             <div className="p-6 rounded-3xl bg-slate-900/90 border border-[#FF2A85]/35 space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-base font-bold text-white flex items-center gap-2">
                     <Flame className="w-5 h-5 text-[#FF2A85]" />
@@ -1199,7 +1214,7 @@ export default function TeacherClassroomDetailPage({
 
         {/* TAB 5: GIÁM SÁT THI TRỰC TIẾP & CAMERA (LIVE PROCTOR) */}
         {activeTab === "PROCTOR" && (
-          <div className="space-y-6 animate-in fade-in duration-150">
+          <div className="space-y-6 animate-in fade-in duration-150 min-w-0">
             {/* Control Bar & Live Stats */}
             <div className="lab-glass-card rounded-3xl p-5 sm:p-6 border border-rose-500/30 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3">

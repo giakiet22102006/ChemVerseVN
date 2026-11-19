@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, Suspense } from "react";
+import React, { useEffect, useState, useMemo, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -18,9 +18,47 @@ import {
   RotateCcw,
   Trophy,
   Filter,
+  Search,
+  X,
 } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 import { useSessionGuard } from "@/components/security/SessionGuardProvider";
+
+const SUB_MAP: Record<string, string> = {
+  "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄",
+  "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉",
+};
+const SUP_MAP: Record<string, string> = {
+  "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴",
+  "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹",
+  "+": "⁺", "-": "⁻",
+};
+const toSub = (s: string) => s.replace(/\d/g, (d) => SUB_MAP[d] || d);
+const toSup = (s: string) => s.replace(/[0-9+-]/g, (c) => SUP_MAP[c] || c);
+
+function formatChemicalProse(text: string): string {
+  if (!text) return "";
+  return text
+    .replace(/Delta_([rf])\s*H\^o_298/g, (_, k) => (k === "r" ? "ΔᵣH°₂₉₈" : "ΔfH°₂₉₈"))
+    .replace(/10\^(-?\d+)/g, (_, p) => "10" + toSup(p))
+    .replace(/\bNOx\b/g, "NOₓ")
+    .replace(/([A-Za-z0-9\)])(\d+[+-])(?=$|[\s,.;:)\]])/g, (_, base, chg) => base + toSup(chg))
+    .replace(/\b(H|Na|K|Ag|NH4|Cl|Br|I|OH|NO3|HCO3|CH3COO)([+-])(?=$|[\s,.;:)\]])/g, (_, base, sgn) => base + (sgn === "+" ? "⁺" : "⁻"))
+    .replace(/\b((?:[A-Z][a-z]?\d*|\([A-Za-z0-9]+\)\d*)+)/g, (m) => {
+      if (!/[A-Z]/.test(m) || !/\d/.test(m)) return m;
+      if (/^L\d+$/.test(m)) return m;
+      return m.replace(/(?<=[A-Za-z\)])(\d+)/g, (d) => toSub(d));
+    })
+    .replace(/\)(n)\b/g, ")ₙ");
+}
+
+function renderIupacSymbol(sym: string) {
+  if (/\d/.test(sym) && !/\s/.test(sym)) {
+    const normalized = sym.replace(/\)(n)$/, ")_$1");
+    return <ChemFormula content={`\\ce{${normalized}}`} />;
+  }
+  return sym;
+}
 
 interface LessonItem {
   id: string;
@@ -65,6 +103,9 @@ function StudentLearnRoadmapContent() {
   const [topics, setTopics] = useState<TopicItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [completedSlugs, setCompletedSlugs] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedSeries, setSelectedSeries] = useState<"ALL" | "KNTT" | "CTST" | "CD">("ALL");
+  const [selectedTopicCode, setSelectedTopicCode] = useState<string>("ALL");
 
   // Update selected grade if searchParams changes
   useEffect(() => {
@@ -108,8 +149,57 @@ function StudentLearnRoadmapContent() {
   };
 
   useEffect(() => {
+    setSelectedTopicCode("ALL");
     fetchTopics(selectedGrade);
   }, [selectedGrade]);
+
+  const seriesTopics = useMemo(() => {
+    if (selectedSeries === "ALL") return topics;
+    return topics.filter((t) => t.textbookSeries === selectedSeries);
+  }, [topics, selectedSeries]);
+
+  const filteredTopics = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return seriesTopics
+      .filter((topic) => {
+        if (selectedTopicCode !== "ALL" && topic.code !== selectedTopicCode) {
+          return false;
+        }
+        if (!q) return true;
+        const topicMatch =
+          topic.title.toLowerCase().includes(q) ||
+          topic.description.toLowerCase().includes(q) ||
+          topic.code.toLowerCase().includes(q);
+        const lessonMatch = (topic.lessons || []).some(
+          (l) =>
+            l.title.toLowerCase().includes(q) ||
+            l.summary.toLowerCase().includes(q)
+        );
+        return topicMatch || lessonMatch;
+      })
+      .map((topic) => {
+        if (!q) return topic;
+        const topicMatch =
+          topic.title.toLowerCase().includes(q) ||
+          topic.description.toLowerCase().includes(q) ||
+          topic.code.toLowerCase().includes(q);
+        if (topicMatch) return topic;
+        return {
+          ...topic,
+          lessons: (topic.lessons || []).filter(
+            (l) =>
+              l.title.toLowerCase().includes(q) ||
+              l.summary.toLowerCase().includes(q)
+          ),
+        };
+      });
+  }, [seriesTopics, selectedTopicCode, searchQuery]);
+
+  const handleResetFilters = () => {
+    setSearchQuery("");
+    setSelectedSeries("ALL");
+    setSelectedTopicCode("ALL");
+  };
 
   // Smooth scroll to topic if hash or topicParam is present
   useEffect(() => {
@@ -218,6 +308,79 @@ function StudentLearnRoadmapContent() {
         </div>
       </section>
 
+      {/* Search, Textbook Series & Topic Filter Bar */}
+      <section className="rounded-2xl lab-glass-card border border-slate-800 p-4 sm:p-5 space-y-3">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+          {/* Search Input */}
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm tên chuyên đề, bài học, từ khóa (VD: Ester, Glucose, Điện phân...)"
+              className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-[#00F5D4] text-xs sm:text-sm text-white placeholder:text-slate-500 outline-none transition"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Xóa từ khóa tìm kiếm"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Textbook Series Pills */}
+          <div className="flex flex-wrap items-center gap-1.5 bg-slate-950/80 p-1 rounded-xl border border-slate-800">
+            {(
+              [
+                { id: "ALL", label: "Tất cả sách" },
+                { id: "KNTT", label: "KNTT" },
+                { id: "CTST", label: "CTST" },
+                { id: "CD", label: "CD" },
+              ] as const
+            ).map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => {
+                  setSelectedSeries(s.id);
+                  setSelectedTopicCode("ALL");
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                  selectedSeries === s.id
+                    ? "bg-[#00F5D4] text-slate-950 shadow-sm"
+                    : "text-slate-400 hover:text-white"
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Topic Dropdown */}
+          <div className="flex items-center gap-2 bg-slate-950/90 px-3 py-2 rounded-xl border border-slate-800 lg:w-72">
+            <Filter className="w-4 h-4 text-[#00F5D4] shrink-0" />
+            <select
+              value={selectedTopicCode}
+              onChange={(e) => setSelectedTopicCode(e.target.value)}
+              aria-label="Lọc theo chuyên đề"
+              className="w-full min-w-0 bg-slate-950 text-xs sm:text-sm text-slate-200 font-semibold outline-none cursor-pointer"
+            >
+              <option value="ALL">Tất cả chuyên đề ({seriesTopics.length})</option>
+              {seriesTopics.map((t) => (
+                <option key={t.code} value={t.code}>
+                  {t.title}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </section>
+
       {/* 2. Danh sách Chuyên đề & Cây Kỹ Năng Bài Học (Skill Tree Roadmap) */}
       {loading ? (
         <div className="py-20 text-center text-slate-400 text-sm">
@@ -230,14 +393,30 @@ function StudentLearnRoadmapContent() {
           <button
             type="button"
             onClick={() => setSelectedGrade(12)}
-            className="px-4 py-2 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs"
+            className="px-4 py-2 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs cursor-pointer"
           >
             Chuyển sang Lớp 12 trọng tâm
           </button>
         </div>
+      ) : filteredTopics.length === 0 ? (
+        <div className="p-12 text-center text-slate-400 bg-slate-900/50 rounded-3xl border border-slate-800 space-y-3">
+          <p className="text-sm text-white font-semibold">
+            Không tìm thấy chuyên đề hoặc bài học nào khớp với bộ lọc hiện tại.
+          </p>
+          <p className="text-xs text-slate-400">
+            Thử đổi từ khóa, chọn lại bộ sách giáo khoa hoặc xóa bộ lọc để xem toàn bộ lộ trình Lớp {selectedGrade}.
+          </p>
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            className="px-5 py-2.5 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs cursor-pointer"
+          >
+            Xóa bộ lọc
+          </button>
+        </div>
       ) : (
         <div className="space-y-8">
-          {topics.map((topic, topicIdx) => {
+          {filteredTopics.map((topic, topicIdx) => {
             const topicLessons = topic.lessons || [];
             const topicCompletedCount = topicLessons.filter((l) =>
               completedSlugs.includes(l.slug)
@@ -270,7 +449,7 @@ function StudentLearnRoadmapContent() {
                 {/* Tiêu đề Chuyên đề */}
                 <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 border-b border-slate-800/80 pb-5">
                   <div className="flex items-center gap-4">
-                    {/* Badge Ô nguyên tố nhận diện */}
+                    {/* Badge Sư phạm nhận diện Chuyên đề & Khối lớp */}
                     <div
                       className="w-14 h-14 rounded-2xl flex flex-col items-center justify-center p-1 font-mono shrink-0 shadow-lg"
                       style={{
@@ -280,16 +459,16 @@ function StudentLearnRoadmapContent() {
                       }}
                     >
                       <span
-                        className="text-xs font-bold"
+                        className="text-[10px] font-bold uppercase tracking-wider"
                         style={{ color: topic.colorAccent }}
                       >
-                        {topic.atomicNumber}
+                        CĐ {String(topicIdx + 1).padStart(2, "0")}
                       </span>
                       <span
-                        className="text-lg font-black leading-none"
+                        className="text-base font-black leading-none mt-0.5"
                         style={{ color: topic.colorAccent }}
                       >
-                        {topic.elementSymbol}
+                        L{topic.grade || selectedGrade}
                       </span>
                     </div>
 
@@ -339,9 +518,11 @@ function StudentLearnRoadmapContent() {
                     {iupacTerms.slice(0, 4).map((term, i) => (
                       <span
                         key={i}
-                        className="text-[11px] px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-800 text-slate-200 font-mono"
+                        className="text-[11px] px-2 py-0.5 rounded-lg bg-slate-900/90 border border-slate-800 text-slate-200 font-mono inline-flex items-center gap-1"
                       >
-                        {term.symbol} ➔ <strong className="text-[#00F5D4]">{term.iupacName}</strong>
+                        <span>{renderIupacSymbol(term.symbol)}</span>
+                        <span>➔</span>
+                        <strong className="text-[#00F5D4]">{term.iupacName}</strong>
                       </span>
                     ))}
                   </div>
@@ -399,7 +580,7 @@ function StudentLearnRoadmapContent() {
                                 )}
                               </div>
                               <p className="text-xs text-slate-400 line-clamp-2">
-                                {lesson.summary}
+                                {formatChemicalProse(lesson.summary)}
                               </p>
                               <div className="flex items-center gap-3 text-[11px] text-slate-500 font-mono pt-1">
                                 <span className="flex items-center gap-1 text-slate-400">

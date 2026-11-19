@@ -29,6 +29,13 @@ import { ChemFormula } from "@/components/chem/ChemFormula";
 import { FullGradingResult } from "@/lib/exam-grading";
 import { ExamExportModal } from "@/components/exam/ExamExportModal";
 
+const COGNITIVE_LEVEL_LABELS: Record<string, string> = {
+  NHAN_BIET: "Nhận biết",
+  THONG_HIEU: "Thông hiểu",
+  VAN_DUNG: "Vận dụng",
+  VAN_DUNG_CAO: "Vận dụng cao",
+};
+
 interface QuestionData {
   id: string;
   partNumber: number;
@@ -105,6 +112,18 @@ export default function ExamTakingPage() {
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
 
+  // LocalStorage draft persistence state + hydration guard
+  const draftKey = `chemverse_exam_draft_${examId}`;
+  const draftHydratedRef = useRef<boolean>(false);
+  const [hasRestoredDraft, setHasRestoredDraft] = useState<boolean>(false);
+  const [lastDraftSavedAt, setLastDraftSavedAt] = useState<string | null>(null);
+
+  useEffect(() => {
+    draftHydratedRef.current = false;
+    setHasRestoredDraft(false);
+    setLastDraftSavedAt(null);
+  }, [examId]);
+
   // Load Exam
   useEffect(() => {
     async function loadExam() {
@@ -129,6 +148,88 @@ export default function ExamTakingPage() {
     }
     loadExam();
   }, [examId]);
+
+  // Hydrate exam draft from localStorage once exam is loaded
+  useEffect(() => {
+    if (loading || !exam || draftHydratedRef.current) return;
+    draftHydratedRef.current = true;
+    if (typeof window === "undefined") return;
+
+    try {
+      const raw = localStorage.getItem(draftKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object") return;
+
+      const p1 = parsed.part1Answers && typeof parsed.part1Answers === "object" ? parsed.part1Answers : {};
+      const p2 = parsed.part2Answers && typeof parsed.part2Answers === "object" ? parsed.part2Answers : {};
+      const p3 = parsed.part3Answers && typeof parsed.part3Answers === "object" ? parsed.part3Answers : {};
+      const maxQ = exam.questions?.length || 28;
+      const qNum =
+        typeof parsed.activeQuestionNumber === "number" &&
+        parsed.activeQuestionNumber >= 1 &&
+        parsed.activeQuestionNumber <= maxQ
+          ? parsed.activeQuestionNumber
+          : 1;
+
+      const hasAnyAnswer =
+        Object.keys(p1).length > 0 ||
+        Object.keys(p2).length > 0 ||
+        Object.keys(p3).length > 0;
+
+      if (hasAnyAnswer || qNum > 1) {
+        setPart1Answers(p1);
+        setPart2Answers(p2);
+        setPart3Answers(p3);
+        setActiveQuestionNumber(qNum);
+        setHasRestoredDraft(true);
+        if (typeof parsed.savedAt === "string") {
+          setLastDraftSavedAt(parsed.savedAt);
+        }
+      }
+    } catch {
+      // Bỏ qua nếu dữ liệu nháp trong localStorage không hợp lệ
+    }
+  }, [loading, exam, draftKey]);
+
+  // Persist exam draft to localStorage after hydration
+  useEffect(() => {
+    if (!draftHydratedRef.current || loading || !exam || gradingResult) return;
+    if (typeof window === "undefined") return;
+
+    const hasAnyData =
+      Object.keys(part1Answers).length > 0 ||
+      Object.keys(part2Answers).length > 0 ||
+      Object.keys(part3Answers).length > 0 ||
+      activeQuestionNumber > 1;
+
+    try {
+      if (!hasAnyData) {
+        localStorage.removeItem(draftKey);
+        setLastDraftSavedAt(null);
+        return;
+      }
+      const nowLabel = new Date().toLocaleTimeString("vi-VN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+      localStorage.setItem(
+        draftKey,
+        JSON.stringify({
+          part1Answers,
+          part2Answers,
+          part3Answers,
+          activeQuestionNumber,
+          savedAt: nowLabel,
+          updatedAt: Date.now(),
+        })
+      );
+      setLastDraftSavedAt(nowLabel);
+    } catch {
+      // Bỏ qua nếu trình duyệt chặn hoặc đầy localStorage
+    }
+  }, [part1Answers, part2Answers, part3Answers, activeQuestionNumber, loading, exam, gradingResult, draftKey]);
 
   // Timer Tick
   useEffect(() => {
@@ -191,6 +292,7 @@ export default function ExamTakingPage() {
   // Handler for Part 1 choice
   const handleSelectPart1 = (qNum: number, optKey: string) => {
     if (gradingResult) return;
+    setHasRestoredDraft(false);
     setPart1Answers((prev) => ({
       ...prev,
       [String(qNum)]: optKey,
@@ -204,6 +306,7 @@ export default function ExamTakingPage() {
     value: boolean
   ) => {
     if (gradingResult) return;
+    setHasRestoredDraft(false);
     setPart2Answers((prev) => {
       const existing = prev[String(qNum)] || {};
       return {
@@ -224,6 +327,7 @@ export default function ExamTakingPage() {
    */
   const handleInputPart3 = (qNum: number, rawValue: string) => {
     if (gradingResult) return;
+    setHasRestoredDraft(false);
 
     // Filter characters: only allow 0-9, -, ., ,
     const filtered = rawValue.replace(/[^0-9\-.,]/g, "");
@@ -265,6 +369,11 @@ export default function ExamTakingPage() {
       if (json.ok) {
         setGradingResult(json.gradingResult);
         setTimerRunning(false);
+        try {
+          localStorage.removeItem(draftKey);
+        } catch {}
+        setHasRestoredDraft(false);
+        setLastDraftSavedAt(null);
       } else {
         alert("Lỗi khi nộp bài: " + (json.error || "Vui lòng thử lại"));
       }
@@ -284,6 +393,11 @@ export default function ExamTakingPage() {
       alert(`Bài kiểm tra này chỉ cho phép làm tối đa ${exam?.maxAttempts} lần. Bạn đã dùng hết số lượt quy định.`);
       return;
     }
+    try {
+      localStorage.removeItem(draftKey);
+    } catch {}
+    setHasRestoredDraft(false);
+    setLastDraftSavedAt(null);
     setGradingResult(null);
     setPart1Answers({});
     setPart2Answers({});
@@ -321,25 +435,31 @@ export default function ExamTakingPage() {
   const isLowTime = timeLeftSeconds < 5 * 60; // Dưới 5 phút
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-24 space-y-6">
       {/* Top Header & Sticky Control Bar */}
-      <section className="lab-glass-card rounded-2xl p-4 sm:p-5 border border-slate-800 flex flex-wrap items-center justify-between gap-4 sticky top-28 z-20 shadow-xl">
-        <div className="flex items-center gap-3">
+      <section className="lab-glass-card rounded-2xl p-4 sm:p-5 border border-slate-800 flex flex-wrap items-center justify-between gap-4 relative sm:sticky sm:top-28 z-30 shadow-xl">
+        <div className="flex items-center gap-3 min-w-0 max-w-full">
           <Link
             href="/student/exams"
-            className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white transition"
+            className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white transition shrink-0"
             title="Quay lại danh sách đề thi"
           >
             <ArrowLeft className="w-4 h-4" />
           </Link>
-          <div>
-            <div className="flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-[11px] font-bold">
                 {exam.code}
               </span>
               <span className="text-xs text-slate-400 font-mono hidden sm:inline">
                 28 CÂU • 50 PHÚT
               </span>
+              {!gradingResult && (hasRestoredDraft || lastDraftSavedAt) && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-mono text-[10px]">
+                  <Check className="w-3 h-3" />
+                  {hasRestoredDraft ? "Đã khôi phục nháp" : `Đã lưu nháp ${lastDraftSavedAt}`}
+                </span>
+              )}
             </div>
             <h1 className="text-sm sm:text-base font-bold text-white truncate max-w-md sm:max-w-xl">
               {exam.title}
@@ -530,13 +650,31 @@ export default function ExamTakingPage() {
                         [Câu {trap.questionNumber} — Mệnh đề {trap.subKey})]
                       </span>
                       <span className="text-slate-400">
-                        Em chọn: <strong className={trap.userChose ? "text-emerald-400" : "text-rose-400"}>{trap.userChose ? "ĐÚNG" : "SAI"}</strong> • Đáp án chuẩn:{" "}
-                        <strong className={trap.correctValue ? "text-emerald-400" : "text-rose-400"}>{trap.correctValue ? "ĐÚNG" : "SAI"}</strong>
+                        Em chọn:{" "}
+                        <strong
+                          className={
+                            trap.userChose === null || trap.userChose === undefined
+                              ? "text-amber-400"
+                              : trap.userChose
+                              ? "text-emerald-400"
+                              : "text-rose-400"
+                          }
+                        >
+                          {trap.userChose === null || trap.userChose === undefined
+                            ? "CHƯA CHỌN"
+                            : trap.userChose
+                            ? "ĐÚNG"
+                            : "SAI"}
+                        </strong>{" "}
+                        • Đáp án chuẩn:{" "}
+                        <strong className={trap.correctValue ? "text-emerald-400" : "text-rose-400"}>
+                          {trap.correctValue ? "ĐÚNG" : "SAI"}
+                        </strong>
                       </span>
                     </div>
 
                     <div className="text-slate-200 italic">
-                      &quot;{trap.statementText}&quot;
+                      <ChemFormula content={trap.statementText} />
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5 pt-1">
@@ -552,7 +690,8 @@ export default function ExamTakingPage() {
                     </div>
 
                     <div className="text-[11px] text-slate-300 bg-slate-900/80 p-2 rounded-lg border border-slate-800">
-                      <strong>AI Socratic phân tích:</strong> {trap.trapExplanation}
+                      <strong className="mr-1">AI Socratic phân tích:</strong>
+                      <ChemFormula content={trap.trapExplanation || ""} />
                     </div>
                   </div>
                 ))}
@@ -581,7 +720,7 @@ export default function ExamTakingPage() {
                       {currentQuestion.partNumber === 3 && "Phần III — Trắc nghiệm Trả lời ngắn điền số (0.25đ)"}
                     </span>
                     <span className="text-slate-400 block font-mono text-[11px]">
-                      Mức độ: {currentQuestion.cognitiveLevel}
+                      Mức độ: {COGNITIVE_LEVEL_LABELS[currentQuestion.cognitiveLevel] || currentQuestion.cognitiveLevel}
                     </span>
                   </div>
                 </div>
@@ -679,6 +818,7 @@ export default function ExamTakingPage() {
                       gradingResult?.questionResults[currentQuestion.orderIndex]?.subResults?.[
                         stmt.key
                       ];
+                    const effectiveChoice = subResult ? subResult.user : userVal;
 
                     return (
                       <div
@@ -687,6 +827,8 @@ export default function ExamTakingPage() {
                           subResult
                             ? subResult.isMatch
                               ? "bg-emerald-950/20 border-emerald-500/40"
+                              : subResult.user === null
+                              ? "bg-amber-950/20 border-amber-500/40"
                               : "bg-rose-950/25 border-rose-500/40"
                             : "bg-slate-950/70 border-slate-800"
                         }`}
@@ -701,8 +843,25 @@ export default function ExamTakingPage() {
                             </div>
                           </div>
 
-                          {/* Buttons Đúng / Sai */}
-                          <div className="flex items-center gap-2 shrink-0 self-end sm:self-center font-mono">
+                          {/* Buttons Đúng / Sai & Review Choice Badge */}
+                          <div className="flex flex-wrap items-center gap-2 shrink-0 self-end sm:self-center font-mono">
+                            {subResult && (
+                              <span
+                                className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold ${
+                                  subResult.user === null
+                                    ? "bg-amber-500/15 border-amber-500/40 text-amber-300"
+                                    : subResult.user
+                                    ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+                                    : "bg-rose-500/15 border-rose-500/40 text-rose-300"
+                                }`}
+                              >
+                                {subResult.user === null
+                                  ? "Chưa chọn"
+                                  : subResult.user
+                                  ? "Em chọn: ĐÚNG"
+                                  : "Em chọn: SAI"}
+                              </span>
+                            )}
                             <button
                               type="button"
                               onClick={() =>
@@ -710,7 +869,7 @@ export default function ExamTakingPage() {
                               }
                               disabled={Boolean(gradingResult)}
                               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                                userVal === true
+                                effectiveChoice === true
                                   ? "bg-emerald-500 text-slate-950 font-black shadow-md shadow-emerald-500/20"
                                   : "bg-slate-900 text-slate-400 hover:text-white border border-slate-800"
                               }`}
@@ -726,7 +885,7 @@ export default function ExamTakingPage() {
                               }
                               disabled={Boolean(gradingResult)}
                               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-                                userVal === false
+                                effectiveChoice === false
                                   ? "bg-rose-500 text-white font-black shadow-md shadow-rose-500/20"
                                   : "bg-slate-900 text-slate-400 hover:text-white border border-slate-800"
                               }`}
@@ -739,11 +898,29 @@ export default function ExamTakingPage() {
 
                         {/* Trap explanation in review mode */}
                         {subResult && !subResult.isMatch && (
-                          <div className="mt-2.5 pt-2 border-t border-rose-900/40 text-[11px] text-rose-300 flex items-start gap-2">
-                            <AlertTriangle className="w-4 h-4 text-[#FF2A85] shrink-0 mt-0.5" />
+                          <div
+                            className={`mt-2.5 pt-2 border-t text-[11px] flex items-start gap-2 ${
+                              subResult.user === null
+                                ? "border-amber-900/40 text-amber-200"
+                                : "border-rose-900/40 text-rose-300"
+                            }`}
+                          >
+                            <AlertTriangle
+                              className={`w-4 h-4 shrink-0 mt-0.5 ${
+                                subResult.user === null ? "text-amber-400" : "text-[#FF2A85]"
+                              }`}
+                            />
                             <div>
-                              <strong>Đáp án chuẩn: {stmt.isTrue ? "ĐÚNG" : "SAI"}.</strong>{" "}
-                              {stmt.trapExplanation || "Em đã bị gài bẫy ở mệnh đề này."}
+                              <strong className="mr-1">
+                                {subResult.user === null ? "Chưa chọn — " : ""}Đáp án chuẩn:{" "}
+                                {stmt.isTrue ? "ĐÚNG" : "SAI"}.
+                              </strong>
+                              <ChemFormula
+                                content={
+                                  stmt.trapExplanation ||
+                                  "Em cần xem lại kiến thức ở mệnh đề này."
+                                }
+                              />
                             </div>
                           </div>
                         )}
@@ -830,8 +1007,13 @@ export default function ExamTakingPage() {
                       <Flame className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                       <div>
                         <strong>Phương pháp bảo toàn cốt lõi:</strong>{" "}
-                        {gradingResult.questionResults[currentQuestion.orderIndex]?.conservationMethod ||
-                          currentQuestion.conservationMethod}
+                        <ChemFormula
+                          content={
+                            gradingResult.questionResults[currentQuestion.orderIndex]?.conservationMethod ||
+                            currentQuestion.conservationMethod ||
+                            ""
+                          }
+                        />
                       </div>
                     </div>
                   )}
@@ -1018,7 +1200,7 @@ export default function ExamTakingPage() {
 
       {/* Confirmation Modal */}
       {showConfirmModal && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="lab-glass-card max-w-md w-full rounded-3xl p-6 sm:p-7 border border-[#00F5D4]/40 space-y-5 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center gap-3 text-emerald-400">
               <Award className="w-6 h-6" />

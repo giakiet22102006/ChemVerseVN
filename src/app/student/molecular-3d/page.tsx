@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   HelpCircle,
   BookOpen,
+  X,
 } from "lucide-react";
 import { MolecularViewer3D } from "@/components/chem/MolecularViewer3D";
 import { completeQuest, addStudentXp } from "@/lib/gamification";
@@ -38,9 +39,17 @@ export default function Molecular3DPage() {
     <div className="min-h-screen bg-[#070B14] text-slate-100 p-3 sm:p-5 space-y-4">
       {/* Toast thông báo XP nhận được */}
       {rewardNotice && (
-        <div className="fixed top-20 right-6 z-50 bg-[#00F5D4]/20 border border-[#00F5D4] text-[#00F5D4] px-5 py-3 rounded-2xl shadow-2xl backdrop-blur-xl flex items-center gap-3 animate-in fade-in slide-in-from-top-4">
-          <Sparkles className="w-5 h-5 animate-spin" />
-          <span className="font-bold text-sm">{rewardNotice}</span>
+        <div className="fixed bottom-5 right-5 z-[60] max-w-sm bg-slate-900/95 border border-[#00F5D4] text-[#00F5D4] px-4 py-3 rounded-2xl shadow-2xl backdrop-blur-xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-4">
+          <Sparkles className="w-5 h-5 animate-spin shrink-0" />
+          <span className="font-bold text-xs sm:text-sm leading-snug">{rewardNotice}</span>
+          <button
+            type="button"
+            onClick={() => setRewardNotice(null)}
+            aria-label="Đóng thông báo"
+            className="p-1 rounded-lg hover:bg-[#00F5D4]/15 text-[#00F5D4] shrink-0 cursor-pointer transition"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
       )}
 

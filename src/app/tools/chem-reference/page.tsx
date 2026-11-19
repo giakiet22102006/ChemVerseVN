@@ -31,6 +31,8 @@ import {
 } from "@/lib/chem-data/solubility-electrochem";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 
+const formatPotential = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(2)}V`;
+
 export default function ChemReferencePage() {
   const [activeTab, setActiveTab] = useState<"solubility" | "electrochem">("solubility");
 
@@ -260,7 +262,7 @@ export default function ChemReferencePage() {
                           <ChemFormula content={`\\ce{${anion.formula}}`} />
                         </div>
                         <div className="text-[10px] text-slate-400 font-normal truncate">
-                          {anion.name}
+                          {anion.iupacName}
                         </div>
                       </th>
                     ))}
@@ -383,8 +385,7 @@ export default function ChemReferencePage() {
                                 : "text-rose-400"
                             }`}
                           >
-                            {couple.standardPotential > 0 ? "+" : ""}
-                            {couple.standardPotential.toFixed(2)}V
+                            {formatPotential(couple.standardPotential)}
                           </div>
                         </div>
                       );
@@ -438,7 +439,7 @@ export default function ChemReferencePage() {
                   >
                     {REDOX_SERIES.map((r) => (
                       <option key={r.id} value={r.id}>
-                        {r.displayName} ({r.standardPotential > 0 ? "+" : ""}{r.standardPotential}V)
+                        {r.displayName} ({formatPotential(r.standardPotential)})
                       </option>
                     ))}
                   </select>
@@ -458,19 +459,27 @@ export default function ChemReferencePage() {
                   >
                     {REDOX_SERIES.map((r) => (
                       <option key={r.id} value={r.id}>
-                        {r.displayName} ({r.standardPotential > 0 ? "+" : ""}{r.standardPotential}V)
+                        {r.displayName} ({formatPotential(r.standardPotential)})
                       </option>
                     ))}
                   </select>
                 </div>
               </div>
 
+              {/* Cảnh báo khi chọn 2 cặp trùng nhau */}
+              {!alphaResult.canReact && alphaResult.message && (
+                <div className="p-4 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-200 text-xs sm:text-sm font-medium flex items-center gap-3">
+                  <Info className="w-5 h-5 text-amber-400 shrink-0" />
+                  <span>{alphaResult.message}</span>
+                </div>
+              )}
+
               {/* Sơ đồ vẽ chữ Alpha trực quan */}
               {alphaResult.canReact && alphaResult.lowerCouple && alphaResult.higherCouple && (
                 <div className="p-6 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-6">
                   <div className="text-center">
                     <span className="text-xs font-mono text-slate-400">
-                      Sơ đồ diễn biến phản ứng theo nét vẽ chữ Alpha ($\alpha$):
+                      Sơ đồ diễn biến phản ứng theo nét vẽ chữ Alpha <ChemFormula content="($\alpha$)" />:
                     </span>
                   </div>
 
@@ -478,7 +487,7 @@ export default function ChemReferencePage() {
                     {/* Cặp thế điện cực thấp hơn bên trái */}
                     <div className="p-4 rounded-xl bg-slate-900/80 border border-sky-500/40 text-center space-y-2">
                       <div className="text-xs font-mono text-slate-400">
-                        Thế thấp hơn ({alphaResult.lowerCouple.standardPotential}V)
+                        Thế thấp hơn ({formatPotential(alphaResult.lowerCouple.standardPotential)})
                       </div>
                       <div className="text-lg font-bold text-sky-400">
                         <ChemFormula content={`\\ce{${alphaResult.lowerCouple.oxidizedForm}}`} />
@@ -498,7 +507,7 @@ export default function ChemReferencePage() {
                     {/* Nét chữ Alpha liên kết giữa 2 cặp */}
                     <div className="p-4 rounded-xl bg-slate-900/80 border border-rose-500/40 text-center space-y-2">
                       <div className="text-xs font-mono text-slate-400">
-                        Thế cao hơn (+{alphaResult.higherCouple.standardPotential}V)
+                        Thế cao hơn ({formatPotential(alphaResult.higherCouple.standardPotential)})
                       </div>
                       <div className="text-xl font-black text-[#FF2A85]">
                         <ChemFormula content={`\\ce{${alphaResult.higherCouple.oxidizedForm}}`} />
@@ -524,9 +533,9 @@ export default function ChemReferencePage() {
                     <div className="text-lg sm:text-xl text-white font-bold py-1">
                       <ChemFormula content={alphaResult.equation} />
                     </div>
-                    <p className="text-xs text-slate-300 max-w-2xl mx-auto leading-relaxed">
-                      {alphaResult.explanation}
-                    </p>
+                    <div className="text-xs text-slate-300 max-w-2xl mx-auto leading-relaxed">
+                      <ChemFormula content={alphaResult.explanation || ""} />
+                    </div>
                   </div>
                 </div>
               )}
@@ -542,7 +551,7 @@ export default function ChemReferencePage() {
                       Tính Sức Điện Động Chuẩn Của Pin Galvani (E°pin)
                     </h2>
                     <p className="text-xs text-slate-400">
-                      Công thức: E°pin = E°(Catot) - E°(Anot) &gt; 0
+                      Công thức: E°pin = E°(Cathode) - E°(Anode) &gt; 0
                     </p>
                   </div>
                 </div>
@@ -552,12 +561,12 @@ export default function ChemReferencePage() {
                 </div>
               </div>
 
-              {/* Bộ chọn Cực Anot & Cực Catot */}
+              {/* Bộ chọn Cực Anode & Cực Cathode */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
                   <label className="text-xs font-mono text-slate-400 flex items-center justify-between">
-                    <span>Cực Âm (Anot — Quá trình Oxi hóa):</span>
-                    <span className="text-amber-400 font-bold">{galvanicAnode.standardPotential}V</span>
+                    <span>Cực Âm (Anode — Quá trình Oxi hóa):</span>
+                    <span className="text-amber-400 font-bold">{formatPotential(galvanicAnode.standardPotential)}</span>
                   </label>
                   <select
                     value={galvanicAnode.id}
@@ -569,7 +578,7 @@ export default function ChemReferencePage() {
                   >
                     {REDOX_SERIES.map((r) => (
                       <option key={r.id} value={r.id}>
-                        {r.displayName} ({r.standardPotential > 0 ? "+" : ""}{r.standardPotential}V)
+                        {r.displayName} ({formatPotential(r.standardPotential)})
                       </option>
                     ))}
                   </select>
@@ -577,8 +586,8 @@ export default function ChemReferencePage() {
 
                 <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
                   <label className="text-xs font-mono text-slate-400 flex items-center justify-between">
-                    <span>Cực Dương (Catot — Quá trình Khử):</span>
-                    <span className="text-[#00F5D4] font-bold">+{galvanicCathode.standardPotential}V</span>
+                    <span>Cực Dương (Cathode — Quá trình Khử):</span>
+                    <span className="text-[#00F5D4] font-bold">{formatPotential(galvanicCathode.standardPotential)}</span>
                   </label>
                   <select
                     value={galvanicCathode.id}
@@ -590,7 +599,7 @@ export default function ChemReferencePage() {
                   >
                     {REDOX_SERIES.map((r) => (
                       <option key={r.id} value={r.id}>
-                        {r.displayName} ({r.standardPotential > 0 ? "+" : ""}{r.standardPotential}V)
+                        {r.displayName} ({formatPotential(r.standardPotential)})
                       </option>
                     ))}
                   </select>
@@ -609,7 +618,7 @@ export default function ChemReferencePage() {
                         galvanicResult.isValid ? "text-[#00F5D4]" : "text-rose-400"
                       }`}
                     >
-                      {galvanicResult.ePin > 0 ? `+${galvanicResult.ePin} V` : `${galvanicResult.ePin} V`}
+                      {galvanicResult.ePin > 0 ? `+${galvanicResult.ePin.toFixed(2)} V` : `${galvanicResult.ePin.toFixed(2)} V`}
                     </div>
                   </div>
 
@@ -631,8 +640,10 @@ export default function ChemReferencePage() {
                   <div className="text-xs font-mono text-slate-400">
                     Sơ đồ pin điện hóa (Quy ước IUPAC):
                   </div>
-                  <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 font-mono text-sm text-center text-[#00F5D4]">
-                    (-) {galvanicResult.cellDiagram} (+)
+                  <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 font-mono text-sm text-center text-[#00F5D4] overflow-x-auto">
+                    <span>(-) </span>
+                    <ChemFormula content={galvanicResult.cellDiagramTex} />
+                    <span> (+)</span>
                   </div>
                 </div>
 
@@ -640,7 +651,7 @@ export default function ChemReferencePage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs font-mono">
                   <div className="p-3.5 rounded-xl bg-slate-900/90 border border-amber-500/30 space-y-1">
                     <div className="text-amber-400 font-bold">
-                      Tại Anot (-) — Xảy ra quá trình Oxi hóa:
+                      Tại Anode (-) — Xảy ra quá trình Oxi hóa:
                     </div>
                     <div className="text-white text-sm">
                       <ChemFormula content={galvanicResult.anodeReaction} />
@@ -649,7 +660,7 @@ export default function ChemReferencePage() {
 
                   <div className="p-3.5 rounded-xl bg-slate-900/90 border border-[#00F5D4]/30 space-y-1">
                     <div className="text-[#00F5D4] font-bold">
-                      Tại Catot (+) — Xảy ra quá trình Khử:
+                      Tại Cathode (+) — Xảy ra quá trình Khử:
                     </div>
                     <div className="text-white text-sm">
                       <ChemFormula content={galvanicResult.cathodeReaction} />

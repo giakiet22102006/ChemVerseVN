@@ -32,6 +32,19 @@ import {
   Filter,
 } from "lucide-react";
 import moleculesDataJson from "@/data/molecules-thpt-2025.json";
+import { ChemFormula } from "@/components/chem/ChemFormula";
+
+function formatMoleculeFormulaTex(rawFormula: string): string {
+  if (!rawFormula || rawFormula === "Trống") return rawFormula;
+  const noteMatch = rawFormula.match(
+    /^(.+?)\s+(\([^)]*[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ][^)]*\))$/i
+  );
+  const normalizeCore = (s: string) => s.replace(/≡/g, "#").replace(/\)n\b/g, ")_n");
+  if (noteMatch) {
+    return `$\\ce{${normalizeCore(noteMatch[1])}}$ ${noteMatch[2]}`;
+  }
+  return `$\\ce{${normalizeCore(rawFormula)}}$`;
+}
 
 export type DisplayMode = "ball-stick" | "space-fill" | "wireframe";
 
@@ -100,13 +113,13 @@ export interface MoleculeDefinition {
 export const CATEGORY_LABELS: Record<string, string> = {
   all: "Tất cả chuyên đề",
   vsepr: "Hình học VSEPR & Vô cơ",
-  hydrocarbon: "Hiđrocacbon",
-  "alcohol-phenol": "Ancol - Phenol - Halogen",
-  "carbonyl-acid": "Anđehit - Xeton - Axit",
-  "ester-lipid": "Este - Lipit",
-  carbohydrate: "Cacbohiđrat",
-  "amine-amino-peptide": "Amin - Amino Axit - Peptit",
-  polymer: "Polime & Vật liệu",
+  hydrocarbon: "Hydrocarbon",
+  "alcohol-phenol": "Alcohol - Phenol - Halogen",
+  "carbonyl-acid": "Aldehyde - Ketone - Carboxylic Acid",
+  "ester-lipid": "Ester - Lipid",
+  carbohydrate: "Carbohydrate",
+  "amine-amino-peptide": "Amine - Amino Acid - Peptide",
+  polymer: "Polymer & Vật liệu",
   organic: "Hữu cơ cơ bản",
   biochem: "Hóa sinh",
   complex: "Phức chất",
@@ -115,13 +128,13 @@ export const CATEGORY_LABELS: Record<string, string> = {
 export const CATEGORY_FILTER_OPTIONS: { value: string; label: string }[] = [
   { value: "all", label: "Tất cả chuyên đề" },
   { value: "vsepr", label: "Hình học VSEPR & Vô cơ" },
-  { value: "hydrocarbon", label: "Hiđrocacbon" },
-  { value: "alcohol-phenol", label: "Ancol - Phenol - Halogen" },
-  { value: "carbonyl-acid", label: "Anđehit - Xeton - Axit" },
-  { value: "ester-lipid", label: "Este - Lipit" },
-  { value: "carbohydrate", label: "Cacbohiđrat" },
-  { value: "amine-amino-peptide", label: "Amin - Amino Axit - Peptit" },
-  { value: "polymer", label: "Polime & Vật liệu" },
+  { value: "hydrocarbon", label: "Hydrocarbon" },
+  { value: "alcohol-phenol", label: "Alcohol - Phenol - Halogen" },
+  { value: "carbonyl-acid", label: "Aldehyde - Ketone - Carboxylic Acid" },
+  { value: "ester-lipid", label: "Ester - Lipid" },
+  { value: "carbohydrate", label: "Carbohydrate" },
+  { value: "amine-amino-peptide", label: "Amine - Amino Acid - Peptide" },
+  { value: "polymer", label: "Polymer & Vật liệu" },
 ];
 
 export const ELEMENT_COLORS: Record<string, number> = {
@@ -1083,8 +1096,14 @@ export function MolecularViewer3D({
             <h2 className="text-lg sm:text-2xl font-black text-white flex items-center gap-2 truncate">
               <span>{currentMolecule.name}</span>
             </h2>
-            <div className="text-[11px] sm:text-xs font-mono text-slate-300 font-semibold truncate">
-              {currentMolecule.formula} • {currentMolecule.iupacName}
+            <div className="text-[11px] sm:text-xs font-mono text-slate-300 font-semibold truncate flex items-center gap-1.5">
+              {currentMolecule.formula === "Trống" ? (
+                <span>Trống</span>
+              ) : (
+                <ChemFormula content={formatMoleculeFormulaTex(currentMolecule.formula)} />
+              )}
+              <span>•</span>
+              <span className="truncate">{currentMolecule.iupacName}</span>
             </div>
           </div>
 
@@ -1256,7 +1275,7 @@ export function MolecularViewer3D({
                       >
                         <span className="truncate">{m.name}</span>
                         <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300 shrink-0">
-                          {m.formula}
+                          <ChemFormula content={formatMoleculeFormulaTex(m.formula)} />
                         </span>
                       </button>
                     );
@@ -1313,7 +1332,7 @@ export function MolecularViewer3D({
                     title="Tự động gắn thêm Hydrogen vào các vị trí hóa trị chưa bão hòa"
                   >
                     <Wand2 className="w-3.5 h-3.5" />
-                    <span>Bão Hòa Hydro</span>
+                    <span>Bão Hòa Hydrogen</span>
                   </button>
                   <button
                     type="button"
@@ -1388,21 +1407,21 @@ export function MolecularViewer3D({
                     onClick={() => handleLoadPreset("methane")}
                     className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] transition cursor-pointer"
                   >
-                    CH4
+                    <ChemFormula content="\ce{CH4}" />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleLoadPreset("ethanol")}
                     className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] transition cursor-pointer"
                   >
-                    C2H5OH
+                    <ChemFormula content="\ce{C2H5OH}" />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleLoadPreset("water")}
                     className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] transition cursor-pointer"
                   >
-                    H2O
+                    <ChemFormula content="\ce{H2O}" />
                   </button>
                   <button
                     type="button"

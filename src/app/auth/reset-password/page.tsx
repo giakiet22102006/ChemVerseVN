@@ -251,9 +251,13 @@ function ResetPasswordContent() {
 
         <form onSubmit={handleResetSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-300">Tài khoản Gmail</label>
+            <label htmlFor="reset-email" className="block text-xs font-semibold text-slate-300">
+              Tài khoản Gmail
+            </label>
             <input
+              id="reset-email"
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -294,6 +298,7 @@ function ResetPasswordContent() {
                   }}
                   type="text"
                   inputMode="numeric"
+                  aria-label={`Chữ số OTP thứ ${idx + 1}`}
                   maxLength={6}
                   value={digit}
                   onChange={(e) => handleDigitChange(idx, e.target.value)}
@@ -321,13 +326,15 @@ function ResetPasswordContent() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-300">
+            <label htmlFor="reset-new-password" className="block text-xs font-semibold text-slate-300">
               Mật khẩu mới (tối thiểu 8 ký tự)
             </label>
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
+                id="reset-new-password"
                 type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
                 required
                 minLength={8}
                 value={newPassword}
@@ -338,6 +345,7 @@ function ResetPasswordContent() {
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -346,13 +354,15 @@ function ResetPasswordContent() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-300">
+            <label htmlFor="reset-confirm-password" className="block text-xs font-semibold text-slate-300">
               Xác nhận mật khẩu mới
             </label>
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
+                id="reset-confirm-password"
                 type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
                 required
                 minLength={8}
                 value={confirmPassword}

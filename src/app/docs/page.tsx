@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Terminal, Code, Cpu, BookOpen, Layers, ArrowRight, ExternalLink, Sparkles, ShieldCheck, Box } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "ChemVerse VN — Tài Liệu Nhà Phát Triển, REST API v1, CLI Tool & MCP Server",
+  title: "Tài Liệu Nhà Phát Triển, REST API v1, CLI Tool & MCP Server",
   description:
     "Cổng tài liệu kỹ thuật dành cho nhà phát triển và AI Agents. Tích hợp dữ liệu Hóa học THPT qua REST API v1, CLI Tool, Model Context Protocol (MCP) và OpenAPI 3.1.",
   alternates: {

@@ -102,13 +102,15 @@ function ForgotPasswordContent() {
 
         <form onSubmit={handleRequestOtp} className="space-y-5">
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-300">
+            <label htmlFor="forgot-email" className="block text-xs font-semibold text-slate-300">
               Địa chỉ Gmail cần khôi phục
             </label>
             <div className="relative">
               <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
+                id="forgot-email"
                 type="email"
+                autoComplete="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}

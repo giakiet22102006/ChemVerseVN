@@ -10,6 +10,8 @@ export interface PeriodicElementCardProps {
   title: string;
   grade: number;
   textbookSeries: string;
+  topicCode?: string;
+  chapterIndex?: number;
   colorAccent?: string;
   iupacTerms?: Array<{ symbol: string; oldName?: string; iupacName: string }>;
   href?: string;
@@ -22,6 +24,8 @@ export function PeriodicElementCard({
   title,
   grade,
   textbookSeries,
+  topicCode,
+  chapterIndex,
   colorAccent = "#00F5D4",
   iupacTerms = [],
   href = "#",
@@ -34,6 +38,8 @@ export function PeriodicElementCard({
       atomicMass={atomicMass}
       grade={grade}
       textbookSeries={textbookSeries}
+      topicCode={topicCode}
+      chapterIndex={chapterIndex}
       colorAccent={colorAccent}
       iupacTerms={iupacTerms}
       href={href}

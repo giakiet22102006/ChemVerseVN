@@ -224,17 +224,19 @@ function LoginContent() {
 
             {/* Ô Email */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-300">
-                Địa chỉ Email
+              <label htmlFor="login-email" className="block text-xs font-semibold text-slate-300">
+                Địa chỉ Gmail
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
+                  id="login-email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com"
+                  placeholder="tenban@gmail.com"
                   className="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#00F5D4]"
                 />
               </div>
@@ -243,7 +245,9 @@ function LoginContent() {
             {/* Ô Mật khẩu */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <label className="block text-xs font-semibold text-slate-300">Mật khẩu</label>
+                <label htmlFor="login-password" className="block text-xs font-semibold text-slate-300">
+                  Mật khẩu
+                </label>
                 <Link
                   href={`/auth/forgot-password${email ? `?email=${encodeURIComponent(email)}` : ""}`}
                   className="text-xs text-[#00F5D4] hover:underline font-semibold"
@@ -254,7 +258,9 @@ function LoginContent() {
               <div className="relative">
                 <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
+                  id="login-password"
                   type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -264,6 +270,7 @@ function LoginContent() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}

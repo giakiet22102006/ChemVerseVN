@@ -2,11 +2,48 @@ import { GoogleGenAI } from "@google/genai";
 
 /**
  * CHEMVERSE VN — TRÍ TUỆ NHÂN TẠO HÓA HỌC (@google/genai)
- * Sử dụng model `gemini-3.8-flash` qua Interactions API phục vụ:
+ * Sử dụng các model Gemini Flash (`gemini-2.5-flash`, `gemini-2.0-flash`, `gemini-2.0-flash-lite`) qua Models API phục vụ:
  * 1. Gia sư Hóa học Socratic (Hướng dẫn giải theo 4 định luật Bảo toàn)
  * 2. Phát hiện bẫy câu hỏi Đúng/Sai (Misconception Analysis)
  * 3. Sinh đề thi tự động chuẩn cấu trúc Tốt nghiệp THPT 2025 & danh pháp IUPAC mới
  */
+
+export const GEMINI_CANDIDATE_MODELS: string[] = Array.from(
+  new Set(
+    [
+      process.env.GEMINI_MODEL?.trim(),
+      "gemini-2.5-flash",
+      "gemini-2.0-flash",
+      "gemini-2.0-flash-lite",
+    ].filter(Boolean) as string[]
+  )
+);
+
+/**
+ * Race một Promise với bộ đếm timeout và luôn dọn dẹp timer trong khối finally
+ * để tránh treo request hoặc rò rỉ timer khi model AI phản hồi chậm.
+ */
+export async function raceWithTimeout<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  timeoutMessage = "Gemini API Request Timeout"
+): Promise<T> {
+  // Ngăn UnhandledPromiseRejection nếu promise gốc reject sau khi timeout thắng race
+  promise.catch(() => {});
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(timeoutMessage)), timeoutMs);
+  });
+
+  try {
+    return await Promise.race([promise, timeoutPromise]);
+  } finally {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+  }
+}
 
 export function getGeminiClient(): GoogleGenAI | null {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -106,45 +143,35 @@ export async function askSocraticChemistryTutor(
     };
   }
 
-  const candidateModels = [
-    "gemini-3.5-flash",
-    "gemini-3.8-flash",
-    "gemini-3.7-flash",
-    "gemini-flash-latest",
-  ];
+  void previousInteractionId;
 
-  for (const model of candidateModels) {
+  const deadline = Date.now() + 12000;
+
+  for (const model of GEMINI_CANDIDATE_MODELS) {
+    const remaining = deadline - Date.now();
+    if (remaining < 1500) {
+      break;
+    }
+
     try {
-      try {
-        const interaction = await client.interactions.create({
+      const genRes = await raceWithTimeout(
+        client.models.generateContent({
           model,
-          system_instruction: systemInstruction,
-          input: questionPrompt,
-          ...(previousInteractionId ? { previous_interaction_id: previousInteractionId } : {}),
-        });
+          contents: questionPrompt,
+          config: { systemInstruction },
+        }),
+        Math.min(remaining, 7000),
+        `Gemini API Request Timeout (${model})`
+      );
 
-        if (interaction.output_text) {
-          return {
-            replyText: interaction.output_text,
-            interactionId: interaction.id ?? null,
-          };
-        }
-      } catch (intErr: any) {
-        // Fallback sang models.generateContent nếu interactions gặp 503/404
-        const genRes = await client.models.generateContent({
-          model,
-          contents: `${systemInstruction}\n\n${questionPrompt}`,
-        });
-
-        if (genRes.text) {
-          return {
-            replyText: genRes.text,
-            interactionId: null,
-          };
-        }
+      if (genRes.text?.trim()) {
+        return {
+          replyText: genRes.text,
+          interactionId: null,
+        };
       }
     } catch (error: any) {
-      console.warn(`⚠️ [Gemini API] Model ${model} gặp lỗi hoặc quota:`, error?.message || error);
+      console.warn(`⚠️ [Gemini API] Model ${model} gặp lỗi hoặc timeout:`, error?.message || error);
     }
   }
 

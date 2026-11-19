@@ -45,29 +45,29 @@ export function Footer() {
               <GraduationCap className="w-4 h-4 text-[#00F5D4]" />
               <span>Khóa Học &amp; Lộ Trình</span>
             </div>
-            <ul className="space-y-2 text-xs sm:text-sm">
+            <ul className="space-y-1 sm:space-y-2 text-xs sm:text-sm">
               <li>
-                <Link href="/student/dashboard" className="text-slate-400 hover:text-[#00F5D4] transition">
+                <Link href="/student/learn?grade=10" className="inline-flex items-center min-h-[44px] sm:min-h-0 py-1 text-slate-400 hover:text-[#00F5D4] transition">
                   Lộ trình Hóa học Lớp 10
                 </Link>
               </li>
               <li>
-                <Link href="/student/dashboard" className="text-slate-400 hover:text-[#00F5D4] transition">
+                <Link href="/student/learn?grade=11" className="inline-flex items-center min-h-[44px] sm:min-h-0 py-1 text-slate-400 hover:text-[#00F5D4] transition">
                   Lộ trình Hóa học Lớp 11
                 </Link>
               </li>
               <li>
-                <Link href="/student/dashboard" className="text-slate-400 hover:text-[#00F5D4] transition">
+                <Link href="/student/learn?grade=12" className="inline-flex items-center min-h-[44px] sm:min-h-0 py-1 text-slate-400 hover:text-[#00F5D4] transition">
                   Lộ trình Ôn thi Tốt nghiệp Lớp 12
                 </Link>
               </li>
               <li>
-                <Link href="/student/exams" className="text-slate-400 hover:text-[#00F5D4] transition">
+                <Link href="/student/exams" className="inline-flex items-center min-h-[44px] sm:min-h-0 py-1 text-slate-400 hover:text-[#00F5D4] transition">
                   Phòng thi thử THPT 2025
                 </Link>
               </li>
               <li>
-                <Link href="/student/ai-tutor" className="text-slate-400 hover:text-[#00F5D4] transition">
+                <Link href="/student/ai-tutor" className="inline-flex items-center min-h-[44px] sm:min-h-0 py-1 text-slate-400 hover:text-[#00F5D4] transition">
                   Gia sư AI Socratic
                 </Link>
               </li>
@@ -80,24 +80,24 @@ export function Footer() {
               <BookOpen className="w-4 h-4 text-purple-400" />
               <span>Trải Nghiệm Trực Quan</span>
             </div>
-            <ul className="space-y-2 text-xs sm:text-sm">
+            <ul className="space-y-1 sm:space-y-2 text-xs sm:text-sm">
               <li>
-                <Link href="/student/virtual-lab" className="text-slate-400 hover:text-purple-300 transition">
+                <Link href="/student/virtual-lab" className="inline-flex items-center min-h-[44px] sm:min-h-0 py-1 text-slate-400 hover:text-purple-300 transition">
                   Phòng thí nghiệm ảo 3D
                 </Link>
               </li>
               <li>
-                <Link href="/student/reaction-chains" className="text-slate-400 hover:text-purple-300 transition">
+                <Link href="/student/reaction-chains" className="inline-flex items-center min-h-[44px] sm:min-h-0 py-1 text-slate-400 hover:text-purple-300 transition">
                   Sơ đồ chuỗi phản ứng THPT
                 </Link>
               </li>
               <li>
-                <Link href="/teacher/dashboard" className="text-slate-400 hover:text-purple-300 transition">
+                <Link href="/teacher/classrooms" className="inline-flex items-center min-h-[44px] sm:min-h-0 py-1 text-slate-400 hover:text-purple-300 transition">
                   Dành cho Giáo viên &amp; Giảng dạy
                 </Link>
               </li>
               <li>
-                <Link href="/teacher/dashboard" className="text-slate-400 hover:text-purple-300 transition">
+                <Link href="/teacher/dashboard" className="inline-flex items-center min-h-[44px] sm:min-h-0 py-1 text-slate-400 hover:text-purple-300 transition">
                   Soạn đề thi Live Preview KaTeX
                 </Link>
               </li>
@@ -110,19 +110,19 @@ export function Footer() {
               <TableProperties className="w-4 h-4 text-sky-400" />
               <span>Công Cụ Tra Cứu</span>
             </div>
-            <ul className="space-y-2 text-xs sm:text-sm">
+            <ul className="space-y-1 sm:space-y-2 text-xs sm:text-sm">
               <li>
-                <Link href="/tools/periodic-table" className="text-slate-400 hover:text-sky-300 transition">
+                <Link href="/tools/periodic-table" className="inline-flex items-center min-h-[44px] sm:min-h-0 py-1 text-slate-400 hover:text-sky-300 transition">
                   Bảng tuần hoàn 118 nguyên tố
                 </Link>
               </li>
               <li>
-                <Link href="/tools/chem-reference" className="text-slate-400 hover:text-sky-300 transition">
+                <Link href="/tools/chem-reference?tab=solubility" className="inline-flex items-center min-h-[44px] sm:min-h-0 py-1 text-slate-400 hover:text-sky-300 transition">
                   Bảng tính tan &amp; Màu kết tủa
                 </Link>
               </li>
               <li>
-                <Link href="/tools/chem-reference" className="text-slate-400 hover:text-sky-300 transition">
+                <Link href="/tools/chem-reference?tab=electrochem" className="inline-flex items-center min-h-[44px] sm:min-h-0 py-1 text-slate-400 hover:text-sky-300 transition">
                   Dãy điện hóa &amp; Pin Galvani
                 </Link>
               </li>
@@ -133,26 +133,26 @@ export function Footer() {
         {/* Bottom Bar */}
         <div className="mt-12 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
           <p>© 2026 ChemVerse VN. Bản quyền thuộc về Nền tảng Hóa học THPT Chuẩn 2025.</p>
-          <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-            <Link href="/" className="hover:text-slate-300 transition">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-6">
+            <Link href="/" className="inline-flex items-center min-h-[44px] sm:min-h-0 px-1 hover:text-slate-300 transition">
               Trang chủ
             </Link>
-            <Link href="/about" className="hover:text-slate-300 transition">
+            <Link href="/about" className="inline-flex items-center min-h-[44px] sm:min-h-0 px-1 hover:text-slate-300 transition">
               Giới thiệu
             </Link>
-            <Link href="/contact" className="hover:text-slate-300 transition">
+            <Link href="/contact" className="inline-flex items-center min-h-[44px] sm:min-h-0 px-1 hover:text-slate-300 transition">
               Liên hệ
             </Link>
-            <Link href="/privacy" className="hover:text-slate-300 transition">
+            <Link href="/privacy" className="inline-flex items-center min-h-[44px] sm:min-h-0 px-1 hover:text-slate-300 transition">
               Bảo mật
             </Link>
-            <Link href="/docs" className="hover:text-[#00F5D4] transition">
+            <Link href="/docs" className="inline-flex items-center min-h-[44px] sm:min-h-0 px-1 hover:text-[#00F5D4] transition">
               Tài liệu &amp; MCP
             </Link>
-            <a href="/sitemap.xml" className="hover:text-slate-300 transition" target="_blank" rel="noopener noreferrer">
+            <a href="/sitemap.xml" className="inline-flex items-center min-h-[44px] sm:min-h-0 px-1 hover:text-slate-300 transition" target="_blank" rel="noopener noreferrer">
               Sitemap
             </a>
-            <a href="/llms.txt" className="hover:text-slate-300 transition" target="_blank" rel="noopener noreferrer">
+            <a href="/llms.txt" className="inline-flex items-center min-h-[44px] sm:min-h-0 px-1 hover:text-slate-300 transition" target="_blank" rel="noopener noreferrer">
               llms.txt
             </a>
           </div>

@@ -31,6 +31,13 @@ import {
 } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 
+const COGNITIVE_LEVEL_LABELS: Record<string, string> = {
+  NHAN_BIET: "Nhận biết",
+  THONG_HIEU: "Thông hiểu",
+  VAN_DUNG: "Vận dụng",
+  VAN_DUNG_CAO: "Vận dụng cao",
+};
+
 interface ExamItem {
   id: string;
   code: string;
@@ -756,7 +763,9 @@ function ExamsManagementContent() {
                           <span className="font-bold text-[#00F5D4]">
                             CÂU {q.orderIndex} — PHẦN {q.partNumber} ({q.type})
                           </span>
-                          <span className="text-slate-400">{q.cognitiveLevel}</span>
+                          <span className="text-slate-400">
+                            {COGNITIVE_LEVEL_LABELS[q.cognitiveLevel] || q.cognitiveLevel}
+                          </span>
                         </div>
 
                         {/* Stem */}
