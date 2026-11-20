@@ -84,6 +84,7 @@ model User {
   classroomMemberships   ClassroomMember[]       @relation("StudentClassroomMemberships")
   classroomAnnouncements ClassroomAnnouncement[] @relation("UserClassroomAnnouncements")
   liveProctorSessions    LiveProctorSession[]
+  aiConversations        AiConversation[]
 
   @@index([email])
   @@index([role, grade])
@@ -394,4 +395,41 @@ model LiveProctorSession {
 
   @@index([classroomId, examId])
   @@index([studentId, status])
+}
+
+// ----------------------------------------------------------------------------
+// 10. AI CONVERSATION & MESSAGE — Hội thoại Trợ lý AI Đa lượt Tầng 3-4
+// ----------------------------------------------------------------------------
+
+model AiConversation {
+  id          String      @id @default(cuid())
+  userId      String
+  roleScope   Role        @default(STUDENT) // Phân tách rõ luồng STUDENT vs TEACHER/ADMIN
+  title       String      @default("Cuộc trò chuyện Hóa học mới")
+  persona     String      @default("socratic")
+  contextType String?     // "global" | "lesson" | "virtual-lab" | "reaction-chain" | "molecular-3d" | "exam-review" | "teacher-dashboard" | "teacher-classroom"
+  contextId   String?     // slug bài học, examId, classroomId...
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages AiMessage[]
+
+  @@index([userId, roleScope, updatedAt])
+  @@index([userId, contextType, contextId])
+}
+
+model AiMessage {
+  id             String   @id @default(cuid())
+  conversationId String
+  sender         String   // "user" | "ai"
+  content        String
+  pageContextJson String? // Snapshot ngữ cảnh trang lúc gửi
+  actionsJson    String?  // JSON mảng action điều hướng [{ label, href, type }]
+  toolsUsedJson  String?  // JSON mảng tên tool đã gọi để trace/audit
+  createdAt      DateTime @default(now())
+
+  conversation AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
 }

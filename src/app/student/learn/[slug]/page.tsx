@@ -115,8 +115,14 @@ export default function LessonStudyPage({
   const [submittedQuiz, setSubmittedQuiz] = useState<boolean>(false);
 
   // AI Tutor in-lesson chat
+  const [lessonConversationId, setLessonConversationId] = useState<string | null>(null);
   const [aiChatMessages, setAiChatMessages] = useState<
-    Array<{ sender: "user" | "ai"; text: string }>
+    Array<{
+      sender: "user" | "ai";
+      text: string;
+      actions?: Array<{ label: string; href: string; type?: string }>;
+      toolsUsed?: string[];
+    }>
   >([]);
   const [aiInputText, setAiInputText] = useState("");
   const [aiLoading, setAiLoading] = useState(false);
@@ -188,9 +194,51 @@ export default function LessonStudyPage({
     }
   };
 
+  const fetchLessonAiHistory = async (lessonSlug: string) => {
+    try {
+      const res = await fetch(
+        `/api/student/ai-tutor?contextType=lesson&contextId=${encodeURIComponent(lessonSlug)}`,
+        { cache: "no-store" }
+      );
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json.ok && json.conversation) {
+        setLessonConversationId(json.conversation.id);
+        if (Array.isArray(json.messages)) {
+          setAiChatMessages(
+            json.messages.map(
+              (m: {
+                sender: string;
+                content: string;
+                actions?: Array<{ label: string; href: string; type?: string }>;
+                toolsUsed?: string[];
+              }) => ({
+                sender: m.sender === "user" ? "user" : "ai",
+                text: m.content,
+                actions: Array.isArray(m.actions) ? m.actions : [],
+                toolsUsed: Array.isArray(m.toolsUsed) ? m.toolsUsed : [],
+              })
+            )
+          );
+        }
+      }
+    } catch {
+      // Ignore history hydration errors
+    }
+  };
+
   useEffect(() => {
+    setLessonConversationId(null);
+    setAiChatMessages([]);
     fetchLesson();
+    fetchLessonAiHistory(slug);
   }, [slug]);
+
+  useEffect(() => {
+    if (activeTab === "AI_TUTOR" && !lessonConversationId && aiChatMessages.length === 0) {
+      fetchLessonAiHistory(lesson?.slug || slug);
+    }
+  }, [activeTab, lesson?.slug, slug]);
 
   // AI Send Message
   const handleSendAiMessage = async (textToSend?: string) => {
@@ -203,19 +251,36 @@ export default function LessonStudyPage({
     setAiLoading(true);
 
     try {
+      const targetSlug = lesson?.slug || slug;
       const res = await fetch("/api/student/ai-tutor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          message: `Trong bài học "${lesson?.title}" thuộc chuyên đề "${lesson?.topic.title}": Học sinh hỏi: "${question}". Hãy đóng vai Gia sư Hóa học Socratic giải thích súc tích, dễ hiểu theo GDPT 2018 và nêu bản chất phản ứng.`,
+          mode: "chat",
+          conversationId: lessonConversationId,
+          message: question,
+          pageContext: {
+            route: `/student/learn/${targetSlug}`,
+            entityType: "lesson",
+            entityId: targetSlug,
+            title: lesson?.title,
+          },
         }),
       });
       const json = await res.json();
+      if (json.conversationId) {
+        setLessonConversationId(json.conversationId);
+      }
       const aiReply = json.replyText || json.reply;
       if (json.ok && aiReply) {
         setAiChatMessages([
           ...newChat,
-          { sender: "ai", text: aiReply },
+          {
+            sender: "ai",
+            text: aiReply,
+            actions: Array.isArray(json.actions) ? json.actions : [],
+            toolsUsed: Array.isArray(json.toolsUsed) ? json.toolsUsed : [],
+          },
         ]);
       } else {
         setAiChatMessages([
@@ -1484,12 +1549,31 @@ export default function LessonStudyPage({
                         : "bg-purple-950/40 border border-purple-500/30 text-slate-200"
                     }`}
                   >
-                    <div className="font-bold text-[10px] uppercase font-mono mb-1 text-slate-400">
-                      {msg.sender === "user" ? "Bạn" : "Gia sư Socratic AI"}
+                    <div className="font-bold text-[10px] uppercase font-mono mb-1 text-slate-400 flex flex-wrap items-center gap-1.5">
+                      <span>{msg.sender === "user" ? "Bạn" : "Gia sư Socratic AI"}</span>
+                      {msg.sender === "ai" && msg.toolsUsed && msg.toolsUsed.length > 0 && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 lowercase">
+                          tra cứu: {msg.toolsUsed.join(", ")}
+                        </span>
+                      )}
                     </div>
                     <div>
                       <ChemFormula content={msg.text} />
                     </div>
+                    {msg.sender === "ai" && msg.actions && msg.actions.length > 0 && (
+                      <div className="mt-2.5 pt-2 border-t border-purple-500/20 flex flex-wrap gap-1.5">
+                        {msg.actions.map((a, aIdx) => (
+                          <Link
+                            key={aIdx}
+                            href={a.href}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#00F5D4]/15 hover:bg-[#00F5D4]/25 border border-[#00F5D4]/40 text-[#00F5D4] text-[11px] font-bold transition"
+                          >
+                            <ArrowRight className="w-3 h-3 shrink-0" />
+                            <span>{a.label}</span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </div>
               ))

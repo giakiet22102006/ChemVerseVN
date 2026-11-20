@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo } from "react";
+import Link from "next/link";
 import {
   FlaskConical,
   Droplets,
@@ -19,6 +20,9 @@ import {
   TestTube,
   Activity,
   Scale,
+  Bot,
+  ArrowRight,
+  RefreshCw,
 } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 
@@ -1521,6 +1525,19 @@ export default function VirtualLabPage() {
   const [reagentMol, setReagentMol] = useState<number>(1.5);
   const [isDripping, setIsDripping] = useState<boolean>(false);
   const [activeSensor, setActiveSensor] = useState<"ph" | "temp" | "balance" | "litmus" | null>("ph");
+  const [aiLabQuestion, setAiLabQuestion] = useState("");
+  const [aiLabReply, setAiLabReply] = useState<string | null>(null);
+  const [aiLabActions, setAiLabActions] = useState<
+    Array<{ label: string; href: string; type?: string }>
+  >([]);
+  const [aiLabLoading, setAiLabLoading] = useState(false);
+  const [aiLabConvId, setAiLabConvId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAiLabReply(null);
+    setAiLabActions([]);
+    setAiLabConvId(null);
+  }, [selectedExpId]);
 
   // Filter experiments by category
   const filteredExperiments = useMemo(() => {
@@ -1535,6 +1552,55 @@ export default function VirtualLabPage() {
     () => experiment.calculateState(reagentMol),
     [experiment, reagentMol]
   );
+
+  const handleAskVirtualLabAi = async (customPrompt?: string) => {
+    if (aiLabLoading) return;
+    const messageText =
+      (customPrompt ?? aiLabQuestion).trim() ||
+      `Hãy giải thích hiện tượng và phương trình hóa học của thí nghiệm "${experiment.name}" ở giai đoạn hiện tại.`;
+
+    setAiLabLoading(true);
+    try {
+      const res = await fetch("/api/student/ai-tutor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "chat",
+          conversationId: aiLabConvId,
+          message: messageText,
+          pageContext: {
+            route: "/student/virtual-lab",
+            entityType: "virtual-lab",
+            entityId: experiment.id,
+            title: experiment.name,
+            clientSnapshot: {
+              currentEquation: state.currentEquation,
+              stageDescription: state.stageDescription,
+            },
+          },
+        }),
+      });
+      if (res.status === 401) {
+        setAiLabReply("Bạn cần đăng nhập để sử dụng Gia sư AI trong Phòng thí nghiệm ảo.");
+        return;
+      }
+      const json = await res.json();
+      if (json.conversationId) {
+        setAiLabConvId(json.conversationId);
+      }
+      setAiLabReply(
+        json.replyText || "Gia sư AI hiện chưa thể phản hồi. Vui lòng thử lại sau."
+      );
+      setAiLabActions(Array.isArray(json.actions) ? json.actions : []);
+      if (!customPrompt && aiLabQuestion.trim()) {
+        setAiLabQuestion("");
+      }
+    } catch {
+      setAiLabReply("Lỗi kết nối khi hỏi Gia sư AI về thí nghiệm này.");
+    } finally {
+      setAiLabLoading(false);
+    }
+  };
 
   // Dynamic sensor calculations per experiment & stage
   const sensorData = useMemo(() => {
@@ -2226,6 +2292,75 @@ export default function VirtualLabPage() {
                   <ChemFormula content={state.netIonicEquation} block />
                 </div>
               </div>
+            </div>
+
+            {/* Virtual Lab AI Tutor Card */}
+            <div className="p-4 rounded-2xl bg-purple-950/30 border border-purple-500/35 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-purple-300">
+                  <Bot className="w-4 h-4 text-[#00F5D4]" />
+                  <span>Gia Sư AI Phòng Thí Nghiệm</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleAskVirtualLabAi()}
+                  disabled={aiLabLoading}
+                  className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-md shadow-purple-600/20"
+                >
+                  {aiLabLoading ? (
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Sparkles className="w-3.5 h-3.5" />
+                  )}
+                  <span>Hỏi Gia sư AI về thí nghiệm này</span>
+                </button>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (aiLabQuestion.trim()) {
+                    handleAskVirtualLabAi(aiLabQuestion);
+                  }
+                }}
+                className="flex items-center gap-2"
+              >
+                <input
+                  type="text"
+                  value={aiLabQuestion}
+                  onChange={(e) => setAiLabQuestion(e.target.value)}
+                  placeholder="Hoặc nhập câu hỏi riêng về thí nghiệm đang chạy..."
+                  disabled={aiLabLoading}
+                  className="flex-1 px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-white text-xs focus:outline-none focus:border-purple-500 transition disabled:opacity-50"
+                />
+                <button
+                  type="submit"
+                  disabled={aiLabLoading || !aiLabQuestion.trim()}
+                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-purple-200 font-bold text-xs transition cursor-pointer"
+                >
+                  Hỏi
+                </button>
+              </form>
+
+              {aiLabReply && (
+                <div className="p-3.5 rounded-xl bg-slate-950/90 border border-purple-500/30 text-xs text-slate-200 leading-relaxed space-y-2.5">
+                  <ChemFormula content={aiLabReply} />
+                  {aiLabActions.length > 0 && (
+                    <div className="pt-2 border-t border-slate-800 flex flex-wrap gap-2">
+                      {aiLabActions.map((a, idx) => (
+                        <Link
+                          key={idx}
+                          href={a.href}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#00F5D4]/15 hover:bg-[#00F5D4]/25 border border-[#00F5D4]/40 text-[#00F5D4] text-[11px] font-bold transition"
+                        >
+                          <ArrowRight className="w-3 h-3 shrink-0" />
+                          <span>{a.label}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>

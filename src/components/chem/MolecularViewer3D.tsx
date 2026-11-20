@@ -952,14 +952,24 @@ export function MolecularViewer3D({
     const timeoutId = setTimeout(() => controller.abort(), 15000);
 
     try {
-      const formula = currentMolecule.formula;
       const res = await fetch("/api/student/ai-tutor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
         body: JSON.stringify({
           mode: "chat",
-          message: `Học sinh vừa lắp ráp phân tử 3D có công thức: "${formula}", gồm ${builderAtoms.length} nguyên tử và ${builderBonds.length} liên kết. Hãy định danh danh pháp IUPAC nếu có, phân loại hợp chất (hydrocarbon, alcohol, acid...) và chỉ ra 2 tính chất hóa học nổi bật trong chương trình THPT.`,
+          message: "Hãy định danh phân tử 3D em vừa lắp và nêu 2 tính chất hóa học nổi bật.",
+          pageContext: {
+            route: "/student/molecular-3d",
+            entityType: "molecular-3d",
+            entityId: currentMolecule.id,
+            title: currentMolecule.name,
+            clientSnapshot: {
+              formula: currentMolecule.formula,
+              atomCount: builderAtoms.length,
+              bondCount: builderBonds.length,
+            },
+          },
         }),
       });
 
@@ -1513,8 +1523,8 @@ export function MolecularViewer3D({
                     <Bot className="w-4 h-4" />
                     <span>Nhận định từ Gia Sư AI:</span>
                   </div>
-                  <div className="whitespace-pre-line text-[11px] leading-relaxed">
-                    {aiAnalysis}
+                  <div className="text-[11px] leading-relaxed">
+                    <ChemFormula content={aiAnalysis} />
                   </div>
                 </div>
               )
