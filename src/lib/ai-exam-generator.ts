@@ -1293,11 +1293,40 @@ export async function generateExamWithAI(
   let warningMessage: string | undefined = undefined;
 
   if (client) {
+    let dbGroundingContext = "";
+    try {
+      const normalizedTopic = topic.trim();
+      const dbTopic = normalizedTopic
+        ? await prisma.topic.findFirst({
+            where: {
+              grade,
+              title: { contains: normalizedTopic },
+            },
+            include: {
+              lessons: {
+                select: { title: true, summary: true },
+                orderBy: { orderIndex: "asc" },
+                take: 8,
+              },
+            },
+          })
+        : null;
+
+      if (dbTopic && dbTopic.lessons.length > 0) {
+        const lessonLines = dbTopic.lessons
+          .map((l, idx) => `  ${idx + 1}. ${l.title}: ${l.summary}`)
+          .join("\n");
+        dbGroundingContext = `\nNGỮ CẢNH KIẾN THỨC THỰC TẾ TRONG HỆ THỐNG (Chuyên đề: ${dbTopic.title} — Lớp ${dbTopic.grade}):\n${lessonLines}\nHãy bám sát các bài học và trọng tâm kiến thức trên khi biên soạn câu hỏi.\n`;
+      }
+    } catch (dbErr) {
+      console.warn("⚠️ [AI Exam Generator] Không thể đọc ngữ cảnh Topic/Lesson từ DB:", dbErr);
+    }
+
     const promptText = `HÃY TẠO ĐỀ THI MÔN HÓA HỌC CHUẨN MA TRẬN 2025:
 - Khối lớp: Lớp ${grade}
 - Chuyên đề BẮT BUỘC: "${topic}"
 - Bộ sách giáo khoa tham chiếu: ${textbookSeries}
-
+${dbGroundingContext}
 CÁC YÊU CẦU SỐ LƯỢNG VÀ TỶ LỆ:
 - Phần I (Trắc nghiệm 4 lựa chọn A, B, C, D): đúng ${part1Count} câu.
 - Phần II (Đúng/Sai chùm 4 mệnh đề a, b, c, d): đúng ${part2Count} câu (mỗi câu đầy đủ trapExplanation và misconceptionCategory).
@@ -1650,16 +1679,31 @@ export async function saveExamToPrismaDatabase(data: {
 }): Promise<{ id: string; code: string; createdById?: string }> {
   const code = `AI-THPT2025-${Date.now().toString().slice(-6)}`;
 
-  // Tìm topic tương ứng trong DB nếu có
-  const firstTopicTitle = data.questions[0]?.topicTitle || "";
-  const matchedTopic = await prisma.topic.findFirst({
-    where: {
-      OR: [
-        { title: { contains: firstTopicTitle } },
-        { grade: data.grade },
-      ],
-    },
-  });
+  // Tìm topic tương ứng trong DB: ưu tiên khớp đúng title + grade trước khi fallback theo grade
+  const firstTopicTitle = (data.questions[0]?.topicTitle || "").trim();
+  let matchedTopic = firstTopicTitle
+    ? await prisma.topic.findFirst({
+        where: {
+          grade: data.grade,
+          title: { contains: firstTopicTitle },
+        },
+      })
+    : null;
+
+  if (!matchedTopic && firstTopicTitle) {
+    matchedTopic = await prisma.topic.findFirst({
+      where: {
+        title: { contains: firstTopicTitle },
+      },
+    });
+  }
+
+  if (!matchedTopic) {
+    matchedTopic = await prisma.topic.findFirst({
+      where: { grade: data.grade },
+      orderBy: { orderIndex: "asc" },
+    });
+  }
 
   const createdExam = await prisma.exam.create({
     data: {

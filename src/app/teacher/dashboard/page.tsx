@@ -1,16 +1,23 @@
 "use client";
 
 import React, { Suspense, useEffect, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Activity,
   AlertTriangle,
   Award,
+  Bot,
   BrainCircuit,
+  ChevronDown,
+  ChevronUp,
   FileSpreadsheet,
   Flame,
   Layers,
+  Loader2,
   RefreshCw,
+  RotateCcw,
+  Send,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
@@ -323,6 +330,131 @@ function TeacherDashboardContent() {
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
   const [filterGrade, setFilterGrade] = useState<number | undefined>(undefined);
+
+  // Teacher AI Assistant (Heatmap) State
+  interface TeacherAiActionChip {
+    label: string;
+    href: string;
+    type?: "lesson" | "exam" | "lab" | "classroom" | "tool";
+  }
+  interface TeacherAiMessage {
+    id: string;
+    sender: "user" | "ai" | string;
+    content: string;
+    actions?: TeacherAiActionChip[];
+    toolsUsed?: string[];
+  }
+  const [heatmapAiOpen, setHeatmapAiOpen] = useState(true);
+  const [heatmapAiConversationId, setHeatmapAiConversationId] = useState<string | null>(null);
+  const [heatmapAiMessages, setHeatmapAiMessages] = useState<TeacherAiMessage[]>([]);
+  const [heatmapAiInput, setHeatmapAiInput] = useState("");
+  const [heatmapAiLoading, setHeatmapAiLoading] = useState(false);
+  const [heatmapAiError, setHeatmapAiError] = useState<string | null>(null);
+  const [heatmapAiHistoryLoaded, setHeatmapAiHistoryLoaded] = useState(false);
+
+  const HEATMAP_AI_QUICK_PROMPTS = [
+    "Tóm tắt lỗ hổng kiến thức nổi bật nhất của học sinh hiện tại",
+    "Liệt kê học sinh cần phụ đạo và nháp nhận xét gửi phụ huynh",
+    "Đề xuất kế hoạch ôn tập & tạo đề bù lỗ hổng cho khối lớp đang lọc",
+  ];
+
+  useEffect(() => {
+    if (activeTab !== "HEATMAP" || heatmapAiHistoryLoaded) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/teacher/ai-assistant?contextType=teacher-dashboard");
+        const json = await res.json();
+        if (cancelled || !json?.ok) return;
+        const matched =
+          json.conversation?.contextType === "teacher-dashboard"
+            ? json.conversation
+            : Array.isArray(json.conversations)
+            ? json.conversations.find((c: any) => c.contextType === "teacher-dashboard")
+            : null;
+        if (matched?.id) {
+          if (matched.id === json.conversation?.id && Array.isArray(json.messages)) {
+            setHeatmapAiConversationId(matched.id);
+            setHeatmapAiMessages(json.messages);
+          } else {
+            const detailRes = await fetch(
+              `/api/teacher/ai-assistant?conversationId=${encodeURIComponent(matched.id)}`
+            );
+            const detailJson = await detailRes.json();
+            if (!cancelled && detailJson?.ok) {
+              setHeatmapAiConversationId(matched.id);
+              setHeatmapAiMessages(Array.isArray(detailJson.messages) ? detailJson.messages : []);
+            }
+          }
+        }
+      } catch {
+        // Bỏ qua lỗi nạp lịch sử nền
+      } finally {
+        if (!cancelled) setHeatmapAiHistoryLoaded(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, heatmapAiHistoryLoaded]);
+
+  const handleSendHeatmapAi = async (promptText?: string) => {
+    const text = (promptText ?? heatmapAiInput).trim();
+    if (!text || heatmapAiLoading) return;
+
+    setHeatmapAiOpen(true);
+    setHeatmapAiError(null);
+    if (!promptText) setHeatmapAiInput("");
+
+    const optimisticId = `tmp-user-${Date.now()}`;
+    setHeatmapAiMessages((prev) => [
+      ...prev,
+      { id: optimisticId, sender: "user", content: text },
+    ]);
+    setHeatmapAiLoading(true);
+
+    try {
+      const res = await fetch("/api/teacher/ai-assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          conversationId: heatmapAiConversationId,
+          message: text,
+          pageContext: {
+            route: "/teacher/dashboard",
+            entityType: "teacher-dashboard",
+            clientSnapshot: {
+              filterGrade: filterGrade ?? null,
+              activeTab,
+            },
+          },
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.ok) {
+        setHeatmapAiError(json?.error || "Không thể kết nối Trợ lý AI.");
+        return;
+      }
+
+      if (json.conversationId) {
+        setHeatmapAiConversationId(json.conversationId);
+      }
+      setHeatmapAiMessages((prev) => [
+        ...prev,
+        {
+          id: `ai-${Date.now()}`,
+          sender: "ai",
+          content: json.replyText || "",
+          actions: Array.isArray(json.actions) ? json.actions : [],
+          toolsUsed: Array.isArray(json.toolsUsed) ? json.toolsUsed : [],
+        },
+      ]);
+    } catch {
+      setHeatmapAiError("Lỗi mạng khi gọi Trợ lý AI Giáo viên.");
+    } finally {
+      setHeatmapAiLoading(false);
+    }
+  };
 
   // AI Exam Generator Form State
   const [genGrade, setGenGrade] = useState<number>(12);
@@ -895,6 +1027,189 @@ function TeacherDashboardContent() {
               <span>Cập nhật dữ liệu</span>
             </button>
           </div>
+
+          {/* TRỢ LÝ AI CỐ VẤN SƯ PHẠM & PHÂN TÍCH LỚP */}
+          <section className="rounded-2xl bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-indigo-950/40 border border-[#00F5D4]/30 overflow-hidden shadow-lg shadow-cyan-950/20">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-800/80 bg-slate-950/40">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4]">
+                  <Bot className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                    Trợ Lý AI Cố Vấn Sư Phạm & Phân Tích Lớp
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                      {filterGrade ? `Khối ${filterGrade}` : "Tất cả khối"}
+                    </span>
+                  </h2>
+                  <p className="text-[11px] text-slate-400">
+                    Truy vấn trực tiếp dữ liệu lớp học, phổ điểm và lỗ hổng kiến thức thực tế
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {heatmapAiMessages.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHeatmapAiConversationId(null);
+                      setHeatmapAiMessages([]);
+                      setHeatmapAiError(null);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-300 border border-slate-700 flex items-center gap-1 cursor-pointer"
+                    title="Bắt đầu cuộc trò chuyện mới"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Cuộc trò chuyện mới</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setHeatmapAiOpen((v) => !v)}
+                  className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 border border-slate-700 flex items-center gap-1 cursor-pointer"
+                >
+                  {heatmapAiOpen ? (
+                    <>
+                      <ChevronUp className="w-3.5 h-3.5" />
+                      <span>Thu gọn</span>
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-3.5 h-3.5" />
+                      <span>Mở trợ lý</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {heatmapAiOpen && (
+              <div className="p-4 space-y-3">
+                {/* 3 nút gợi ý 1-click */}
+                <div className="flex flex-wrap gap-2">
+                  {HEATMAP_AI_QUICK_PROMPTS.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      disabled={heatmapAiLoading}
+                      onClick={() => handleSendHeatmapAi(q)}
+                      className="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-[#00F5D4]/15 hover:border-[#00F5D4]/50 hover:text-[#00F5D4] border border-slate-700 text-xs text-slate-200 transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 text-left"
+                    >
+                      <Sparkles className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
+                      <span>{q}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Khung hội thoại */}
+                {heatmapAiMessages.length > 0 && (
+                  <div className="max-h-80 overflow-y-auto space-y-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800/80">
+                    {heatmapAiMessages.map((msg) => {
+                      const isUser = msg.sender === "user";
+                      return (
+                        <div
+                          key={msg.id}
+                          className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
+                        >
+                          <div
+                            className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-xs ${
+                              isUser
+                                ? "bg-[#00F5D4]/15 border border-[#00F5D4]/40 text-cyan-100"
+                                : "bg-slate-900/95 border border-slate-800 text-slate-200"
+                            }`}
+                          >
+                            {isUser ? (
+                              <p className="whitespace-pre-wrap leading-relaxed">{msg.content}</p>
+                            ) : (
+                              <div className="space-y-2">
+                                <ChemFormula
+                                  content={msg.content}
+                                  className="text-xs text-slate-200 leading-relaxed"
+                                />
+                                {msg.toolsUsed && msg.toolsUsed.length > 0 && (
+                                  <div className="flex flex-wrap items-center gap-1 pt-1">
+                                    <span className="text-[10px] text-slate-500">Đã tra cứu:</span>
+                                    {msg.toolsUsed.map((t, i) => (
+                                      <span
+                                        key={`${t}-${i}`}
+                                        className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-slate-400 border border-slate-700"
+                                      >
+                                        {t}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                                {msg.actions && msg.actions.length > 0 && (
+                                  <div className="flex flex-wrap gap-1.5 pt-1.5 border-t border-slate-800/80">
+                                    {msg.actions.map((act, idx) => (
+                                      <Link
+                                        key={`${act.href}-${idx}`}
+                                        href={act.href}
+                                        className="px-2.5 py-1 rounded-full bg-[#00F5D4]/15 hover:bg-[#00F5D4]/25 border border-[#00F5D4]/40 text-[#00F5D4] text-[11px] font-semibold flex items-center gap-1 transition"
+                                      >
+                                        <span>{act.label}</span>
+                                        <ExternalLink className="w-3 h-3" />
+                                      </Link>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                    {heatmapAiLoading && (
+                      <div className="flex items-center gap-2 text-xs text-slate-400 px-2">
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#00F5D4]" />
+                        <span>Trợ lý AI đang tổng hợp số liệu lớp học...</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {heatmapAiLoading && heatmapAiMessages.length === 0 && (
+                  <div className="flex items-center gap-2 text-xs text-slate-400 px-1">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#00F5D4]" />
+                    <span>Trợ lý AI đang tổng hợp số liệu lớp học...</span>
+                  </div>
+                )}
+
+                {heatmapAiError && (
+                  <div className="px-3 py-2 rounded-xl bg-rose-950/50 border border-rose-500/40 text-xs text-rose-300">
+                    {heatmapAiError}
+                  </div>
+                )}
+
+                {/* Ô chat input ngắn */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleSendHeatmapAi();
+                  }}
+                  className="flex items-center gap-2"
+                >
+                  <input
+                    type="text"
+                    value={heatmapAiInput}
+                    onChange={(e) => setHeatmapAiInput(e.target.value)}
+                    placeholder="Hỏi trợ lý AI về lỗ hổng kiến thức, học sinh yếu hoặc kế hoạch ôn tập..."
+                    disabled={heatmapAiLoading}
+                    className="flex-1 px-3.5 py-2 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-[#00F5D4] focus:outline-none text-xs text-white placeholder:text-slate-500"
+                  />
+                  <button
+                    type="submit"
+                    disabled={heatmapAiLoading || !heatmapAiInput.trim()}
+                    className="px-4 py-2 rounded-xl bg-[#00F5D4] hover:bg-[#00e0c2] disabled:opacity-50 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition shrink-0"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>Hỏi AI</span>
+                  </button>
+                </form>
+              </div>
+            )}
+          </section>
 
           {/* 4 NGUYÊN NHÂN LỖ HỔNG LỚN (MISCONCEPTION CATEGORIES) */}
           <section className="space-y-4">

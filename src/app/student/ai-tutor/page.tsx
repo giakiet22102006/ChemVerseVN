@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Bot,
   Send,
@@ -19,10 +20,18 @@ import {
   BookOpen,
   FlaskConical,
   Compass,
+  PlusCircle,
+  Database,
 } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 import { RedoxStepSolution } from "@/lib/chem-redox";
 import { completeQuest } from "@/lib/gamification";
+
+interface AiActionChip {
+  label: string;
+  href: string;
+  type?: string;
+}
 
 interface ChatMessage {
   id: string;
@@ -31,6 +40,8 @@ interface ChatMessage {
   time: string;
   personaAvatar?: string;
   personaName?: string;
+  actions?: AiActionChip[];
+  toolsUsed?: string[];
 }
 
 const SCIENTIST_PERSONAS = [
@@ -172,6 +183,7 @@ export default function StudentAiTutorPage() {
     SCIENTIST_PERSONAS.find((p) => p.id === selectedPersona) || SCIENTIST_PERSONAS[0];
 
   // Chat state
+  const [conversationId, setConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "welcome-1",
@@ -184,6 +196,78 @@ export default function StudentAiTutorPage() {
   ]);
   const [userInput, setUserInput] = useState("");
   const [isAiTyping, setIsAiTyping] = useState(false);
+
+  // Hydrate persisted global conversation on mount
+  useEffect(() => {
+    let cancelled = false;
+    const loadHistory = async () => {
+      try {
+        const res = await fetch("/api/student/ai-tutor?contextType=global", {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (cancelled || !json.ok || !json.conversation) return;
+
+        setConversationId(json.conversation.id);
+        const savedPersonaId = json.conversation.persona;
+        const matchedPersona =
+          SCIENTIST_PERSONAS.find((p) => p.id === savedPersonaId) ||
+          SCIENTIST_PERSONAS[0];
+        if (matchedPersona) {
+          setSelectedPersona(matchedPersona.id);
+        }
+
+        if (Array.isArray(json.messages) && json.messages.length > 0) {
+          const restored: ChatMessage[] = json.messages.map(
+            (m: {
+              id: string;
+              sender: string;
+              content: string;
+              actions?: AiActionChip[];
+              toolsUsed?: string[];
+              createdAt?: string;
+            }) => ({
+              id: m.id,
+              sender: m.sender === "user" ? "user" : "ai",
+              text: m.content,
+              time: m.createdAt
+                ? new Date(m.createdAt).toLocaleTimeString("vi-VN", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })
+                : "Đã lưu",
+              personaAvatar: matchedPersona.avatar,
+              personaName: matchedPersona.name,
+              actions: Array.isArray(m.actions) ? m.actions : [],
+              toolsUsed: Array.isArray(m.toolsUsed) ? m.toolsUsed : [],
+            })
+          );
+          setMessages(restored);
+        }
+      } catch {
+        // Ignore network/auth errors on initial hydration
+      }
+    };
+    loadHistory();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleNewConversation = () => {
+    setConversationId(null);
+    setMessages([
+      {
+        id: "welcome-" + Date.now(),
+        sender: "ai",
+        text: currentPersonaData.intro,
+        time: "Vừa xong",
+        personaAvatar: currentPersonaData.avatar,
+        personaName: currentPersonaData.name,
+      },
+    ]);
+  };
 
   const handleSelectPersona = (personaId: string) => {
     setSelectedPersona(personaId);
@@ -240,9 +324,21 @@ export default function StudentAiTutorPage() {
       const res = await fetch("/api/student/ai-tutor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "chat", message: text, persona: selectedPersona }),
+        body: JSON.stringify({
+          mode: "chat",
+          conversationId,
+          message: text,
+          persona: selectedPersona,
+          pageContext: {
+            route: "/student/ai-tutor",
+            entityType: "global",
+          },
+        }),
       });
       const json = await res.json();
+      if (json.conversationId) {
+        setConversationId(json.conversationId);
+      }
 
       const aiReply = json.replyText || "Đã ghi nhận câu hỏi của bạn.";
       setMessages((prev) => [
@@ -257,6 +353,8 @@ export default function StudentAiTutorPage() {
           }),
           personaAvatar: currentPersonaData.avatar,
           personaName: currentPersonaData.name,
+          actions: Array.isArray(json.actions) ? json.actions : [],
+          toolsUsed: Array.isArray(json.toolsUsed) ? json.toolsUsed : [],
         },
       ]);
     } catch {
@@ -453,6 +551,28 @@ export default function StudentAiTutorPage() {
               <span className="text-[11px] text-slate-500">Bao phủ toàn bộ Lớp 10, 11, 12</span>
             </div>
 
+            {/* Quick Tier 3-4 Smart Actions */}
+            <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-slate-800/80">
+              <span className="text-[11px] font-mono font-bold text-[#00F5D4] flex items-center gap-1">
+                <Database className="w-3 h-3" />
+                Tra cứu cá nhân:
+              </span>
+              {[
+                "Phân tích điểm yếu của em qua các bài thi gần đây và gợi ý bài cần ôn",
+                "Tìm cho em bài học về Ester - Lipid",
+              ].map((smartPrompt, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => handleSendMessage(smartPrompt)}
+                  className="px-3 py-1.5 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/40 text-xs text-purple-200 hover:text-white transition cursor-pointer text-left flex items-center gap-1.5"
+                >
+                  <Sparkles className="w-3 h-3 text-[#00F5D4] shrink-0" />
+                  <span>{smartPrompt}</span>
+                </button>
+              ))}
+            </div>
+
             {/* Category Pills */}
             <div className="flex flex-wrap items-center gap-2">
               {PROMPT_CATEGORIES.map((cat) => {
@@ -498,6 +618,27 @@ export default function StudentAiTutorPage() {
 
           {/* Chat Window */}
           <div className="lab-glass-card rounded-3xl p-6 border border-slate-800 flex flex-col h-[650px]">
+            {/* Chat Window Top Bar */}
+            <div className="flex items-center justify-between gap-2 pb-3 mb-2 border-b border-slate-800/80">
+              <div className="flex items-center gap-2 text-xs text-slate-300 font-bold">
+                <span className="text-base">{currentPersonaData.avatar}</span>
+                <span>{currentPersonaData.name}</span>
+                {conversationId && (
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    Đã lưu lịch sử
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={handleNewConversation}
+                className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 hover:text-white flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <PlusCircle className="w-3.5 h-3.5 text-[#00F5D4]" />
+                <span>Cuộc trò chuyện mới</span>
+              </button>
+            </div>
+
             {/* Chat Messages Log */}
             <div className="flex-1 overflow-y-auto p-2 sm:p-4 space-y-4 scrollbar-thin">
               {messages.map((m) => {
@@ -523,11 +664,31 @@ export default function StudentAiTutorPage() {
                       }`}
                     >
                       {isAi && (
-                        <div className="text-[11px] font-bold text-purple-300 mb-1 flex items-center gap-1">
+                        <div className="text-[11px] font-bold text-purple-300 mb-1 flex flex-wrap items-center gap-1.5">
                           <span>{m.personaName || currentPersonaData.name}</span>
+                          {m.toolsUsed && m.toolsUsed.length > 0 && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                              <Database className="w-2.5 h-2.5" />
+                              Đã tra cứu: {m.toolsUsed.join(", ")}
+                            </span>
+                          )}
                         </div>
                       )}
                       <ChemFormula content={m.text} />
+                      {isAi && m.actions && m.actions.length > 0 && (
+                        <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex flex-wrap gap-2">
+                          {m.actions.map((a, aIdx) => (
+                            <Link
+                              key={aIdx}
+                              href={a.href}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#00F5D4]/15 hover:bg-[#00F5D4]/25 border border-[#00F5D4]/40 text-[#00F5D4] text-[11px] font-bold transition"
+                            >
+                              <ArrowRight className="w-3 h-3 shrink-0" />
+                              <span>{a.label}</span>
+                            </Link>
+                          ))}
+                        </div>
+                      )}
                       <div
                         className={`text-[10px] mt-2 font-mono text-right ${
                           isAi ? "text-slate-500" : "text-purple-200/80"

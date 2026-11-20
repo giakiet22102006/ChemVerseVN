@@ -6,6 +6,7 @@ import { SessionGuardProvider } from "@/components/security/SessionGuardProvider
 import { TopSecurityNavbar } from "@/components/layout/TopSecurityNavbar";
 import { Footer } from "@/components/layout/Footer";
 import { CosmicChemBackground } from "@/components/effects/CosmicChemBackground";
+import { FloatingChemCopilot } from "@/components/ai/FloatingChemCopilot";
 
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ["latin", "vietnamese"],
@@ -167,6 +168,7 @@ export default function RootLayout({
             {children}
           </div>
           <Footer />
+          <FloatingChemCopilot />
         </SessionGuardProvider>
       </body>
     </html>
