@@ -53,6 +53,9 @@ const KNOWN_STATIC_ROUTES = new Set([
   "/teacher/dashboard",
   "/teacher/profile",
   "/teacher/classrooms",
+  "/teacher/exams/create",
+  "/teacher/questions",
+  "/teacher/lessons",
   "/admin-portal",
   "/admin-portal/dashboard",
   "/admin-portal/users",
@@ -80,8 +83,91 @@ const KNOWN_PREFIXES = [
   "/student/exam/",
   "/student/classrooms/",
   "/teacher/classrooms/",
+  "/teacher/exams/",
   "/_next/",
 ];
+
+interface RateLimitBucket {
+  count: number;
+  resetAt: number;
+}
+
+interface RateLimitDecision {
+  allowed: boolean;
+  limit: number;
+  remaining: number;
+  resetSeconds: number;
+}
+
+const STRICT_POST_API_PREFIXES = [
+  "/api/auth/login",
+  "/api/auth/register",
+  "/api/auth/verify-email",
+  "/api/auth/resend-otp",
+  "/api/auth/forgot-password",
+  "/api/auth/reset-password",
+  "/api/contact",
+];
+
+const globalForRateLimit = globalThis as unknown as {
+  __chemverseRateLimitStore?: Map<string, RateLimitBucket>;
+};
+
+if (!globalForRateLimit.__chemverseRateLimitStore) {
+  globalForRateLimit.__chemverseRateLimitStore = new Map<string, RateLimitBucket>();
+}
+
+const rateLimitStore = globalForRateLimit.__chemverseRateLimitStore;
+
+function extractClientIp(req: NextRequest): string {
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  return req.headers.get("x-real-ip")?.trim() || "local-client";
+}
+
+function evaluateRateLimit(req: NextRequest, pathname: string): RateLimitDecision {
+  const now = Date.now();
+  const windowMs = 60_000;
+
+  if (rateLimitStore.size > 2000) {
+    for (const [key, bucket] of rateLimitStore.entries()) {
+      if (bucket.resetAt <= now) {
+        rateLimitStore.delete(key);
+      }
+    }
+  }
+
+  const isStrictAuthPost =
+    req.method === "POST" &&
+    STRICT_POST_API_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    );
+
+  const limit = isStrictAuthPost ? 20 : 180;
+  const ip = extractClientIp(req);
+  const bucketKey = isStrictAuthPost ? `strict:${ip}:${pathname}` : `general:${ip}`;
+
+  let bucket = rateLimitStore.get(bucketKey);
+  if (!bucket || bucket.resetAt <= now) {
+    bucket = { count: 0, resetAt: now + windowMs };
+  }
+
+  bucket.count += 1;
+  rateLimitStore.set(bucketKey, bucket);
+
+  const remaining = Math.max(0, limit - bucket.count);
+  const resetSeconds = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
+
+  return {
+    allowed: bucket.count <= limit,
+    limit,
+    remaining,
+    resetSeconds,
+  };
+}
 
 function isKnownRoute(pathname: string): boolean {
   if (KNOWN_STATIC_ROUTES.has(pathname)) return true;
@@ -94,14 +180,21 @@ function isPublicApiRoute(pathname: string): boolean {
   );
 }
 
-function applyRateLimitHeaders(res: NextResponse): NextResponse {
-  res.headers.set("RateLimit-Limit", "120");
-  res.headers.set("RateLimit-Remaining", "119");
-  res.headers.set("RateLimit-Reset", "60");
-  res.headers.set("RateLimit-Policy", "120;w=60");
-  res.headers.set("X-RateLimit-Limit", "120");
-  res.headers.set("X-RateLimit-Remaining", "119");
-  res.headers.set("X-RateLimit-Reset", "60");
+function applyRateLimitHeaders(
+  res: NextResponse,
+  decision?: RateLimitDecision
+): NextResponse {
+  const limit = decision?.limit ?? 180;
+  const remaining = decision?.remaining ?? 179;
+  const reset = decision?.resetSeconds ?? 60;
+
+  res.headers.set("RateLimit-Limit", String(limit));
+  res.headers.set("RateLimit-Remaining", String(remaining));
+  res.headers.set("RateLimit-Reset", String(reset));
+  res.headers.set("RateLimit-Policy", `${limit};w=60`);
+  res.headers.set("X-RateLimit-Limit", String(limit));
+  res.headers.set("X-RateLimit-Remaining", String(remaining));
+  res.headers.set("X-RateLimit-Reset", String(reset));
   res.headers.set("X-API-Version", "1.0");
   res.headers.set("Vary", "Accept");
   return res;
@@ -260,6 +353,33 @@ npx chemverse-vn exam-2025
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
+  // Chuẩn hóa route làm bài thi duy nhất: chuyển hướng /student/exams/[id] -> /student/exam/[id]
+  if (pathname.startsWith("/student/exams/") && pathname !== "/student/exams") {
+    const suffix = pathname.slice("/student/exams/".length);
+    if (suffix) {
+      const targetUrl = new URL(`/student/exam/${suffix}${req.nextUrl.search}`, req.url);
+      return NextResponse.redirect(targetUrl, 308);
+    }
+  }
+
+  const rateDecision = evaluateRateLimit(req, pathname);
+  if (!rateDecision.allowed) {
+    const limitedRes = NextResponse.json(
+      {
+        type: "https://chem-verse-vn.vercel.app/docs#errors",
+        title: "Too Many Requests",
+        status: 429,
+        code: "RATE_LIMIT_EXCEEDED",
+        detail: `Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau ${rateDecision.resetSeconds} giây.`,
+        instance: pathname,
+        timestamp: new Date().toISOString(),
+      },
+      { status: 429 }
+    );
+    limitedRes.headers.set("Retry-After", String(rateDecision.resetSeconds));
+    return applyRateLimitHeaders(limitedRes, rateDecision);
+  }
+
   // ==========================================================================
   // A. REWRITE CHO MODEL CONTEXT PROTOCOL (MCP):
   //    Cho phép gọi /.well-known/mcp, /.well-known/mcp.json, /api/mcp
@@ -360,7 +480,7 @@ export async function middleware(req: NextRequest) {
   if (pathname.startsWith("/api/")) {
     if (isPublicApiRoute(pathname)) {
       const res = NextResponse.next();
-      return applyRateLimitHeaders(res);
+      return applyRateLimitHeaders(res, rateDecision);
     }
 
     if (!rawToken) {
@@ -376,7 +496,7 @@ export async function middleware(req: NextRequest) {
         },
         { status: 401 }
       );
-      return applyRateLimitHeaders(errorRes);
+      return applyRateLimitHeaders(errorRes, rateDecision);
     }
 
     const decoded = await verifyChemSessionToken(rawToken);
@@ -393,7 +513,7 @@ export async function middleware(req: NextRequest) {
         },
         { status: 401 }
       );
-      return applyRateLimitHeaders(errorRes);
+      return applyRateLimitHeaders(errorRes, rateDecision);
     }
 
     if (!isRoleAuthorizedForPath(decoded.role, pathname)) {
@@ -409,7 +529,7 @@ export async function middleware(req: NextRequest) {
         },
         { status: 403 }
       );
-      return applyRateLimitHeaders(errorRes);
+      return applyRateLimitHeaders(errorRes, rateDecision);
     }
 
     const requestHeaders = new Headers(req.headers);
@@ -420,7 +540,7 @@ export async function middleware(req: NextRequest) {
     const res = NextResponse.next({
       request: { headers: requestHeaders },
     });
-    return applyRateLimitHeaders(res);
+    return applyRateLimitHeaders(res, rateDecision);
   }
 
   // ==========================================================================
@@ -429,14 +549,14 @@ export async function middleware(req: NextRequest) {
   if (pathname === "/auth/login" || pathname === "/auth/register") {
     if (!cookieToken) {
       const res = NextResponse.next();
-      return applyRateLimitHeaders(res);
+      return applyRateLimitHeaders(res, rateDecision);
     }
 
     const decoded = await verifyChemSessionToken(cookieToken);
     if (!decoded) {
       const cleanRes = NextResponse.next();
       cleanRes.cookies.delete(SESSION_COOKIE_NAME);
-      return applyRateLimitHeaders(cleanRes);
+      return applyRateLimitHeaders(cleanRes, rateDecision);
     }
 
     return NextResponse.redirect(new URL(getPortalHomeByRole(decoded.role), req.url));
@@ -470,16 +590,17 @@ export async function middleware(req: NextRequest) {
 
     if (!isRoleAuthorizedForPath(decoded.role, pathname)) {
       const correctHome = new URL(getPortalHomeByRole(decoded.role), req.url);
+      correctHome.searchParams.set("forbiddenPortal", pathname);
       correctHome.searchParams.set("forbiddenPath", pathname);
       return NextResponse.redirect(correctHome);
     }
 
     const res = NextResponse.next();
-    return applyRateLimitHeaders(res);
+    return applyRateLimitHeaders(res, rateDecision);
   }
 
   const res = NextResponse.next();
-  return applyRateLimitHeaders(res);
+  return applyRateLimitHeaders(res, rateDecision);
 }
 
 export const config = {

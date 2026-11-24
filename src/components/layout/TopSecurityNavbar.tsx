@@ -93,8 +93,28 @@ export function TopSecurityNavbar() {
     pathname?.startsWith("/student/ai-tutor") ||
     pathname?.startsWith("/tools");
 
+  const handleActiveExamNavigationCapture = (e: React.MouseEvent<HTMLElement>) => {
+    if (typeof document === "undefined" || document.body.dataset.inActiveExam !== "true") {
+      return;
+    }
+    const target = e.target as HTMLElement | null;
+    const anchor = target?.closest("a[href]") as HTMLAnchorElement | null;
+    if (!anchor) return;
+
+    const confirmed = window.confirm(
+      "Bạn đang trong thời gian làm bài thi. Rời phòng thi lúc này có thể làm gián đoạn bài làm hoặc tính vi phạm. Bạn chắc chắn muốn rời đi?"
+    );
+    if (!confirmed) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
+
   return (
-    <header className="sticky top-0 z-40 w-full max-w-full border-b border-slate-800/80 bg-[#0A0F1D]/90 backdrop-blur-xl">
+    <header
+      onClickCapture={handleActiveExamNavigationCapture}
+      className="sticky top-0 z-40 w-full max-w-full border-b border-slate-800/80 bg-[#0A0F1D]/90 backdrop-blur-xl"
+    >
       <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
         {/* Brand Logo */}
         <Link href="/" className="flex items-center gap-2.5 group shrink-0">
@@ -154,9 +174,17 @@ export function TopSecurityNavbar() {
 
           {/* 2. Lớp học */}
           <Link
-            href={user?.role === "TEACHER" ? "/teacher/classrooms" : "/student/classrooms"}
+            href={
+              user?.role === "ADMIN"
+                ? "/admin-portal/classrooms"
+                : user?.role === "TEACHER"
+                ? "/teacher/classrooms"
+                : "/student/classrooms"
+            }
             className={`px-3 py-2 rounded-xl transition flex items-center gap-1.5 ${
-              pathname?.startsWith("/teacher/classrooms") || pathname?.startsWith("/student/classrooms")
+              pathname?.startsWith("/teacher/classrooms") ||
+              pathname?.startsWith("/student/classrooms") ||
+              pathname?.startsWith("/admin-portal/classrooms")
                 ? "text-[#00F5D4] bg-[#00F5D4]/10 border border-[#00F5D4]/30 font-bold"
                 : "text-slate-300 hover:text-white hover:bg-slate-800/60"
             }`}
@@ -402,7 +430,13 @@ export function TopSecurityNavbar() {
                   <div className="py-1 text-xs space-y-0.5">
                     {/* Mục 1: Thông tin tài khoản luôn ưu tiên ở đầu */}
                     <Link
-                      href={user.role === "TEACHER" ? "/teacher/profile" : "/student/profile"}
+                      href={
+                        user.role === "ADMIN"
+                          ? "/admin-portal/users"
+                          : user.role === "TEACHER"
+                          ? "/teacher/profile"
+                          : "/student/profile"
+                      }
                       onClick={() => setUserDropdownOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[#00F5D4] hover:text-white hover:bg-slate-800/80 transition font-bold"
                     >
@@ -641,7 +675,13 @@ export function TopSecurityNavbar() {
           {/* Thông tin tài khoản người dùng trên mobile */}
           {user ? (
             <Link
-              href={user.role === "TEACHER" ? "/teacher/profile" : "/student/profile"}
+              href={
+                user.role === "ADMIN"
+                  ? "/admin-portal/users"
+                  : user.role === "TEACHER"
+                  ? "/teacher/profile"
+                  : "/student/profile"
+              }
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm font-bold text-[#00F5D4] bg-[#00F5D4]/10 border border-[#00F5D4]/30 min-w-0"
             >
@@ -649,21 +689,14 @@ export function TopSecurityNavbar() {
               <span className="truncate">Hồ Sơ Tài Khoản ({user.fullName})</span>
             </Link>
           ) : (
-            <div className="grid grid-cols-2 gap-2.5 pb-2 border-b border-slate-800/80">
-              <Link
-                href="/auth/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-200 hover:text-white bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 transition text-center"
-              >
-                <span>Đăng Nhập</span>
-              </Link>
+            <div className="pb-2 border-b border-slate-800/80">
               <Link
                 href="/auth/register"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-950 bg-[#00F5D4] hover:bg-[#00e0c2] shadow-sm transition text-center"
+                className="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-slate-950 bg-[#00F5D4] hover:bg-[#00e0c2] shadow-sm transition text-center"
               >
                 <UserPlus className="w-3.5 h-3.5 shrink-0" />
-                <span>Đăng Ký</span>
+                <span>Đăng Ký Tài Khoản Mới</span>
               </Link>
             </div>
           )}
@@ -673,7 +706,26 @@ export function TopSecurityNavbar() {
             <div className="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Học Tập &amp; Lớp Học
             </div>
-            {user?.role === "TEACHER" ? (
+            {user?.role === "ADMIN" ? (
+              <>
+                <Link
+                  href="/admin-portal/dashboard"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800/70"
+                >
+                  <LayoutDashboard className="w-4 h-4 text-[#FF2A85]" />
+                  <span>Cổng Quản Trị Hệ Thống</span>
+                </Link>
+                <Link
+                  href="/admin-portal/classrooms"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800/70"
+                >
+                  <GraduationCap className="w-4 h-4 text-pink-400" />
+                  <span>Quản Lý Lớp Học</span>
+                </Link>
+              </>
+            ) : user?.role === "TEACHER" ? (
               <>
                 <Link
                   href="/teacher/dashboard"

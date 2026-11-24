@@ -250,16 +250,14 @@ export function SessionGuardProvider({ children }: { children: React.ReactNode }
       setUser(null);
       setSessionId(null);
       conflictTriggeredRef.current = false;
-      router.push("/auth/login");
-      router.refresh();
+      window.location.assign("/auth/login");
     }
-  }, [router]);
+  }, []);
 
   const handleAcknowledgeAndGoLogin = () => {
     setSecurityConflict(null);
     conflictTriggeredRef.current = false;
-    router.push("/auth/login");
-    router.refresh();
+    window.location.assign("/auth/login");
   };
 
   const handleEmergencyPasswordReset = () => {

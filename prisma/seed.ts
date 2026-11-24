@@ -6,6 +6,17 @@ import { seedExam2 } from "./seed-exam2";
 const prisma = new PrismaClient();
 
 async function main() {
+  const dbUrl = process.env.DATABASE_URL || "";
+  const isCloudDb = /neon\.tech|supabase\.co|railway\.app|render\.com|amazonaws\.com/i.test(dbUrl);
+  if (
+    (process.env.NODE_ENV === "production" || isCloudDb) &&
+    process.env.ALLOW_CLOUD_DB_RESEED !== "I_UNDERSTAND_DATA_LOSS"
+  ) {
+    throw new Error(
+      "ABORTED: prisma/seed.ts resets all tables (deleteMany). Set ALLOW_CLOUD_DB_RESEED=I_UNDERSTAND_DATA_LOSS explicitly if you truly intend to wipe a cloud/production database."
+    );
+  }
+
   console.log("🧪 [ChemVerse VN] Bắt đầu khởi tạo dữ liệu mẫu Hóa học THPT (GDPT 2018 & Cấu trúc Đề thi 2025)...");
 
   // Xóa dữ liệu cũ theo thứ tự khóa ngoại để đảm bảo idempotent
