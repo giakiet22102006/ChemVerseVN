@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   BellRing,
   Check,
@@ -16,13 +16,14 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { useSessionGuard } from "@/components/security/SessionGuardProvider";
 
 interface SimulatedEmailItem {
   id: string;
   userId: string | null;
   toEmail: string;
   subject: string;
-  category: "REGISTER_OTP" | "RESET_PASSWORD_OTP" | "SECURITY_NEW_DEVICE_ALERT" | string;
+  category: "REGISTER_OTP" | "RESET_PASSWORD_OTP" | "SECURITY_NEW_DEVICE_ALERT" | "CONTACT_INQUIRY" | string;
   otpCodeDisplay: string | null;
   htmlContent: string;
   deviceMetaJson: string | null;
@@ -31,12 +32,17 @@ interface SimulatedEmailItem {
 }
 
 /**
- * WIDGET "HỘP THƯ GMAIL GIẢ LẬP IN-APP" (Góc dưới bên phải màn hình):
+ * WIDGET "HỘP THƯ GMAIL GIẢ LẬP IN-APP" (Góc dưới bên trái màn hình):
  * Giúp xem ngay lập tức mã OTP 6 chữ số (Đăng ký & Quên mật khẩu) và Email Cảnh báo Thiết bị Lạ
  * kèm nút "Khóa tài khoản & Đổi mật khẩu khẩn cấp" khi kiểm thử mà không phụ thuộc SMTP bên ngoài.
  */
 export function SimulatedGmailWidget() {
   const router = useRouter();
+  const pathname = usePathname();
+  const { user } = useSessionGuard();
+
+  const [isSimulated, setIsSimulated] = useState(false);
+  const [inActiveExam, setInActiveExam] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [emails, setEmails] = useState<SimulatedEmailItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -50,25 +56,75 @@ export function SimulatedGmailWidget() {
   const lastNewestIdRef = useRef<string | null>(null);
   const initializedRef = useRef<boolean>(false);
 
+  const isAdminPortal = pathname?.startsWith("/admin-portal") ?? false;
+  const isSuppressed = isAdminPortal || inActiveExam;
+
+  useEffect(() => {
+    const syncFromDom = () => {
+      setInActiveExam(document.body.dataset.inActiveExam === "true");
+    };
+    syncFromDom();
+
+    const handleExamState = (event: Event) => {
+      const custom = event as CustomEvent<{ inActiveExam?: boolean }>;
+      if (typeof custom.detail?.inActiveExam === "boolean") {
+        setInActiveExam(custom.detail.inActiveExam);
+      } else {
+        syncFromDom();
+      }
+    };
+
+    window.addEventListener("chemverse:exam-state", handleExamState);
+    return () => window.removeEventListener("chemverse:exam-state", handleExamState);
+  }, []);
+
+  useEffect(() => {
+    if (!pathname?.startsWith("/student/exam")) {
+      setInActiveExam(false);
+    } else if (typeof document !== "undefined") {
+      setInActiveExam(document.body.dataset.inActiveExam === "true");
+    }
+  }, [pathname]);
+
+  useEffect(() => {
+    if (isSuppressed) {
+      setIsOpen(false);
+      setToastMail(null);
+    }
+  }, [isSuppressed]);
+
   const fetchInbox = useCallback(async (showSpinner = false) => {
     if (showSpinner) setIsRefreshing(true);
     try {
       const res = await fetch("/api/simulated-emails?limit=25", { cache: "no-store" });
       const data = await res.json();
-      if (data.ok && Array.isArray(data.emails)) {
-        const list: SimulatedEmailItem[] = data.emails;
-        setEmails(list);
-        setUnreadCount(Number(data.unreadCount || 0));
-
-        if (list.length > 0) {
-          const newest = list[0];
-          if (initializedRef.current && lastNewestIdRef.current !== newest.id) {
-            setToastMail(newest);
-            setSelectedEmailId(newest.id);
-          }
-          lastNewestIdRef.current = newest.id;
+      if (data.ok) {
+        const simEnabled = Boolean(data.isSimulated);
+        setIsSimulated(simEnabled);
+        if (!simEnabled) {
+          setEmails([]);
+          setUnreadCount(0);
+          setToastMail(null);
+          setIsOpen(false);
+          return;
         }
-        initializedRef.current = true;
+        if (Array.isArray(data.emails)) {
+          const list: SimulatedEmailItem[] = data.emails;
+          setEmails(list);
+          setUnreadCount(Number(data.unreadCount || 0));
+
+          if (list.length > 0) {
+            const newest = list[0];
+            if (initializedRef.current && lastNewestIdRef.current !== newest.id) {
+              setToastMail(newest);
+              setSelectedEmailId(newest.id);
+            }
+            lastNewestIdRef.current = newest.id;
+          } else {
+            lastNewestIdRef.current = null;
+          }
+          initializedRef.current = true;
+        }
       }
     } catch {
       // ignore transient error
@@ -78,7 +134,13 @@ export function SimulatedGmailWidget() {
   }, []);
 
   useEffect(() => {
+    if (isSuppressed) return;
     fetchInbox();
+  }, [fetchInbox, user?.id, isSuppressed]);
+
+  useEffect(() => {
+    if (isSuppressed) return;
+
     const timer = window.setInterval(() => {
       fetchInbox(false);
     }, 3500);
@@ -108,7 +170,7 @@ export function SimulatedGmailWidget() {
       window.removeEventListener("chemverse:mail-dispatched", handleMailDispatched);
       window.removeEventListener("chemverse:open-gmail", handleOpenDrawer);
     };
-  }, [fetchInbox]);
+  }, [fetchInbox, isSuppressed]);
 
   // Tự ẩn toast thông báo thư mới sau 7 giây
   useEffect(() => {
@@ -190,6 +252,9 @@ export function SimulatedGmailWidget() {
       const parsed = JSON.parse(selectedEmail.deviceMetaJson);
       if (parsed.emergencyLockUrl) {
         const u = new URL(parsed.emergencyLockUrl);
+        if (!u.searchParams.has("email") && selectedEmail.toEmail) {
+          u.searchParams.set("email", selectedEmail.toEmail);
+        }
         return `${u.pathname}${u.search}`;
       }
       return null;
@@ -198,11 +263,15 @@ export function SimulatedGmailWidget() {
     }
   }, [selectedEmail]);
 
+  if (!isSimulated || isSuppressed) {
+    return null;
+  }
+
   return (
     <>
-      {/* Toast nổi góc phải khi vừa có OTP mới hoặc Cảnh báo Thiết bị Lạ */}
+      {/* Toast nổi góc dưới bên trái khi vừa có OTP mới hoặc Cảnh báo Thiết bị Lạ */}
       {toastMail && !isOpen && (
-        <div className="fixed bottom-20 right-5 z-[9100] w-80 sm:w-96 rounded-2xl bg-slate-900/95 border border-[#00F5D4]/60 shadow-[0_12px_40px_rgba(0,245,212,0.28)] p-4 backdrop-blur-xl animate-in fade-in slide-in-from-bottom-3">
+        <div className="fixed bottom-20 left-5 z-[9100] w-80 sm:w-96 max-w-[calc(100vw-2.5rem)] rounded-2xl bg-slate-900/95 border border-[#00F5D4]/60 shadow-[0_12px_40px_rgba(0,245,212,0.28)] p-4 backdrop-blur-xl animate-in fade-in slide-in-from-bottom-3">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#00F5D4]">
               <BellRing className="w-4 h-4 animate-bounce" />
@@ -253,14 +322,14 @@ export function SimulatedGmailWidget() {
         </div>
       )}
 
-      {/* Nút Floating góc dưới bên phải màn hình */}
+      {/* Nút Floating góc dưới bên trái màn hình (tránh đè FloatingChemCopilot ở góc phải) */}
       <button
         type="button"
         onClick={() => {
           setIsOpen((prev) => !prev);
           if (!isOpen) fetchInbox(true);
         }}
-        className="fixed bottom-6 right-6 z-[9100] flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-900/95 hover:bg-slate-800/95 border border-[#00F5D4]/40 shadow-[0_8px_32px_rgba(0,0,0,0.5),0_0_20px_rgba(0,245,212,0.2)] text-slate-100 transition-all hover:scale-[1.03] active:scale-[0.98] cursor-pointer backdrop-blur-xl"
+        className="fixed bottom-5 left-5 z-[9100] flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-900/95 hover:bg-slate-800/95 border border-[#00F5D4]/40 shadow-[0_8px_32px_rgba(0,0,0,0.5),0_0_20px_rgba(0,245,212,0.2)] text-slate-100 transition-all hover:scale-[1.03] active:scale-[0.98] cursor-pointer backdrop-blur-xl"
         title="Mở Hộp thư Gmail Giả lập In-App (Xem OTP & Cảnh báo Bảo mật)"
       >
         <div className="relative flex items-center justify-center">
@@ -279,10 +348,14 @@ export function SimulatedGmailWidget() {
         </div>
       </button>
 
-      {/* Drawer / Modal Hộp thư Gmail Giả lập */}
+      {/* Drawer / Modal Hộp thư Gmail Giả lập neo ở góc dưới bên trái */}
       {isOpen && (
-        <div className="fixed inset-0 z-[9200] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/70 backdrop-blur-md">
-          <div className="w-full max-w-5xl h-[88vh] sm:h-[82vh] rounded-t-3xl sm:rounded-3xl bg-[#0A0F1D] border border-[#00F5D4]/40 shadow-[0_0_60px_rgba(0,245,212,0.2)] flex flex-col overflow-hidden">
+        <>
+          <div
+            className="fixed inset-0 z-[9190] bg-black/70 backdrop-blur-md"
+            onClick={() => setIsOpen(false)}
+          />
+          <div className="fixed bottom-5 left-5 right-5 sm:right-auto z-[9200] sm:w-[min(calc(100vw-2.5rem),60rem)] h-[82vh] rounded-3xl bg-[#0A0F1D] border border-[#00F5D4]/40 shadow-[0_0_60px_rgba(0,245,212,0.2)] flex flex-col overflow-hidden">
             {/* Top Bar */}
             <div className="px-5 py-3.5 bg-slate-900/95 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -535,7 +608,7 @@ export function SimulatedGmailWidget() {
               </div>
             </div>
           </div>
-        </div>
+        </>
       )}
     </>
   );

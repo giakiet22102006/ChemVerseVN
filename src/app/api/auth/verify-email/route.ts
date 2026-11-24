@@ -7,6 +7,7 @@ import {
   normalizeGmail,
   verifyOtpHashTimingSafe,
 } from "@/lib/auth";
+import { SIM_REG_COOKIE_NAME } from "@/lib/mailer";
 
 export async function POST(req: NextRequest) {
   try {
@@ -67,7 +68,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (tokenRecord.attempts >= MAX_OTP_ATTEMPTS) {
-      await prisma.verificationToken.delete({ where: { id: tokenRecord.id } });
+      await prisma.verificationToken.deleteMany({ where: { id: tokenRecord.id } });
       return NextResponse.json(
         {
           ok: false,
@@ -80,7 +81,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (tokenRecord.expiresAt.getTime() < Date.now()) {
-      await prisma.verificationToken.delete({ where: { id: tokenRecord.id } });
+      await prisma.verificationToken.deleteMany({ where: { id: tokenRecord.id } });
       return NextResponse.json(
         {
           ok: false,
@@ -93,14 +94,35 @@ export async function POST(req: NextRequest) {
 
     const isMatch = verifyOtpHashTimingSafe(otpCode, tokenRecord.otpCodeHash);
     if (!isMatch) {
-      const updated = await prisma.verificationToken.update({
-        where: { id: tokenRecord.id },
+      const attemptUpdate = await prisma.verificationToken.updateMany({
+        where: {
+          id: tokenRecord.id,
+          attempts: { lt: MAX_OTP_ATTEMPTS },
+        },
         data: { attempts: { increment: 1 } },
       });
 
-      const remaining = Math.max(0, MAX_OTP_ATTEMPTS - updated.attempts);
+      if (attemptUpdate.count === 0) {
+        await prisma.verificationToken.deleteMany({ where: { id: tokenRecord.id } });
+        return NextResponse.json(
+          {
+            ok: false,
+            code: "OTP_MAX_ATTEMPTS",
+            error: "Bạn đã nhập sai quá 5 lần cho phép. Mã OTP đã bị hủy để chống dò mã, vui lòng yêu cầu mã mới.",
+            remainingAttempts: 0,
+          },
+          { status: 429 }
+        );
+      }
+
+      const refreshed = await prisma.verificationToken.findUnique({
+        where: { id: tokenRecord.id },
+        select: { attempts: true },
+      });
+      const currentAttempts = refreshed?.attempts ?? MAX_OTP_ATTEMPTS;
+      const remaining = Math.max(0, MAX_OTP_ATTEMPTS - currentAttempts);
       if (remaining === 0) {
-        await prisma.verificationToken.delete({ where: { id: tokenRecord.id } });
+        await prisma.verificationToken.deleteMany({ where: { id: tokenRecord.id } });
         return NextResponse.json(
           {
             ok: false,
@@ -123,22 +145,49 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Xác thực OTP thành công -> Chuyển isEmailVerified = true và xóa sạch token OTP
-    await prisma.$transaction([
-      prisma.user.update({
-        where: { id: user.id },
-        data: { isEmailVerified: true },
-      }),
-      prisma.verificationToken.deleteMany({
-        where: { userId: user.id, type: VerificationTokenType.REGISTER_VERIFY },
-      }),
-    ]);
+    // Xác thực OTP thành công -> Tiêu thụ OTP nguyên tử, chuyển isEmailVerified = true và xóa sạch token OTP
+    try {
+      await prisma.$transaction(async (tx) => {
+        const consumed = await tx.verificationToken.deleteMany({
+          where: {
+            id: tokenRecord.id,
+            attempts: { lt: MAX_OTP_ATTEMPTS },
+            expiresAt: { gt: new Date() },
+          },
+        });
+        if (consumed.count === 0) {
+          throw new Error("OTP_CONSUMED_OR_LOCKED");
+        }
+        await tx.user.update({
+          where: { id: user.id },
+          data: { isEmailVerified: true },
+        });
+        await tx.verificationToken.deleteMany({
+          where: { userId: user.id, type: VerificationTokenType.REGISTER_VERIFY },
+        });
+      });
+    } catch (txErr) {
+      if (txErr instanceof Error && txErr.message === "OTP_CONSUMED_OR_LOCKED") {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: "OTP_MAX_ATTEMPTS",
+            error: "Mã OTP đã hết hạn, đã được sử dụng hoặc vượt quá số lần thử cho phép.",
+            remainingAttempts: 0,
+          },
+          { status: 429 }
+        );
+      }
+      throw txErr;
+    }
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       ok: true,
       message: "Xác thực Gmail thành công! Tài khoản đã được kích hoạt, vui lòng đăng nhập.",
       redirectTo: `/auth/login?verified=1&email=${encodeURIComponent(email)}`,
     });
+    response.cookies.delete(SIM_REG_COOKIE_NAME);
+    return response;
   } catch (err) {
     console.error("[POST /api/auth/verify-email] Error:", err);
     return NextResponse.json(

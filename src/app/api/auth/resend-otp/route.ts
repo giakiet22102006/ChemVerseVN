@@ -12,6 +12,8 @@ import {
   buildPasswordResetOtpEmailHtml,
   buildRegisterOtpEmailHtml,
   dispatchChemVerseEmail,
+  signSimRegInboxCookie,
+  SIM_REG_COOKIE_NAME,
 } from "@/lib/mailer";
 
 export async function POST(req: NextRequest) {
@@ -121,11 +123,23 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       ok: true,
       message: `Đã gửi mã OTP 6 chữ số mới tới ${user.email} (hiệu lực trong ${OTP_EXPIRY_MINUTES} phút).`,
       expiresInSeconds: OTP_EXPIRY_MINUTES * 60,
     });
+
+    if (!user.isEmailVerified && tokenType === VerificationTokenType.REGISTER_VERIFY) {
+      response.cookies.set(SIM_REG_COOKIE_NAME, signSimRegInboxCookie(user.email), {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 600,
+      });
+    }
+
+    return response;
   } catch (err) {
     console.error("[POST /api/auth/resend-otp] Error:", err);
     return NextResponse.json(

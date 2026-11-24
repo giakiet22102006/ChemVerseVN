@@ -40,6 +40,30 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Chống spam gửi mã khôi phục liên tục (tối thiểu 60 giây giữa các lần yêu cầu)
+    const latestResetToken = await prisma.verificationToken.findFirst({
+      where: {
+        userId: user.id,
+        type: VerificationTokenType.PASSWORD_RESET,
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    if (latestResetToken && Date.now() - latestResetToken.createdAt.getTime() < 60_000) {
+      const waitSec = Math.ceil(
+        (60_000 - (Date.now() - latestResetToken.createdAt.getTime())) / 1000
+      );
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "RESET_COOLDOWN",
+          error: `Vui lòng đợi ${waitSec} giây trước khi yêu cầu mã khôi phục mật khẩu mới.`,
+          retryAfterSeconds: waitSec,
+        },
+        { status: 429 }
+      );
+    }
+
     const otpCode = generateSixDigitOtp();
     const otpCodeHash = hashOtpCode(otpCode);
     const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
