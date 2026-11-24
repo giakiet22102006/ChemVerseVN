@@ -30,8 +30,20 @@ import {
  */
 export async function POST(req: NextRequest) {
   try {
+    const expectedClientId = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "").trim();
+    if (!expectedClientId) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "GOOGLE_OAUTH_NOT_CONFIGURED",
+          error:
+            "Đăng nhập Google chưa được cấu hình (thiếu NEXT_PUBLIC_GOOGLE_CLIENT_ID). Vui lòng sử dụng Email và mật khẩu.",
+        },
+        { status: 503 }
+      );
+    }
+
     const body = await req.json();
-    const rawEmail = String(body.email || "").trim().toLowerCase();
     const providedName = String(body.fullName || body.name || "").trim();
     const requestedRole = String(body.role || "STUDENT").toUpperCase();
     const requestedGrade = Number(body.grade || 12);
@@ -44,18 +56,41 @@ export async function POST(req: NextRequest) {
     let verifiedName = providedName;
 
     // 1. Xác thực qua Google OAuth2 Access Token (Google Account Picker Popup)
+    // Bắt buộc kiểm tra `aud` / `azp` qua tokeninfo để tránh nhận token từ ứng dụng Google OAuth khác
     if (accessToken && typeof accessToken === "string") {
       try {
-        const userInfoRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-          headers: { Authorization: `Bearer ${accessToken}` },
-        });
-        if (userInfoRes.ok) {
-          const info = await userInfoRes.json();
-          if (info.email && (info.email_verified === true || info.email_verified === "true")) {
-            verifiedEmail = String(info.email).toLowerCase();
-          }
-          if (info.name && !verifiedName) {
-            verifiedName = String(info.name);
+        const tokenInfoRes = await fetch(
+          `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`
+        );
+        if (tokenInfoRes.ok) {
+          const tokenInfo = await tokenInfoRes.json();
+          const audMatch =
+            tokenInfo?.aud === expectedClientId || tokenInfo?.azp === expectedClientId;
+          const expiresIn = Number(tokenInfo?.expires_in ?? 0);
+
+          if (audMatch && Number.isFinite(expiresIn) && expiresIn > 0) {
+            const userInfoRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+              headers: { Authorization: `Bearer ${accessToken}` },
+            });
+            if (userInfoRes.ok) {
+              const info = await userInfoRes.json();
+              const tokenEmail =
+                typeof tokenInfo?.email === "string" ? tokenInfo.email.toLowerCase() : null;
+              const infoEmail =
+                typeof info?.email === "string" ? info.email.toLowerCase() : null;
+              const emailMatchesToken = !tokenEmail || !infoEmail || tokenEmail === infoEmail;
+
+              if (
+                emailMatchesToken &&
+                infoEmail &&
+                (info.email_verified === true || info.email_verified === "true")
+              ) {
+                verifiedEmail = infoEmail;
+              }
+              if (info.name && !verifiedName) {
+                verifiedName = String(info.name);
+              }
+            }
           }
         }
       } catch (e) {
@@ -71,10 +106,19 @@ export async function POST(req: NextRequest) {
         );
         if (verifyRes.ok) {
           const payload = await verifyRes.json();
-          if (payload.email && (payload.email_verified === "true" || payload.email_verified === true)) {
+          const audMatch =
+            payload?.aud === expectedClientId || payload?.azp === expectedClientId;
+          const notExpired = !payload?.exp || Number(payload.exp) * 1000 > Date.now();
+
+          if (
+            audMatch &&
+            notExpired &&
+            payload.email &&
+            (payload.email_verified === "true" || payload.email_verified === true)
+          ) {
             verifiedEmail = String(payload.email).toLowerCase();
           }
-          if (payload.name && !verifiedName) {
+          if (audMatch && notExpired && payload.name && !verifiedName) {
             verifiedName = String(payload.name);
           }
         }
@@ -83,13 +127,13 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // BẮT BUỘC: Phải có mã token Google hợp lệ và được Google chứng thực
+    // BẮT BUỘC: Phải có mã token Google hợp lệ đúng Client ID và được Google chứng thực
     if (!verifiedEmail) {
       return NextResponse.json(
         {
           ok: false,
           code: "INVALID_GOOGLE_TOKEN",
-          error: "Xác thực tài khoản Google thất bại: Thiếu hoặc token Google OAuth không hợp lệ.",
+          error: "Xác thực tài khoản Google thất bại: Token không hợp lệ hoặc sai Google Client ID.",
         },
         { status: 401 }
       );

@@ -4,71 +4,92 @@ import { SessionStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   formatVietnamDateTime,
-  SESSION_COOKIE_NAME,
   signEmergencyLockToken,
-  verifyChemSessionToken,
 } from "@/lib/auth";
 import { buildNewDeviceAlertEmailHtml, dispatchChemVerseEmail } from "@/lib/mailer";
 import {
   broadcastUserSessionRevocation,
   buildConcurrentLoginAlertMessage,
 } from "@/lib/session-events";
+import { requireAuthenticatedApi } from "@/lib/session-guard";
 
 export const dynamic = "force-dynamic";
 
 /**
  * POST /api/auth/session/simulate-concurrent-login
- * Cho phép người dùng đang đăng nhập (hoặc tester) mô phỏng tức thì thiết bị thứ 2
- * đăng nhập vào tài khoản để kiểm chứng cơ chế bảo mật Single-Device Session Lock:
- * 1. Đổi activeSessionId của user sang sessionId mới
- * 2. Đánh dấu phiên cũ thành REVOKED_BY_NEW_DEVICE
- * 3. Bắn realtime SSE tới client cũ -> Hiện modal cảnh báo đỏ Phenolphthalein tức thời
- * 4. Tự động gửi Email Cảnh báo Bảo mật tới Gmail & Hộp thư In-App Preview
+ * Cho phép người dùng đang đăng nhập (cùng phiên ACTIVE hợp lệ trên DB) mô phỏng tức thì thiết bị thứ 2
+ * đăng nhập vào tài khoản để kiểm chứng cơ chế bảo mật Single-Device Session Lock.
  */
 export async function POST(req: NextRequest) {
   try {
+    // Bắt buộc kiểm tra phiên live trên DB (`user.activeSessionId === decoded.sessionId && !user.isLocked`)
+    // để token JWT cũ đã bị thu hồi không thể trả đũa đá văng phiên đang hoạt động.
+    const auth = await requireAuthenticatedApi(req);
+    if (!auth.ok) {
+      return auth.response;
+    }
+
     const body = await req.json().catch(() => ({}));
-    const cookieToken = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-    const authHeader = req.headers.get("authorization");
-    const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
-    const rawToken = cookieToken || bearerToken;
+    const requestedTargetUserId = body.targetUserId ? String(body.targetUserId).trim() : "";
+    const rawTargetEmail = body.targetEmail || body.email;
+    const requestedTargetEmail = rawTargetEmail ? String(rawTargetEmail).toLowerCase().trim() : "";
+    const allowSelf = body.allowSelf === true;
 
-    // BẢO MẬT: Bắt buộc người dùng phải đăng nhập để mô phỏng thiết bị thứ 2.
-    // Chống kẻ tấn công từ chối dịch vụ (DoS) đá văng phiên của người khác mà không có quyền.
-    if (!rawToken) {
-      return NextResponse.json(
-        { ok: false, error: "Vui lòng đăng nhập để kiểm thử cơ chế phát hiện thiết bị thứ 2." },
-        { status: 401 }
-      );
-    }
+    let targetUser = null;
 
-    const decoded = await verifyChemSessionToken(rawToken);
-    if (!decoded?.userId) {
-      return NextResponse.json(
-        { ok: false, error: "Phiên làm việc không hợp lệ hoặc đã hết hạn." },
-        { status: 401 }
-      );
-    }
-
-    // Người dùng chỉ được phép mô phỏng trên chính tài khoản của mình (trừ khi là ADMIN)
-    let targetUserId = decoded.userId;
-    if (decoded.role === "ADMIN" && (body.targetUserId || body.email)) {
-      if (body.targetUserId) {
-        targetUserId = String(body.targetUserId);
-      } else if (body.email) {
-        const u = await prisma.user.findUnique({ where: { email: String(body.email).toLowerCase().trim() } });
-        if (u) targetUserId = u.id;
+    if (auth.user.role === "ADMIN") {
+      if (requestedTargetUserId) {
+        targetUser = await prisma.user.findUnique({ where: { id: requestedTargetUserId } });
+      } else if (requestedTargetEmail) {
+        targetUser = await prisma.user.findUnique({ where: { email: requestedTargetEmail } });
+      } else if (allowSelf) {
+        targetUser = await prisma.user.findUnique({ where: { id: auth.user.id } });
+      } else {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: "TARGET_REQUIRED_FOR_ADMIN",
+            error:
+              "Quản trị viên vui lòng chỉ định targetEmail/targetUserId khác hoặc truyền allowSelf: true để tránh tự ngắt phiên Admin.",
+          },
+          { status: 400 }
+        );
       }
+
+      if (!targetUser) {
+        return NextResponse.json(
+          { ok: false, error: "Không tìm thấy tài khoản để mô phỏng đăng nhập thiết bị 2." },
+          { status: 404 }
+        );
+      }
+
+      if (targetUser.id === auth.user.id && !allowSelf) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: "SELF_SIMULATION_GUARD",
+            error:
+              "Không tự ngắt phiên Quản trị viên đang hoạt động trừ khi truyền allowSelf: true.",
+          },
+          { status: 400 }
+        );
+      }
+    } else {
+      const targetsDifferentUser =
+        (requestedTargetUserId && requestedTargetUserId !== auth.user.id) ||
+        (requestedTargetEmail && requestedTargetEmail !== auth.user.email.toLowerCase());
+
+      if (targetsDifferentUser) {
+        return NextResponse.json(
+          { ok: false, error: "Bạn không có quyền mô phỏng đăng nhập trên tài khoản khác." },
+          { status: 403 }
+        );
+      }
+
+      targetUser = await prisma.user.findUnique({ where: { id: auth.user.id } });
     }
 
-    if (!targetUserId) {
-      return NextResponse.json(
-        { ok: false, error: "Không tìm thấy tài khoản để mô phỏng đăng nhập thiết bị 2." },
-        { status: 404 }
-      );
-    }
-
-    const user = await prisma.user.findUnique({ where: { id: targetUserId } });
+    const user = targetUser;
     if (!user) {
       return NextResponse.json(
         { ok: false, error: "Tài khoản không tồn tại trong hệ thống." },
@@ -173,7 +194,7 @@ export async function POST(req: NextRequest) {
     const origin = req.nextUrl.origin || "http://localhost:3000";
     const emergencyLockUrl = `${origin}/auth/emergency-lock?token=${encodeURIComponent(
       emergencyToken
-    )}`;
+    )}&email=${encodeURIComponent(user.email)}`;
 
     // Gửi email cảnh báo bảo mật về Gmail & In-App Simulator
     const simulatedMail = await dispatchChemVerseEmail({

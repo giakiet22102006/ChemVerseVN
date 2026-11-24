@@ -21,6 +21,8 @@ import {
   buildNewDeviceAlertEmailHtml,
   buildRegisterOtpEmailHtml,
   dispatchChemVerseEmail,
+  signSimRegInboxCookie,
+  SIM_REG_COOKIE_NAME,
 } from "@/lib/mailer";
 import {
   broadcastUserSessionRevocation,
@@ -66,10 +68,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const cleanPassword = password.trim();
-    const isPasswordValid =
-      (await bcrypt.compare(password, user.passwordHash)) ||
-      (cleanPassword !== password && (await bcrypt.compare(cleanPassword, user.passwordHash)));
+    const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
     if (!isPasswordValid) {
       return NextResponse.json(
         {
@@ -143,7 +142,7 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      return NextResponse.json(
+      const unverifiedResponse = NextResponse.json(
         {
           ok: false,
           code: "EMAIL_NOT_VERIFIED",
@@ -153,6 +152,16 @@ export async function POST(req: NextRequest) {
         },
         { status: 403 }
       );
+
+      unverifiedResponse.cookies.set(SIM_REG_COOKIE_NAME, signSimRegInboxCookie(user.email), {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 600,
+      });
+
+      return unverifiedResponse;
     }
 
     // Thu thập thông tin thiết bị đăng nhập mới (Fingerprint, Browser, OS, IP)

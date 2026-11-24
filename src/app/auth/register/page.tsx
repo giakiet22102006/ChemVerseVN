@@ -148,17 +148,19 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs min-w-0">
-              <div className="text-slate-400 mb-1 font-medium">Phản ứng Ester hóa kinh điển:</div>
-              <div className="text-[#00F5D4] overflow-x-auto max-w-full pb-1 text-xs sm:text-[13px]">
-                <ChemFormula content="$\ce{C2H5OH + CH3COOH <=>[H2SO4, t^\circ] CH3COOC2H5 + H2O}$" />
+            <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs min-w-0 overflow-hidden">
+              <div className="text-slate-400 mb-1.5 font-medium">Phản ứng Ester hóa kinh điển:</div>
+              <div className="text-[#00F5D4] flex flex-wrap items-center gap-x-1.5 gap-y-1.5 max-w-full text-[11px] sm:text-xs leading-relaxed">
+                <ChemFormula content="$\ce{C2H5OH + CH3COOH}$" className="shrink-0" />
+                <ChemFormula content="$\ce{<=>[H2SO4, t^\circ]}$" className="shrink-0" />
+                <ChemFormula content="$\ce{CH3COOC2H5 + H2O}$" className="shrink-0" />
               </div>
             </div>
           </div>
         </section>
 
         {/* Cột phải: Form Đăng ký */}
-        <section className="lg:col-span-7">
+        <section className="lg:col-span-7 min-w-0">
           <form
             onSubmit={handleSubmit}
             className="lab-glass-card rounded-3xl p-6 sm:p-8 space-y-5 border border-slate-700/80"
