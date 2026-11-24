@@ -9,7 +9,12 @@ import {
   normalizeGmail,
   OTP_EXPIRY_MINUTES,
 } from "@/lib/auth";
-import { buildRegisterOtpEmailHtml, dispatchChemVerseEmail } from "@/lib/mailer";
+import {
+  buildRegisterOtpEmailHtml,
+  dispatchChemVerseEmail,
+  signSimRegInboxCookie,
+  SIM_REG_COOKIE_NAME,
+} from "@/lib/mailer";
 
 export async function POST(req: NextRequest) {
   try {
@@ -72,6 +77,33 @@ export async function POST(req: NextRequest) {
         },
         { status: 409 }
       );
+    }
+
+    if (existingUser && !existingUser.isEmailVerified) {
+      const freshVerifyToken = await prisma.verificationToken.findFirst({
+        where: {
+          userId: existingUser.id,
+          type: VerificationTokenType.REGISTER_VERIFY,
+        },
+        orderBy: { createdAt: "desc" },
+      });
+
+      if (freshVerifyToken && Date.now() - freshVerifyToken.createdAt.getTime() < 60_000) {
+        const waitSec = Math.ceil(
+          (60_000 - (Date.now() - freshVerifyToken.createdAt.getTime())) / 1000
+        );
+        return NextResponse.json(
+          {
+            ok: false,
+            code: "REGISTER_OTP_PENDING",
+            error: `Tài khoản Gmail này vừa gửi mã OTP kích hoạt. Vui lòng kiểm tra hộp thư và nhập mã xác thực (hoặc thử lại sau ${waitSec} giây).`,
+            email: existingUser.email,
+            retryAfterSeconds: waitSec,
+            redirectTo: `/auth/verify-email?email=${encodeURIComponent(existingUser.email)}`,
+          },
+          { status: 429 }
+        );
+      }
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
@@ -144,7 +176,7 @@ export async function POST(req: NextRequest) {
       htmlContent,
     });
 
-    return NextResponse.json(
+    const response = NextResponse.json(
       {
         ok: true,
         message: `Mã OTP kích hoạt 6 chữ số đã được gửi tới hộp thư Gmail ${user.email}. Mã có hiệu lực trong ${OTP_EXPIRY_MINUTES} phút.`,
@@ -154,6 +186,16 @@ export async function POST(req: NextRequest) {
       },
       { status: 201 }
     );
+
+    response.cookies.set(SIM_REG_COOKIE_NAME, signSimRegInboxCookie(user.email), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 600,
+    });
+
+    return response;
   } catch (err) {
     console.error("[POST /api/auth/register] Error:", err);
     return NextResponse.json(

@@ -61,6 +61,10 @@ export function subscribeToSessionGuard(
   sessionId: string,
   listener: SessionListener
 ): () => void {
+  if (!userId || !sessionId) {
+    return () => {};
+  }
+
   const hub = getSessionHub();
 
   if (!hub.bySessionId.has(sessionId)) {
@@ -114,11 +118,11 @@ export function broadcastUserSessionRevocation(
   const userSessions = hub.byUserId.get(userId);
   if (!userSessions) return;
 
-  for (const [sid, listeners] of userSessions.entries()) {
+  for (const [sid, listeners] of Array.from(userSessions.entries())) {
     if (exceptSessionId && sid === exceptSessionId) {
       continue;
     }
-    for (const listener of listeners) {
+    for (const listener of Array.from(listeners)) {
       try {
         listener({
           ...payload,

@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import nodemailer from "nodemailer";
 import { prisma } from "./prisma";
 
@@ -7,6 +8,121 @@ import { prisma } from "./prisma";
  * vừa qua SMTP thực tế (nếu cấu hình App Password), vừa lưu trực tiếp vào
  * bảng SimulatedEmail để hiển thị ngay tức khắc trên góc màn hình khi kiểm thử.
  */
+
+export const SIM_REG_COOKIE_NAME = "chemverse_sim_reg";
+const SIM_REG_TTL_MS = 10 * 60 * 1000;
+
+function getSimRegSecret(): string {
+  return process.env.JWT_SECRET || "chemverse-dev-secret";
+}
+
+/**
+ * Escape ký tự HTML nhạy cảm trước khi chèn vào template email hoặc SimulatedEmail.
+ */
+export function escapeHtml(input: string): string {
+  return String(input)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/**
+ * Ký cookie HMAC-SHA256 phạm vi hẹp (10 phút) cho luồng đăng ký chưa đăng nhập
+ * để người dùng chỉ đọc được REGISTER_OTP của chính email vừa đăng ký.
+ */
+export function signSimRegInboxCookie(email: string): string {
+  const normalizedEmail = email.trim().toLowerCase();
+  const payload = {
+    email: normalizedEmail,
+    exp: Date.now() + SIM_REG_TTL_MS,
+  };
+  const payloadB64 = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
+  const sigB64 = crypto
+    .createHmac("sha256", getSimRegSecret())
+    .update(payloadB64)
+    .digest("base64url");
+  return `${payloadB64}.${sigB64}`;
+}
+
+/**
+ * Xác thực chữ ký HMAC-SHA256 và thời hạn 10 phút của cookie `chemverse_sim_reg`.
+ */
+export function verifySimRegInboxCookie(token: string): { email: string } | null {
+  if (!token || typeof token !== "string") {
+    return null;
+  }
+
+  const parts = token.split(".");
+  if (parts.length !== 2) {
+    return null;
+  }
+
+  const [payloadB64, sigB64] = parts;
+  if (!payloadB64 || !sigB64) {
+    return null;
+  }
+
+  try {
+    const expectedSigB64 = crypto
+      .createHmac("sha256", getSimRegSecret())
+      .update(payloadB64)
+      .digest("base64url");
+
+    const actualBuf = Buffer.from(sigB64, "utf8");
+    const expectedBuf = Buffer.from(expectedSigB64, "utf8");
+    if (actualBuf.length !== expectedBuf.length || !crypto.timingSafeEqual(actualBuf, expectedBuf)) {
+      return null;
+    }
+
+    const parsed = JSON.parse(Buffer.from(payloadB64, "base64url").toString("utf8")) as {
+      email?: unknown;
+      exp?: unknown;
+    };
+
+    if (
+      typeof parsed?.email !== "string" ||
+      !parsed.email.trim() ||
+      typeof parsed?.exp !== "number" ||
+      !Number.isFinite(parsed.exp)
+    ) {
+      return null;
+    }
+
+    if (Date.now() >= parsed.exp) {
+      return null;
+    }
+
+    return { email: parsed.email.trim().toLowerCase() };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Đảm bảo liên kết khóa khẩn cấp luôn mang tham số `&email=...` phục vụ trang xác nhận & khôi phục.
+ */
+export function appendEmailToEmergencyLockUrl(rawUrl: string, toEmail: string): string {
+  const normalizedEmail = toEmail.toLowerCase().trim();
+  if (!rawUrl || !normalizedEmail) {
+    return rawUrl;
+  }
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.searchParams.has("email")) {
+      return rawUrl;
+    }
+    const separator = rawUrl.includes("?") ? "&" : "?";
+    return `${rawUrl}${separator}email=${encodeURIComponent(normalizedEmail)}`;
+  } catch {
+    if (/[?&]email=/.test(rawUrl)) {
+      return rawUrl;
+    }
+    const separator = rawUrl.includes("?") ? "&" : "?";
+    return `${rawUrl}${separator}email=${encodeURIComponent(normalizedEmail)}`;
+  }
+}
 
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || "smtp.gmail.com",
@@ -23,6 +139,43 @@ export function isSimulatedSmtp(): boolean {
     !process.env.SMTP_PASS ||
     process.env.SMTP_PASS === "simulated-app-password-for-local-testing"
   );
+}
+
+/**
+ * Gửi email qua Gmail SMTP thật nếu đã cấu hình mật khẩu ứng dụng.
+ */
+export async function sendSmtpEmailIfConfigured(params: {
+  to: string;
+  subject: string;
+  html: string;
+  replyTo?: string;
+}): Promise<boolean> {
+  if (isSimulatedSmtp()) {
+    return false;
+  }
+
+  try {
+    const senderUser = process.env.SMTP_USER || "chemverse.vn.lab@gmail.com";
+    const fromHeader =
+      process.env.MAIL_FROM && process.env.MAIL_FROM.includes(senderUser)
+        ? process.env.MAIL_FROM
+        : `ChemVerse VN <${senderUser}>`;
+
+    await transporter.sendMail({
+      from: fromHeader,
+      to: params.to,
+      replyTo: params.replyTo,
+      subject: params.subject,
+      html: params.html,
+    });
+    return true;
+  } catch (err) {
+    console.warn(
+      "[ChemVerse Mailer] SMTP thực tế chưa cấu hình hoặc ngoại tuyến, đã chuyển tiếp an toàn vào In-App Gmail Inbox:",
+      err
+    );
+    return false;
+  }
 }
 
 export async function dispatchChemVerseEmail(params: {
@@ -42,45 +195,41 @@ export async function dispatchChemVerseEmail(params: {
     emergencyLockUrl?: string;
   };
 }) {
+  const normalizedToEmail = params.toEmail.toLowerCase().trim();
+  const normalizedDeviceMeta = params.deviceMeta
+    ? {
+        ...params.deviceMeta,
+        ...(params.deviceMeta.emergencyLockUrl
+          ? {
+              emergencyLockUrl: appendEmailToEmergencyLockUrl(
+                params.deviceMeta.emergencyLockUrl,
+                normalizedToEmail
+              ),
+            }
+          : {}),
+      }
+    : undefined;
+
   // 1. Lưu ngay vào Hộp thư Gmail Giả lập In-App để Tester/Học sinh xem tức thời trên UI
   const simulatedMail = await prisma.simulatedEmail.create({
     data: {
       userId: params.userId ?? null,
-      toEmail: params.toEmail.toLowerCase().trim(),
+      toEmail: normalizedToEmail,
       subject: params.subject,
       category: params.category,
       otpCodeDisplay: params.otpCodeDisplay ?? null,
       htmlContent: params.htmlContent,
-      deviceMetaJson: params.deviceMeta ? JSON.stringify(params.deviceMeta) : null,
+      deviceMetaJson: normalizedDeviceMeta ? JSON.stringify(normalizedDeviceMeta) : null,
       isRead: false,
     },
   });
 
   // 2. Gửi qua Gmail SMTP nếu môi trường có cấu hình App Password thật
-  if (
-    process.env.SMTP_PASS &&
-    process.env.SMTP_PASS !== "simulated-app-password-for-local-testing"
-  ) {
-    try {
-      const senderUser = process.env.SMTP_USER || "chemverse.vn.lab@gmail.com";
-      const fromHeader =
-        process.env.MAIL_FROM && process.env.MAIL_FROM.includes(senderUser)
-          ? process.env.MAIL_FROM
-          : `ChemVerse VN <${senderUser}>`;
-
-      await transporter.sendMail({
-        from: fromHeader,
-        to: params.toEmail,
-        subject: params.subject,
-        html: params.htmlContent,
-      });
-    } catch (err) {
-      console.warn(
-        "[ChemVerse Mailer] SMTP thực tế chưa cấu hình hoặc ngoại tuyến, đã chuyển tiếp an toàn vào In-App Gmail Inbox:",
-        err
-      );
-    }
-  }
+  await sendSmtpEmailIfConfigured({
+    to: normalizedToEmail,
+    subject: params.subject,
+    html: params.htmlContent,
+  });
 
   return simulatedMail;
 }
@@ -95,6 +244,11 @@ export function buildRegisterOtpEmailHtml(params: {
   expiresInMinutes: number;
   roleLabel: string;
 }): string {
+  const safeName = escapeHtml(params.fullName);
+  const safeEmail = escapeHtml(params.email);
+  const safeOtp = escapeHtml(params.otpCode);
+  const safeRoleLabel = escapeHtml(params.roleLabel);
+
   return `
   <div style="font-family:'Segoe UI',Inter,Roboto,sans-serif;background-color:#0A0F1D;color:#F1F5F9;padding:28px;border-radius:16px;border:1px solid rgba(0,245,212,0.45);max-width:600px;margin:0 auto;">
     <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(148,163,184,0.2);padding-bottom:16px;margin-bottom:20px;">
@@ -107,16 +261,16 @@ export function buildRegisterOtpEmailHtml(params: {
     </div>
 
     <p style="font-size:14px;line-height:1.6;color:#CBD5E1;margin:0 0 12px 0;">
-      Xin chào <strong style="color:#FFFFFF;">${params.fullName}</strong> (<span style="color:#00F5D4;">${params.roleLabel}</span>),
+      Xin chào <strong style="color:#FFFFFF;">${safeName}</strong> (<span style="color:#00F5D4;">${safeRoleLabel}</span>),
     </p>
     <p style="font-size:14px;line-height:1.6;color:#CBD5E1;margin:0 0 18px 0;">
-      Bạn vừa đăng ký tài khoản học tập Hóa học THPT trên <strong>ChemVerse VN</strong> với địa chỉ Gmail <strong>${params.email}</strong>. Vui lòng nhập mã xúc tác xác thực OTP 6 chữ số dưới đây để kích hoạt tài khoản:
+      Bạn vừa đăng ký tài khoản học tập Hóa học THPT trên <strong>ChemVerse VN</strong> với địa chỉ Gmail <strong>${safeEmail}</strong>. Vui lòng nhập mã xúc tác xác thực OTP 6 chữ số dưới đây để kích hoạt tài khoản:
     </p>
 
     <div style="text-align:center;margin:24px 0;">
       <div style="display:inline-block;background:#111827;border:2px solid #00F5D4;box-shadow:0 0 24px rgba(0,245,212,0.25);border-radius:14px;padding:16px 32px;">
         <div style="font-size:11px;color:#94A3B8;text-transform:uppercase;letter-spacing:2px;margin-bottom:6px;">MÃ XÁC THỰC OTP (SHA-256 PROTECTED)</div>
-        <div style="font-family:'Courier New',monospace;font-size:34px;font-weight:900;letter-spacing:10px;color:#00F5D4;">${params.otpCode}</div>
+        <div style="font-family:'Courier New',monospace;font-size:34px;font-weight:900;letter-spacing:10px;color:#00F5D4;">${safeOtp}</div>
       </div>
     </div>
 
@@ -146,6 +300,9 @@ export function buildPasswordResetOtpEmailHtml(params: {
   const badgeText = params.isEmergency
     ? "EMERGENCY ACCOUNT LOCK • KHÔI PHỤC KHẨN CẤP"
     : "PASSWORD RECOVERY LAB • KMnO₄ PROTOCOL";
+  const safeName = escapeHtml(params.fullName);
+  const safeEmail = escapeHtml(params.email);
+  const safeOtp = escapeHtml(params.otpCode);
 
   return `
   <div style="font-family:'Segoe UI',Inter,Roboto,sans-serif;background-color:#0A0F1D;color:#F1F5F9;padding:28px;border-radius:16px;border:1px solid ${accent};max-width:600px;margin:0 auto;">
@@ -157,7 +314,7 @@ export function buildPasswordResetOtpEmailHtml(params: {
     </h2>
 
     <p style="font-size:14px;line-height:1.6;color:#CBD5E1;">
-      Xin chào <strong style="color:#FFFFFF;">${params.fullName}</strong> (${params.email}),
+      Xin chào <strong style="color:#FFFFFF;">${safeName}</strong> (${safeEmail}),
     </p>
     <p style="font-size:14px;line-height:1.6;color:#CBD5E1;">
       ${
@@ -170,7 +327,7 @@ export function buildPasswordResetOtpEmailHtml(params: {
     <div style="text-align:center;margin:24px 0;">
       <div style="display:inline-block;background:#111827;border:2px solid ${accent};border-radius:14px;padding:16px 32px;">
         <div style="font-size:11px;color:#94A3B8;text-transform:uppercase;letter-spacing:2px;margin-bottom:6px;">MÃ KHÔI PHỤC 6 SỐ</div>
-        <div style="font-family:'Courier New',monospace;font-size:34px;font-weight:900;letter-spacing:10px;color:${accent};">${params.otpCode}</div>
+        <div style="font-family:'Courier New',monospace;font-size:34px;font-weight:900;letter-spacing:10px;color:${accent};">${safeOtp}</div>
       </div>
     </div>
 
@@ -195,6 +352,16 @@ export function buildNewDeviceAlertEmailHtml(params: {
   loginTime: string;
   emergencyLockUrl: string;
 }): string {
+  const safeName = escapeHtml(params.fullName);
+  const safeEmail = escapeHtml(params.email);
+  const safeNewDevice = escapeHtml(params.newDevice);
+  const safeBrowser = escapeHtml(params.browser);
+  const safeOs = escapeHtml(params.os);
+  const safeIp = escapeHtml(params.ipAddress);
+  const safeLoginTime = escapeHtml(params.loginTime);
+  const safeRevokedDevice = params.revokedDevice ? escapeHtml(params.revokedDevice) : "";
+  const safeLockUrl = escapeHtml(appendEmailToEmergencyLockUrl(params.emergencyLockUrl, params.email));
+
   return `
   <div style="font-family:'Segoe UI',Inter,Roboto,sans-serif;background-color:#0A0F1D;color:#F1F5F9;padding:28px;border-radius:16px;border:2px solid #FF2A85;max-width:620px;margin:0 auto;">
     <span style="display:inline-block;background:rgba(255,42,133,0.18);color:#FF2A85;border:1px solid rgba(255,42,133,0.5);padding:4px 12px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:1px;">
@@ -206,20 +373,20 @@ export function buildNewDeviceAlertEmailHtml(params: {
     </h2>
 
     <p style="font-size:14px;line-height:1.6;color:#E2E8F0;">
-      Xin chào <strong>${params.fullName}</strong> (<strong>${params.email}</strong>),
+      Xin chào <strong>${safeName}</strong> (<strong>${safeEmail}</strong>),
     </p>
     <p style="font-size:14px;line-height:1.6;color:#CBD5E1;">
       Tài khoản ChemVerse VN của bạn vừa được đăng nhập thành công trên một thiết bị khác. Theo chính sách <strong>Single-Device Session Guard</strong> (chỉ cho phép 1 thiết bị hoạt động tại một thời điểm), phiên làm việc cũ đã bị ngắt kết nối ngay lập tức:
     </p>
 
     <div style="background:#111827;border:1px solid rgba(255,42,133,0.35);border-left:4px solid #FF2A85;border-radius:10px;padding:16px 20px;margin:18px 0;font-size:13px;line-height:1.8;">
-      <div><strong style="color:#94A3B8;">• Thiết bị vừa đăng nhập:</strong> <span style="color:#FFFFFF;font-weight:700;">${params.newDevice}</span></div>
-      <div><strong style="color:#94A3B8;">• Trình duyệt / Hệ điều hành:</strong> <span style="color:#00F5D4;">${params.browser} (${params.os})</span></div>
-      <div><strong style="color:#94A3B8;">• Địa chỉ IP ghi nhận:</strong> <span style="color:#F59E0B;font-family:monospace;">${params.ipAddress}</span></div>
-      <div><strong style="color:#94A3B8;">• Thời gian đăng nhập:</strong> <span style="color:#FFFFFF;">${params.loginTime}</span></div>
+      <div><strong style="color:#94A3B8;">• Thiết bị vừa đăng nhập:</strong> <span style="color:#FFFFFF;font-weight:700;">${safeNewDevice}</span></div>
+      <div><strong style="color:#94A3B8;">• Trình duyệt / Hệ điều hành:</strong> <span style="color:#00F5D4;">${safeBrowser} (${safeOs})</span></div>
+      <div><strong style="color:#94A3B8;">• Địa chỉ IP ghi nhận:</strong> <span style="color:#F59E0B;font-family:monospace;">${safeIp}</span></div>
+      <div><strong style="color:#94A3B8;">• Thời gian đăng nhập:</strong> <span style="color:#FFFFFF;">${safeLoginTime}</span></div>
       ${
-        params.revokedDevice
-          ? `<div><strong style="color:#94A3B8;">• Phiên cũ đã bị ngắt:</strong> <span style="color:#FDA4AF;">${params.revokedDevice}</span></div>`
+        safeRevokedDevice
+          ? `<div><strong style="color:#94A3B8;">• Phiên cũ đã bị ngắt:</strong> <span style="color:#FDA4AF;">${safeRevokedDevice}</span></div>`
           : ""
       }
     </div>
@@ -229,7 +396,7 @@ export function buildNewDeviceAlertEmailHtml(params: {
         <strong>Không phải bạn thực hiện đăng nhập này?</strong><br/>
         Nếu bạn nghi ngờ mật khẩu bị lộ, hãy nhấn nút dưới đây để lập tức khóa phiên kẻ xâm nhập và đổi mật khẩu khẩn cấp:
       </p>
-      <a href="${params.emergencyLockUrl}" style="display:inline-block;background:linear-gradient(90deg,#FF2A85,#E11D48);color:#FFFFFF;font-weight:800;font-size:13.5px;text-decoration:none;padding:12px 24px;border-radius:10px;box-shadow:0 6px 20px rgba(255,42,133,0.4);">
+      <a href="${safeLockUrl}" style="display:inline-block;background:linear-gradient(90deg,#FF2A85,#E11D48);color:#FFFFFF;font-weight:800;font-size:13.5px;text-decoration:none;padding:12px 24px;border-radius:10px;box-shadow:0 6px 20px rgba(255,42,133,0.4);">
         🔒 Khóa tài khoản &amp; Đổi mật khẩu khẩn cấp
       </a>
     </div>

@@ -25,16 +25,45 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json().catch(() => ({}));
-    const targetUserId = body.targetUserId ? String(body.targetUserId) : auth.user.id;
+    const requestedTargetUserId = body.targetUserId ? String(body.targetUserId).trim() : "";
+    const rawTargetEmail = body.targetEmail || body.email;
+    const requestedTargetEmail = rawTargetEmail ? String(rawTargetEmail).toLowerCase().trim() : "";
+    const allowSelf = body.allowSelf === true;
 
-    const user = await prisma.user.findUnique({
-      where: { id: targetUserId },
-    });
+    if (!requestedTargetUserId && !requestedTargetEmail && !allowSelf) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "TARGET_REQUIRED",
+          error:
+            "Vui lòng chỉ định targetUserId hoặc email người dùng mục tiêu (hoặc truyền allowSelf: true) để tránh tự ngắt phiên Admin.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const user = requestedTargetUserId
+      ? await prisma.user.findUnique({ where: { id: requestedTargetUserId } })
+      : requestedTargetEmail
+      ? await prisma.user.findUnique({ where: { email: requestedTargetEmail } })
+      : await prisma.user.findUnique({ where: { id: auth.user.id } });
 
     if (!user) {
       return NextResponse.json(
         { ok: false, error: "Không tìm thấy tài khoản cần mô phỏng." },
         { status: 404 }
+      );
+    }
+
+    if (user.id === auth.user.id && !allowSelf) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "SELF_SIMULATION_GUARD",
+          error:
+            "Không tự ngắt phiên Quản trị viên đang hoạt động trừ khi truyền allowSelf: true.",
+        },
+        { status: 400 }
       );
     }
 
@@ -135,7 +164,9 @@ export async function POST(req: NextRequest) {
     });
 
     const origin = req.nextUrl.origin || "http://localhost:3000";
-    const emergencyLockUrl = `${origin}/auth/emergency-lock?token=${encodeURIComponent(emergencyToken)}`;
+    const emergencyLockUrl = `${origin}/auth/emergency-lock?token=${encodeURIComponent(
+      emergencyToken
+    )}&email=${encodeURIComponent(user.email)}`;
 
     // Gửi email cảnh báo bảo mật về Gmail (và lưu vào SimulatedEmail)
     const simulatedMail = await dispatchChemVerseEmail({

@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
 
     // Giới hạn nhập sai tối đa 5 lần (Chống Brute-Force)
     if (tokenRecord.attempts >= MAX_OTP_ATTEMPTS) {
-      await prisma.verificationToken.delete({ where: { id: tokenRecord.id } });
+      await prisma.verificationToken.deleteMany({ where: { id: tokenRecord.id } });
       return NextResponse.json(
         {
           ok: false,
@@ -88,7 +88,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (tokenRecord.expiresAt.getTime() < Date.now()) {
-      await prisma.verificationToken.delete({ where: { id: tokenRecord.id } });
+      await prisma.verificationToken.deleteMany({ where: { id: tokenRecord.id } });
       return NextResponse.json(
         {
           ok: false,
@@ -101,14 +101,35 @@ export async function POST(req: NextRequest) {
 
     const isOtpValid = verifyOtpHashTimingSafe(otpCode, tokenRecord.otpCodeHash);
     if (!isOtpValid) {
-      const updated = await prisma.verificationToken.update({
-        where: { id: tokenRecord.id },
+      const attemptUpdate = await prisma.verificationToken.updateMany({
+        where: {
+          id: tokenRecord.id,
+          attempts: { lt: MAX_OTP_ATTEMPTS },
+        },
         data: { attempts: { increment: 1 } },
       });
 
-      const remaining = Math.max(0, MAX_OTP_ATTEMPTS - updated.attempts);
+      if (attemptUpdate.count === 0) {
+        await prisma.verificationToken.deleteMany({ where: { id: tokenRecord.id } });
+        return NextResponse.json(
+          {
+            ok: false,
+            code: "OTP_MAX_ATTEMPTS",
+            error: "Bạn đã nhập sai quá 5 lần! Mã khôi phục đã bị hủy để chống dò mã brute-force. Vui lòng yêu cầu mã mới.",
+            remainingAttempts: 0,
+          },
+          { status: 429 }
+        );
+      }
+
+      const refreshed = await prisma.verificationToken.findUnique({
+        where: { id: tokenRecord.id },
+        select: { attempts: true },
+      });
+      const currentAttempts = refreshed?.attempts ?? MAX_OTP_ATTEMPTS;
+      const remaining = Math.max(0, MAX_OTP_ATTEMPTS - currentAttempts);
       if (remaining === 0) {
-        await prisma.verificationToken.delete({ where: { id: tokenRecord.id } });
+        await prisma.verificationToken.deleteMany({ where: { id: tokenRecord.id } });
         return NextResponse.json(
           {
             ok: false,
@@ -131,40 +152,93 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Đổi mật khẩu thành công -> Xóa ngay activeSessionId hiện tại để đăng xuất MỌI thiết bị đang đăng nhập
+    // Đổi mật khẩu thành công -> Tiêu thụ OTP nguyên tử + Xóa activeSessionId để đăng xuất MỌI thiết bị
     const newPasswordHash = await bcrypt.hash(newPassword, 10);
     const now = new Date();
     const timeStr = formatVietnamDateTime(now);
+    const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
 
-    await prisma.$transaction([
-      prisma.user.update({
-        where: { id: user.id },
-        data: {
-          passwordHash: newPasswordHash,
-          activeSessionId: null,
-          activeDeviceFingerprint: null,
-          isLocked: false,
-          isEmailVerified: true,
-        },
-      }),
-      prisma.sessionLog.updateMany({
-        where: {
-          userId: user.id,
-          status: SessionStatus.ACTIVE,
-        },
-        data: {
-          status: SessionStatus.LOGGED_OUT,
-          logoutAt: now,
-          revokedByDevice: "Đặt lại mật khẩu qua Gmail — Đăng xuất toàn bộ thiết bị",
-        },
-      }),
-      prisma.verificationToken.deleteMany({
-        where: {
-          userId: user.id,
-          type: VerificationTokenType.PASSWORD_RESET,
-        },
-      }),
-    ]);
+    try {
+      await prisma.$transaction(async (tx) => {
+        const consumed = await tx.verificationToken.deleteMany({
+          where: {
+            id: tokenRecord.id,
+            attempts: { lt: MAX_OTP_ATTEMPTS },
+            expiresAt: { gt: new Date() },
+          },
+        });
+        if (consumed.count === 0) {
+          throw new Error("OTP_CONSUMED_OR_LOCKED");
+        }
+
+        await tx.user.update({
+          where: { id: user.id },
+          data: {
+            passwordHash: newPasswordHash,
+            activeSessionId: null,
+            activeDeviceFingerprint: null,
+            isLocked: false,
+            isEmailVerified: true,
+          },
+        });
+
+        await tx.sessionLog.updateMany({
+          where: {
+            userId: user.id,
+            status: SessionStatus.ACTIVE,
+          },
+          data: {
+            status: SessionStatus.LOGGED_OUT,
+            logoutAt: now,
+            revokedByDevice: "Đặt lại mật khẩu qua Gmail — Đăng xuất toàn bộ thiết bị",
+          },
+        });
+
+        // Lưu mốc thời gian đổi mật khẩu để vô hiệu hóa toàn bộ link khóa khẩn cấp phát hành trước thời điểm này
+        await tx.sessionLog.upsert({
+          where: { sessionId: `pwreset-${user.id}` },
+          update: {
+            logoutAt: now,
+            ipAddress: clientIp,
+            status: SessionStatus.LOGGED_OUT,
+            revokedByDevice: "Đặt lại mật khẩu qua Gmail — Đăng xuất toàn bộ thiết bị",
+          },
+          create: {
+            userId: user.id,
+            sessionId: `pwreset-${user.id}`,
+            deviceName: "Trung tâm Khôi phục Mật khẩu Gmail",
+            browser: "Security Reset Protocol",
+            os: "ChemVerse Core",
+            ipAddress: clientIp,
+            loginAt: now,
+            logoutAt: now,
+            status: SessionStatus.LOGGED_OUT,
+            alertSent: true,
+            revokedByDevice: "Đặt lại mật khẩu qua Gmail — Đăng xuất toàn bộ thiết bị",
+          },
+        });
+
+        await tx.verificationToken.deleteMany({
+          where: {
+            userId: user.id,
+            type: VerificationTokenType.PASSWORD_RESET,
+          },
+        });
+      });
+    } catch (txErr) {
+      if (txErr instanceof Error && txErr.message === "OTP_CONSUMED_OR_LOCKED") {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: "OTP_MAX_ATTEMPTS",
+            error: "Mã khôi phục đã hết hạn, đã được sử dụng hoặc vượt quá số lần thử cho phép.",
+            remainingAttempts: 0,
+          },
+          { status: 429 }
+        );
+      }
+      throw txErr;
+    }
 
     // Phát tín hiệu Realtime SSE ngắt ngay mọi trình duyệt đang mở của tài khoản này
     broadcastUserSessionRevocation(user.id, {
