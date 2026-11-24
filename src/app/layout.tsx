@@ -7,6 +7,7 @@ import { TopSecurityNavbar } from "@/components/layout/TopSecurityNavbar";
 import { Footer } from "@/components/layout/Footer";
 import { CosmicChemBackground } from "@/components/effects/CosmicChemBackground";
 import { FloatingChemCopilot } from "@/components/ai/FloatingChemCopilot";
+import { SimulatedGmailWidget } from "@/components/security/SimulatedGmailWidget";
 
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ["latin", "vietnamese"],
@@ -169,6 +170,7 @@ export default function RootLayout({
           </div>
           <Footer />
           <FloatingChemCopilot />
+          <SimulatedGmailWidget />
         </SessionGuardProvider>
       </body>
     </html>

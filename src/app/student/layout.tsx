@@ -17,6 +17,7 @@ import {
   ChevronRight,
   Swords,
 } from "lucide-react";
+import { useSessionGuard } from "@/components/security/SessionGuardProvider";
 
 const STUDENT_NAV_ITEMS = [
   {
@@ -97,9 +98,11 @@ export default function StudentLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const { user, isLoading } = useSessionGuard();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
+  const [inActiveExam, setInActiveExam] = useState(false);
 
   const checkScroll = () => {
     const el = scrollContainerRef.current;
@@ -115,6 +118,40 @@ export default function StudentLayout({
     return () => window.removeEventListener("resize", checkScroll);
   }, []);
 
+  useEffect(() => {
+    const syncFromDom = () => {
+      setInActiveExam(document.body.dataset.inActiveExam === "true");
+    };
+    syncFromDom();
+
+    const handleExamState = (event: Event) => {
+      const custom = event as CustomEvent<{ inActiveExam?: boolean }>;
+      if (typeof custom.detail?.inActiveExam === "boolean") {
+        setInActiveExam(custom.detail.inActiveExam);
+      } else {
+        syncFromDom();
+      }
+    };
+
+    window.addEventListener("chemverse:exam-state", handleExamState);
+    return () => window.removeEventListener("chemverse:exam-state", handleExamState);
+  }, []);
+
+  useEffect(() => {
+    if (!pathname?.startsWith("/student/exam")) {
+      setInActiveExam(false);
+    } else if (typeof document !== "undefined") {
+      setInActiveExam(document.body.dataset.inActiveExam === "true");
+    }
+  }, [pathname]);
+
+  const isGuestOnPublic3D =
+    (pathname === "/student/molecular-3d" || pathname?.startsWith("/student/molecular-3d/")) &&
+    !isLoading &&
+    !user;
+
+  const hideSubNav = inActiveExam || isGuestOnPublic3D;
+
   const scroll = (direction: "left" | "right") => {
     const el = scrollContainerRef.current;
     if (el) {
@@ -125,8 +162,9 @@ export default function StudentLayout({
 
   return (
     <div className="min-h-screen bg-[#0A0F1D] text-slate-100 flex flex-col">
-      {/* Student Sub-Navigation Bar */}
-      <nav className="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-xl sticky top-16 z-30">
+      {/* Student Sub-Navigation Bar (ẩn khi đang thi thật hoặc khách vãng lai xem 3D) */}
+      {!hideSubNav && (
+        <nav className="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-xl sticky top-16 z-30">
         <div className="max-w-7xl mx-auto px-1 sm:px-4 lg:px-6 relative flex items-center">
           {/* Scroll Left Button (if overflow) */}
           {canScrollLeft && (
@@ -193,6 +231,7 @@ export default function StudentLayout({
           )}
         </div>
       </nav>
+      )}
 
       {/* Main Content Area */}
       <div className="flex-1">{children}</div>

@@ -1,8 +1,45 @@
-import React from "react";
+"use client";
+
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Atom, GraduationCap, Users, TableProperties, ShieldCheck, Mail, BookOpen } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Atom, GraduationCap, TableProperties, BookOpen } from "lucide-react";
 
 export function Footer() {
+  const pathname = usePathname();
+  const [inActiveExam, setInActiveExam] = useState(false);
+
+  useEffect(() => {
+    const syncFromDom = () => {
+      setInActiveExam(document.body.dataset.inActiveExam === "true");
+    };
+    syncFromDom();
+
+    const handleExamState = (event: Event) => {
+      const custom = event as CustomEvent<{ inActiveExam?: boolean }>;
+      if (typeof custom.detail?.inActiveExam === "boolean") {
+        setInActiveExam(custom.detail.inActiveExam);
+      } else {
+        syncFromDom();
+      }
+    };
+
+    window.addEventListener("chemverse:exam-state", handleExamState);
+    return () => window.removeEventListener("chemverse:exam-state", handleExamState);
+  }, []);
+
+  useEffect(() => {
+    if (!pathname?.startsWith("/student/exam")) {
+      setInActiveExam(false);
+    } else if (typeof document !== "undefined") {
+      setInActiveExam(document.body.dataset.inActiveExam === "true");
+    }
+  }, [pathname]);
+
+  if (pathname?.startsWith("/admin-portal") || inActiveExam) {
+    return null;
+  }
+
   return (
     <footer className="border-t border-slate-800/80 bg-[#070B14]/95 text-slate-300 mt-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12 lg:py-16">

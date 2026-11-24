@@ -31,6 +31,7 @@ export default function AdminPortalLayout({ children }: AdminPortalLayoutProps) 
     {
       href: "/admin-portal/dashboard",
       label: "Tổng Quan Hệ Thống",
+      shortLabel: "Tổng quan",
       subLabel: "Báo cáo KPIs & Hoạt động",
       icon: Activity,
       color: "#00F5D4",
@@ -38,6 +39,7 @@ export default function AdminPortalLayout({ children }: AdminPortalLayoutProps) 
     {
       href: "/admin-portal/users",
       label: "Quản Trị Người Dùng",
+      shortLabel: "Người dùng",
       subLabel: "Học sinh & Giáo viên",
       icon: Users,
       color: "#38BDF8",
@@ -45,6 +47,7 @@ export default function AdminPortalLayout({ children }: AdminPortalLayoutProps) 
     {
       href: "/admin-portal/security-logs",
       label: "Nhật Ký Bảo Mật & Truy Cập",
+      shortLabel: "Bảo mật",
       subLabel: "Kiểm toán phiên đăng nhập",
       icon: ShieldAlert,
       color: "#FF2A85",
@@ -52,6 +55,7 @@ export default function AdminPortalLayout({ children }: AdminPortalLayoutProps) 
     {
       href: "/admin-portal/classrooms",
       label: "Lớp Học Trực Tuyến",
+      shortLabel: "Lớp học",
       subLabel: "Quản lý lớp học & Sĩ số",
       icon: GraduationCap,
       color: "#EC4899",
@@ -59,6 +63,7 @@ export default function AdminPortalLayout({ children }: AdminPortalLayoutProps) 
     {
       href: "/admin-portal/exams",
       label: "Ngân Hàng Đề & Học Liệu",
+      shortLabel: "Đề thi",
       subLabel: "Kiểm duyệt chuẩn GDPT 2018",
       icon: BookOpen,
       color: "#8B5CF6",
@@ -69,24 +74,24 @@ export default function AdminPortalLayout({ children }: AdminPortalLayoutProps) 
     <div className="min-h-screen bg-[#070B14] text-slate-100 flex flex-col selection:bg-[#00F5D4] selection:text-slate-950 font-sans">
       {/* 1. TOP HEADER CỦA ADMIN */}
       <header className="sticky top-0 z-50 h-16 border-b border-slate-800 bg-[#0A0F1D]/95 backdrop-blur-2xl shadow-xl shadow-black/40">
-        <div className="w-full px-4 sm:px-6 h-full flex items-center justify-between gap-4">
+        <div className="w-full px-3 sm:px-6 h-full flex items-center justify-between gap-2 sm:gap-4">
           {/* Logo & Brand Identity */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <Link
               href="/admin-portal/dashboard"
-              className="flex items-center gap-2.5 group"
+              className="flex items-center gap-2 sm:gap-2.5 group min-w-0"
             >
-              <div className="w-10 h-10 rounded-2xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4] shadow-lg shadow-[#00F5D4]/10 group-hover:scale-105 transition-transform">
-                <Shield className="w-5 h-5 text-[#00F5D4]" />
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4] shadow-lg shadow-[#00F5D4]/10 group-hover:scale-105 transition-transform shrink-0">
+                <Shield className="w-4 h-4 sm:w-5 sm:h-5 text-[#00F5D4]" />
               </div>
-              <div>
-                <div className="text-sm font-black tracking-wider text-white flex items-center gap-1.5 uppercase">
-                  ChemVerse VN
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#8B5CF6]/20 text-[#8B5CF6] border border-[#8B5CF6]/40">
+              <div className="min-w-0">
+                <div className="text-xs sm:text-sm font-black tracking-wider text-white flex items-center gap-1.5 uppercase whitespace-nowrap">
+                  <span className="truncate">ChemVerse VN</span>
+                  <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-bold bg-[#8B5CF6]/20 text-[#8B5CF6] border border-[#8B5CF6]/40 shrink-0">
                     ADMIN
                   </span>
                 </div>
-                <div className="text-[10px] text-slate-400 hidden sm:block">
+                <div className="text-[10px] text-slate-400 hidden sm:block truncate">
                   HỆ THỐNG QUẢN TRỊ NỀN TẢNG HỌC TẬP HÓA HỌC THPT
                 </div>
               </div>
@@ -106,7 +111,7 @@ export default function AdminPortalLayout({ children }: AdminPortalLayoutProps) 
           </div>
 
           {/* Quick Header Profile & Logout */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <Link
               href="/"
               target="_blank"
@@ -118,7 +123,7 @@ export default function AdminPortalLayout({ children }: AdminPortalLayoutProps) 
             </Link>
 
             {/* Admin User Profile */}
-            <div className="flex items-center gap-3 pl-3 border-l border-slate-800">
+            <div className="flex items-center gap-2 sm:gap-3 sm:pl-3 sm:border-l border-slate-800">
               <div className="hidden sm:block text-right">
                 <div className="text-xs font-bold text-white max-w-[140px] truncate">
                   {user?.fullName || "Quản trị viên"}
@@ -128,15 +133,16 @@ export default function AdminPortalLayout({ children }: AdminPortalLayoutProps) 
                 </div>
               </div>
 
-              <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#8B5CF6]/20 text-[#8B5CF6] border border-[#8B5CF6]/40">
+              <span className="hidden sm:inline-flex px-2 py-0.5 rounded text-[10px] font-bold bg-[#8B5CF6]/20 text-[#8B5CF6] border border-[#8B5CF6]/40">
                 ADMINISTRATOR
               </span>
 
               <button
                 type="button"
                 onClick={logout}
-                className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 transition cursor-pointer"
+                className="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 transition cursor-pointer shrink-0"
                 title="Đăng xuất khỏi Cổng Quản trị"
+                aria-label="Đăng xuất khỏi Cổng Quản trị"
               >
                 <LogOut className="w-4 h-4" />
               </button>
@@ -221,7 +227,7 @@ export default function AdminPortalLayout({ children }: AdminPortalLayoutProps) 
         {/* NỘI DUNG CHÍNH (MAIN SCROLLABLE CONTENT) */}
         <main className="flex-1 overflow-y-auto">
           {/* Mobile Navigation Bar */}
-          <div className="md:hidden flex items-center justify-around gap-1 p-2 bg-[#090E1A] border-b border-slate-800 overflow-x-auto">
+          <div className="md:hidden flex items-center justify-start sm:justify-around gap-1.5 p-2 bg-[#090E1A] border-b border-slate-800 overflow-x-auto scrollbar-none">
             {navItems.map((item) => {
               const isActive = pathname === item.href || pathname?.startsWith(`${item.href}/`);
               const Icon = item.icon;
@@ -229,14 +235,14 @@ export default function AdminPortalLayout({ children }: AdminPortalLayoutProps) 
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex flex-col items-center gap-1 p-2 rounded-xl text-[10px] font-bold ${
+                  className={`flex flex-col items-center gap-1 px-2.5 py-2 rounded-xl text-[10px] font-bold shrink-0 min-w-[68px] ${
                     isActive
                       ? "bg-slate-800 text-[#00F5D4] border border-slate-700"
                       : "text-slate-400 hover:text-slate-200"
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
-                  <span className="truncate max-w-[70px]">{item.label.split(" ")[0]}</span>
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="whitespace-nowrap">{item.shortLabel}</span>
                 </Link>
               );
             })}
