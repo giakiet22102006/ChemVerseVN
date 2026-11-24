@@ -136,7 +136,7 @@ function AdminDashboardContent() {
     : 0;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 min-w-0 overflow-x-hidden">
       {/* 1. HERO BANNER CHỦ ĐẠO */}
       <section className="relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-[#0E1626] via-[#0A0F1D] to-[#160B1F] border border-slate-800 shadow-2xl">
         <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-[#8B5CF6]/10 via-[#00F5D4]/5 to-transparent rounded-full blur-3xl pointer-events-none" />
@@ -330,39 +330,42 @@ function AdminDashboardContent() {
         </div>
 
         {/* Cột 2: Danh mục Chương trình & Bài giảng GDPT 2018 */}
-        <div className="p-6 rounded-3xl bg-[#0B1120]/90 border border-slate-800 space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="p-6 rounded-3xl bg-[#0B1120]/90 border border-slate-800 space-y-4 min-w-0">
+          <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-[#8B5CF6]" />
+              <BookOpen className="w-4 h-4 text-[#8B5CF6] shrink-0" />
               Chương Trình Hóa Học THPT
             </h2>
-            <span className="text-xs font-mono text-purple-400">
-              3 Bộ Sách
-            </span>
+            <Link
+              href="/teacher/lessons"
+              className="text-xs font-mono text-purple-300 hover:text-[#00F5D4] hover:underline flex items-center gap-1 shrink-0"
+            >
+              3 Bộ Sách <ArrowUpRight className="w-3.5 h-3.5" />
+            </Link>
           </div>
 
           <div className="space-y-3 text-xs">
-            <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-950 border border-slate-800">
+            <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-950 border border-slate-800">
               <span className="text-slate-400">Tổng chuyên đề (Topics):</span>
-              <span className="font-mono font-bold text-white text-sm">
+              <span className="font-mono font-bold text-white text-sm shrink-0">
                 {data?.stats.curriculum.topics ?? 0} chuyên đề
               </span>
             </div>
-            <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-950 border border-slate-800">
+            <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-950 border border-slate-800">
               <span className="text-slate-400">Bài giảng lý thuyết (Lessons):</span>
-              <span className="font-mono font-bold text-[#8B5CF6]">
+              <span className="font-mono font-bold text-[#8B5CF6] shrink-0">
                 {data?.stats.curriculum.lessons ?? 0} bài giảng
               </span>
             </div>
-            <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-950 border border-slate-800">
-              <span className="text-slate-400">Danh pháp IUPAC mới:</span>
-              <span className="font-mono font-bold text-[#00F5D4]">
+            <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-950 border border-slate-800">
+              <span className="text-slate-400 shrink-0">Danh pháp IUPAC mới:</span>
+              <span className="font-mono font-bold text-[#00F5D4] text-right break-words">
                 100% Sodium, Potassium, Ester...
               </span>
             </div>
-            <div className="flex items-center justify-between p-3 rounded-2xl bg-slate-950 border border-slate-800">
-              <span className="text-slate-400">Định luật Bảo toàn:</span>
-              <span className="font-mono font-bold text-[#F59E0B]">
+            <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-950 border border-slate-800">
+              <span className="text-slate-400 shrink-0">Định luật Bảo toàn:</span>
+              <span className="font-mono font-bold text-[#F59E0B] text-right break-words">
                 e, Khối lượng, Mol, Điện tích
               </span>
             </div>
@@ -414,7 +417,7 @@ function AdminDashboardContent() {
       {/* 4. HOẠT ĐỘNG AN NINH GẦN NHẤT & PHIÊN ĐĂNG NHẬP THỜI GIAN THỰC */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Bảng Nhật ký An ninh Gần nhất (8 cols) */}
-        <div className="lg:col-span-8 p-6 rounded-3xl bg-[#0B1120]/90 border border-slate-800 space-y-4">
+        <div className="lg:col-span-8 min-w-0 p-6 rounded-3xl bg-[#0B1120]/90 border border-slate-800 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
               <Activity className="w-4 h-4 text-[#00F5D4]" />
@@ -428,8 +431,8 @@ function AdminDashboardContent() {
             </Link>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <div className="w-full max-w-full overflow-x-auto">
+            <table className="w-full min-w-[560px] text-left text-xs">
               <thead className="text-slate-400 border-b border-slate-800/80 font-mono">
                 <tr>
                   <th className="py-2.5 pr-3">Thời gian</th>
@@ -491,7 +494,7 @@ function AdminDashboardContent() {
         </div>
 
         {/* Bảng Người dùng mới đăng ký (4 cols) */}
-        <div className="lg:col-span-4 p-6 rounded-3xl bg-[#0B1120]/90 border border-slate-800 space-y-4">
+        <div className="lg:col-span-4 min-w-0 p-6 rounded-3xl bg-[#0B1120]/90 border border-slate-800 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
               <Users className="w-4 h-4 text-sky-400" />

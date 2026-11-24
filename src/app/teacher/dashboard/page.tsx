@@ -531,6 +531,7 @@ function TeacherDashboardContent() {
   const [isParsing, setIsParsing] = useState(false);
   const [isExtractingFile, setIsExtractingFile] = useState(false);
   const [parseBanner, setParseBanner] = useState<string | null>(null);
+  const [parseWarnings, setParseWarnings] = useState<string[]>([]);
   const [isPublishing, setIsPublishing] = useState(false);
   const [parsedQuestions, setParsedQuestions] = useState<any[]>([]);
   const [publishedExamResult, setPublishedExamResult] = useState<any | null>(null);
@@ -631,6 +632,7 @@ function TeacherDashboardContent() {
     setIsParsing(true);
     setPublishedExamResult(null);
     setParseBanner(null);
+    setParseWarnings([]);
     try {
       const res = await fetch("/api/teacher/upload-exam", {
         method: "POST",
@@ -640,10 +642,13 @@ function TeacherDashboardContent() {
       const json = await res.json();
       if (json.ok) {
         setParsedQuestions(json.questions || []);
-        if (json.suggestedTitle) setUploadTitle(json.suggestedTitle);
-        if (json.suggestedGrade) setUploadGrade(json.suggestedGrade);
-        if (json.suggestedSeries) setUploadSeries(json.suggestedSeries);
+        if (json.suggestedTitle || json.title) setUploadTitle(json.suggestedTitle || json.title);
+        if (json.suggestedGrade || json.grade) setUploadGrade(json.suggestedGrade || json.grade);
+        if (json.suggestedSeries || json.textbookSeries) {
+          setUploadSeries(json.suggestedSeries || json.textbookSeries);
+        }
         if (json.durationMinutes) setUploadDuration(json.durationMinutes);
+        setParseWarnings(Array.isArray(json.warnings) ? json.warnings : []);
 
         const engineLabel =
           json.parsedVia === "GEMINI_AI"
@@ -651,8 +656,12 @@ function TeacherDashboardContent() {
             : json.parsedVia === "JSON_DIRECT"
             ? "Định dạng JSON có sẵn"
             : "Bộ phân tích thông minh chuẩn Bộ GD&ĐT 2025";
+        const missingNote =
+          json.missingAnswerCount > 0
+            ? ` ⚠️ Lưu ý: Có ${json.missingAnswerCount} câu hỏi chưa có đáp án chuẩn trong file nguồn, vui lòng kiểm tra và bổ sung.`
+            : "";
         setParseBanner(
-          `Thành công! Đã trích xuất ${json.questions?.length || 0} câu hỏi bằng ${engineLabel}. Bạn có thể xem trước và tùy chỉnh bên phải.`
+          `Thành công! Đã trích xuất ${json.questions?.length || 0} câu hỏi bằng ${engineLabel}.${missingNote}`
         );
       } else {
         alert("Lỗi phân tích đề thi: " + (json.error || "Không xác định"));
@@ -842,7 +851,7 @@ function TeacherDashboardContent() {
   }
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8 overflow-x-hidden">
       {forbiddenPortal && (
         <div className="flex items-center gap-3 p-4 rounded-2xl bg-rose-500/15 border border-[#FF2A85]/50 text-xs text-rose-200">
           <ShieldAlert className="w-5 h-5 text-[#FF2A85] shrink-0" />
@@ -853,26 +862,53 @@ function TeacherDashboardContent() {
       )}
 
       {/* HEADER BANNER */}
-      <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-[#8B5CF6]/40 space-y-6 min-w-0">
+      <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-[#8B5CF6]/40 space-y-6 min-w-0 max-w-full">
         <div className="flex flex-wrap items-start justify-between gap-4 min-w-0">
-          <div className="space-y-2 min-w-0">
+          <div className="space-y-2 min-w-0 max-w-full">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-[#8B5CF6]/20 text-purple-300 border border-[#8B5CF6]/40">
               <Sparkles className="w-3.5 h-3.5 text-[#00F5D4]" />
               KHÔNG GIAN GIẢNG DẠY • CHEMVERSE VN
             </span>
-            <h1 className="text-2xl sm:text-3xl font-black text-white">
+            <h1 className="text-2xl sm:text-3xl font-black text-white break-words">
               Phòng Nghiên Cứu Giảng Dạy &amp; AI Soạn Đề — {data?.user.fullName}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-300">
-              Tài khoản giáo viên: <strong className="text-purple-300">{data?.user.email}</strong> • Chuyên môn:{" "}
+            <p className="text-xs sm:text-sm text-slate-300 break-words">
+              Tài khoản giáo viên: <strong className="text-purple-300 break-all">{data?.user.email}</strong> • Chuyên môn:{" "}
               <strong className="text-[#00F5D4]">Hóa học THPT (GDPT 2018)</strong>
             </p>
           </div>
 
-          <div className="w-full sm:w-auto max-w-full overflow-x-auto px-4 py-3 rounded-2xl bg-slate-950/90 border border-slate-800 text-xs font-mono">
+          <div className="w-full sm:w-auto max-w-full min-w-0 overflow-x-auto break-words px-4 py-3 rounded-2xl bg-slate-950/90 border border-slate-800 text-xs font-mono">
             <div className="text-[#00F5D4] font-bold mb-1">Phương trình &amp; Danh pháp IUPAC 2018:</div>
-            <ChemFormula content="$\ce{CH3COOC6H5 + 2NaOH ->[t^\circ] CH3COONa + C6H5ONa + H2O}$" />
+            <div className="overflow-x-auto max-w-full break-words">
+              <ChemFormula content="$\ce{CH3COOC6H5 + 2NaOH ->[t^\circ] CH3COONa + C6H5ONa + H2O}$" />
+            </div>
           </div>
+        </div>
+
+        {/* QUICK NAVIGATION TO DEDICATED TEACHER STUDIO ROUTES */}
+        <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-800/80">
+          <Link
+            href="/teacher/exams/create"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#00F5D4]/15 hover:bg-[#00F5D4]/25 border border-[#00F5D4]/40 text-[#00F5D4] text-xs font-bold transition"
+          >
+            <Plus className="w-3.5 h-3.5 shrink-0" />
+            <span>Studio Tạo Đề Thi</span>
+          </Link>
+          <Link
+            href="/teacher/questions"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/40 text-purple-300 text-xs font-bold transition"
+          >
+            <Pencil className="w-3.5 h-3.5 shrink-0" />
+            <span>Biên Tập &amp; Ngân Hàng Câu Hỏi</span>
+          </Link>
+          <Link
+            href="/teacher/lessons"
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold transition"
+          >
+            <BookOpen className="w-3.5 h-3.5 shrink-0" />
+            <span>Học Liệu &amp; Bài Giảng GDPT 2018</span>
+          </Link>
         </div>
 
         {/* TOP STATS CARDS */}
@@ -1727,21 +1763,30 @@ function TeacherDashboardContent() {
                   <div className="flex items-center gap-2.5 mt-1">
                     <h3 className="text-xl font-bold text-white">{generatedExam.title}</h3>
                     {generatedExam.savedExam && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setEditingExam({
-                            id: generatedExam.savedExam!.id,
-                            title: generatedExam.title,
-                            description: generatedExam.description || "",
-                          })
-                        }
-                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-[#00F5D4] border border-slate-700 transition flex items-center gap-1 cursor-pointer"
-                        title="Đổi tên đề thi này"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                        <span>Đổi tên đề</span>
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/teacher/questions?examId=${generatedExam.savedExam.id}`}
+                          className="px-2.5 py-1 rounded-lg bg-[#8B5CF6]/20 hover:bg-[#8B5CF6]/30 text-xs font-semibold text-purple-200 border border-[#8B5CF6]/40 transition flex items-center gap-1"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Biên tập câu hỏi</span>
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditingExam({
+                              id: generatedExam.savedExam!.id,
+                              title: generatedExam.title,
+                              description: generatedExam.description || "",
+                            })
+                          }
+                          className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-[#00F5D4] border border-slate-700 transition flex items-center gap-1 cursor-pointer"
+                          title="Đổi tên đề thi này"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Đổi tên đề</span>
+                        </button>
+                      </div>
                     )}
                   </div>
                   <p className="text-xs text-slate-400 mt-1">{generatedExam.description}</p>
@@ -1810,7 +1855,7 @@ function TeacherDashboardContent() {
                       </div>
 
                       {/* STEM */}
-                      <div className="text-sm text-slate-200">
+                      <div className="text-sm text-slate-200 overflow-x-auto max-w-full break-words">
                         <ChemFormula content={q.stem} />
                       </div>
 
@@ -1820,13 +1865,13 @@ function TeacherDashboardContent() {
                           {Object.entries(q.options).map(([optKey, optText]) => (
                             <div
                               key={optKey}
-                              className={`p-2.5 rounded-xl border flex items-center gap-2 ${
+                              className={`p-2.5 rounded-xl border flex items-center gap-2 min-w-0 max-w-full overflow-x-auto break-words ${
                                 q.correctOption === optKey
                                   ? "bg-emerald-950/30 border-emerald-500/60 text-emerald-200 font-bold"
                                   : "bg-slate-950/60 border-slate-800 text-slate-300"
                               }`}
                             >
-                              <span className="font-mono font-bold text-[#00F5D4]">{optKey}.</span>
+                              <span className="font-mono font-bold text-[#00F5D4] shrink-0">{optKey}.</span>
                               <ChemFormula content={String(optText)} />
                             </div>
                           ))}
@@ -1839,7 +1884,7 @@ function TeacherDashboardContent() {
                           {q.statements.map((st: any) => (
                             <div
                               key={st.key}
-                              className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-1.5"
+                              className="p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-1.5 min-w-0 max-w-full"
                             >
                               <div className="flex items-center justify-between">
                                 <span className="font-bold text-purple-300">Mệnh đề {st.key})</span>
@@ -1851,12 +1896,13 @@ function TeacherDashboardContent() {
                                   {st.isTrue ? "ĐÚNG" : "SAI"}
                                 </span>
                               </div>
-                              <div className="text-slate-200">
+                              <div className="text-slate-200 overflow-x-auto max-w-full break-words">
                                 <ChemFormula content={st.text} />
                               </div>
                               {st.trapExplanation && (
-                                <div className="text-[11px] text-amber-300/90 pt-1 border-t border-slate-800/60">
-                                  ⚠️ <strong>Bẫy lý thuyết:</strong> <ChemFormula content={st.trapExplanation} />
+                                <div className="text-[11px] text-amber-300/90 pt-1 border-t border-slate-800/60 overflow-x-auto max-w-full break-words">
+                                  ⚠️ <strong>Từ khóa bẫy:</strong>{" "}
+                                  <ChemFormula content={st.trapExplanation} />
                                 </div>
                               )}
                             </div>
@@ -1875,14 +1921,15 @@ function TeacherDashboardContent() {
                       )}
 
                       {/* EXPLANATION & CONSERVATION METHOD */}
-                      <div className="p-3 rounded-xl bg-slate-950/90 border border-slate-800/80 text-xs space-y-1.5">
+                      <div className="p-3 rounded-xl bg-slate-950/90 border border-slate-800/80 text-xs space-y-1.5 overflow-x-auto max-w-full break-words">
                         <div className="text-[#00F5D4] font-bold">Lời giải chi tiết &amp; Phương pháp Bảo toàn:</div>
-                        <div className="text-slate-300 text-[11px]">
+                        <div className="text-slate-300 text-[11px] overflow-x-auto max-w-full break-words">
                           <ChemFormula content={q.explanation} />
                         </div>
                         {q.conservationMethod && (
-                          <div className="text-purple-300 text-[11px] pt-1 border-t border-slate-800">
-                            ⚛️ <strong>Định luật Bảo toàn áp dụng:</strong> <ChemFormula content={q.conservationMethod} />
+                          <div className="text-purple-300 text-[11px] pt-1 border-t border-slate-800 overflow-x-auto max-w-full break-words">
+                            ⚛️ <strong>Định luật Bảo toàn áp dụng:</strong>{" "}
+                            <ChemFormula content={q.conservationMethod} />
                           </div>
                         )}
                       </div>
@@ -2072,6 +2119,23 @@ function TeacherDashboardContent() {
                   <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 flex items-start gap-2.5 animate-fadeIn">
                     <Sparkles className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                     <div className="flex-1 font-medium">{parseBanner}</div>
+                  </div>
+                )}
+
+                {parseWarnings.length > 0 && (
+                  <div className="p-3.5 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-xs text-amber-200 space-y-1.5">
+                    <div className="font-bold flex items-center gap-1.5 text-amber-300">
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                      <span>Cảnh báo thiếu đáp án ({parseWarnings.length} mục cần kiểm tra):</span>
+                    </div>
+                    <ul className="list-disc pl-5 space-y-0.5 text-[11px] text-amber-200/90 max-h-28 overflow-y-auto">
+                      {parseWarnings.slice(0, 8).map((w, i) => (
+                        <li key={i}>{w}</li>
+                      ))}
+                      {parseWarnings.length > 8 && (
+                        <li>...và {parseWarnings.length - 8} cảnh báo khác.</li>
+                      )}
+                    </ul>
                   </div>
                 )}
 
@@ -2268,9 +2332,15 @@ function TeacherDashboardContent() {
                         </span>
                       </div>
 
-                      <div className="text-slate-200 text-xs leading-relaxed font-medium">
+                      <div className="text-slate-200 text-xs leading-relaxed font-medium overflow-x-auto max-w-full break-words">
                         <ChemFormula content={q.stem} />
                       </div>
+
+                      {q.missingAnswerKey && (
+                        <div className="px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-[11px] text-amber-300 font-semibold">
+                          ⚠️ Chưa tìm thấy đáp án chuẩn trong file nguồn — kiểm tra lại trước hoặc sau khi xuất bản.
+                        </div>
+                      )}
 
                       {/* Options Phần I */}
                       {q.partNumber === 1 && q.options && (
@@ -2395,7 +2465,17 @@ function TeacherDashboardContent() {
                         <span>Đã nộp bài: <strong className="text-[#00F5D4]">{ex.submissionCount}</strong></span>
                       </div>
 
-                      <div className="flex items-center gap-2 pt-1">
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        {ex.isMine && (
+                          <Link
+                            href={`/teacher/questions?examId=${ex.id}`}
+                            className="py-1.5 px-2.5 rounded-lg bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/40 text-xs font-semibold text-purple-300 transition flex items-center justify-center gap-1"
+                            title="Mở trình biên tập câu hỏi"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Soạn câu hỏi</span>
+                          </Link>
+                        )}
                         {ex.isMine && (
                           <button
                             type="button"

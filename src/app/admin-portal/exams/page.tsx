@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   ArrowRight,
   Atom,
@@ -136,6 +137,7 @@ function ExamsManagementContent() {
   const [publishedFilter, setPublishedFilter] = useState("ALL");
   const [examSearch, setExamSearch] = useState("");
   const [actionBanner, setActionBanner] = useState<string | null>(null);
+  const [createdDraftExamId, setCreatedDraftExamId] = useState<string | null>(null);
 
   // Exam Detail Modal
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
@@ -143,7 +145,7 @@ function ExamsManagementContent() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailSubTab, setDetailSubTab] = useState<"QUESTIONS" | "SUBMISSIONS">("QUESTIONS");
 
-  // Create Exam Modal
+  // Create Exam Modal (Khởi tạo dưới dạng bản nháp isPublished: false)
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [createForm, setCreateForm] = useState({
     code: "",
@@ -152,7 +154,7 @@ function ExamsManagementContent() {
     grade: 12,
     textbookSeries: "KNTT",
     durationMinutes: 50,
-    isPublished: true,
+    isPublished: false,
   });
 
   // Topics State
@@ -206,10 +208,23 @@ function ExamsManagementContent() {
     }
   }, [activeMainTab, loadExams, loadTopics]);
 
-  // Toggle Publish
-  const handleTogglePublish = async (examId: string, currentStatus: boolean) => {
+  // Toggle Publish (chặn công khai đề 0 câu hỏi)
+  const handleTogglePublish = async (
+    examId: string,
+    currentStatus: boolean,
+    questionCount?: number
+  ) => {
+    if (!currentStatus && questionCount === 0) {
+      setCreatedDraftExamId(examId);
+      setActionBanner(
+        "Không thể công khai đề thi khi chưa có câu hỏi nào (0 câu). Hãy mở trình soạn câu hỏi để bổ sung trước."
+      );
+      return;
+    }
+
     try {
       setActionBanner(null);
+      setCreatedDraftExamId(null);
       const res = await fetch(`/api/admin/exams/${examId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -219,6 +234,14 @@ function ExamsManagementContent() {
       if (json.ok) {
         setActionBanner(json.message);
         loadExams();
+        if (examDetail && examDetail.exam.id === examId) {
+          setExamDetail({
+            ...examDetail,
+            exam: { ...examDetail.exam, isPublished: !currentStatus },
+          });
+        }
+      } else {
+        setActionBanner(json.error || "Không thể cập nhật trạng thái đề thi.");
       }
     } catch {
       setActionBanner("Lỗi máy chủ khi cập nhật trạng thái đề thi.");
@@ -259,19 +282,23 @@ function ExamsManagementContent() {
     }
   };
 
-  // Create Exam
+  // Create Exam (tạo dưới dạng bản nháp isPublished: false, dẫn sang /teacher/questions?examId=...)
   const handleCreateExamSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       setActionBanner(null);
+      setCreatedDraftExamId(null);
       const res = await fetch("/api/admin/exams", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(createForm),
+        body: JSON.stringify({ ...createForm, isPublished: false }),
       });
       const json = await res.json();
       if (json.ok) {
         setActionBanner(json.message);
+        if (json.exam?.id) {
+          setCreatedDraftExamId(json.exam.id);
+        }
         setIsCreateModalOpen(false);
         setCreateForm({
           code: "",
@@ -280,11 +307,11 @@ function ExamsManagementContent() {
           grade: 12,
           textbookSeries: "KNTT",
           durationMinutes: 50,
-          isPublished: true,
+          isPublished: false,
         });
         loadExams();
       } else {
-        setActionBanner(json.error);
+        setActionBanner(json.error || "Không thể khởi tạo đề thi.");
       }
     } catch {
       setActionBanner("Lỗi khi khởi tạo đề thi.");
@@ -345,11 +372,26 @@ function ExamsManagementContent() {
 
       {/* ACTION BANNER */}
       {actionBanner && (
-        <div className="p-3.5 rounded-2xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 text-xs text-[#00F5D4] font-semibold flex items-center justify-between">
-          <span>⚡ {actionBanner}</span>
+        <div className="p-3.5 rounded-2xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 text-xs text-[#00F5D4] font-semibold flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span>⚡ {actionBanner}</span>
+            {createdDraftExamId && (
+              <Link
+                href={`/teacher/questions?examId=${createdDraftExamId}`}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#00F5D4] text-slate-950 font-black text-[11px] hover:brightness-110 transition"
+              >
+                <Edit className="w-3 h-3" />
+                <span>Soạn Câu Hỏi Ngay</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+            )}
+          </div>
           <button
             type="button"
-            onClick={() => setActionBanner(null)}
+            onClick={() => {
+              setActionBanner(null);
+              setCreatedDraftExamId(null);
+            }}
             className="text-slate-400 hover:text-white font-mono ml-3"
           >
             ✕
@@ -524,7 +566,9 @@ function ExamsManagementContent() {
                         <td className="py-3.5 px-3">
                           <button
                             type="button"
-                            onClick={() => handleTogglePublish(ex.id, ex.isPublished)}
+                            onClick={() =>
+                              handleTogglePublish(ex.id, ex.isPublished, ex.questionCount)
+                            }
                             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold cursor-pointer transition ${
                               ex.isPublished
                                 ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-500/25"
@@ -539,7 +583,7 @@ function ExamsManagementContent() {
                             ) : (
                               <>
                                 <Clock className="w-3 h-3" />
-                                <span>CHỜ DUYỆT</span>
+                                <span>{ex.questionCount === 0 ? "NHÁP (0 CÂU)" : "CHỜ DUYỆT"}</span>
                               </>
                             )}
                           </button>
@@ -548,6 +592,14 @@ function ExamsManagementContent() {
                         {/* Actions */}
                         <td className="py-3.5 px-4 text-right">
                           <div className="inline-flex items-center gap-1.5">
+                            <Link
+                              href={`/teacher/questions?examId=${ex.id}`}
+                              className="p-1.5 rounded-lg bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/40 text-purple-300 transition"
+                              title="Biên tập câu hỏi đề thi"
+                            >
+                              <Edit className="w-3.5 h-3.5" />
+                            </Link>
+
                             <button
                               type="button"
                               onClick={() => handleOpenExamDetail(ex.id)}
@@ -682,11 +734,25 @@ function ExamsManagementContent() {
               </div>
 
               <div className="flex items-center gap-2">
+                {examDetail && (
+                  <Link
+                    href={`/teacher/questions?examId=${examDetail.exam.id}`}
+                    className="px-3 py-1.5 rounded-xl bg-[#8B5CF6]/20 hover:bg-[#8B5CF6]/30 border border-[#8B5CF6]/40 text-purple-200 text-xs font-bold inline-flex items-center gap-1.5"
+                  >
+                    <Edit className="w-3.5 h-3.5" />
+                    <span>Biên tập câu hỏi</span>
+                  </Link>
+                )}
+
                 <button
                   type="button"
                   onClick={() =>
                     examDetail &&
-                    handleTogglePublish(examDetail.exam.id, examDetail.exam.isPublished)
+                    handleTogglePublish(
+                      examDetail.exam.id,
+                      examDetail.exam.isPublished,
+                      examDetail.exam.questions.length
+                    )
                   }
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold font-mono cursor-pointer transition ${
                     examDetail?.exam.isPublished
@@ -980,6 +1046,10 @@ function ExamsManagementContent() {
                     className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:border-[#00F5D4]"
                   />
                 </div>
+              </div>
+
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 leading-relaxed">
+                Đề thi mới sẽ được tạo ở trạng thái <strong>Bản nháp (Chờ duyệt)</strong>. Sau khi tạo, bấm <strong>&quot;Soạn Câu Hỏi Ngay&quot;</strong> để thêm câu hỏi trước khi công khai cho học sinh.
               </div>
 
               <div className="pt-2 flex items-center justify-end gap-2.5">

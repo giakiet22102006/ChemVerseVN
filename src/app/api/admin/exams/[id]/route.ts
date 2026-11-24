@@ -101,11 +101,24 @@ export async function PATCH(
     const description = body.description !== undefined ? String(body.description).trim() : undefined;
     const durationMinutes = body.durationMinutes !== undefined ? Number(body.durationMinutes) : undefined;
 
-    const existing = await prisma.exam.findUnique({ where: { id } });
+    const existing = await prisma.exam.findUnique({
+      where: { id },
+      include: { _count: { select: { questions: true } } },
+    });
     if (!existing) {
       return NextResponse.json(
         { ok: false, error: "Không tìm thấy đề thi cần cập nhật." },
         { status: 404 }
+      );
+    }
+
+    if (isPublished === true && existing._count.questions === 0) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "Không thể công khai đề thi khi chưa có câu hỏi nào (0 câu hỏi). Hãy thêm câu hỏi trước.",
+        },
+        { status: 400 }
       );
     }
 
