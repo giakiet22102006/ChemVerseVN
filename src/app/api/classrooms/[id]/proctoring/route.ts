@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { normalizeIntegrityScore } from "@/lib/exam-grading";
 
 export const dynamic = "force-dynamic";
 
@@ -66,7 +67,7 @@ export async function GET(
     });
 
     // Gom nhóm và khử trùng lặp theo studentId: mỗi học sinh duy nhất 1 thẻ camera mới nhất
-    const studentMap = new Map<string, typeof rawSessions[0]>();
+    const studentMap = new Map<string, (typeof rawSessions)[0]>();
     const redundantIds: string[] = [];
 
     for (const s of rawSessions) {
@@ -88,24 +89,38 @@ export async function GET(
 
     return NextResponse.json({
       ok: true,
-      sessions: sessions.map((s) => ({
-        id: s.id,
-        studentId: s.studentId,
-        studentName: s.studentName,
-        studentEmail: s.studentEmail,
-        status: s.status,
-        currentQuestion: s.currentQuestion,
-        totalQuestions: s.totalQuestions,
-        timeLeftSeconds: s.timeLeftSeconds,
-        violationsCount: s.violationsCount,
-        integrityScore: s.integrityScore,
-        cameraActive: s.cameraActive,
-        latestSnapshot: s.latestSnapshot,
-        eventsLog: JSON.parse(s.eventsLogJson || "[]"),
-        teacherAction: s.teacherAction,
-        teacherMessage: s.teacherMessage,
-        updatedAt: s.updatedAt,
-      })),
+      sessions: sessions.map((s) => {
+        let parsedEvents: any[] = [];
+        try {
+          const rawEvents = JSON.parse(s.eventsLogJson || "[]");
+          if (Array.isArray(rawEvents)) {
+            parsedEvents = rawEvents.map((ev: any) => ({
+              ...ev,
+              detail: ev.detail || ev.details || "Vi phạm quy chế phòng thi",
+              details: ev.details || ev.detail || "Vi phạm quy chế phòng thi",
+            }));
+          }
+        } catch {}
+
+        return {
+          id: s.id,
+          studentId: s.studentId,
+          studentName: s.studentName,
+          studentEmail: s.studentEmail,
+          status: s.status,
+          currentQuestion: s.currentQuestion,
+          totalQuestions: s.totalQuestions,
+          timeLeftSeconds: s.timeLeftSeconds,
+          violationsCount: s.violationsCount,
+          integrityScore: s.integrityScore,
+          cameraActive: s.cameraActive,
+          latestSnapshot: s.latestSnapshot,
+          eventsLog: parsedEvents,
+          teacherAction: s.teacherAction,
+          teacherMessage: s.teacherMessage,
+          updatedAt: s.updatedAt,
+        };
+      }),
     });
   } catch (err: any) {
     console.error("Lỗi lấy danh sách proctoring:", err);
@@ -134,11 +149,53 @@ export async function POST(
       where: {
         OR: [{ id: classroomId }, { classCode: classroomId.toUpperCase() }],
       },
-      select: { id: true },
+      select: { id: true, teacherId: true },
     });
-    const targetClassroomId = classroom ? classroom.id : classroomId;
 
-    const body = await req.json();
+    if (!classroom) {
+      return NextResponse.json(
+        { ok: false, error: "Không tìm thấy lớp học." },
+        { status: 404 }
+      );
+    }
+
+    const targetClassroomId = classroom.id;
+
+    // Xác minh học sinh đã được duyệt (APPROVED) vào lớp học trước khi gửi proctoring
+    if (auth.user.role === "STUDENT") {
+      const membership = await prisma.classroomMember.findUnique({
+        where: {
+          classroomId_studentId: {
+            classroomId: targetClassroomId,
+            studentId: auth.user.id,
+          },
+        },
+        select: { status: true },
+      });
+
+      if (!membership || membership.status !== "APPROVED") {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: "CLASSROOM_NOT_APPROVED",
+            error: "Bạn chưa được giáo viên duyệt tham gia lớp học này.",
+          },
+          { status: 403 }
+        );
+      }
+    }
+
+    const rawText = await req.text();
+    let body: any = {};
+    try {
+      body = rawText ? JSON.parse(rawText) : {};
+    } catch {
+      return NextResponse.json(
+        { ok: false, error: "Dữ liệu giám sát không hợp lệ." },
+        { status: 400 }
+      );
+    }
+
     const {
       assignmentId,
       examId,
@@ -151,6 +208,8 @@ export async function POST(
       snapshotBase64,
       violationType,
       violationDetail,
+      violationDetails,
+      eventType,
       status = "ACTIVE",
     } = body;
 
@@ -158,12 +217,13 @@ export async function POST(
     const studentName = auth.user.fullName || "Học sinh";
     const studentEmail = auth.user.email;
 
-    // Nếu học sinh rời phòng thi (tab close / unmount) -> cập nhật OFFLINE ngay lập tức
+    // Nếu học sinh rời phòng thi (tab close / unmount) -> cập nhật OFFLINE, nhưng KHÔNG ghi đè SUBMITTED hoặc DISQUALIFIED
     if (status === "OFFLINE" || status === "LEFT") {
       await prisma.liveProctorSession.updateMany({
         where: {
           classroomId: targetClassroomId,
           studentId,
+          status: { notIn: ["SUBMITTED", "DISQUALIFIED"] },
         },
         data: {
           status: "OFFLINE",
@@ -194,34 +254,70 @@ export async function POST(
         .catch((e) => console.error("Lỗi xóa session trùng lặp:", e));
     }
 
-    let eventsLog = existing ? JSON.parse(existing.eventsLogJson || "[]") : [];
+    const isSessionStart =
+      eventType === "SESSION_START" ||
+      (existing &&
+        existing.status === "SUBMITTED" &&
+        status === "ACTIVE");
 
-    // Nếu có sự kiện vi phạm mới thì bổ sung vào nhật ký
+    let eventsLog: any[] = [];
+    if (existing && !(isSessionStart && existing.examId !== examId)) {
+      try {
+        const parsed = JSON.parse(existing.eventsLogJson || "[]");
+        if (Array.isArray(parsed)) eventsLog = parsed;
+      } catch {}
+    }
+
+    // Nếu có sự kiện vi phạm mới thì bổ sung vào nhật ký (lưu cả detail & details)
     if (violationType) {
+      const detailText =
+        violationDetail || violationDetails || "Vi phạm quy chế phòng thi";
       eventsLog.unshift({
         type: violationType,
-        detail: violationDetail || "Vi phạm quy chế phòng thi",
+        detail: detailText,
+        details: detailText,
         timestamp: new Date().toISOString(),
         snapshot: snapshotBase64 ? snapshotBase64.slice(0, 300) + "..." : null,
       });
-      // Giới hạn 20 sự kiện gần nhất
       eventsLog = eventsLog.slice(0, 20);
     }
 
+    const parsedCurrentQ = Number.isFinite(Number(currentQuestion))
+      ? Math.max(1, Math.round(Number(currentQuestion)))
+      : existing?.currentQuestion || 1;
+    const parsedTotalQ = Number.isFinite(Number(totalQuestions))
+      ? Math.max(1, Math.round(Number(totalQuestions)))
+      : existing?.totalQuestions || 28;
+    const parsedTimeLeft = Number.isFinite(Number(timeLeftSeconds))
+      ? Math.max(0, Math.round(Number(timeLeftSeconds)))
+      : existing?.timeLeftSeconds ?? 3000;
+    const parsedViolations = Number.isFinite(Number(violationsCount))
+      ? Math.max(0, Math.round(Number(violationsCount)))
+      : existing?.violationsCount ?? 0;
+    const parsedIntegrity = normalizeIntegrityScore(integrityScore);
+
     let session;
     if (existing) {
+      const shouldPreserveDisqualified =
+        !isSessionStart &&
+        existing.status === "DISQUALIFIED" &&
+        existing.teacherAction === "FORCE_SUBMIT";
+
       session = await prisma.liveProctorSession.update({
         where: { id: existing.id },
         data: {
           examId: examId || existing.examId,
           ...(assignmentId ? { assignmentId } : {}),
-          currentQuestion: Number(currentQuestion) || existing.currentQuestion,
-          totalQuestions: Number(totalQuestions) || existing.totalQuestions,
-          timeLeftSeconds: Number(timeLeftSeconds) || existing.timeLeftSeconds,
-          violationsCount: Number(violationsCount),
-          integrityScore: Number(integrityScore),
+          currentQuestion: parsedCurrentQ,
+          totalQuestions: parsedTotalQ,
+          timeLeftSeconds: parsedTimeLeft,
+          violationsCount: parsedViolations,
+          integrityScore: parsedIntegrity,
           cameraActive: Boolean(cameraActive),
-          status,
+          status: shouldPreserveDisqualified ? "DISQUALIFIED" : status,
+          ...(isSessionStart
+            ? { teacherAction: null, teacherMessage: null }
+            : {}),
           ...(snapshotBase64 ? { latestSnapshot: snapshotBase64 } : {}),
           eventsLogJson: JSON.stringify(eventsLog),
         },
@@ -230,26 +326,29 @@ export async function POST(
       session = await prisma.liveProctorSession.create({
         data: {
           classroomId: targetClassroomId,
-          assignmentId,
-          examId,
+          assignmentId: assignmentId || null,
+          examId: examId || "",
           studentId,
           studentName,
           studentEmail,
-          currentQuestion: Number(currentQuestion) || 1,
-          totalQuestions: Number(totalQuestions) || 28,
-          timeLeftSeconds: Number(timeLeftSeconds) || 3000,
-          violationsCount: Number(violationsCount) || 0,
-          integrityScore: Number(integrityScore) || 100,
+          currentQuestion: parsedCurrentQ,
+          totalQuestions: parsedTotalQ,
+          timeLeftSeconds: parsedTimeLeft,
+          violationsCount: parsedViolations,
+          integrityScore: parsedIntegrity,
           cameraActive: Boolean(cameraActive),
           latestSnapshot: snapshotBase64 || null,
           eventsLogJson: JSON.stringify(eventsLog),
           status,
+          teacherAction: null,
+          teacherMessage: null,
         },
       });
     }
 
     return NextResponse.json({
       ok: true,
+      sessionId: session.id,
       teacherAction: session.teacherAction,
       teacherMessage: session.teacherMessage,
     });
@@ -262,12 +361,12 @@ export async function POST(
   }
 }
 
-// 3. PATCH: Giáo viên phát lệnh nhắc nhở hoặc đình chỉ bài thi từ xa
+// 3. PATCH: Giáo viên phát lệnh nhắc nhở/đình chỉ hoặc Học sinh xác nhận (ACK_TEACHER_ACTION)
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireAuthenticatedApi(req, ["TEACHER", "ADMIN"]);
+  const auth = await requireAuthenticatedApi(req, ["STUDENT", "TEACHER", "ADMIN"]);
   if (!auth.ok) {
     return auth.response;
   }
@@ -275,21 +374,109 @@ export async function PATCH(
   const { id: classroomId } = await params;
 
   try {
-    const body = await req.json();
-    const { sessionId, action, message } = body;
+    const classroom = await prisma.classroom.findFirst({
+      where: {
+        OR: [{ id: classroomId }, { classCode: classroomId.toUpperCase() }],
+      },
+      select: { id: true, teacherId: true },
+    });
 
-    if (!sessionId || !action) {
+    if (!classroom) {
       return NextResponse.json(
-        { ok: false, error: "Thiếu sessionId hoặc action" },
+        { ok: false, error: "Không tìm thấy lớp học." },
+        { status: 404 }
+      );
+    }
+
+    const body = await req.json();
+    const { sessionId, action, message } = body || {};
+
+    if (!action) {
+      return NextResponse.json(
+        { ok: false, error: "Thiếu action." },
+        { status: 400 }
+      );
+    }
+
+    // Luồng Học sinh: CHỈ cho phép xác nhận ACK_TEACHER_ACTION trên chính phiên của mình thuộc lớp này
+    if (auth.user.role === "STUDENT") {
+      if (action !== "ACK_TEACHER_ACTION") {
+        return NextResponse.json(
+          { ok: false, error: "Học sinh không có quyền thực hiện thao tác giám sát này." },
+          { status: 403 }
+        );
+      }
+
+      const targetSession = sessionId
+        ? await prisma.liveProctorSession.findUnique({ where: { id: sessionId } })
+        : await prisma.liveProctorSession.findFirst({
+            where: { classroomId: classroom.id, studentId: auth.user.id },
+            orderBy: { updatedAt: "desc" },
+          });
+
+      if (!targetSession || targetSession.classroomId !== classroom.id) {
+        return NextResponse.json(
+          { ok: false, error: "Không tìm thấy phiên giám sát trong lớp học này." },
+          { status: 404 }
+        );
+      }
+
+      if (targetSession.studentId !== auth.user.id) {
+        return NextResponse.json(
+          { ok: false, error: "Bạn không có quyền xác nhận phiên của học sinh khác." },
+          { status: 403 }
+        );
+      }
+
+      const updated = await prisma.liveProctorSession.update({
+        where: { id: targetSession.id },
+        data: {
+          teacherAction: null,
+          teacherMessage: null,
+        },
+      });
+
+      return NextResponse.json({ ok: true, session: updated });
+    }
+
+    // Luồng Giáo viên / Admin: Kiểm tra quyền sở hữu lớp và phiên thuộc đúng lớp đó (Chống IDOR)
+    if (auth.user.role === "TEACHER" && classroom.teacherId !== auth.user.id) {
+      return NextResponse.json(
+        { ok: false, error: "Bạn chỉ có quyền điều phối phòng thi của lớp do mình phụ trách." },
+        { status: 403 }
+      );
+    }
+
+    if (!sessionId) {
+      return NextResponse.json(
+        { ok: false, error: "Thiếu sessionId." },
+        { status: 400 }
+      );
+    }
+
+    const targetSession = await prisma.liveProctorSession.findUnique({
+      where: { id: sessionId },
+    });
+
+    if (!targetSession || targetSession.classroomId !== classroom.id) {
+      return NextResponse.json(
+        { ok: false, error: "Không tìm thấy phiên giám sát trong lớp học này." },
+        { status: 404 }
+      );
+    }
+
+    if (!["WARNING", "FORCE_SUBMIT", "CLEAR"].includes(action)) {
+      return NextResponse.json(
+        { ok: false, error: "Lệnh giám sát không hợp lệ." },
         { status: 400 }
       );
     }
 
     const updated = await prisma.liveProctorSession.update({
-      where: { id: sessionId },
+      where: { id: targetSession.id },
       data: {
-        teacherAction: action, // "WARNING" | "FORCE_SUBMIT" | "CLEAR"
-        teacherMessage: message || null,
+        teacherAction: action === "CLEAR" ? null : action,
+        teacherMessage: action === "CLEAR" ? null : message || null,
         ...(action === "FORCE_SUBMIT" ? { status: "DISQUALIFIED" } : {}),
       },
     });

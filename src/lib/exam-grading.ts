@@ -31,6 +31,17 @@ export function calculateProgressiveTrueFalseScore(correctSubCount: number): num
   }
 }
 
+export function normalizeIntegrityScore(raw: unknown): number {
+  if (raw === undefined || raw === null || raw === "") {
+    return 100;
+  }
+  const parsed = typeof raw === "number" ? raw : Number(raw);
+  if (!Number.isFinite(parsed)) {
+    return 100;
+  }
+  return Math.max(0, Math.min(100, Math.round(parsed)));
+}
+
 /**
  * Chuẩn hóa câu trả lời ngắn của học sinh:
  * Chấp nhận cả dấu phẩy thập phân kiểu Việt Nam ("12,5") và dấu chấm ("12.5"),
@@ -44,6 +55,9 @@ export function evaluateShortAnswer(
   if (rawUserInput === undefined || rawUserInput === null) {
     return { isCorrect: false, normalizedNumber: null };
   }
+  if (!Number.isFinite(expectedValue)) {
+    return { isCorrect: false, normalizedNumber: null };
+  }
 
   const cleaned = String(rawUserInput)
     .trim()
@@ -55,13 +69,14 @@ export function evaluateShortAnswer(
   }
 
   const parsed = Number(cleaned);
-  if (Number.isNaN(parsed)) {
+  if (!Number.isFinite(parsed)) {
     return { isCorrect: false, normalizedNumber: null };
   }
 
+  const safeTolerance = Math.max(0, Number.isFinite(tolerance) ? tolerance : 0.05);
   const diff = Math.abs(parsed - expectedValue);
   return {
-    isCorrect: diff <= tolerance + 1e-9,
+    isCorrect: diff <= safeTolerance + 1e-9,
     normalizedNumber: parsed,
   };
 }
@@ -101,6 +116,17 @@ export interface FullGradingResult {
   correctCountPart1: number;
   correctStatementsPart2: number;
   correctCountPart3: number;
+  answersHidden?: boolean;
+  maxScores?: {
+    part1: number;
+    part2: number;
+    part3: number;
+    total: number;
+    part1Count: number;
+    part2Count: number;
+    part2StatementsCount: number;
+    part3Count: number;
+  };
   questionResults: Record<
     number,
     {
@@ -112,7 +138,10 @@ export interface FullGradingResult {
       correctAnswer: any;
       explanation: string;
       conservationMethod?: string | null;
-      subResults?: Record<string, { user: boolean | null; correct: boolean; isMatch: boolean; trap?: string }>;
+      subResults?: Record<
+        string,
+        { user: boolean | null; correct?: boolean; isMatch: boolean; trap?: string }
+      >;
     }
   >;
   trapsDetected: TrapDetectorItem[];
@@ -177,6 +206,7 @@ export function gradeFullExam(
   // Competency counters
   let p1Correct = 0;
   let p1Total = 0;
+  let p2Total = 0;
   let p2CorrectSubs = 0;
   let p2TotalSubs = 0;
   let p3Correct = 0;
@@ -187,9 +217,9 @@ export function gradeFullExam(
   for (const q of questions) {
     const qNum = q.orderIndex;
 
-    if (q.partNumber === 1) {
+    if (q.partNumber === 1 || (!q.partNumber && q.type === "MULTIPLE_CHOICE")) {
       p1Total++;
-      const userChoice = answers.part1?.[String(qNum)] || answers.part1?.[q.id];
+      const userChoice = answers.part1?.[String(qNum)] ?? answers.part1?.[q.id];
       const isMatch = Boolean(userChoice && userChoice.toUpperCase() === q.correctOption?.toUpperCase());
 
       const score = isMatch ? 0.25 : 0;
@@ -210,16 +240,23 @@ export function gradeFullExam(
         score,
         maxScore: 0.25,
         userAnswer: userChoice || null,
-        correctAnswer: q.correctOption,
+        correctAnswer: q.correctOption ?? null,
         explanation: q.explanation,
         conservationMethod: q.conservationMethod,
       };
-    } else if (q.partNumber === 2) {
-      const statements: TrueFalseStatement[] = q.statementsJson ? JSON.parse(q.statementsJson) : [];
-      const userAnswersForQ = answers.part2?.[String(qNum)] || answers.part2?.[q.id] || {};
+    } else if (q.partNumber === 2 || (!q.partNumber && q.type === "TRUE_FALSE_GROUP")) {
+      p2Total++;
+      let statements: TrueFalseStatement[] = [];
+      if (q.statementsJson) {
+        try {
+          const parsed = JSON.parse(q.statementsJson);
+          if (Array.isArray(parsed)) statements = parsed;
+        } catch {}
+      }
+      const userAnswersForQ = answers.part2?.[String(qNum)] ?? answers.part2?.[q.id] ?? {};
 
       let correctSubsInThisQ = 0;
-      const subResults: Record<string, { user: boolean | null; correct: boolean; isMatch: boolean; trap?: string }> = {};
+      const subResults: Record<string, { user: boolean | null; correct?: boolean; isMatch: boolean; trap?: string }> = {};
 
       for (const st of statements) {
         p2TotalSubs++;
@@ -262,7 +299,7 @@ export function gradeFullExam(
 
       questionResults[qNum] = {
         partNumber: 2,
-        isCorrect: correctSubsInThisQ === 4,
+        isCorrect: statements.length > 0 && correctSubsInThisQ === statements.length,
         score,
         maxScore: 1.0,
         userAnswer: userAnswersForQ,
@@ -271,11 +308,16 @@ export function gradeFullExam(
         conservationMethod: q.conservationMethod,
         subResults,
       };
-    } else if (q.partNumber === 3) {
+    } else if (q.partNumber === 3 || (!q.partNumber && q.type === "SHORT_ANSWER")) {
       p3Total++;
       calcTotal++;
-      const userVal = answers.part3?.[String(qNum)] || answers.part3?.[q.id];
-      const evaluation = evaluateShortAnswer(userVal, q.shortAnswerValue || 0, q.shortAnswerTolerance || 0.05);
+      const userVal = answers.part3?.[String(qNum)] ?? answers.part3?.[q.id];
+      const expectedValue = q.shortAnswerValue ?? null;
+      const tolerance = q.shortAnswerTolerance ?? 0.05;
+      const evaluation =
+        expectedValue !== null && Number.isFinite(expectedValue)
+          ? evaluateShortAnswer(userVal, expectedValue, tolerance)
+          : { isCorrect: false, normalizedNumber: null };
 
       const score = evaluation.isCorrect ? 0.25 : 0;
       part3Score += score;
@@ -290,26 +332,39 @@ export function gradeFullExam(
         isCorrect: evaluation.isCorrect,
         score,
         maxScore: 0.25,
-        userAnswer: userVal || "",
-        correctAnswer: `${q.shortAnswerValue}${q.shortAnswerUnit ? " " + q.shortAnswerUnit : ""}`,
+        userAnswer: userVal ?? "",
+        correctAnswer:
+          expectedValue !== null
+            ? `${expectedValue}${q.shortAnswerUnit ? " " + q.shortAnswerUnit : ""}`
+            : null,
         explanation: q.explanation,
         conservationMethod: q.conservationMethod,
       };
     }
   }
 
-  // Round scores to 2 decimal places
+  // Round scores & dynamic part max totals to 2 decimal places
   part1Score = Math.round(part1Score * 100) / 100;
   part2Score = Math.round(part2Score * 100) / 100;
   part3Score = Math.round(part3Score * 100) / 100;
-  const totalScore = Math.min(10.0, Math.round((part1Score + part2Score + part3Score) * 100) / 100);
+
+  const part1MaxScore = Math.round(p1Total * 0.25 * 100) / 100;
+  const part2MaxScore = Math.round(p2Total * 1.0 * 100) / 100;
+  const part3MaxScore = Math.round(p3Total * 0.25 * 100) / 100;
+  const totalMaxScore = Math.round((part1MaxScore + part2MaxScore + part3MaxScore) * 100) / 100;
+  const scoreCap = totalMaxScore > 0 ? totalMaxScore : 10.0;
+  const totalScore = Math.min(scoreCap, Math.round((part1Score + part2Score + part3Score) * 100) / 100);
 
   // Radar competencies (0 - 100)
-  const iupacTheory = Math.round(((p1Correct + (p2CorrectSubs >= 8 ? 2 : 0)) / Math.max(1, p1Total)) * 100);
+  const p1Ratio = p1Total > 0 ? p1Correct / p1Total : 0;
+  const p2Ratio = p2TotalSubs > 0 ? p2CorrectSubs / p2TotalSubs : 0;
+  const p3Ratio = p3Total > 0 ? p3Correct / p3Total : 0;
+
+  const iupacTheory = Math.round(((p1Correct + (p2Ratio >= 0.5 ? Math.min(2, p1Total * 0.1) : 0)) / Math.max(1, p1Total)) * 100);
   const conservationCalc = Math.round((calcCorrect / Math.max(1, calcTotal)) * 100);
-  const trueFalseHandling = Math.round((p2CorrectSubs / Math.max(1, p2TotalSubs)) * 100);
+  const trueFalseHandling = Math.round(p2Ratio * 100);
   const labPractical = Math.round(
-    ((part2Score >= 2.0 ? 50 : 20) + (p1Correct >= 12 ? 35 : 15) + (p3Correct >= 3 ? 15 : 0))
+    (p2Ratio >= 0.5 ? 50 : 20) + (p1Ratio >= 0.65 ? 35 : 15) + (p3Ratio >= 0.5 ? 15 : 0)
   );
 
   // Socratic advice
@@ -317,19 +372,19 @@ export function gradeFullExam(
   const weaknesses: string[] = [];
   const actionItems: string[] = [];
 
-  if (part1Score >= 3.75) {
+  if (p1Total > 0 && part1Score >= part1MaxScore * 0.8) {
     strengths.push("Nắm rất vững lý thuyết nền tảng và danh pháp IUPAC mới (Phần I đạt điểm cao).");
-  } else {
+  } else if (p1Total > 0) {
     weaknesses.push("Cần củng cố thêm danh pháp IUPAC thay thế và các phản ứng nhận biết chất.");
     actionItems.push("Ôn lại bảng IUPAC tại chuyên đề Ester - Lipid và Hợp chất Carbonyl.");
   }
 
-  if (part2Score >= 3.0) {
+  if (p2Total > 0 && part2Score >= part2MaxScore * 0.75) {
     strengths.push("Kỹ năng phát hiện bẫy câu hỏi Đúng/Sai chùm 4 mệnh đề rất sắc bén.");
   } else if (trapsDetected.length > 0) {
     weaknesses.push(`Đã mắc phải ${trapsDetected.length} bẫy Đúng/Sai tinh vi (đặc biệt là bẫy về điều kiện phản ứng và hiện tượng).`);
     actionItems.push("Xem kỹ phân tích AI Trap Detector phía dưới cho từng mệnh đề vừa làm sai.");
-  } else {
+  } else if (p2Total > 0) {
     const unansweredPart2 = Math.max(0, p2TotalSubs - p2CorrectSubs);
     weaknesses.push(
       unansweredPart2 > 0
@@ -339,9 +394,9 @@ export function gradeFullExam(
     actionItems.push("Hoàn thành đầy đủ cả 4 mệnh đề a, b, c, d ở mỗi câu Phần II để tối ưu điểm lũy tiến.");
   }
 
-  if (part3Score >= 1.0) {
+  if (p3Total > 0 && part3Score >= part3MaxScore * 0.65) {
     strengths.push("Vận dụng xuất sắc các Định luật Bảo toàn (Bảo toàn e, Bảo toàn khối lượng, Faraday, pH).");
-  } else {
+  } else if (p3Total > 0) {
     weaknesses.push("Còn lúng túng trong các bài toán tính toán điền số Phần III.");
     actionItems.push("Sử dụng Gia sư AI Socratic (/student/ai-tutor) để luyện tập phương pháp bảo toàn.");
   }
@@ -354,6 +409,16 @@ export function gradeFullExam(
     correctCountPart1,
     correctStatementsPart2,
     correctCountPart3,
+    maxScores: {
+      part1: part1MaxScore,
+      part2: part2MaxScore,
+      part3: part3MaxScore,
+      total: totalMaxScore,
+      part1Count: p1Total,
+      part2Count: p2Total,
+      part2StatementsCount: p2TotalSubs,
+      part3Count: p3Total,
+    },
     questionResults,
     trapsDetected,
     radarScores: {
@@ -367,5 +432,49 @@ export function gradeFullExam(
       weaknesses,
       actionItems,
     },
+  };
+}
+
+/**
+ * Loại bỏ toàn bộ đáp án đúng, giải thích và bẫy chi tiết khỏi kết quả chấm điểm
+ * khi giáo viên cấu hình `showAnswerAfterSubmit = false`.
+ */
+export function sanitizeGradingResultForHiddenAnswers(
+  result: FullGradingResult
+): FullGradingResult {
+  const sanitizedQuestions: FullGradingResult["questionResults"] = {};
+
+  for (const [key, qRes] of Object.entries(result.questionResults)) {
+    const qNum = Number(key);
+    const sanitizedSubResults = qRes.subResults
+      ? Object.fromEntries(
+          Object.entries(qRes.subResults).map(([subKey, subVal]) => [
+            subKey,
+            {
+              user: subVal.user,
+              isMatch: false,
+            },
+          ])
+        )
+      : undefined;
+
+    sanitizedQuestions[qNum] = {
+      partNumber: qRes.partNumber,
+      isCorrect: false,
+      score: qRes.score,
+      maxScore: qRes.maxScore,
+      userAnswer: qRes.userAnswer,
+      correctAnswer: null,
+      explanation: "",
+      conservationMethod: null,
+      ...(sanitizedSubResults ? { subResults: sanitizedSubResults } : {}),
+    };
+  }
+
+  return {
+    ...result,
+    answersHidden: true,
+    questionResults: sanitizedQuestions,
+    trapsDetected: [],
   };
 }
