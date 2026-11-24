@@ -156,6 +156,13 @@ code, pre, kbd, samp, .font-code {
   text-rendering: optimizeLegibility;
 }
 
+/* Ẩn ký tự \vphantom{X} của mhchem khỏi innerText & thao tác bôi đen/copy nhưng vẫn giữ nguyên chiều cao dòng */
+.katex-html [style*="color:transparent"],
+.katex-html [style*="color: transparent"] {
+  visibility: hidden !important;
+  user-select: none !important;
+}
+
 .katex-display {
   margin: 0.6em 0 !important;
   overflow-x: auto;
