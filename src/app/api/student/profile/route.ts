@@ -6,7 +6,7 @@ import { TextbookSeries } from "@prisma/client";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
-  const auth = await requireAuthenticatedApi(req, ["STUDENT"]);
+  const auth = await requireAuthenticatedApi(req, ["STUDENT", "TEACHER", "ADMIN"]);
   if (!auth.ok) {
     return auth.response;
   }
@@ -99,7 +99,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const auth = await requireAuthenticatedApi(req, ["STUDENT"]);
+  const auth = await requireAuthenticatedApi(req, ["STUDENT", "TEACHER", "ADMIN"]);
   if (!auth.ok) {
     return auth.response;
   }

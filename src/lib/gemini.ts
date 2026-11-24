@@ -10,7 +10,7 @@ import {
 
 /**
  * CHEMVERSE VN — TRÍ TUỆ NHÂN TẠO HÓA HỌC (@google/genai)
- * Sử dụng các model Gemini Flash (`gemini-2.5-flash`, `gemini-2.0-flash`, `gemini-2.0-flash-lite`) qua Models API phục vụ:
+ * Sử dụng các model Gemini Flash (`gemini-2.5-flash`, `gemini-2.5-flash-lite`) qua Models API phục vụ:
  * 1. Gia sư Hóa học Socratic (Hướng dẫn giải theo 4 định luật Bảo toàn)
  * 2. Phát hiện bẫy câu hỏi Đúng/Sai (Misconception Analysis)
  * 3. Sinh đề thi tự động chuẩn cấu trúc Tốt nghiệp THPT 2025 & danh pháp IUPAC mới
@@ -21,8 +21,7 @@ export const GEMINI_CANDIDATE_MODELS: string[] = Array.from(
     [
       process.env.GEMINI_MODEL?.trim(),
       "gemini-2.5-flash",
-      "gemini-2.0-flash",
-      "gemini-2.0-flash-lite",
+      "gemini-2.5-flash-lite",
     ].filter(Boolean) as string[]
   )
 );
@@ -193,9 +192,63 @@ function buildSafePageContextSummary(pageContext?: AiPageContext): string {
   if (pageContext.entityId) parts.push(`EntityId: ${String(pageContext.entityId).slice(0, 80)}`);
   if (pageContext.title) parts.push(`Title: ${String(pageContext.title).slice(0, 160)}`);
   if (pageContext.summary) parts.push(`Summary: ${String(pageContext.summary).slice(0, 400)}`);
+  if (pageContext.clientSnapshot && typeof pageContext.clientSnapshot === "object") {
+    try {
+      const snapStr = JSON.stringify(pageContext.clientSnapshot).slice(0, 900);
+      if (snapStr && snapStr !== "{}") {
+        parts.push(`ClientSnapshot: ${snapStr}`);
+      }
+    } catch {
+      // Ignore unserializable snapshot
+    }
+  }
 
   if (parts.length === 0) return "";
   return `\n\n[Ngữ cảnh trang hiện tại]\n${parts.join(" | ")}`;
+}
+
+/**
+ * Dùng Gemini dự đoán vế sản phẩm (skeleton equation `A + B -> C + D`) khi học sinh chỉ nhập chất tham gia.
+ * Kết quả trả về sẽ được đưa qua bộ giải đại số tuyến tính để kiểm chứng và cân bằng hệ số chính xác.
+ */
+export async function predictReactionSkeletonWithGemini(rawInput: string): Promise<string | null> {
+  const client = getGeminiClient();
+  if (!client) return null;
+
+  const prompt = `Bạn là chuyên gia Hóa học THPT Việt Nam (GDPT 2018).
+Nhiệm vụ: Dự đoán phương trình hóa học dạng khung (KHÔNG cần ghi hệ số hay giải thích) cho phản ứng sau:
+"${rawInput.trim().slice(0, 300)}"
+
+Yêu cầu nghiêm ngặt:
+- CHỈ trả về DUY NHẤT 1 dòng chứa phương trình dạng ASCII chuẩn, ví dụ: Cu + HNO3 -> Cu(NO3)2 + NO2 + H2O
+- Dùng mũi tên "->" giữa chất tham gia và sản phẩm.
+- Ghi ion dưới dạng ^{2+}, ^{3+}, ^{-}, ^{2-} (VD: Fe^{2+} + MnO4- + H+ -> Fe^{3+} + Mn^{2+} + H2O).
+- Không dùng markdown, không giải thích, không thêm chữ nào khác.`;
+
+  for (const model of GEMINI_CANDIDATE_MODELS) {
+    try {
+      const res = await raceWithTimeout(
+        client.models.generateContent({
+          model,
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+        }),
+        7000,
+        `Gemini Predict Reaction Timeout (${model})`
+      );
+      const text = res.text?.trim() || "";
+      const cleanedLine = text
+        .split(/\r?\n/)
+        .map((l) => l.trim().replace(/^```[a-z]*|```$/gi, "").replace(/^\\ce\{|\}$/g, "").trim())
+        .find((l) => l.includes("->") || l.includes("→"));
+      if (cleanedLine) {
+        return cleanedLine.replace(/→/g, "->");
+      }
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : String(error);
+      console.warn(`⚠️ [Gemini Predict Redox] Model ${model} lỗi:`, msg);
+    }
+  }
+  return null;
 }
 
 export async function askSocraticChemistryTutor(

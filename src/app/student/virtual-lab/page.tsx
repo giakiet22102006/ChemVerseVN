@@ -25,8 +25,21 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
+import { completeQuest, setActiveGamificationUser } from "@/lib/gamification";
+import { useSessionGuard } from "@/components/security/SessionGuardProvider";
 
 export type LabCategory = "all" | "inorganic" | "titration" | "organic" | "electrochem";
+
+function computeTitrationPh(vMl: number): number {
+  const v = Math.max(0, Math.min(200, vMl));
+  if (v < 100) {
+    const concH = ((100 - v) * 0.1) / (100 + v);
+    return Math.max(0, Math.min(7, -Math.log10(Math.max(concH, 1e-7))));
+  }
+  if (v === 100) return 7.0;
+  const concOh = ((v - 100) * 0.1) / (100 + v);
+  return Math.max(7, Math.min(14, 14 + Math.log10(Math.max(concOh, 1e-7))));
+}
 
 interface LabExperiment {
   id: string;
@@ -87,23 +100,23 @@ const EXPERIMENTS: LabExperiment[] = [
       if (x <= 0.05) {
         ppt = 0;
         stage = "Dung dịch AlCl₃ ban đầu trong suốt, chưa có phản ứng.";
-        eq = "\\ce{AlCl3 + NaOH -> \\text{chưa nhỏ thuốc thử}}";
-        net = "\\ce{Al^{3+} + 3Cl-}";
+        eq = "$\\ce{AlCl3 + NaOH}$ (chưa nhỏ thuốc thử)";
+        net = "$\\ce{Al^{3+} + 3Cl-}$";
       } else if (x <= 3.0) {
         ppt = x / 3.0;
         stage = "Xuất hiện kết tủa keo trắng Al(OH)₃ tăng dần theo số mol NaOH nhỏ vào (đạt cực đại 1 mol tại 3 mol NaOH).";
-        eq = "\\ce{AlCl3 + 3NaOH -> Al(OH)3 v (keo trắng) + 3NaCl}";
-        net = "\\ce{Al^{3+} + 3OH- -> Al(OH)3 v}";
+        eq = "$\\ce{AlCl3 + 3NaOH -> Al(OH)3 v + 3NaCl}$ (kết tủa keo trắng)";
+        net = "$\\ce{Al^{3+} + 3OH- -> Al(OH)3 v}$";
       } else if (x < 4.0) {
         ppt = Math.max(0, 1.0 - (x - 3.0));
         stage = "NaOH dư hòa tan dần kết tủa keo trắng tạo phức tan Sodium tetrahydroxidoaluminate Na[Al(OH)₄].";
-        eq = "\\ce{Al(OH)3 + NaOH -> Na[Al(OH)4]}";
-        net = "\\ce{Al(OH)3 + OH- -> [Al(OH)4]^-}";
+        eq = "$\\ce{Al(OH)3 + NaOH -> Na[Al(OH)4]}$";
+        net = "$\\ce{Al(OH)3 + OH- -> [Al(OH)4]-}$";
       } else {
         ppt = 0;
         stage = "Kết tủa keo trắng Al(OH)₃ đã tan hoàn toàn, dung dịch trở lại trong suốt đồng nhất.";
-        eq = "\\ce{AlCl3 + 4NaOH -> Na[Al(OH)4] + 3NaCl}";
-        net = "\\ce{Al^{3+} + 4OH- -> [Al(OH)4]^-}";
+        eq = "$\\ce{AlCl3 + 4NaOH -> Na[Al(OH)4] + 3NaCl}$";
+        net = "$\\ce{Al^{3+} + 4OH- -> [Al(OH)4]-}$";
       }
 
       return {
@@ -148,23 +161,23 @@ const EXPERIMENTS: LabExperiment[] = [
       if (x <= 0.05) {
         ppt = 0;
         stage = "Dung dịch Ca(OH)₂ trong suốt chưa sục khí CO₂.";
-        eq = "\\ce{Ca(OH)2 + CO2 -> \\text{bắt đầu sục khí}}";
-        net = "\\ce{Ca^{2+} + 2OH-}";
+        eq = "$\\ce{Ca(OH)2 + CO2}$ (bắt đầu sục khí)";
+        net = "$\\ce{Ca^{2+} + 2OH-}$";
       } else if (x <= 1.0) {
         ppt = x;
         stage = "Nước vôi trong vẩn đục do tạo kết tủa trắng mịn CaCO₃, đạt cực đại tại 1 mol CO₂.";
-        eq = "\\ce{CO2 + Ca(OH)2 -> CaCO3 v (trắng) + H2O}";
-        net = "\\ce{CO2 + Ca^{2+} + 2OH- -> CaCO3 v + H2O}";
+        eq = "$\\ce{CO2 + Ca(OH)2 -> CaCO3 v + H2O}$ (kết tủa trắng)";
+        net = "$\\ce{CO2 + Ca^{2+} + 2OH- -> CaCO3 v + H2O}$";
       } else if (x < 2.0) {
         ppt = Math.max(0, 1.0 - (x - 1.0));
         stage = "Khí CO₂ dư tiếp tục sục vào hòa tan kết tủa CaCO₃ tạo muối tan Calcium hydrogencarbonate Ca(HCO₃)₂.";
-        eq = "\\ce{CaCO3 + CO2 + H2O -> Ca(HCO3)2}";
-        net = "\\ce{CaCO3 + CO2 + H2O -> Ca^{2+} + 2HCO3-}";
+        eq = "$\\ce{CaCO3 + CO2 + H2O -> Ca(HCO3)2}$";
+        net = "$\\ce{CaCO3 + CO2 + H2O -> Ca^{2+} + 2HCO3-}$";
       } else {
         ppt = 0;
         stage = "Toàn bộ kết tủa CaCO₃ đã bị hòa tan hết, dung dịch nước vôi trong trong suốt trở lại.";
-        eq = "\\ce{2CO2 + Ca(OH)2 -> Ca(HCO3)2}";
-        net = "\\ce{2CO2 + Ca^{2+} + 2OH- -> Ca^{2+} + 2HCO3-}";
+        eq = "$\\ce{2CO2 + Ca(OH)2 -> Ca(HCO3)2}$";
+        net = "$\\ce{2CO2 + Ca^{2+} + 2OH- -> Ca^{2+} + 2HCO3-}$";
       }
 
       return {
@@ -209,25 +222,25 @@ const EXPERIMENTS: LabExperiment[] = [
       if (x <= 0.05) {
         ppt = 0;
         stage = "Dung dịch ZnSO₄ trong suốt ban đầu.";
-        eq = "\\ce{ZnSO4 + Ba(OH)2 -> \\text{chưa nhỏ}}";
-        net = "\\ce{Zn^{2+} + SO4^{2-}}";
+        eq = "$\\ce{ZnSO4 + Ba(OH)2}$ (chưa nhỏ)";
+        net = "$\\ce{Zn^{2+} + SO4^{2-}}$";
       } else if (x <= 1.0) {
         // Cả 2 kết tủa tạo thành: 1 mol BaSO4 + x mol Zn(OH)2 -> cực đại 2 mol tại x = 1
         ppt = 2 * x;
         stage = "Xuất hiện đồng thời 2 kết tủa trắng: BaSO₄ và Zn(OH)₂. Đạt cực đại 2.0 mol kết tủa tại 1 mol Ba(OH)₂.";
-        eq = "\\ce{ZnSO4 + Ba(OH)2 -> BaSO4 v (trắng) + Zn(OH)2 v (trắng)}";
-        net = "\\ce{Ba^{2+} + SO4^{2-} + Zn^{2+} + 2OH- -> BaSO4 v + Zn(OH)2 v}";
+        eq = "$\\ce{ZnSO4 + Ba(OH)2 -> BaSO4 v + Zn(OH)2 v}$ (2 kết tủa trắng)";
+        net = "$\\ce{Ba^{2+} + SO4^{2-} + Zn^{2+} + 2OH- -> BaSO4 v + Zn(OH)2 v}$";
       } else if (x < 2.0) {
         // Ba(OH)2 hòa tan Zn(OH)2: Zn(OH)2 + Ba(OH)2 -> Ba[Zn(OH)4]. BaSO4 không đổi = 1 mol
         ppt = 2.0 - (x - 1.0);
         stage = "Ba(OH)₂ dư hòa tan dần kết tủa Zn(OH)₂ tạo phức chất tan Ba[Zn(OH)₄]. Kết tủa BaSO₄ giữ nguyên không tan.";
-        eq = "\\ce{Zn(OH)2 + Ba(OH)2 -> Ba[Zn(OH)4]}";
-        net = "\\ce{Zn(OH)2 + 2OH- -> [Zn(OH)4]^{2-}}";
+        eq = "$\\ce{Zn(OH)2 + Ba(OH)2 -> Ba[Zn(OH)4]}$";
+        net = "$\\ce{Zn(OH)2 + 2OH- -> [Zn(OH)4]^{2-}}$";
       } else {
         ppt = 1.0;
         stage = "Zn(OH)₂ đã tan hết hoàn toàn. Lượng kết tủa cố định không đổi là 1.0 mol BaSO₄.";
-        eq = "\\ce{ZnSO4 + 2Ba(OH)2 -> BaSO4 v + Ba[Zn(OH)4]}";
-        net = "\\ce{Zn^{2+} + SO4^{2-} + Ba^{2+} + 4OH- -> BaSO4 v + [Zn(OH)4]^{2-}}";
+        eq = "$\\ce{ZnSO4 + 2Ba(OH)2 -> BaSO4 v + Ba[Zn(OH)4]}$";
+        net = "$\\ce{Zn^{2+} + SO4^{2-} + Ba^{2+} + 4OH- -> BaSO4 v + [Zn(OH)4]^{2-}}$";
       }
 
       return {
@@ -296,12 +309,12 @@ const EXPERIMENTS: LabExperiment[] = [
         stageDescription: stage,
         currentEquation:
           x <= 2.0
-            ? "\\ce{CuSO4 + 2NH3 + 2H2O -> Cu(OH)2 v (xanh lam) + (NH4)2SO4}"
-            : "\\ce{Cu(OH)2 + 4NH3 -> [Cu(NH3)4](OH)2 (phức xanh thẫm)}",
+            ? "$\\ce{CuSO4 + 2NH3 + 2H2O -> Cu(OH)2 v + (NH4)2SO4}$ (kết tủa xanh lam)"
+            : "$\\ce{Cu(OH)2 + 4NH3 -> [Cu(NH3)4](OH)2}$ (phức xanh thẫm)",
         netIonicEquation:
           x <= 2.0
-            ? "\\ce{Cu^{2+} + 2NH3 + 2H2O -> Cu(OH)2 v + 2NH4^+}"
-            : "\\ce{Cu(OH)2 + 4NH3 -> [Cu(NH3)4]^{2+} + 2OH-}",
+            ? "$\\ce{Cu^{2+} + 2NH3 + 2H2O -> Cu(OH)2 v + 2NH4+}$"
+            : "$\\ce{Cu(OH)2 + 4NH3 -> [Cu(NH3)4]^{2+} + 2OH-}$",
       };
     },
     graphPoints: [
@@ -344,8 +357,8 @@ const EXPERIMENTS: LabExperiment[] = [
         gasBubbles: false,
         silverMirror: false,
         stageDescription: stage,
-        currentEquation: "\\ce{FeCl3 + 3NaOH -> Fe(OH)3 v (nâu đỏ) + 3NaCl}",
-        netIonicEquation: "\\ce{Fe^{3+} + 3OH- -> Fe(OH)3 v}",
+        currentEquation: "$\\ce{FeCl3 + 3NaOH -> Fe(OH)3 v + 3NaCl}$ (kết tủa nâu đỏ)",
+        netIonicEquation: "$\\ce{Fe^{3+} + 3OH- -> Fe(OH)3 v}$",
       };
     },
     graphPoints: [
@@ -391,8 +404,8 @@ const EXPERIMENTS: LabExperiment[] = [
         gasBubbles: x > 0.05 && reacted < 1.0,
         silverMirror: false,
         stageDescription: stage,
-        currentEquation: "\\ce{Fe + H2SO4 (loãng) -> FeSO4 (xanh rêu nhạt) + H2 ^}",
-        netIonicEquation: "\\ce{Fe + 2H+ -> Fe^{2+} + H2 ^}",
+        currentEquation: "$\\ce{Fe + H2SO4 -> FeSO4 + H2 ^}$ (acid loãng, dung dịch xanh rêu nhạt)",
+        netIonicEquation: "$\\ce{Fe + 2H+ -> Fe^{2+} + H2 ^}$",
       };
     },
     graphPoints: [
@@ -446,8 +459,8 @@ const EXPERIMENTS: LabExperiment[] = [
         gasBubbles: false,
         silverMirror: false,
         stageDescription: stage,
-        currentEquation: "\\ce{AgNO3 + NaX -> AgX v (kết tủa màu đặc trưng) + NaNO3}",
-        netIonicEquation: "\\ce{Ag+ + X- -> AgX v (Cl^- trắng, Br^- vàng nhạt, I^- vàng đậm)}",
+        currentEquation: "$\\ce{AgNO3 + NaX -> AgX v + NaNO3}$ (kết tủa màu đặc trưng)",
+        netIonicEquation: "$\\ce{Ag+ + X- -> AgX v}$ ($\\ce{Cl-}$ trắng, $\\ce{Br-}$ vàng nhạt, $\\ce{I-}$ vàng đậm)",
       };
     },
     graphPoints: [
@@ -478,32 +491,27 @@ const EXPERIMENTS: LabExperiment[] = [
     yAxisLabel: "Giá trị pH dung dịch",
     xAxisLabel: "V(NaOH) nhỏ vào (mL)",
     calculateState: (v) => {
-      // v (mL) từ 0 đến 200
-      let pH = 1.0;
+      // v (mL) từ 0 đến 200 (100 mL HCl 0.1M chuẩn độ bằng NaOH 0.1M -> điểm tương đương tại 100 mL)
+      const pH = computeTitrationPh(v);
       let solColor = "rgba(148, 163, 184, 0.15)";
       let stage = "";
 
       if (v < 90) {
-        pH = 1.0 + (v / 100) * 0.8;
         solColor = "rgba(148, 163, 184, 0.15)";
-        stage = `pH = ${pH.toFixed(1)}: Dung dịch có tính acid mạnh, Phenolphthalein hoàn toàn không màu.`;
-      } else if (v < 99.9) {
-        pH = 2.0 + (v - 90) * 0.2;
+        stage = `pH = ${pH.toFixed(2)}: Dung dịch có tính acid mạnh, chỉ thị Phenolphthalein hoàn toàn không màu.`;
+      } else if (v < 100) {
         solColor = "rgba(148, 163, 184, 0.15)";
-        stage = `pH = ${pH.toFixed(1)}: Chuẩn bị tiến vào bước nhảy pH, dung dịch vẫn trong suốt.`;
-      } else if (v <= 100.5) {
-        // Điểm tương đương
-        pH = 7.0 + (v - 100) * 6.0;
-        solColor = "rgba(244, 114, 182, 0.75)"; // Màu hồng cánh sen
-        stage = `ĐIỂM TƯƠNG ĐƯƠNG (pH = ${pH.toFixed(1)}): 1 giọt NaOH dư làm pH vọt qua 8.3! Phenolphthalein chuyển sang MÀU HỒNG CÁNH SEN BỀN VỮNG.`;
+        stage = `pH = ${pH.toFixed(2)}: Tiến sát điểm tương đương (100 mL), dung dịch vẫn chưa đổi màu.`;
+      } else if (v <= 101) {
+        solColor = "rgba(244, 114, 182, 0.75)";
+        stage = `ĐIỂM TƯƠNG ĐƯƠNG (100 mL, pH = ${pH.toFixed(2)}): Điểm bước nhảy chuẩn độ! Chỉ thị Phenolphthalein chuyển sang MÀU HỒNG CÁNH SEN.`;
       } else {
-        pH = 11.5 + Math.min(1.5, (v - 100) / 100);
-        solColor = "rgba(236, 72, 153, 0.9)"; // Hồng đậm
-        stage = `pH = ${pH.toFixed(1)}: Dung dịch kiềm dư mạnh, màu hồng cánh sen đậm đà ổn định.`;
+        solColor = "rgba(236, 72, 153, 0.9)";
+        stage = `pH = ${pH.toFixed(2)}: NaOH dư mạnh, dung dịch giữ màu hồng cánh sen đậm ổn định.`;
       }
 
       return {
-        precipitateMol: pH / 14.0, // Ánh xạ lên thang trục Y 0..14
+        precipitateMol: pH / 14.0,
         metricValue: `pH = ${pH.toFixed(2)}`,
         precipitateName: v >= 100 ? "Phenolphthalein hồng cánh sen" : "Không màu",
         precipitateColor: "rgba(244, 114, 182, 0.95)",
@@ -511,16 +519,19 @@ const EXPERIMENTS: LabExperiment[] = [
         gasBubbles: false,
         silverMirror: false,
         stageDescription: stage,
-        currentEquation: "\\ce{HCl + NaOH -> NaCl + H2O}",
-        netIonicEquation: "\\ce{H+ + OH- -> H2O}",
+        currentEquation: "$\\ce{HCl + NaOH -> NaCl + H2O}$",
+        netIonicEquation: "$\\ce{H+ + OH- -> H2O}$",
       };
     },
     graphPoints: [
-      { x: 0, y: 1 / 14, label: "pH=1.0 (Ban đầu)" },
-      { x: 90, y: 2 / 14, label: "pH=2.0" },
-      { x: 100, y: 7 / 14, label: "Điểm tương đương (pH=7.0 → Bước nhảy 8.3 hồng)" },
-      { x: 110, y: 12 / 14, label: "pH=12.0" },
-      { x: 200, y: 13 / 14, label: "pH=13.0 (Kiềm dư)" },
+      { x: 0, y: computeTitrationPh(0) / 14, label: "pH=1.00 (Ban đầu)" },
+      { x: 50, y: computeTitrationPh(50) / 14, label: "pH=1.48" },
+      { x: 90, y: computeTitrationPh(90) / 14, label: "pH=2.28" },
+      { x: 99, y: computeTitrationPh(99) / 14, label: "pH=3.30" },
+      { x: 100, y: 0.5, label: "Điểm tương đương (100 mL, pH=7.00)" },
+      { x: 101, y: computeTitrationPh(101) / 14, label: "pH=10.70 (Vọt qua 8.3 hồng)" },
+      { x: 110, y: computeTitrationPh(110) / 14, label: "pH=11.68" },
+      { x: 200, y: computeTitrationPh(200) / 14, label: "pH=12.52 (Kiềm dư)" },
     ],
   },
 
@@ -566,8 +577,8 @@ const EXPERIMENTS: LabExperiment[] = [
         gasBubbles: false,
         silverMirror: mirror,
         stageDescription: stage,
-        currentEquation: "\\ce{C6H12O6 + 2[Ag(NH3)2]OH ->[t^\\circ] C6H11O7NH4 + 2Ag v (tráng gương) + 3NH3 + H2O}",
-        netIonicEquation: "\\ce{R-CHO + 2[Ag(NH3)2]+ + 3OH- ->[t^\\circ] R-COO- + 2Ag v + 4NH3 + 2H2O}",
+        currentEquation: "$\\ce{C6H12O6 + 2[Ag(NH3)2]OH ->[t^\\circ] C6H11O7NH4 + 2Ag v + 3NH3 + H2O}$ (tráng gương bạc)",
+        netIonicEquation: "$\\ce{R-CHO + 2[Ag(NH3)2]+ + 3OH- ->[t^\\circ] R-COO- + 2Ag v + 4NH3 + 2H2O}$",
       };
     },
     graphPoints: [
@@ -614,8 +625,8 @@ const EXPERIMENTS: LabExperiment[] = [
         gasBubbles: false,
         silverMirror: false,
         stageDescription: stage,
-        currentEquation: "\\ce{Protein + Cu(OH)2 ->[môi trường kiềm] Phức chất màu tím Biuret đặc trưng}",
-        netIonicEquation: "\\ce{Peptide (-CO-NH-) + Cu^{2+} + OH- -> Phức chất màu tím}",
+        currentEquation: "Protein + $\\ce{Cu(OH)2}$ $\\xrightarrow{\\text{NaOH}}$ Phức chất màu tím Biuret đặc trưng",
+        netIonicEquation: "Peptide ($\\ce{-CO-NH-}$) + $\\ce{Cu^{2+}}$ + $\\ce{OH-}$ $\\rightarrow$ Phức chất màu tím",
       };
     },
     graphPoints: [
@@ -662,8 +673,8 @@ const EXPERIMENTS: LabExperiment[] = [
         gasBubbles: false,
         silverMirror: false,
         stageDescription: stage,
-        currentEquation: "\\ce{Hồ tinh bột + I2 -> Phức chất hấp phụ màu xanh tím}",
-        netIonicEquation: "\\ce{Amylose (xoắn) + I2 -> Phức màu xanh tím (mất màu khi đun nóng)}",
+        currentEquation: "Hồ tinh bột + $\\ce{I2}$ $\\rightarrow$ Phức chất hấp phụ màu xanh tím",
+        netIonicEquation: "Amylose (mạch xoắn) + $\\ce{I2}$ $\\rightleftharpoons$ Phức màu xanh tím (mất màu khi đun nóng)",
       };
     },
     graphPoints: [
@@ -679,7 +690,7 @@ const EXPERIMENTS: LabExperiment[] = [
     category: "organic",
     grade: 11,
     initialSolution: "Nước Bromine da cam (1 mol Br₂)",
-    initialFormula: "\\ce{Br2 (dung dịch da cam)}",
+    initialFormula: "$\\ce{Br2}$ (dung dịch da cam)",
     reagent: "Khí Ethylene (C₂H₄)",
     reagentFormula: "\\ce{C2H4}",
     reagentMaxMol: 2.0,
@@ -709,8 +720,8 @@ const EXPERIMENTS: LabExperiment[] = [
         gasBubbles: x > 0.05,
         silverMirror: false,
         stageDescription: stage,
-        currentEquation: "\\ce{CH2=CH2 + Br2 (da cam) -> CH2Br-CH2Br (1,2-dibromoethane không màu)}",
-        netIonicEquation: "\\ce{C2H4 + Br2 -> C2H4Br2 (làm mất màu nước Bromine)}",
+        currentEquation: "$\\ce{CH2=CH2 + Br2 -> CH2Br-CH2Br}$ (mất màu da cam tạo 1,2-dibromoethane)",
+        netIonicEquation: "$\\ce{C2H4 + Br2 -> C2H4Br2}$ (làm mất màu nước Bromine)",
       };
     },
     graphPoints: [
@@ -760,8 +771,8 @@ const EXPERIMENTS: LabExperiment[] = [
         gasBubbles: false,
         silverMirror: false,
         stageDescription: stage,
-        currentEquation: "\\ce{Zn (s) + Cu^{2+} (aq) -> Zn^{2+} (aq) + Cu (s) v (E^\\circ = 1.10 V)}",
-        netIonicEquation: "\\ce{Anode (-): Zn -> Zn^{2+} + 2e | Cathode (+): Cu^{2+} + 2e -> Cu}",
+        currentEquation: "$\\ce{Zn(s) + Cu^{2+}(aq) -> Zn^{2+}(aq) + Cu(s) v}$ ($E^\\circ = 1.10\\text{ V}$)",
+        netIonicEquation: "Anode (-): $\\ce{Zn -> Zn^{2+} + 2e}$ | Cathode (+): $\\ce{Cu^{2+} + 2e -> Cu}$",
       };
     },
     graphPoints: [
@@ -808,8 +819,8 @@ const EXPERIMENTS: LabExperiment[] = [
         gasBubbles: q > 0.05,
         silverMirror: false,
         stageDescription: stage,
-        currentEquation: "\\ce{2CuSO4 + 2H2O ->[dpdd] 2Cu v (đỏ ở Cathode) + O2 ^ (ở Anode) + 2H2SO4}",
-        netIonicEquation: "\\ce{2Cu^{2+} + 2H2O ->[dpdd] 2Cu v + O2 ^ + 4H+}",
+        currentEquation: "$\\ce{2CuSO4 + 2H2O ->[dpdd] 2Cu v + O2 ^ + 2H2SO4}$ ($\\ce{Cu}$ đỏ ở Cathode, $\\ce{O2}$ ở Anode)",
+        netIonicEquation: "$\\ce{2Cu^{2+} + 2H2O ->[dpdd] 2Cu v + O2 ^ + 4H+}$",
       };
     },
     graphPoints: [
@@ -1210,7 +1221,7 @@ function TitrationApparatus({
   solutionColor: string;
 }) {
   const buretteFill = Math.max(8, 88 - (reagentMol / reagentMaxMol) * 75);
-  const isEndpoint = reagentMol >= 2.0;
+  const isEndpoint = reagentMol >= 100;
 
   return (
     <div className="relative w-full h-80 sm:h-96 flex flex-col items-center justify-between p-4 bg-gradient-to-b from-slate-950 via-[#0a0f1d] to-slate-950 rounded-2xl border border-slate-800 overflow-hidden select-none shadow-2xl">
@@ -1520,7 +1531,12 @@ function TestTubeApparatus({
 }
 
 export default function VirtualLabPage() {
+  const { user } = useSessionGuard();
   const [activeCategory, setActiveCategory] = useState<LabCategory>("all");
+
+  useEffect(() => {
+    if (user?.id) setActiveGamificationUser(user.id);
+  }, [user?.id]);
   const [selectedExpId, setSelectedExpId] = useState<string>("alcl3-naoh");
   const [reagentMol, setReagentMol] = useState<number>(1.5);
   const [isDripping, setIsDripping] = useState<boolean>(false);
@@ -1532,6 +1548,7 @@ export default function VirtualLabPage() {
   >([]);
   const [aiLabLoading, setAiLabLoading] = useState(false);
   const [aiLabConvId, setAiLabConvId] = useState<string | null>(null);
+  const [labQuestToast, setLabQuestToast] = useState<number | null>(null);
 
   useEffect(() => {
     setAiLabReply(null);
@@ -1602,7 +1619,7 @@ export default function VirtualLabPage() {
     }
   };
 
-  // Dynamic sensor calculations per experiment & stage
+  // Dynamic sensor calculations across all experiments & stages
   const sensorData = useMemo(() => {
     let pH = 7.0;
     let tempC = 25.0;
@@ -1611,16 +1628,13 @@ export default function VirtualLabPage() {
     let litmusText = "Trung tính (pH ~ 7)";
 
     if (experiment.id === "titration-hcl-naoh") {
-      if (reagentMol < 90) pH = 1.0 + (reagentMol / 100) * 0.8;
-      else if (reagentMol < 100) pH = 2.0 + (reagentMol - 90) * 0.5;
-      else if (reagentMol <= 100.5) pH = 7.0 + (reagentMol - 100) * 6.0;
-      else pH = 11.5 + Math.min(1.5, (reagentMol - 100) / 100);
+      pH = computeTitrationPh(reagentMol);
       tempC = 25.0 + Math.min(100, reagentMol) * 0.08;
-      massG = (reagentMol * 0.1 * 58.44) / 1000;
+      massG = (Math.min(100, reagentMol) * 0.1 * 58.44) / 1000;
     } else if (experiment.id === "alcl3-naoh") {
       if (reagentMol <= 0.05) pH = 3.2;
       else if (reagentMol <= 3.0) pH = 3.2 + (reagentMol / 3.0) * 3.8;
-      else pH = 7.0 + (reagentMol - 3.0) * 5.6;
+      else pH = 7.0 + Math.min(6.0, (reagentMol - 3.0) * 5.6);
       tempC = 25.0 + reagentMol * 3.2;
       massG = state.precipitateMol * 78.0;
     } else if (experiment.id === "caoh2-co2") {
@@ -1629,20 +1643,59 @@ export default function VirtualLabPage() {
       else pH = Math.max(5.6, 7.0 - (reagentMol - 1.0) * 1.2);
       tempC = 25.0 + Math.min(1.0, reagentMol) * 2.8;
       massG = state.precipitateMol * 100.09;
+    } else if (experiment.id === "znso4-baoh2") {
+      if (reagentMol <= 0.05) pH = 5.2;
+      else if (reagentMol <= 1.0) pH = 5.2 + reagentMol * 1.8;
+      else if (reagentMol <= 2.0) pH = 7.0 + (reagentMol - 1.0) * 5.3;
+      else pH = 12.3 + Math.min(0.9, (reagentMol - 2.0) * 0.7);
+      tempC = 25.0 + Math.min(2.0, reagentMol) * 2.6;
+      massG = (state.precipitateMol * 2.0) * 166.0;
+    } else if (experiment.id === "cuso4-nh3") {
+      if (reagentMol <= 0.05) pH = 4.5;
+      else if (reagentMol <= 2.0) pH = 4.5 + (reagentMol / 2.0) * 3.0;
+      else pH = 7.5 + ((reagentMol - 2.0) / 4.0) * 3.7;
+      tempC = 25.0 + Math.min(6.0, reagentMol) * 1.2;
+      massG = state.precipitateMol * 97.56;
     } else if (experiment.id === "fecl3-naoh") {
       if (reagentMol <= 0.05) pH = 2.1;
       else if (reagentMol <= 3.0) pH = 2.1 + (reagentMol / 3.0) * 4.9;
-      else pH = 7.0 + (reagentMol - 3.0) * 5.5;
-      tempC = 25.0 + reagentMol * 2.5;
+      else pH = 7.0 + Math.min(6.0, (reagentMol - 3.0) * 3.0);
+      tempC = 25.0 + Math.min(3.0, reagentMol) * 2.5;
       massG = state.precipitateMol * 106.87;
-    } else if (experiment.id === "cu-hno3") {
-      pH = Math.max(0.2, 0.5 + (reagentMol / 4.0) * 1.5);
-      tempC = 25.0 + reagentMol * 12.5;
-      massG = Math.max(0, 64 - reagentMol * 16);
-    } else {
+    } else if (experiment.id === "fe-h2so4") {
+      if (reagentMol <= 0.05) pH = 7.0;
+      else if (reagentMol <= 1.0) pH = Math.max(1.4, 2.2 - reagentMol * 0.6);
+      else pH = Math.max(0.9, 1.6 - (reagentMol - 1.0) * 0.5);
+      tempC = 25.0 + Math.min(1.0, reagentMol) * 14.0;
+      massG = Math.max(0, (1.0 - Math.min(1.0, reagentMol)) * 55.85);
+    } else if (experiment.id === "halogen-agno3") {
+      pH = 6.8;
+      tempC = 25.0 + Math.min(3.0, reagentMol) * 1.1;
+      massG = Math.min(3.0, reagentMol) * 187.5;
+    } else if (experiment.id === "glucose-tollens") {
+      pH = reagentMol <= 0.05 ? 7.0 : Math.min(11.6, 10.2 + reagentMol * 0.45);
+      tempC = reagentMol > 0.05 ? 65.0 : 25.0; // Đun nóng nhẹ phản ứng tráng bạc
+      massG = Math.min(2.0, reagentMol) * 107.87;
+    } else if (experiment.id === "biuret-protein") {
+      pH = 12.5; // Môi trường kiềm NaOH sẵn có
+      tempC = 25.0 + Math.min(1.0, reagentMol) * 1.5;
+      massG = 0;
+    } else if (experiment.id === "starch-iodine") {
       pH = 7.0;
-      tempC = 25.0 + state.precipitateMol * 4.0;
-      massG = state.precipitateMol * 85.0;
+      tempC = 25.0;
+      massG = 0;
+    } else if (experiment.id === "ethylene-bromine") {
+      pH = reagentMol <= 0.05 ? 4.2 : 4.2 + Math.min(1.0, reagentMol) * 1.2;
+      tempC = 25.0 + Math.min(1.0, reagentMol) * 5.0;
+      massG = Math.min(1.0, reagentMol) * 187.86;
+    } else if (experiment.id === "galvanic-zn-cu") {
+      pH = 5.0;
+      tempC = 25.0 + (reagentMol > 0.05 ? 1.8 : 0);
+      massG = (reagentMol / 10.0) * 32.0;
+    } else if (experiment.id === "electrolysis-cuso4") {
+      pH = reagentMol <= 0.05 ? 4.2 : Math.max(1.0, 4.2 - Math.min(2.0, reagentMol) * 1.6);
+      tempC = 25.0 + Math.min(4.0, reagentMol) * 3.5;
+      massG = Math.min(1.0, reagentMol / 2.0) * 63.55;
     }
 
     if (pH < 3) {
@@ -1670,6 +1723,24 @@ export default function VirtualLabPage() {
       litmusText,
     };
   }, [experiment.id, reagentMol, state.precipitateMol]);
+
+  // Hoàn thành thí nghiệm -> thưởng Daily Quest "quest-lab"
+  useEffect(() => {
+    const isCompletedStage =
+      (experiment.id === "titration-hcl-naoh" && reagentMol >= 100) ||
+      (experiment.id === "electrolysis-cuso4" && reagentMol >= 2.0) ||
+      (experiment.id === "galvanic-zn-cu" && reagentMol >= 5.0) ||
+      reagentMol >= experiment.reagentMaxMol * 0.85;
+
+    if (isCompletedStage) {
+      const res = completeQuest("quest-lab", user?.id);
+      if (!res.alreadyDone && res.reward > 0) {
+        setLabQuestToast(res.reward);
+        const timer = setTimeout(() => setLabQuestToast(null), 4000);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [experiment.id, experiment.reagentMaxMol, reagentMol]);
 
   const isElectrolysis = experiment.id === "electrolysis-cuso4";
   const isGalvanic = experiment.id === "galvanic-zn-cu";
@@ -1711,12 +1782,13 @@ export default function VirtualLabPage() {
 
   const handleDripOneDrop = () => {
     setIsDripping(true);
+    const stepSize = isTitration ? 1.0 : experiment.reagentMaxMol * 0.05;
     setTimeout(() => {
       setIsDripping(false);
       setReagentMol((prev) =>
         Math.min(
           experiment.reagentMaxMol,
-          Math.round((prev + experiment.reagentMaxMol * 0.05) * 100) / 100
+          Math.round((prev + stepSize) * 100) / 100
         )
       );
     }, 350);
@@ -1751,14 +1823,21 @@ export default function VirtualLabPage() {
   const currentGraphY = toSvgY(state.precipitateMol);
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8 relative">
+      {labQuestToast && (
+        <div className="fixed top-20 right-5 z-50 px-4 py-3 rounded-2xl bg-emerald-500/95 border border-emerald-300 text-slate-950 font-black text-xs shadow-2xl flex items-center gap-2 animate-in fade-in">
+          <Sparkles className="w-4 h-4 shrink-0" />
+          <span>Hoàn thành Nhiệm vụ Virtual Lab! +{labQuestToast} XP Nguyên Tố</span>
+        </div>
+      )}
+
       {/* Header */}
       <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-emerald-500/35 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1.5">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/40">
               <FlaskConical className="w-3.5 h-3.5" />
-              INTERACTIVE CHEMICAL VIRTUAL LAB • GDPT 2018 (14 THÍ NGHIỆM)
+              INTERACTIVE CHEMICAL VIRTUAL LAB • GDPT 2018 ({EXPERIMENTS.length} THÍ NGHIỆM)
             </span>
             <h1 className="text-2xl sm:text-3xl font-black text-white">
               Phòng Thí Nghiệm Hóa Học Ảo Tương Tác
@@ -1789,7 +1868,7 @@ export default function VirtualLabPage() {
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>Tất cả (14)</span>
+            <span>Tất cả ({EXPERIMENTS.length})</span>
           </button>
 
           <button
