@@ -98,7 +98,7 @@ export default function StudentLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const { user, isLoading } = useSessionGuard();
+  const { user } = useSessionGuard();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -147,7 +147,6 @@ export default function StudentLayout({
 
   const isGuestOnPublic3D =
     (pathname === "/student/molecular-3d" || pathname?.startsWith("/student/molecular-3d/")) &&
-    !isLoading &&
     !user;
 
   const hideSubNav = inActiveExam || isGuestOnPublic3D;
