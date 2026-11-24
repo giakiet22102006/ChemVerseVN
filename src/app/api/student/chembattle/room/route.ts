@@ -16,6 +16,7 @@ export interface BattlePlayer {
 export interface BattleRoom {
   code: string;
   hostId: string;
+  seed: number;
   status: "waiting" | "in-battle" | "finished";
   createdAt: number;
   players: Record<string, BattlePlayer>;
@@ -43,6 +44,28 @@ function cleanOldRooms() {
   }
 }
 
+function generateRoomSeed(): number {
+  return Math.floor(1 + Math.random() * 2_000_000_000);
+}
+
+function resolveWinnerByStats(players: BattlePlayer[]): string | null {
+  if (players.length < 2) return players[0]?.id ?? null;
+  const [p1, p2] = players;
+
+  if (p1.hp <= 0 && p2.hp > 0) return p2.id;
+  if (p2.hp <= 0 && p1.hp > 0) return p1.id;
+
+  if (p1.score !== p2.score) {
+    return p1.score > p2.score ? p1.id : p2.id;
+  }
+
+  if (p1.hp !== p2.hp) {
+    return p1.hp > p2.hp ? p1.id : p2.id;
+  }
+
+  return null;
+}
+
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const code = searchParams.get("code")?.toUpperCase().trim();
@@ -67,7 +90,17 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { action, code, playerName, hp, score, combo, currentQIndex, ready } = body;
+    const {
+      action,
+      code,
+      playerName,
+      score,
+      combo,
+      currentQIndex,
+      ready,
+      damageDealt,
+      selfDamage,
+    } = body;
     const userId = auth.user.id;
     const name = playerName || auth.user.email.split("@")[0];
 
@@ -75,10 +108,14 @@ export async function POST(req: NextRequest) {
 
     // 1. CREATE ROOM
     if (action === "create") {
-      const generatedCode = "CB" + Math.floor(1000 + Math.random() * 9000);
+      let generatedCode = "CB" + Math.floor(1000 + Math.random() * 9000);
+      while (rooms.has(generatedCode)) {
+        generatedCode = "CB" + Math.floor(1000 + Math.random() * 9000);
+      }
       const newRoom: BattleRoom = {
         code: generatedCode,
         hostId: userId,
+        seed: generateRoomSeed(),
         status: "waiting",
         createdAt: Date.now(),
         winnerId: null,
@@ -113,22 +150,29 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: false, error: "Phòng đã đủ 2 đấu thủ!" }, { status: 400 });
       }
 
-      room.players[userId] = {
-        id: userId,
-        name,
-        avatar: "⚡",
-        hp: 100,
-        score: 0,
-        combo: 0,
-        currentQIndex: 0,
-        ready: true,
-        lastActive: Date.now(),
-      };
+      if (!room.players[userId]) {
+        if (room.status !== "waiting") {
+          return NextResponse.json({ ok: false, error: "Trận đấu đã bắt đầu hoặc đã kết thúc!" }, { status: 400 });
+        }
+        room.players[userId] = {
+          id: userId,
+          name,
+          avatar: "⚡",
+          hp: 100,
+          score: 0,
+          combo: 0,
+          currentQIndex: 0,
+          ready: true,
+          lastActive: Date.now(),
+        };
+      } else {
+        room.players[userId].lastActive = Date.now();
+      }
 
       return NextResponse.json({ ok: true, room });
     }
 
-    // 3. START MATCH (Host only)
+    // 3. START / REMATCH (Host only)
     if (action === "start") {
       const roomCode = (code || "").toUpperCase().trim();
       const room = rooms.get(roomCode);
@@ -138,34 +182,103 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: false, error: "Chỉ chủ phòng mới có thể bắt đầu trận đấu" }, { status: 403 });
       }
 
+      // Reset stats cleanly on start or rematch and generate fresh match seed
+      room.seed = generateRoomSeed();
+      room.winnerId = null;
       room.status = "in-battle";
+      for (const p of Object.values(room.players)) {
+        p.hp = 100;
+        p.score = 0;
+        p.combo = 0;
+        p.currentQIndex = 0;
+        p.ready = true;
+        p.lastActive = Date.now();
+      }
+
       return NextResponse.json({ ok: true, room });
     }
 
-    // 4. SYNC STATE (Live combat tick)
-    if (action === "sync") {
+    // 4. SYNC / ATTACK STATE (Live combat tick — server-authoritative HP)
+    if (action === "sync" || action === "attack") {
       const roomCode = (code || "").toUpperCase().trim();
       const room = rooms.get(roomCode);
       if (!room) return NextResponse.json({ ok: false, error: "Phòng không tồn tại" }, { status: 404 });
 
-      if (room.players[userId]) {
-        if (typeof hp === "number") room.players[userId].hp = hp;
-        if (typeof score === "number") room.players[userId].score = score;
-        if (typeof combo === "number") room.players[userId].combo = combo;
-        if (typeof currentQIndex === "number") room.players[userId].currentQIndex = currentQIndex;
-        if (typeof ready === "boolean") room.players[userId].ready = ready;
-        room.players[userId].lastActive = Date.now();
+      const self = room.players[userId];
+      if (!self) {
+        return NextResponse.json({ ok: false, error: "Bạn không thuộc phòng đấu này" }, { status: 403 });
       }
 
-      // Check if match ended
-      const pList = Object.values(room.players);
-      if (pList.length === 2 && room.status === "in-battle") {
-        const deadPlayer = pList.find((p) => p.hp <= 0);
-        if (deadPlayer) {
-          room.status = "finished";
-          const winner = pList.find((p) => p.id !== deadPlayer.id);
-          room.winnerId = winner ? winner.id : null;
+      self.lastActive = Date.now();
+
+      if (room.status === "in-battle") {
+        // Server-authoritative HP: NEVER trust client-supplied `hp` to heal or reset!
+        // Only apply bounded selfDamage (wrong-answer penalty) or opponent damageDealt.
+        if (typeof selfDamage === "number" && Number.isFinite(selfDamage) && selfDamage > 0) {
+          const boundedSelf = Math.min(50, Math.floor(selfDamage));
+          self.hp = Math.max(0, self.hp - boundedSelf);
         }
+
+        if (typeof damageDealt === "number" && Number.isFinite(damageDealt) && damageDealt > 0) {
+          const boundedDmg = Math.min(60, Math.floor(damageDealt));
+          const opponent = Object.values(room.players).find((p) => p.id !== userId);
+          if (opponent) {
+            opponent.hp = Math.max(0, opponent.hp - boundedDmg);
+          }
+        }
+
+        if (typeof score === "number" && Number.isFinite(score) && score >= self.score) {
+          self.score = Math.min(100_000, Math.floor(score));
+        }
+        if (typeof combo === "number" && Number.isFinite(combo) && combo >= 0) {
+          self.combo = Math.floor(combo);
+        }
+        if (typeof currentQIndex === "number" && Number.isFinite(currentQIndex) && currentQIndex >= self.currentQIndex) {
+          self.currentQIndex = Math.floor(currentQIndex);
+        }
+        if (typeof ready === "boolean") {
+          self.ready = ready;
+        }
+
+        const pList = Object.values(room.players);
+        if (pList.length === 2) {
+          const deadPlayer = pList.find((p) => p.hp <= 0);
+          if (deadPlayer) {
+            room.status = "finished";
+            room.winnerId = resolveWinnerByStats(pList);
+          }
+        }
+      }
+
+      return NextResponse.json({ ok: true, room });
+    }
+
+    // 5. TIMEOUT (60s timer ended — resolve winner fairly by HP/score)
+    if (action === "timeout") {
+      const roomCode = (code || "").toUpperCase().trim();
+      const room = rooms.get(roomCode);
+      if (!room) return NextResponse.json({ ok: false, error: "Phòng không tồn tại" }, { status: 404 });
+
+      const self = room.players[userId];
+      if (!self) {
+        return NextResponse.json({ ok: false, error: "Bạn không thuộc phòng đấu này" }, { status: 403 });
+      }
+
+      if (room.status === "in-battle") {
+        if (typeof score === "number" && Number.isFinite(score) && score >= self.score) {
+          self.score = Math.min(100_000, Math.floor(score));
+        }
+        if (typeof combo === "number" && Number.isFinite(combo) && combo >= 0) {
+          self.combo = Math.floor(combo);
+        }
+        if (typeof currentQIndex === "number" && Number.isFinite(currentQIndex) && currentQIndex >= self.currentQIndex) {
+          self.currentQIndex = Math.floor(currentQIndex);
+        }
+        self.lastActive = Date.now();
+
+        const pList = Object.values(room.players);
+        room.status = "finished";
+        room.winnerId = resolveWinnerByStats(pList);
       }
 
       return NextResponse.json({ ok: true, room });

@@ -19,27 +19,30 @@ import {
   X,
 } from "lucide-react";
 import { MolecularViewer3D } from "@/components/chem/MolecularViewer3D";
-import { completeQuest, addStudentXp } from "@/lib/gamification";
+import { completeQuest, setActiveGamificationUser } from "@/lib/gamification";
+import { useSessionGuard } from "@/components/security/SessionGuardProvider";
 
 export default function Molecular3DPage() {
-  const [questClaimed, setQuestClaimed] = useState(false);
+  const { user, isLoading: sessionLoading } = useSessionGuard();
   const [rewardNotice, setRewardNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    // Tự động hoàn thành nhiệm vụ khám phá 3D khi học sinh vào trang
-    const res = completeQuest("quest-3d");
+    if (sessionLoading) return;
+    setActiveGamificationUser(user?.id);
+    // Tự động hoàn thành nhiệm vụ khám phá 3D khi học sinh vào trang (namespace theo userId)
+    const res = completeQuest("quest-3d", user?.id);
     if (!res.alreadyDone && res.reward > 0) {
-      setQuestClaimed(true);
       setRewardNotice(`🎉 Chúc mừng bạn đã nhận +${res.reward} XP "Thám Hiểm Phân Tử 3D"!`);
-      setTimeout(() => setRewardNotice(null), 5000);
+      const timer = setTimeout(() => setRewardNotice(null), 5000);
+      return () => clearTimeout(timer);
     }
-  }, []);
+  }, [sessionLoading, user?.id]);
 
   return (
     <div className="min-h-screen bg-[#070B14] text-slate-100 p-3 sm:p-5 space-y-4">
       {/* Toast thông báo XP nhận được */}
       {rewardNotice && (
-        <div className="fixed bottom-5 right-5 z-[60] max-w-sm bg-slate-900/95 border border-[#00F5D4] text-[#00F5D4] px-4 py-3 rounded-2xl shadow-2xl backdrop-blur-xl flex items-center gap-3 animate-in fade-in slide-in-from-bottom-4">
+        <div className="fixed top-20 right-5 z-[60] max-w-sm bg-slate-900/95 border border-[#00F5D4] text-[#00F5D4] px-4 py-3 rounded-2xl shadow-2xl backdrop-blur-xl flex items-center gap-3 animate-in fade-in slide-in-from-top-4">
           <Sparkles className="w-5 h-5 animate-spin shrink-0" />
           <span className="font-bold text-xs sm:text-sm leading-snug">{rewardNotice}</span>
           <button

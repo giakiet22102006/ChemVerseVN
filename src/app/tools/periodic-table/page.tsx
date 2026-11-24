@@ -22,9 +22,10 @@ import {
 import { ChemFormula } from "@/components/chem/ChemFormula";
 
 const ELEMENT_STATE_LABELS: Record<string, string> = {
-  solid: "Rắn",
-  liquid: "Lỏng",
-  gas: "Khí",
+  solid: "Thể Rắn",
+  liquid: "Thể Lỏng",
+  gas: "Thể Khí",
+  artificial: "Nhân tạo",
   unknown: "Chưa xác định",
 };
 
@@ -213,7 +214,7 @@ export default function PeriodicTablePage() {
                 Chu kỳ {element.period} • Nhóm {element.group}
               </span>
               <span className="px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 text-xs font-mono text-slate-300">
-                Thể {ELEMENT_STATE_LABELS[element.state] || element.state}
+                {ELEMENT_STATE_LABELS[element.state] || element.state}
               </span>
             </div>
 

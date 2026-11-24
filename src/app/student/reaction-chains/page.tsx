@@ -29,6 +29,82 @@ import { ChemFormula } from "@/components/chem/ChemFormula";
 
 export type ChainCategory = "ALL" | "GRADE_10" | "GRADE_11" | "GRADE_12" | "ORGANIC" | "INORGANIC";
 
+const UNICODE_SUB_DIGITS: Record<string, string> = {
+  "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄",
+  "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉",
+};
+
+function toUnicodeSubFormula(core: string): string {
+  return core.replace(/([A-Za-z)\]])(\d+)/g, (_, prefix: string, digits: string) => {
+    const sub = digits.split("").map((d) => UNICODE_SUB_DIGITS[d] || d).join("");
+    return `${prefix}${sub}`;
+  });
+}
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function maskChainText(
+  text: string,
+  maskedNode: { formula: string; name: string } | null
+): string {
+  if (!text || !maskedNode) return text;
+  const coreFormula = maskedNode.formula.replace(/^\\ce\{|\}$/g, "").trim();
+  const unicodeFormula = toUnicodeSubFormula(coreFormula);
+  const nameMain = maskedNode.name.replace(/\s*\([^)]*\)\s*/g, "").trim();
+
+  let out = text;
+  const formulaCandidates = Array.from(new Set([coreFormula, unicodeFormula].filter(Boolean)));
+  for (const fc of formulaCandidates) {
+    const rx = new RegExp(`(?<![A-Za-z])${escapeRegExp(fc)}(?![a-z0-9])`, "g");
+    out = out.replace(rx, "[X]");
+  }
+  const nameCandidates = Array.from(new Set([maskedNode.name, nameMain].filter((n) => n.length >= 3)));
+  for (const nc of nameCandidates) {
+    const rx = new RegExp(escapeRegExp(nc), "gi");
+    out = out.replace(rx, "[X]");
+  }
+  return out;
+}
+
+function deterministicHash(str: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function shuffleQuizQuestion(
+  pq: { question: string; options: string[]; correctIndex: number; explanation: string },
+  seedKey: string
+) {
+  let state = deterministicHash(seedKey) || 1337;
+  const rand = () => {
+    state |= 0;
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const tagged = pq.options.map((text, idx) => ({
+    text,
+    isCorrect: idx === pq.correctIndex,
+  }));
+  for (let i = tagged.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [tagged[i], tagged[j]] = [tagged[j], tagged[i]];
+  }
+  const newCorrectIndex = tagged.findIndex((t) => t.isCorrect);
+  return {
+    ...pq,
+    options: tagged.map((t) => t.text),
+    correctIndex: newCorrectIndex >= 0 ? newCorrectIndex : 0,
+  };
+}
+
 interface ReactionStep {
   stepIndex: number;
   fromName: string;
@@ -1062,6 +1138,57 @@ export default function ReactionChainsPage() {
   const currentChain =
     REACTION_CHAINS.find((c) => c.id === selectedChainId) || filteredChains[0] || REACTION_CHAINS[0];
 
+  const isCurrentChainMasked = Boolean(
+    isMysteryMode &&
+      currentChain.mysteryMaskIndex &&
+      !revealedNodes[`${currentChain.id}-${currentChain.mysteryMaskIndex}`]
+  );
+
+  const maskedNode = useMemo(() => {
+    if (!isCurrentChainMasked || !currentChain.mysteryMaskIndex) return null;
+    return currentChain.nodes[currentChain.mysteryMaskIndex - 1] ?? null;
+  }, [isCurrentChainMasked, currentChain]);
+
+  const displayedHeaderTitle = useMemo(() => {
+    if (!isCurrentChainMasked || !currentChain.mysteryMaskIndex) return currentChain.title;
+    const prefix = currentChain.title.split(":")[0];
+    const maskedChainStr = currentChain.nodes
+      .map((n, idx) => (idx + 1 === currentChain.mysteryMaskIndex ? "[X]" : n.name))
+      .join(" ➔ ");
+    return `${prefix}: ${maskedChainStr}`;
+  }, [isCurrentChainMasked, currentChain]);
+
+  const displayedHeaderDescription = useMemo(() => {
+    if (!isCurrentChainMasked || !maskedNode) return currentChain.description;
+    return maskChainText(currentChain.description, maskedNode);
+  }, [isCurrentChainMasked, currentChain.description, maskedNode]);
+
+  const displayedQuiz = useMemo(() => {
+    if (!activeStep) return null;
+    const shuffled = shuffleQuizQuestion(
+      activeStep.practiceQuestion,
+      `${currentChain.id}:${activeStep.stepIndex}`
+    );
+    if (!isCurrentChainMasked || !maskedNode) return shuffled;
+    return {
+      ...shuffled,
+      question: maskChainText(shuffled.question, maskedNode),
+      options: shuffled.options.map((o) => maskChainText(o, maskedNode)),
+      explanation: maskChainText(shuffled.explanation, maskedNode),
+    };
+  }, [activeStep, currentChain.id, isCurrentChainMasked, maskedNode]);
+
+  const getMaskedStepEndpoints = (step: ReactionStep) => {
+    if (!isCurrentChainMasked || !currentChain.mysteryMaskIndex) {
+      return { fromName: step.fromName, toName: step.toName };
+    }
+    const maskIdx = currentChain.mysteryMaskIndex;
+    return {
+      fromName: step.stepIndex === maskIdx ? "[X]" : step.fromName,
+      toName: step.stepIndex === maskIdx - 1 ? "[X]" : step.toName,
+    };
+  };
+
   const scrollLeft = () => {
     if (scrollContainerRef.current) {
       scrollContainerRef.current.scrollBy({ left: -320, behavior: "smooth" });
@@ -1423,7 +1550,16 @@ export default function ReactionChainsPage() {
                 className="w-2 h-2 rounded-full"
                 style={{ backgroundColor: chain.colorAccent }}
               />
-              <span>{chain.shortTitle}</span>
+              <span>
+                {isMysteryMode &&
+                chain.mysteryMaskIndex &&
+                !revealedNodes[`${chain.id}-${chain.mysteryMaskIndex}`]
+                  ? maskChainText(
+                      chain.shortTitle,
+                      chain.nodes[chain.mysteryMaskIndex - 1] ?? null
+                    )
+                  : chain.shortTitle}
+              </span>
               <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-normal">
                 {chain.category} - Lớp {chain.grade}
               </span>
@@ -1441,9 +1577,9 @@ export default function ReactionChainsPage() {
                 className="w-3 h-3 rounded-full shrink-0"
                 style={{ backgroundColor: currentChain.colorAccent }}
               />
-              {currentChain.title}
+              {displayedHeaderTitle}
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">{currentChain.description}</p>
+            <p className="text-xs text-slate-400 mt-0.5">{displayedHeaderDescription}</p>
           </div>
           <div className="flex items-center gap-3">
             <span className="text-xs font-mono text-slate-400 hidden sm:inline">
@@ -1535,7 +1671,9 @@ export default function ReactionChainsPage() {
                     </div>
 
                     {/* Transition Arrow Button */}
-                    {matchingStep && (
+                    {matchingStep && (() => {
+                      const endpoints = getMaskedStepEndpoints(matchingStep);
+                      return (
                       <button
                         type="button"
                         onClick={() => handleSelectStep(matchingStep)}
@@ -1544,7 +1682,7 @@ export default function ReactionChainsPage() {
                             ? "bg-[#00F5D4]/15 border-[#00F5D4] text-[#00F5D4] shadow-md shadow-[#00F5D4]/30 scale-105 ring-2 ring-[#00F5D4]/30"
                             : "bg-slate-900/90 hover:bg-slate-800 border-slate-800 text-slate-300 hover:text-white"
                         }`}
-                        title={`Bấm để xem phản ứng Bước ${matchingStep.stepIndex}: ${matchingStep.fromName} -> ${matchingStep.toName}`}
+                        title={`Bấm để xem phản ứng Bước ${matchingStep.stepIndex}: ${endpoints.fromName} -> ${endpoints.toName}`}
                       >
                         <span className="text-[10px] font-mono font-bold uppercase tracking-tight text-center px-1 mb-1 leading-tight break-words whitespace-normal">
                           {matchingStep.conditionLabel}
@@ -1556,7 +1694,8 @@ export default function ReactionChainsPage() {
                           Bước {matchingStep.stepIndex}
                         </span>
                       </button>
-                    )}
+                      );
+                    })()}
                   </React.Fragment>
                 );
               })}
@@ -1570,7 +1709,15 @@ export default function ReactionChainsPage() {
               Cuộn ngang hoặc bấm nút mũi tên để xem trọn vẹn toàn bộ các chất trong chuỗi
             </span>
             <span className="font-mono text-slate-300">
-              Đang chọn: <strong className="text-[#00F5D4]">{activeStep?.fromName} ➔ {activeStep?.toName}</strong>
+              Đang chọn:{" "}
+              <strong className="text-[#00F5D4]">
+                {activeStep
+                  ? (() => {
+                      const ep = getMaskedStepEndpoints(activeStep);
+                      return `${ep.fromName} ➔ ${ep.toName}`;
+                    })()
+                  : ""}
+              </strong>
             </span>
           </div>
         </div>
@@ -1710,7 +1857,24 @@ export default function ReactionChainsPage() {
         )}
 
       {/* Reaction Inspector Detail Modal/Card */}
-      {activeStep && (
+      {activeStep && (() => {
+        const activeEndpoints = getMaskedStepEndpoints(activeStep);
+        const touchesMasked =
+          isCurrentChainMasked &&
+          Boolean(currentChain.mysteryMaskIndex) &&
+          (activeStep.stepIndex === currentChain.mysteryMaskIndex ||
+            activeStep.stepIndex === (currentChain.mysteryMaskIndex ?? 0) - 1);
+        const previewEquation = touchesMasked
+          ? maskChainText(activeStep.balancedEquation, maskedNode)
+          : activeStep.balancedEquation;
+        const previewConditions = touchesMasked
+          ? maskChainText(activeStep.conditions, maskedNode)
+          : activeStep.conditions;
+        const previewPhenomenon = touchesMasked
+          ? maskChainText(activeStep.phenomenon, maskedNode)
+          : activeStep.phenomenon;
+
+        return (
         <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-cyan-500/40 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
             <div className="flex items-center gap-3">
@@ -1720,7 +1884,7 @@ export default function ReactionChainsPage() {
               <div>
                 <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
                   <span>
-                    Giai Đoạn {activeStep.stepIndex}: {activeStep.fromName} ➔ {activeStep.toName}
+                    Giai Đoạn {activeStep.stepIndex}: {activeEndpoints.fromName} ➔ {activeEndpoints.toName}
                   </span>
                 </h3>
                 <span className="text-xs text-cyan-300 font-mono">
@@ -1739,10 +1903,12 @@ export default function ReactionChainsPage() {
           <div className="p-5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2">
             <div className="text-xs font-mono font-bold text-[#00F5D4] uppercase tracking-wider flex items-center gap-2">
               <Sparkles className="w-3.5 h-3.5" />
-              PHƯƠNG TRÌNH HÓA HỌC CHUẨN CÂN BẰNG:
+              {touchesMasked
+                ? "PHƯƠNG TRÌNH BƯỚC CHUYỂN HÓA (ĐANG ẨN CHẤT [X]):"
+                : "PHƯƠNG TRÌNH HÓA HỌC CHUẨN CÂN BẰNG:"}
             </div>
             <div className="text-base sm:text-lg font-mono text-white overflow-x-auto py-2">
-              <ChemFormula content={activeStep.balancedEquation} block />
+              <ChemFormula content={previewEquation} block />
             </div>
           </div>
 
@@ -1754,7 +1920,7 @@ export default function ReactionChainsPage() {
                 Điều kiện xúc tác &amp; Nhiệt độ:
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">
-                <ChemFormula content={activeStep.conditions} />
+                <ChemFormula content={previewConditions} />
               </p>
             </div>
 
@@ -1764,12 +1930,13 @@ export default function ReactionChainsPage() {
                 Hiện tượng phòng thí nghiệm:
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">
-                <ChemFormula content={activeStep.phenomenon} />
+                <ChemFormula content={previewPhenomenon} />
               </p>
             </div>
           </div>
 
           {/* Practice Question (Luyện thi trắc nghiệm THPT 2025) */}
+          {displayedQuiz && (
           <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-4">
             <div className="flex items-center justify-between">
               <div className="text-xs font-bold text-purple-300 flex items-center gap-1.5 uppercase font-mono">
@@ -1780,13 +1947,13 @@ export default function ReactionChainsPage() {
             </div>
 
             <p className="text-xs sm:text-sm font-semibold text-white leading-relaxed">
-              <ChemFormula content={activeStep.practiceQuestion.question} className="font-semibold" />
+              <ChemFormula content={displayedQuiz.question} className="font-semibold" />
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {activeStep.practiceQuestion.options.map((opt, optIdx) => {
+              {displayedQuiz.options.map((opt, optIdx) => {
                 const isSelected = userQuizChoice === optIdx;
-                const isCorrect = optIdx === activeStep.practiceQuestion.correctIndex;
+                const isCorrect = optIdx === displayedQuiz.correctIndex;
                 const showSuccess = quizSubmitted && isCorrect;
                 const showError = quizSubmitted && isSelected && !isCorrect;
 
@@ -1835,13 +2002,13 @@ export default function ReactionChainsPage() {
             ) : (
               <div
                 className={`p-4 rounded-xl border text-xs space-y-1.5 animate-in fade-in duration-200 ${
-                  userQuizChoice === activeStep.practiceQuestion.correctIndex
+                  userQuizChoice === displayedQuiz.correctIndex
                     ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-200"
                     : "bg-rose-500/10 border-rose-500/40 text-rose-200"
                 }`}
               >
                 <div className="font-bold flex items-center gap-1.5">
-                  {userQuizChoice === activeStep.practiceQuestion.correctIndex ? (
+                  {userQuizChoice === displayedQuiz.correctIndex ? (
                     <>
                       <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                       <span>Chính xác! Chúc mừng bạn đã nắm vững kiến thức giai đoạn này.</span>
@@ -1850,19 +2017,21 @@ export default function ReactionChainsPage() {
                     <>
                       <XCircle className="w-4 h-4 text-rose-400" />
                       <span>
-                        Chưa chính xác! Đáp án đúng là {String.fromCharCode(65 + activeStep.practiceQuestion.correctIndex)}.
+                        Chưa chính xác! Đáp án đúng là {String.fromCharCode(65 + displayedQuiz.correctIndex)}.
                       </span>
                     </>
                   )}
                 </div>
                 <p className="text-slate-300 pl-5 leading-relaxed">
-                  <strong>Giải thích:</strong> <ChemFormula content={activeStep.practiceQuestion.explanation} />
+                  <strong>Giải thích:</strong> <ChemFormula content={displayedQuiz.explanation} />
                 </p>
               </div>
             )}
           </div>
+          )}
         </section>
-      )}
+        );
+      })()}
     </main>
   );
 }

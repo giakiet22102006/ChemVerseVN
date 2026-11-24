@@ -319,11 +319,12 @@ export function HeroFeatureSlider() {
           return (
             <div
               key={slide.id}
-              className={`hero-morph-slide p-5 sm:p-6 lg:p-7 ${isActive ? "active" : ""}`}
+              className={`hero-morph-slide px-12 py-5 sm:px-14 sm:py-6 lg:py-7 ${isActive ? "active" : ""}`}
               aria-hidden={!isActive}
+              inert={!isActive || undefined}
             >
               {/* Top Row: Badge & Số trang / Nút tạm dừng */}
-              <div className="flex items-center justify-between gap-2 mb-3 slide-morph-text">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3 slide-morph-text">
                 <div
                   className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] sm:text-xs font-semibold uppercase tracking-wider ${slide.badge.color}`}
                 >
@@ -331,12 +332,13 @@ export function HeroFeatureSlider() {
                   <span>{slide.badge.text}</span>
                 </div>
 
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] font-medium text-slate-300">
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-[11px] font-medium text-slate-300 whitespace-nowrap tabular-nums">
                     {idx + 1} / {FEATURE_SLIDES.length}
                   </span>
                   <button
                     type="button"
+                    tabIndex={isActive ? undefined : -1}
                     onClick={() => setIsPlaying(!isPlaying)}
                     aria-label={isPlaying ? "Tạm dừng tự động trượt" : "Tiếp tục trượt"}
                     className="min-w-[44px] min-h-[44px] p-2.5 flex items-center justify-center rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 hover:text-white transition cursor-pointer"
@@ -349,7 +351,7 @@ export function HeroFeatureSlider() {
 
               {/* Title & Description with Morph Stagger */}
               <div className="slide-morph-text mb-4">
-                <h2 className="font-bold text-lg sm:text-xl text-white tracking-tight leading-snug">
+                <h2 className="font-extrabold text-lg sm:text-xl text-white tracking-tight leading-snug">
                   {slide.title}{" "}
                   <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00F5D4] via-cyan-300 to-sky-300">
                     {slide.highlight}
@@ -418,6 +420,7 @@ export function HeroFeatureSlider() {
               <div className="slide-morph-text flex items-center gap-2.5 flex-wrap">
                 <Link
                   href={slide.ctaPrimary.href}
+                  tabIndex={isActive ? undefined : -1}
                   className="inline-flex items-center gap-2 bg-[#00F5D4] hover:bg-[#00e0c2] text-slate-950 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
                 >
                   <PrimaryIcon className="w-4 h-4" />
@@ -428,6 +431,7 @@ export function HeroFeatureSlider() {
                 {slide.ctaSecondary && (
                   <Link
                     href={slide.ctaSecondary.href}
+                    tabIndex={isActive ? undefined : -1}
                     className="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-200 hover:text-white font-medium text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition-all"
                   >
                     <span>{slide.ctaSecondary.label}</span>
@@ -443,7 +447,7 @@ export function HeroFeatureSlider() {
       <button
         type="button"
         onClick={prevSlide}
-        className="absolute left-2 top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-black/40 hover:bg-black/70 active:scale-90 backdrop-blur-md text-white flex items-center justify-center border border-white/20 hover:border-white/50 transition-all duration-300 cursor-pointer shadow-lg z-20 group/nav"
+        className="absolute left-1.5 sm:left-3 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] rounded-full bg-black/50 hover:bg-black/75 active:scale-90 backdrop-blur-md text-white flex items-center justify-center border border-white/20 hover:border-white/50 transition-all duration-300 cursor-pointer shadow-lg z-20 group/nav"
         aria-label="Slide trước"
       >
         <ChevronLeft className="w-4 h-4 text-white transition-transform duration-200 group-hover/nav:-translate-x-0.5" />
@@ -452,7 +456,7 @@ export function HeroFeatureSlider() {
       <button
         type="button"
         onClick={nextSlide}
-        className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 min-w-[44px] min-h-[44px] rounded-full bg-black/40 hover:bg-black/70 active:scale-90 backdrop-blur-md text-white flex items-center justify-center border border-white/20 hover:border-white/50 transition-all duration-300 cursor-pointer shadow-lg z-20 group/nav"
+        className="absolute right-1.5 sm:right-3 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] rounded-full bg-black/50 hover:bg-black/75 active:scale-90 backdrop-blur-md text-white flex items-center justify-center border border-white/20 hover:border-white/50 transition-all duration-300 cursor-pointer shadow-lg z-20 group/nav"
         aria-label="Slide kế tiếp"
       >
         <ChevronRight className="w-4 h-4 text-white transition-transform duration-200 group-hover/nav:translate-x-0.5" />
