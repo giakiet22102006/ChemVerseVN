@@ -159,17 +159,17 @@ export default function ChemReferencePage() {
                 </button>
 
                 {/* Chú thích màu ký hiệu */}
-                <div className="flex items-center gap-2 text-[11px] font-mono text-slate-300">
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-300">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 whitespace-nowrap">
                     <strong>T</strong>: Tan
                   </span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30 whitespace-nowrap">
                     <strong>K</strong>: Không tan / Kết tủa
                   </span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 whitespace-nowrap">
                     <strong>I</strong>: Ít tan
                   </span>
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 whitespace-nowrap">
                     <strong>B</strong>: Bị thủy phân / Không bền
                   </span>
                 </div>
@@ -186,7 +186,7 @@ export default function ChemReferencePage() {
                 <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
                   {/* Cột trái: Tên chất & Phân loại tính tan */}
                   <div className="space-y-2">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300">
                         Giao điểm: {selectedCell.cation.iupacName} ({selectedCell.cation.name}) + {selectedCell.anion.iupacName} ({selectedCell.anion.name})
                       </span>
@@ -205,7 +205,7 @@ export default function ChemReferencePage() {
                       </span>
                     </div>
 
-                    <div className="text-2xl sm:text-3xl font-black text-white flex items-center gap-3">
+                    <div className="text-2xl sm:text-3xl font-black text-white flex flex-wrap items-center gap-3">
                       <span>Công thức:</span>
                       <div className="px-3 py-1 rounded-xl bg-slate-900 border border-slate-700 text-[#00F5D4]">
                         <ChemFormula content={selectedCell.data.compoundFormula} />
@@ -213,23 +213,25 @@ export default function ChemReferencePage() {
                     </div>
 
                     {selectedCell.data.precipitateColor && (
-                      <div className="flex items-center gap-3 pt-1">
+                      <div className="flex flex-wrap items-center gap-3 pt-1">
                         <span className="text-xs font-mono text-slate-400">Màu sắc kết tủa thực tế:</span>
                         <div className="flex items-center gap-2">
                           <span
-                            className="w-5 h-5 rounded-full border border-white/50 shadow-md"
+                            className="w-5 h-5 rounded-full border border-white/50 shadow-md shrink-0"
                             style={{ backgroundColor: selectedCell.data.colorHex || "#FFFFFF" }}
                           />
                           <span className="text-sm font-bold text-white">
-                            {selectedCell.data.precipitateColor}
+                            <ChemFormula content={selectedCell.data.precipitateColor} />
                           </span>
                         </div>
                       </div>
                     )}
 
-                    <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-                      {selectedCell.data.notes}
-                    </p>
+                    {selectedCell.data.notes && (
+                      <div className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
+                        <ChemFormula content={selectedCell.data.notes} />
+                      </div>
+                    )}
                   </div>
 
                   {/* Cột phải: Phương trình ion rút gọn (nếu có) */}
@@ -668,9 +670,9 @@ export default function ChemReferencePage() {
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-300 leading-relaxed font-mono">
-                  {galvanicResult.message}
-                </p>
+                <div className="text-xs text-slate-300 leading-relaxed font-mono">
+                  <ChemFormula content={galvanicResult.message} />
+                </div>
               </div>
             </section>
           </div>

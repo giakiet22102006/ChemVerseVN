@@ -29,7 +29,27 @@ import { PeriodicElementCard } from "@/components/chem/PeriodicElementCard";
 import { TitrationBuretteProgressBar } from "@/components/chem/TitrationBuretteProgressBar";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 import { ChemicalRadarChart } from "@/components/chem/ChemicalRadarChart";
-import { getStudentXp, getElementProgress, getDailyQuests, DailyQuest } from "@/lib/gamification";
+import {
+  getStudentXp,
+  getElementProgress,
+  getDailyQuests,
+  setActiveGamificationUser,
+  DailyQuest,
+} from "@/lib/gamification";
+
+const ELEMENT_CATEGORY_BADGES: Record<string, string> = {
+  nonmetal: "Phi kim",
+  noble: "Khí hiếm",
+  alkali: "Kiềm",
+  "alkaline-earth": "Kiềm thổ",
+  transition: "Chuyển tiếp",
+  "post-transition": "Hậu CT",
+  metalloid: "Á kim",
+  halogen: "Halogen",
+  lanthanide: "Lantan",
+  actinide: "Actini",
+  superheavy: "Siêu nặng",
+};
 
 interface StudentProfileResponse {
   ok: boolean;
@@ -108,14 +128,15 @@ function StudentDashboardContent() {
   // Gamification XP & Daily Quests
   const [studentXp, setStudentXp] = useState(350);
   const [dailyQuests, setDailyQuests] = useState<DailyQuest[]>([]);
+  const userIdRef = React.useRef<string | undefined>(undefined);
 
   useEffect(() => {
-    setStudentXp(getStudentXp());
-    setDailyQuests(getDailyQuests());
+    setStudentXp(getStudentXp(userIdRef.current));
+    setDailyQuests(getDailyQuests(userIdRef.current));
 
     const handleXpUpdate = () => {
-      setStudentXp(getStudentXp());
-      setDailyQuests(getDailyQuests());
+      setStudentXp(getStudentXp(userIdRef.current));
+      setDailyQuests(getDailyQuests(userIdRef.current));
     };
     window.addEventListener("chemverse-xp-updated", handleXpUpdate);
     return () => window.removeEventListener("chemverse-xp-updated", handleXpUpdate);
@@ -128,10 +149,14 @@ function StudentDashboardContent() {
     try {
       const res = await fetch("/api/student/profile", { cache: "no-store" });
       const json = await res.json();
-      if (json.ok) {
+      if (json.ok && json.user) {
         setData(json);
         setSelectedGrade(json.user.grade || 12);
         setSelectedTextbook(json.user.textbookSeries || "KNTT");
+        userIdRef.current = json.user.id;
+        setActiveGamificationUser(json.user.id);
+        setStudentXp(getStudentXp(json.user.id));
+        setDailyQuests(getDailyQuests(json.user.id));
       }
     } finally {
       setLoading(false);
@@ -177,18 +202,21 @@ function StudentDashboardContent() {
     );
   }
 
-  // Filter topics based on grade
-  const filteredTopics = (data?.topics || []).filter((t) => t.grade === selectedGrade);
+  // Filter topics based on grade and selectedTextbook (with graceful shared-core fallback)
+  const gradeTopics = (data?.topics || []).filter((t) => t.grade === selectedGrade);
+  const seriesTopics = gradeTopics.filter((t) => t.textbookSeries === selectedTextbook);
+  const usingCoreFallback = seriesTopics.length === 0 && gradeTopics.length > 0;
+  const filteredTopics = usingCoreFallback ? gradeTopics : seriesTopics;
 
   // Latest exam score if any
   const latestSub = data?.submissions?.[0];
   const hasSubmissions = Boolean(latestSub);
   const radarScores = latestSub
     ? {
-        iupacTheory: Math.round((latestSub.part1Score / 4.5) * 100),
-        conservationCalc: Math.round((latestSub.part3Score / 1.5) * 100),
-        labPractical: Math.round(((latestSub.totalScore || 8) / 10) * 95),
-        trueFalseHandling: Math.round((latestSub.part2Score / 4.0) * 100),
+        iupacTheory: Math.round(((latestSub.part1Score ?? 0) / 4.5) * 100),
+        conservationCalc: Math.round(((latestSub.part3Score ?? 0) / 1.5) * 100),
+        labPractical: Math.round(((latestSub.totalScore ?? 0) / 10) * 95),
+        trueFalseHandling: Math.round(((latestSub.part2Score ?? 0) / 4.0) * 100),
       }
     : {
         iupacTheory: 0,
@@ -346,9 +374,12 @@ function StudentDashboardContent() {
                   boxShadow: `0 10px 30px ${elementProgress.currentElement.glowColor}`,
                 }}
               >
-                <div className="flex justify-between items-start text-[11px] font-mono font-bold text-slate-300">
-                  <span>Z={elementProgress.currentElement.z}</span>
-                  <span className="text-[10px] uppercase opacity-75">{elementProgress.currentElement.category.slice(0, 4)}</span>
+                <div className="flex justify-between items-start gap-1 text-[10px] font-mono font-bold text-slate-300">
+                  <span className="shrink-0">Z={elementProgress.currentElement.z}</span>
+                  <span className="text-[9px] font-semibold opacity-85 truncate text-right">
+                    {ELEMENT_CATEGORY_BADGES[elementProgress.currentElement.category] ||
+                      elementProgress.currentElement.category}
+                  </span>
                 </div>
                 <div
                   className="text-3xl font-black text-center"
@@ -358,7 +389,12 @@ function StudentDashboardContent() {
                 </div>
                 <div className="text-center">
                   <div className="text-[11px] font-bold text-white truncate">{elementProgress.currentElement.name}</div>
-                  <div className="text-[9px] text-slate-400 truncate">{elementProgress.currentElement.englishName}</div>
+                  {elementProgress.currentElement.englishName &&
+                    elementProgress.currentElement.englishName !== elementProgress.currentElement.name && (
+                      <div className="text-[9px] text-slate-400 truncate">
+                        {elementProgress.currentElement.englishName}
+                      </div>
+                    )}
                 </div>
               </div>
             </div>
@@ -619,6 +655,16 @@ function StudentDashboardContent() {
           </div>
         </div>
 
+        {usingCoreFallback && (
+          <div className="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-xs text-cyan-200 flex items-center gap-2.5">
+            <Sparkles className="w-4 h-4 text-cyan-300 shrink-0" />
+            <span>
+              Đang hiển thị khung chuyên đề cốt lõi GDPT 2018 dùng chung của <strong>Lớp {selectedGrade}</strong> cho bộ sách{" "}
+              <strong>{selectedTextbook}</strong> (cùng chuẩn kiến thức trọng tâm thi THPT 2025).
+            </span>
+          </div>
+        )}
+
         {filteredTopics.length === 0 ? (
           <div className="p-8 text-center text-slate-400 bg-slate-900/50 rounded-2xl border border-slate-800 text-xs">
             Chưa có chuyên đề cho khối lớp này. Vui lòng chuyển sang Lớp 10, 11 hoặc 12.
@@ -638,7 +684,7 @@ function StudentDashboardContent() {
                 chapterIndex={idx + 1}
                 colorAccent={topic.colorAccent}
                 iupacTerms={JSON.parse(topic.iupacTermsJson || "[]")}
-                href={`/student/learn?grade=${topic.grade}#${topic.code}`}
+                href={`/student/learn?grade=${topic.grade}&series=${selectedTextbook}#${topic.code}`}
               />
             ))}
           </div>

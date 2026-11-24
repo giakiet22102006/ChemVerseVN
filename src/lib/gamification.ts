@@ -255,15 +255,70 @@ export const DEFAULT_DAILY_QUESTS: DailyQuest[] = [
   },
 ];
 
-const XP_STORAGE_KEY = "chemverse_student_xp_v1";
-const QUESTS_STORAGE_KEY = "chemverse_student_quests_v1";
+const XP_STORAGE_PREFIX = "chemverse_student_xp_v1";
+const QUESTS_STORAGE_PREFIX = "chemverse_student_quests_v1";
+const ACTIVE_UID_STORAGE_KEY = "chemverse_active_gamification_uid";
 
-export function getStudentXp(): number {
+let activeGamificationUserId: string | null = null;
+
+export function setActiveGamificationUser(userId?: string | null): void {
+  const clean = userId?.trim() || null;
+  activeGamificationUserId = clean;
+  if (typeof window !== "undefined") {
+    try {
+      if (clean) {
+        localStorage.setItem(ACTIVE_UID_STORAGE_KEY, clean);
+      } else {
+        localStorage.removeItem(ACTIVE_UID_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage failures
+    }
+  }
+}
+
+export function resolveGamificationUserId(explicitUserId?: string): string {
+  if (explicitUserId && explicitUserId.trim()) {
+    return explicitUserId.trim();
+  }
+  if (activeGamificationUserId) {
+    return activeGamificationUserId;
+  }
+  if (typeof window !== "undefined") {
+    try {
+      const stored = localStorage.getItem(ACTIVE_UID_STORAGE_KEY);
+      if (stored && stored.trim()) {
+        return stored.trim();
+      }
+    } catch {
+      // Ignore storage failures
+    }
+  }
+  return "guest";
+}
+
+export function getXpStorageKey(userId?: string): string {
+  return `${XP_STORAGE_PREFIX}_${resolveGamificationUserId(userId)}`;
+}
+
+export function getQuestsStorageKey(userId?: string): string {
+  return `${QUESTS_STORAGE_PREFIX}_${resolveGamificationUserId(userId)}`;
+}
+
+export function getTodayDateString(now: Date = new Date()): string {
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function getStudentXp(userId?: string): number {
   if (typeof window === "undefined") return 350;
   try {
-    const raw = localStorage.getItem(XP_STORAGE_KEY);
+    const key = getXpStorageKey(userId);
+    const raw = localStorage.getItem(key);
     if (!raw) {
-      localStorage.setItem(XP_STORAGE_KEY, "350");
+      localStorage.setItem(key, "350");
       return 350;
     }
     const parsed = parseInt(raw, 10);
@@ -273,13 +328,18 @@ export function getStudentXp(): number {
   }
 }
 
-export function addStudentXp(amount: number): number {
+export function addStudentXp(amount: number, userId?: string): number {
   if (typeof window === "undefined") return 350;
   try {
-    const current = getStudentXp();
+    const key = getXpStorageKey(userId);
+    const current = getStudentXp(userId);
     const updated = Math.max(0, current + amount);
-    localStorage.setItem(XP_STORAGE_KEY, updated.toString());
-    window.dispatchEvent(new CustomEvent("chemverse-xp-updated", { detail: { xp: updated, added: amount } }));
+    localStorage.setItem(key, updated.toString());
+    window.dispatchEvent(
+      new CustomEvent("chemverse-xp-updated", {
+        detail: { xp: updated, added: amount, userId: resolveGamificationUserId(userId) },
+      })
+    );
     return updated;
   } catch {
     return 350;
@@ -336,26 +396,63 @@ export function getElementProgress(xp: number): {
   };
 }
 
-export function getDailyQuests(): DailyQuest[] {
-  if (typeof window === "undefined") return DEFAULT_DAILY_QUESTS;
+interface StoredDailyQuests {
+  date: string;
+  quests: DailyQuest[];
+}
+
+function buildFreshQuests(): DailyQuest[] {
+  return DEFAULT_DAILY_QUESTS.map((q) => ({ ...q, completed: false }));
+}
+
+export function getDailyQuests(userId?: string, todayOverride?: string): DailyQuest[] {
+  const today = todayOverride || getTodayDateString();
+  if (typeof window === "undefined") return buildFreshQuests();
   try {
-    const raw = localStorage.getItem(QUESTS_STORAGE_KEY);
-    if (!raw) return DEFAULT_DAILY_QUESTS;
-    return JSON.parse(raw);
+    const key = getQuestsStorageKey(userId);
+    const raw = localStorage.getItem(key);
+    if (!raw) {
+      const fresh = buildFreshQuests();
+      localStorage.setItem(key, JSON.stringify({ date: today, quests: fresh } satisfies StoredDailyQuests));
+      return fresh;
+    }
+
+    const parsed = JSON.parse(raw) as StoredDailyQuests | DailyQuest[];
+    // Reset cleanly on a new day (or migrate legacy array format without date)
+    if (Array.isArray(parsed) || !parsed || parsed.date !== today || !Array.isArray(parsed.quests)) {
+      const fresh = buildFreshQuests();
+      localStorage.setItem(key, JSON.stringify({ date: today, quests: fresh } satisfies StoredDailyQuests));
+      return fresh;
+    }
+
+    // Merge with defaults in case quest list changed
+    const completedSet = new Set(parsed.quests.filter((q) => q.completed).map((q) => q.id));
+    return DEFAULT_DAILY_QUESTS.map((q) => ({
+      ...q,
+      completed: completedSet.has(q.id),
+    }));
   } catch {
-    return DEFAULT_DAILY_QUESTS;
+    return buildFreshQuests();
   }
 }
 
-export function completeQuest(questId: string): { reward: number; alreadyDone: boolean } {
+export function completeQuest(
+  questId: string,
+  userId?: string,
+  todayOverride?: string
+): { reward: number; alreadyDone: boolean } {
   if (typeof window === "undefined") return { reward: 0, alreadyDone: true };
-  const quests = getDailyQuests();
+  const today = todayOverride || getTodayDateString();
+  const quests = getDailyQuests(userId, today);
   const q = quests.find((item) => item.id === questId);
   if (!q || q.completed) {
     return { reward: 0, alreadyDone: true };
   }
   q.completed = true;
-  localStorage.setItem(QUESTS_STORAGE_KEY, JSON.stringify(quests));
-  addStudentXp(q.xpReward);
+  localStorage.setItem(
+    getQuestsStorageKey(userId),
+    JSON.stringify({ date: today, quests } satisfies StoredDailyQuests)
+  );
+  addStudentXp(q.xpReward, userId);
   return { reward: q.xpReward, alreadyDone: false };
 }

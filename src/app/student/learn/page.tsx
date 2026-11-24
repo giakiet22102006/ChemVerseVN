@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 import { useSessionGuard } from "@/components/security/SessionGuardProvider";
+import { setActiveGamificationUser } from "@/lib/gamification";
 
 const SUB_MAP: Record<string, string> = {
   "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄",
@@ -90,6 +91,7 @@ function StudentLearnRoadmapContent() {
   const { user } = useSessionGuard();
   const searchParams = useSearchParams();
   const gradeParam = searchParams.get("grade");
+  const seriesParam = searchParams.get("series");
   const topicParam = searchParams.get("topic");
 
   const [selectedGrade, setSelectedGrade] = useState<number>(() => {
@@ -104,10 +106,36 @@ function StudentLearnRoadmapContent() {
   const [loading, setLoading] = useState(true);
   const [completedSlugs, setCompletedSlugs] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedSeries, setSelectedSeries] = useState<"ALL" | "KNTT" | "CTST" | "CD">("ALL");
+  const [selectedSeries, setSelectedSeries] = useState<"ALL" | "KNTT" | "CTST" | "CD">(() => {
+    if (seriesParam && ["ALL", "KNTT", "CTST", "CD"].includes(seriesParam.toUpperCase())) {
+      return seriesParam.toUpperCase() as "ALL" | "KNTT" | "CTST" | "CD";
+    }
+    if (user?.textbookSeries && ["KNTT", "CTST", "CD"].includes(user.textbookSeries)) {
+      return user.textbookSeries as "KNTT" | "CTST" | "CD";
+    }
+    return "ALL";
+  });
   const [selectedTopicCode, setSelectedTopicCode] = useState<string>("ALL");
+  const hasManualGradeRef = React.useRef(Boolean(gradeParam));
+  const hasManualSeriesRef = React.useRef(Boolean(seriesParam));
 
-  // Update selected grade if searchParams changes
+  // Hydrate initial grade & textbookSeries once authenticated user finishes loading
+  useEffect(() => {
+    if (!user) return;
+    setActiveGamificationUser(user.id);
+    if (!hasManualGradeRef.current && !gradeParam && [10, 11, 12].includes(user.grade)) {
+      setSelectedGrade(user.grade);
+    }
+    if (
+      !hasManualSeriesRef.current &&
+      !seriesParam &&
+      ["KNTT", "CTST", "CD"].includes(user.textbookSeries)
+    ) {
+      setSelectedSeries(user.textbookSeries as "KNTT" | "CTST" | "CD");
+    }
+  }, [user, gradeParam, seriesParam]);
+
+  // Update selected grade/series if searchParams changes
   useEffect(() => {
     if (gradeParam) {
       const g = parseInt(gradeParam, 10);
@@ -115,7 +143,10 @@ function StudentLearnRoadmapContent() {
         setSelectedGrade(g);
       }
     }
-  }, [gradeParam]);
+    if (seriesParam && ["ALL", "KNTT", "CTST", "CD"].includes(seriesParam.toUpperCase())) {
+      setSelectedSeries(seriesParam.toUpperCase() as "ALL" | "KNTT" | "CTST" | "CD");
+    }
+  }, [gradeParam, seriesParam]);
 
   // Load completed lessons from localStorage
   useEffect(() => {
@@ -153,10 +184,13 @@ function StudentLearnRoadmapContent() {
     fetchTopics(selectedGrade);
   }, [selectedGrade]);
 
-  const seriesTopics = useMemo(() => {
+  const exactSeriesTopics = useMemo(() => {
     if (selectedSeries === "ALL") return topics;
     return topics.filter((t) => t.textbookSeries === selectedSeries);
   }, [topics, selectedSeries]);
+
+  const usingCoreFallback = selectedSeries !== "ALL" && exactSeriesTopics.length === 0 && topics.length > 0;
+  const seriesTopics = usingCoreFallback ? topics : exactSeriesTopics;
 
   const filteredTopics = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -255,7 +289,10 @@ function StudentLearnRoadmapContent() {
               <button
                 key={g}
                 type="button"
-                onClick={() => setSelectedGrade(g)}
+                onClick={() => {
+                  hasManualGradeRef.current = true;
+                  setSelectedGrade(g);
+                }}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   selectedGrade === g
                     ? "bg-[#00F5D4] text-slate-950 shadow-md shadow-[#00F5D4]/20"
@@ -347,6 +384,7 @@ function StudentLearnRoadmapContent() {
                 key={s.id}
                 type="button"
                 onClick={() => {
+                  hasManualSeriesRef.current = true;
                   setSelectedSeries(s.id);
                   setSelectedTopicCode("ALL");
                 }}
@@ -416,6 +454,15 @@ function StudentLearnRoadmapContent() {
         </div>
       ) : (
         <div className="space-y-8">
+          {usingCoreFallback && (
+            <div className="p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-xs text-cyan-200 flex items-center gap-2.5">
+              <Sparkles className="w-4 h-4 text-cyan-300 shrink-0" />
+              <span>
+                Đang hiển thị khung chuyên đề cốt lõi GDPT 2018 dùng chung của <strong>Lớp {selectedGrade}</strong> cho bộ sách{" "}
+                <strong>{selectedSeries}</strong> (chuẩn kiến thức tương đương theo chương trình Bộ GD&amp;ĐT).
+              </span>
+            </div>
+          )}
           {filteredTopics.map((topic, topicIdx) => {
             const topicLessons = topic.lessons || [];
             const topicCompletedCount = topicLessons.filter((l) =>
