@@ -645,7 +645,20 @@ export function MolecularViewer3D({
         const bondRadius = isWireframe ? 0.03 : 0.08;
 
         const direction = new THREE.Vector3().subVectors(posB, posA).normalize();
-        const quaternion = new THREE.Quaternion().setFromUnitVectors(upAxis, direction);
+        const quaternion = new THREE.Quaternion();
+        const dot = upAxis.dot(direction);
+        if (dot < -0.9999) {
+          // Handle exact/near antiparallel (0, -1, 0) cleanly without degenerate cross axis
+          quaternion.setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);
+        } else if (dot > 0.9999) {
+          quaternion.identity();
+        } else {
+          quaternion.setFromUnitVectors(upAxis, direction);
+        }
+
+        // Compute an orthogonal offset vector perpendicular to the bond axis
+        const refVec = Math.abs(direction.z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
+        const perpAxis = new THREE.Vector3().crossVectors(direction, refVec).normalize();
 
         const createCylinder = (offsetVec: THREE.Vector3) => {
           const cylinderMat = new THREE.MeshStandardMaterial({
@@ -666,14 +679,14 @@ export function MolecularViewer3D({
         if (bondCount === 1 || bond.order === 1.5) {
           createCylinder(new THREE.Vector3(0, 0, 0));
         } else if (bondCount === 2) {
-          // Liên kết đôi: 2 thanh song song
-          createCylinder(new THREE.Vector3(0.08, 0.08, 0));
-          createCylinder(new THREE.Vector3(-0.08, -0.08, 0));
+          // Liên kết đôi: 2 thanh song song vuông góc với trục liên kết
+          createCylinder(perpAxis.clone().multiplyScalar(0.09));
+          createCylinder(perpAxis.clone().multiplyScalar(-0.09));
         } else if (bondCount === 3) {
-          // Liên kết ba: 3 thanh song song
+          // Liên kết ba: 3 thanh song song vuông góc với trục liên kết
           createCylinder(new THREE.Vector3(0, 0, 0));
-          createCylinder(new THREE.Vector3(0.12, 0.12, 0));
-          createCylinder(new THREE.Vector3(-0.12, -0.12, 0));
+          createCylinder(perpAxis.clone().multiplyScalar(0.14));
+          createCylinder(perpAxis.clone().multiplyScalar(-0.14));
         }
       });
     }
@@ -1315,7 +1328,7 @@ export function MolecularViewer3D({
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {(["C", "H", "O", "N", "Cl", "S"] as const).map((el) => {
-                    const colorHex = `#${ELEMENT_COLORS[el]?.toString(16)}`;
+                    const colorHex = `#${(ELEMENT_COLORS[el] ?? 0xffffff).toString(16).padStart(6, "0")}`;
                     return (
                       <button
                         key={el}

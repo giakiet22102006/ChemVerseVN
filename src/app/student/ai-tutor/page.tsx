@@ -25,7 +25,8 @@ import {
 } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 import { RedoxStepSolution } from "@/lib/chem-redox";
-import { completeQuest } from "@/lib/gamification";
+import { completeQuest, setActiveGamificationUser } from "@/lib/gamification";
+import { useSessionGuard } from "@/components/security/SessionGuardProvider";
 
 interface AiActionChip {
   label: string;
@@ -168,14 +169,21 @@ const PROMPT_CATEGORIES: PromptCategory[] = [
 
 const REDOX_PRESETS = [
   { label: "Fe₃O₄ + HNO₃", value: "Fe3O4 + HNO3 -> Fe(NO3)3 + NO + H2O" },
+  { label: "Cu + HNO₃ đặc", value: "Cu + HNO3(đặc) -> Cu(NO3)2 + NO2 + H2O" },
+  { label: "Cu + HNO₃ loãng", value: "Cu + HNO3(loãng) -> Cu(NO3)2 + NO + H2O" },
+  { label: "Fe + H₂SO₄ đặc nóng", value: "Fe + H2SO4(đặc, nóng) -> Fe2(SO4)3 + SO2 + H2O" },
   { label: "KMnO₄ + HCl", value: "KMnO4 + HCl -> KCl + MnCl2 + Cl2 + H2O" },
-  { label: "Cu + HNO₃ loãng", value: "Cu + HNO3 -> Cu(NO3)2 + NO + H2O" },
   { label: "Al + HNO₃ tạo NH₄NO₃", value: "Al + HNO3 -> Al(NO3)3 + NH4NO3 + H2O" },
   { label: "FeSO₄ + KMnO₄ + H₂SO₄", value: "FeSO4 + KMnO4 + H2SO4 -> Fe2(SO4)3 + MnSO4 + K2SO4 + H2O" },
 ];
 
 export default function StudentAiTutorPage() {
+  const { user } = useSessionGuard();
   const [activeTab, setActiveTab] = useState<"chat" | "chains" | "redox">("chat");
+
+  useEffect(() => {
+    if (user?.id) setActiveGamificationUser(user.id);
+  }, [user?.id]);
   const [selectedCategory, setSelectedCategory] = useState<string>("organic");
   const [selectedPersona, setSelectedPersona] = useState<string>("socratic");
 
@@ -296,6 +304,7 @@ export default function StudentAiTutorPage() {
   // Redox Balancer state
   const [equationInput, setEquationInput] = useState("Fe3O4 + HNO3 -> Fe(NO3)3 + NO + H2O");
   const [redoxSolution, setRedoxSolution] = useState<RedoxStepSolution | null>(null);
+  const [redoxError, setRedoxError] = useState<string | null>(null);
   const [isBalancing, setIsBalancing] = useState(false);
 
   // Send Chat message
@@ -318,7 +327,7 @@ export default function StudentAiTutorPage() {
     setIsAiTyping(true);
 
     // Kích hoạt thưởng quest AI
-    completeQuest("quest-ai");
+    completeQuest("quest-ai", user?.id);
 
     try {
       const res = await fetch("/api/student/ai-tutor", {
@@ -407,10 +416,11 @@ export default function StudentAiTutorPage() {
 
   // Run Redox Balance
   const handleBalanceRedox = async (customEq?: string) => {
-    const eq = (customEq || equationInput).trim();
+    const eq = (typeof customEq === "string" ? customEq : equationInput).trim();
     if (!eq) return;
 
     setIsBalancing(true);
+    setRedoxError(null);
     try {
       const res = await fetch("/api/student/ai-tutor", {
         method: "POST",
@@ -420,9 +430,12 @@ export default function StudentAiTutorPage() {
       const json = await res.json();
       if (json.ok && json.solution) {
         setRedoxSolution(json.solution);
+      } else {
+        setRedoxSolution(null);
+        setRedoxError(json.error || "Không thể xử lý phương trình này.");
       }
     } catch {
-      alert("Lỗi khi cân bằng phản ứng.");
+      setRedoxError("Lỗi kết nối khi cân bằng phản ứng.");
     } finally {
       setIsBalancing(false);
     }
@@ -879,17 +892,22 @@ export default function StudentAiTutorPage() {
 
           {/* Input & Presets */}
           <div className="space-y-3">
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleBalanceRedox();
+              }}
+              className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2"
+            >
               <input
                 type="text"
                 value={equationInput}
                 onChange={(e) => setEquationInput(e.target.value)}
-                placeholder="Nhập phản ứng dạng: Fe3O4 + HNO3 -> Fe(NO3)3 + NO + H2O..."
+                placeholder="Nhập phản ứng dạng: Cu + HNO3(đặc) -> Cu(NO3)2 + NO2 + H2O hoặc Fe + H2SO4 đặc nóng..."
                 className="flex-1 px-4 py-3 rounded-2xl bg-slate-950 border border-slate-800 text-white font-mono text-xs sm:text-sm focus:border-[#00F5D4] outline-none"
               />
               <button
-                type="button"
-                onClick={() => handleBalanceRedox()}
+                type="submit"
                 disabled={isBalancing || !equationInput.trim()}
                 className="px-6 py-3 rounded-2xl bg-[#00F5D4] text-slate-950 font-bold text-xs flex items-center justify-center gap-2 hover:bg-[#00F5D4]/80 transition cursor-pointer shadow-lg shadow-[#00F5D4]/20 disabled:opacity-50 shrink-0"
               >
@@ -900,7 +918,14 @@ export default function StudentAiTutorPage() {
                 )}
                 <span>Cân Bằng Ngay</span>
               </button>
-            </div>
+            </form>
+
+            {redoxError && (
+              <div className="p-3 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs flex items-center gap-2">
+                <ShieldAlert className="w-4 h-4 shrink-0" />
+                <span>{redoxError}</span>
+              </div>
+            )}
 
             {/* Preset Buttons */}
             <div className="flex flex-wrap items-center gap-1.5">
@@ -923,42 +948,77 @@ export default function StudentAiTutorPage() {
 
           {/* Redox Solution Cards */}
           {redoxSolution && (
-            <div className="rounded-3xl p-6 bg-slate-950/90 border border-emerald-500/30 space-y-5">
-              <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs uppercase tracking-wider">
-                <CheckCircle2 className="w-4 h-4" /> Kết Quả Cân Bằng Hoàn Chỉnh
-              </div>
+            <div
+              className={`rounded-3xl p-6 bg-slate-950/90 border space-y-5 ${
+                redoxSolution.isBalanced ? "border-emerald-500/30" : "border-amber-500/40"
+              }`}
+            >
+              {redoxSolution.isBalanced ? (
+                <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs uppercase tracking-wider">
+                  <CheckCircle2 className="w-4 h-4" /> ✓ KẾT QUẢ CÂN BẰNG HOÀN CHỈNH
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-amber-400 font-bold text-xs uppercase tracking-wider">
+                    <ShieldAlert className="w-4 h-4" /> Chưa Thể Cân Bằng Hoàn Chỉnh
+                  </div>
+                  {redoxSolution.warning && (
+                    <p className="text-xs text-amber-200/90 bg-amber-500/10 border border-amber-500/30 rounded-xl p-3">
+                      {redoxSolution.warning}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* Balanced Equation Big Display */}
-              <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-center text-sm sm:text-base text-[#00F5D4] overflow-x-auto">
+              <div
+                className={`p-4 rounded-2xl bg-slate-900 border border-slate-800 text-center text-sm sm:text-base overflow-x-auto ${
+                  redoxSolution.isBalanced ? "text-[#00F5D4]" : "text-amber-300"
+                }`}
+              >
                 <ChemFormula content={redoxSolution.balancedEquation} block />
               </div>
 
               {/* Step by step */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
-                  <span className="text-xs font-bold text-amber-400">1. Các nguyên tố đổi số oxi hóa:</span>
-                  <div className="text-xs text-slate-300 space-y-1">
-                    {redoxSolution.oxidationStates?.map((el, idx) => (
-                      <div key={idx} className="flex items-center justify-between">
-                        <span className="font-mono text-white">{el.element}:</span>
-                        <span>{el.from} → {el.to} ({el.type})</span>
-                      </div>
-                    ))}
+              {redoxSolution.isBalanced && (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
+                    <span className="text-xs font-bold text-amber-400">1. Các nguyên tố đổi số oxi hóa:</span>
+                    <div className="text-xs text-slate-300 space-y-1">
+                      {redoxSolution.oxidationStates?.map((el, idx) => (
+                        <div key={idx} className="flex items-center justify-between">
+                          <span className="font-mono text-white">{el.element}:</span>
+                          <span>{el.from} → {el.to} ({el.type})</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                </div>
 
-                <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
-                  <span className="text-xs font-bold text-purple-400">2. Quá trình oxi hóa &amp; khử:</span>
-                  <div className="text-xs text-slate-300 space-y-1">
-                    <div>Oxi hóa: <ChemFormula content={redoxSolution.halfReactions.oxidation} /></div>
-                    <div>Khử: <ChemFormula content={redoxSolution.halfReactions.reduction} /></div>
+                  <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-2">
+                    <span className="text-xs font-bold text-purple-400">2. Quá trình oxi hóa &amp; khử:</span>
+                    <div className="text-xs text-slate-300 space-y-1">
+                      <div>Oxi hóa: <ChemFormula content={redoxSolution.halfReactions.oxidation} /></div>
+                      <div>Khử: <ChemFormula content={redoxSolution.halfReactions.reduction} /></div>
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
+
+              {/* Conservation checks & notes */}
+              {redoxSolution.conservationNotes && redoxSolution.conservationNotes.length > 0 && (
+                <div className="p-4 rounded-2xl bg-slate-900/50 border border-slate-800 space-y-1.5 text-xs text-slate-300">
+                  <div className="font-bold text-cyan-300">Kiểm chứng bảo toàn nguyên tố &amp; electron:</div>
+                  <ul className="list-disc pl-5 space-y-1">
+                    {redoxSolution.conservationNotes.map((note, nIdx) => (
+                      <li key={nIdx}>{note}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {/* Ion equation if available */}
-              {redoxSolution.netIonicEquation && (
-                <div className="p-3.5 rounded-2xl bg-slate-900/40 border border-slate-800 text-xs text-slate-300 flex items-center justify-between">
+              {redoxSolution.isBalanced && redoxSolution.netIonicEquation && (
+                <div className="p-3.5 rounded-2xl bg-slate-900/40 border border-slate-800 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-slate-400">Phương trình ion rút gọn:</span>
                   <ChemFormula content={redoxSolution.netIonicEquation} />
                 </div>

@@ -7,6 +7,7 @@ import {
   AiChatHistoryItem,
   SCIENTIST_PERSONAS,
   ScientistPersonaId,
+  predictReactionSkeletonWithGemini,
 } from "@/lib/gemini";
 import { AiActionChip, AiPageContext } from "@/lib/ai-tools";
 import { balanceRedoxReaction, FAMOUS_REDOX_REACTIONS } from "@/lib/chem-redox";
@@ -106,12 +107,29 @@ async function resolveVerifiedStudentPageContext(
     }
   }
 
+  let clientSnapshot: Record<string, unknown> | undefined;
+  if (ctx.clientSnapshot && typeof ctx.clientSnapshot === "object" && !Array.isArray(ctx.clientSnapshot)) {
+    try {
+      const sanitized: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(ctx.clientSnapshot as Record<string, unknown>).slice(0, 20)) {
+        if (typeof v === "string") sanitized[k] = v.slice(0, 200);
+        else if (typeof v === "number" || typeof v === "boolean" || v === null) sanitized[k] = v;
+        else if (Array.isArray(v)) sanitized[k] = v.slice(0, 12);
+        else if (typeof v === "object") sanitized[k] = v;
+      }
+      clientSnapshot = sanitized;
+    } catch {
+      clientSnapshot = undefined;
+    }
+  }
+
   return {
     route,
     entityType,
     entityId,
     title,
     summary,
+    ...(clientSnapshot ? { clientSnapshot } : {}),
   };
 }
 
@@ -275,7 +293,33 @@ export async function POST(req: NextRequest) {
     };
 
     if (mode === "redox") {
-      const solution = balanceRedoxReaction(equation || "Fe3O4 + HNO3");
+      const rawEquation = typeof equation === "string" ? equation.trim() : "";
+      if (!rawEquation) {
+        return NextResponse.json(
+          { ok: false, error: "Vui lòng nhập phương trình hoặc chất tham gia phản ứng cần cân bằng." },
+          { status: 400 }
+        );
+      }
+
+      let solution = balanceRedoxReaction(rawEquation);
+
+      if (solution.needsProductInference) {
+        const predictedSkeleton = await predictReactionSkeletonWithGemini(rawEquation);
+        if (predictedSkeleton) {
+          const balancedFromAi = balanceRedoxReaction(predictedSkeleton);
+          if (balancedFromAi.isBalanced) {
+            solution = {
+              ...balancedFromAi,
+              originalEquation: `\\ce{${rawEquation}}`,
+              conservationNotes: [
+                `AI đã dự đoán sản phẩm: ${predictedSkeleton}, sau đó bộ giải đại số cân bằng và kiểm chứng bảo toàn nguyên tố.`,
+                ...balancedFromAi.conservationNotes,
+              ],
+            };
+          }
+        }
+      }
+
       return NextResponse.json({
         ok: true,
         mode: "redox",
