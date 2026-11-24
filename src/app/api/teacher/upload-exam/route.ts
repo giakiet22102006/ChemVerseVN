@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
  * - action === "publish": Lưu đề thi và toàn bộ câu hỏi vào CSDL để học sinh vào làm online ngay
  */
 export async function POST(req: NextRequest) {
-  const auth = await requireAuthenticatedApi(req, ["TEACHER"]);
+  const auth = await requireAuthenticatedApi(req, ["TEACHER", "ADMIN"]);
   if (!auth.ok) {
     return auth.response;
   }
@@ -64,12 +64,14 @@ export async function POST(req: NextRequest) {
         suggestedSeries: meta.textbookSeries,
         durationMinutes: meta.durationMinutes,
         estimatedQuestions: meta.questions.length,
+        warnings: meta.warnings,
+        missingAnswerCount: meta.missingAnswerCount,
       });
     } catch (extractErr: any) {
       console.error("[POST /api/teacher/upload-exam] File extraction error:", extractErr);
       return NextResponse.json(
-        { ok: false, error: "Lỗi trích xuất file: " + extractErr.message },
-        { status: 500 }
+        { ok: false, error: "Lỗi trích xuất file: " + (extractErr?.message || "Định dạng file không hợp lệ") },
+        { status: 400 }
       );
     }
   }
@@ -99,6 +101,8 @@ export async function POST(req: NextRequest) {
           const parsedJson = JSON.parse(rawText);
           const questionsList = Array.isArray(parsedJson) ? parsedJson : parsedJson.questions || [];
           if (questionsList.length > 0) {
+            const normalized = normalizeQuestions(questionsList);
+            const missingCount = normalized.filter((q) => q.missingAnswerKey).length;
             return NextResponse.json({
               ok: true,
               parsedVia: "JSON_DIRECT",
@@ -106,7 +110,12 @@ export async function POST(req: NextRequest) {
               suggestedGrade: parsedJson.grade || 12,
               suggestedSeries: parsedJson.textbookSeries || "KNTT",
               durationMinutes: parsedJson.durationMinutes || 50,
-              questions: normalizeQuestions(questionsList),
+              questions: normalized,
+              warnings:
+                missingCount > 0
+                  ? [`Có ${missingCount} câu hỏi trong file JSON chưa có đáp án chuẩn.`]
+                  : [],
+              missingAnswerCount: missingCount,
             });
           }
         } catch {
@@ -220,17 +229,26 @@ export async function POST(req: NextRequest) {
                   explanation,
                 };
               } else {
+                const rawShort = q.shortAnswerValue;
+                const parsedShort =
+                  typeof rawShort === "number"
+                    ? rawShort
+                    : rawShort !== undefined &&
+                      rawShort !== null &&
+                      String(rawShort).trim() !== ""
+                    ? Number(String(rawShort).trim().replace(",", "."))
+                    : null;
+                const safeShortValue =
+                  parsedShort !== null && Number.isFinite(parsedShort) ? parsedShort : null;
+
                 return {
                   type: QuestionType.SHORT_ANSWER,
                   partNumber: 3,
                   orderIndex,
                   cognitiveLevel,
                   stem,
-                  shortAnswerValue:
-                    typeof q.shortAnswerValue === "number"
-                      ? q.shortAnswerValue
-                      : parseFloat(q.shortAnswerValue) || 0,
-                  shortAnswerTolerance: 0.05,
+                  shortAnswerValue: safeShortValue,
+                  shortAnswerTolerance: q.shortAnswerTolerance ?? 0.05,
                   shortAnswerUnit: String(q.shortAnswerUnit || ""),
                   explanation,
                 };

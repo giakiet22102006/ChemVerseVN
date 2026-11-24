@@ -57,24 +57,37 @@ export async function GET(req: NextRequest) {
         _count: {
           select: {
             questions: true,
-            submissions: true,
-          },
-        },
-        submissions: {
-          select: {
-            totalScore: true,
           },
         },
       },
     });
 
-    const formattedExams = exams.map((ex) => {
-      const scores = ex.submissions.map((s) => s.totalScore);
-      const avgScore =
-        scores.length > 0
-          ? Number((scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2))
-          : 0;
+    const examIds = exams.map((ex) => ex.id);
+    const submissionAggs =
+      examIds.length > 0
+        ? await prisma.examSubmission.groupBy({
+            by: ["examId"],
+            where: { examId: { in: examIds } },
+            _count: { _all: true },
+            _avg: { totalScore: true },
+          })
+        : [];
 
+    const statsByExamId = new Map(
+      submissionAggs.map((g) => [
+        g.examId,
+        {
+          count: g._count._all,
+          avgScore:
+            g._avg.totalScore !== null && g._avg.totalScore !== undefined
+              ? Number(g._avg.totalScore.toFixed(2))
+              : 0,
+        },
+      ])
+    );
+
+    const formattedExams = exams.map((ex) => {
+      const stat = statsByExamId.get(ex.id);
       return {
         id: ex.id,
         code: ex.code,
@@ -89,8 +102,8 @@ export async function GET(req: NextRequest) {
         createdAt: ex.createdAt,
         createdBy: ex.createdBy,
         questionCount: ex._count.questions,
-        submissionCount: ex._count.submissions,
-        avgScore,
+        submissionCount: stat?.count ?? 0,
+        avgScore: stat?.avgScore ?? 0,
       };
     });
 
@@ -126,11 +139,21 @@ export async function POST(req: NextRequest) {
     const grade = Number(body.grade || 12);
     const textbookSeries = (body.textbookSeries as TextbookSeries) || TextbookSeries.KNTT;
     const durationMinutes = Number(body.durationMinutes || 50);
-    const isPublished = body.isPublished !== undefined ? Boolean(body.isPublished) : true;
+    const requestedPublish = body.isPublished === true;
 
     if (!title) {
       return NextResponse.json(
         { ok: false, error: "Tiêu đề đề thi không được để trống." },
+        { status: 400 }
+      );
+    }
+
+    if (requestedPublish) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "Không thể công khai đề thi khi chưa có câu hỏi nào. Đề thi mới được tạo ở trạng thái nháp để thêm câu hỏi trước.",
+        },
         { status: 400 }
       );
     }
@@ -143,15 +166,16 @@ export async function POST(req: NextRequest) {
         grade,
         textbookSeries,
         durationMinutes,
-        isPublished,
+        isPublished: false,
         createdById: auth.user.id,
       },
     });
 
     return NextResponse.json({
       ok: true,
-      message: `Đã khởi tạo đề thi "${exam.title}" (${exam.code}) thành công.`,
+      message: `Đã khởi tạo đề thi nháp "${exam.title}" (${exam.code}). Mở trình soạn câu hỏi để bổ sung nội dung trước khi công khai.`,
       exam,
+      editQuestionsUrl: `/teacher/questions?examId=${exam.id}`,
     });
   } catch (error) {
     console.error("[POST /api/admin/exams] Error:", error);

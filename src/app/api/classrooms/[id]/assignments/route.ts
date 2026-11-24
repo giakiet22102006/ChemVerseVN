@@ -47,6 +47,25 @@ export async function GET(
           { status: 403 }
         );
       }
+      if (membership.status === "PENDING") {
+        const teacher = await prisma.user.findUnique({
+          where: { id: classroom.teacherId },
+          select: { fullName: true },
+        });
+        return NextResponse.json({
+          ok: true,
+          pendingApproval: true,
+          classroom: {
+            id: classroom.id,
+            name: classroom.name,
+            classCode: classroom.classCode,
+            grade: classroom.grade,
+            textbookSeries: classroom.textbookSeries,
+            teacherName: teacher?.fullName || "",
+          },
+          assignments: [],
+        });
+      }
     } else if (auth.user.role === "TEACHER" && classroom.teacherId !== auth.user.id) {
       return NextResponse.json(
         { ok: false, error: "Bạn chỉ có quyền xem bài tập của lớp do mình phụ trách." },
@@ -324,11 +343,18 @@ export async function DELETE(
       );
     }
 
-    await prisma.classroomAssignment.deleteMany({
-      where: {
-        id: assignmentId,
-        classroomId: classroom.id,
-      },
+    const existingAssignment = await prisma.classroomAssignment.findUnique({
+      where: { id: String(assignmentId) },
+    });
+    if (!existingAssignment || existingAssignment.classroomId !== classroom.id) {
+      return NextResponse.json(
+        { ok: false, error: "Không tìm thấy bài kiểm tra thuộc lớp học này." },
+        { status: 404 }
+      );
+    }
+
+    await prisma.classroomAssignment.delete({
+      where: { id: existingAssignment.id },
     });
 
     return NextResponse.json({
@@ -395,6 +421,16 @@ export async function PATCH(
       );
     }
 
+    const existingAssignment = await prisma.classroomAssignment.findUnique({
+      where: { id: String(assignmentId) },
+    });
+    if (!existingAssignment || existingAssignment.classroomId !== classroom.id) {
+      return NextResponse.json(
+        { ok: false, error: "Không tìm thấy bài kiểm tra thuộc lớp học này." },
+        { status: 404 }
+      );
+    }
+
     const updateData: any = {};
     if (dueDate) {
       const parsedDate = new Date(dueDate);
@@ -426,7 +462,7 @@ export async function PATCH(
     }
 
     const updated = await prisma.classroomAssignment.update({
-      where: { id: assignmentId },
+      where: { id: existingAssignment.id },
       data: updateData,
     });
 

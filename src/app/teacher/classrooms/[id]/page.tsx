@@ -257,12 +257,14 @@ export default function TeacherClassroomDetailPage({
   const [allowLate, setAllowLate] = useState(true);
   const [showAnswers, setShowAnswers] = useState(true);
   const [assignMaxAttempts, setAssignMaxAttempts] = useState<number>(1);
+  const [assignGradingMethod, setAssignGradingMethod] = useState<"HIGHEST" | "LATEST">("HIGHEST");
   const [assigning, setAssigning] = useState(false);
 
   // Edit Due Date Modal State
   const [editDueDateModalAssignment, setEditDueDateModalAssignment] = useState<any | null>(null);
   const [newDueDate, setNewDueDate] = useState<string>("");
   const [editMaxAttempts, setEditMaxAttempts] = useState<number>(1);
+  const [editGradingMethod, setEditGradingMethod] = useState<"HIGHEST" | "LATEST">("HIGHEST");
   const [savingDueDate, setSavingDueDate] = useState<boolean>(false);
 
   // Add Student State
@@ -470,7 +472,7 @@ export default function TeacherClassroomDetailPage({
           allowLateSubmission: allowLate,
           showAnswerAfterSubmit: showAnswers,
           maxAttempts: Number(assignMaxAttempts),
-          gradingMethod: "HIGHEST",
+          gradingMethod: assignGradingMethod,
         }),
       });
       const json = await res.json();
@@ -515,6 +517,7 @@ export default function TeacherClassroomDetailPage({
           assignmentId: editDueDateModalAssignment.id,
           dueDate: new Date(newDueDate).toISOString(),
           maxAttempts: Number(editMaxAttempts),
+          gradingMethod: editGradingMethod,
         }),
       });
       const json = await res.json();
@@ -970,11 +973,11 @@ export default function TeacherClassroomDetailPage({
                             </span>
                           ) : asg.maxAttempts === 0 ? (
                             <span className="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30 text-[10px] font-bold">
-                              Làm lại tự do (Lấy điểm cao nhất)
+                              Làm lại tự do ({asg.gradingMethod === "LATEST" ? "Lấy điểm lần cuối" : "Lấy điểm cao nhất"})
                             </span>
                           ) : (
                             <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold">
-                              Tối đa {asg.maxAttempts} lượt thi (Lấy điểm cao nhất)
+                              Tối đa {asg.maxAttempts} lượt thi ({asg.gradingMethod === "LATEST" ? "Lấy điểm lần cuối" : "Lấy điểm cao nhất"})
                             </span>
                           )}
                         </div>
@@ -1033,6 +1036,7 @@ export default function TeacherClassroomDetailPage({
                             setEditDueDateModalAssignment(asg);
                             setNewDueDate(getLocalDateTimeString(new Date(asg.dueDate)));
                             setEditMaxAttempts(asg.maxAttempts ?? 1);
+                            setEditGradingMethod(asg.gradingMethod === "LATEST" ? "LATEST" : "HIGHEST");
                           }}
                           className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[#00F5D4] text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer border border-[#00F5D4]/30"
                           title="Gia hạn hoặc đổi số lần làm bài"
@@ -2080,9 +2084,19 @@ export default function TeacherClassroomDetailPage({
                   <option value={3}>3 lần (Tối đa 3 lượt làm bài)</option>
                   <option value={0}>Không giới hạn (Luyện tập / Ôn tập tự do)</option>
                 </select>
-                <p className="text-[11px] text-slate-400">
-                  ⚡ <strong>Quy tắc tính điểm:</strong> Hệ thống tự động chọn <strong>lần có điểm số cao nhất</strong> của học sinh để ghi nhận vào Bảng điểm &amp; Sổ điểm của lớp.
-                </p>
+                <div className="pt-1 space-y-1">
+                  <label className="text-[11px] font-semibold text-slate-300 block">
+                    Quy tắc tính điểm vào Sổ điểm:
+                  </label>
+                  <select
+                    value={assignGradingMethod}
+                    onChange={(e) => setAssignGradingMethod(e.target.value as "HIGHEST" | "LATEST")}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-[#00F5D4] focus:outline-none cursor-pointer"
+                  >
+                    <option value="HIGHEST">Lấy điểm cao nhất (HIGHEST)</option>
+                    <option value="LATEST">Lấy điểm lần nộp gần nhất (LATEST)</option>
+                  </select>
+                </div>
               </div>
 
               <div className="space-y-2 text-xs text-slate-300 pt-1">
@@ -2254,9 +2268,19 @@ export default function TeacherClassroomDetailPage({
                   <option value={3}>3 lần (Tối đa 3 lượt làm bài)</option>
                   <option value={0}>Không giới hạn (Luyện tập tự do)</option>
                 </select>
-                <p className="text-[11px] text-slate-400">
-                  Hệ thống tự động ghi nhận điểm số của <strong>lần có kết quả cao nhất</strong> vào Sổ điểm.
-                </p>
+                <div className="pt-1 space-y-1">
+                  <label className="text-[11px] font-semibold text-slate-300 block">
+                    Cách tính điểm vào Sổ điểm:
+                  </label>
+                  <select
+                    value={editGradingMethod}
+                    onChange={(e) => setEditGradingMethod(e.target.value as "HIGHEST" | "LATEST")}
+                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-[#00F5D4] focus:outline-none cursor-pointer"
+                  >
+                    <option value="HIGHEST">Lấy điểm cao nhất (HIGHEST)</option>
+                    <option value="LATEST">Lấy điểm lần nộp cuối (LATEST)</option>
+                  </select>
+                </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
@@ -2382,7 +2406,7 @@ export default function TeacherClassroomDetailPage({
                             </span>
                           </div>
                           <p className="text-[11px] text-slate-300 leading-tight">
-                            {ev.details || "Phát hiện hành vi rời màn hình bài thi."}
+                            {ev.detail || ev.details || "Phát hiện hành vi rời màn hình bài thi."}
                           </p>
                           {ev.durationSeconds && (
                             <span className="text-[10px] text-rose-300 font-mono block">
