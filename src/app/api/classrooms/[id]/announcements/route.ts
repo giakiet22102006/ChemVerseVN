@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
-import { resolveClassroomByIdOrCode } from "@/lib/classroom-helpers";
+import {
+  resolveClassroomByIdOrCode,
+  validateAnnouncementAttachmentUrl,
+} from "@/lib/classroom-helpers";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +47,25 @@ export async function GET(
           { status: 403 }
         );
       }
+      if (membership.status === "PENDING") {
+        const teacher = await prisma.user.findUnique({
+          where: { id: classroom.teacherId },
+          select: { fullName: true },
+        });
+        return NextResponse.json({
+          ok: true,
+          pendingApproval: true,
+          classroom: {
+            id: classroom.id,
+            name: classroom.name,
+            classCode: classroom.classCode,
+            grade: classroom.grade,
+            textbookSeries: classroom.textbookSeries,
+            teacherName: teacher?.fullName || "",
+          },
+          announcements: [],
+        });
+      }
     } else if (auth.user.role === "TEACHER" && classroom.teacherId !== auth.user.id) {
       return NextResponse.json(
         { ok: false, error: "Bạn chỉ có quyền xem bảng tin của lớp do mình phụ trách." },
@@ -51,6 +73,7 @@ export async function GET(
       );
     }
 
+    const isStudentViewer = auth.user.role === "STUDENT";
     const announcements = await prisma.classroomAnnouncement.findMany({
       where: { classroomId: classroom.id },
       include: {
@@ -65,15 +88,24 @@ export async function GET(
       ok: true,
       classroomId: classroom.id,
       classCode: classroom.classCode,
-      announcements: announcements.map((ann) => ({
-        id: ann.id,
-        classroomId: ann.classroomId,
-        authorId: ann.authorId,
-        content: ann.content,
-        attachmentUrl: ann.attachmentUrl,
-        createdAt: ann.createdAt.toISOString(),
-        author: ann.author,
-      })),
+      announcements: announcements.map((ann) => {
+        const urlCheck = validateAnnouncementAttachmentUrl(ann.attachmentUrl);
+        return {
+          id: ann.id,
+          classroomId: ann.classroomId,
+          authorId: ann.authorId,
+          content: ann.content,
+          attachmentUrl: urlCheck.ok ? urlCheck.url : null,
+          createdAt: ann.createdAt.toISOString(),
+          author: isStudentViewer
+            ? {
+                id: ann.author.id,
+                fullName: ann.author.fullName,
+                role: ann.author.role,
+              }
+            : ann.author,
+        };
+      }),
     });
   } catch (error: any) {
     console.error("[GET /api/classrooms/[id]/announcements] Error:", error);
@@ -117,9 +149,15 @@ export async function POST(
 
     const body = await req.json();
     const content = String(body.content || "").trim();
-    const attachmentUrl = body.attachmentUrl
-      ? String(body.attachmentUrl).trim() || null
-      : null;
+    const urlCheck = validateAnnouncementAttachmentUrl(body.attachmentUrl);
+
+    if (!urlCheck.ok) {
+      return NextResponse.json(
+        { ok: false, error: urlCheck.error },
+        { status: 400 }
+      );
+    }
+    const attachmentUrl = urlCheck.url;
 
     if (!content) {
       return NextResponse.json(

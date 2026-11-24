@@ -47,6 +47,26 @@ export async function GET(
           { status: 403 }
         );
       }
+      if (membership.status === "PENDING") {
+        const teacher = await prisma.user.findUnique({
+          where: { id: classroom.teacherId },
+          select: { fullName: true },
+        });
+        return NextResponse.json({
+          ok: true,
+          pendingApproval: true,
+          classroom: {
+            id: classroom.id,
+            name: classroom.name,
+            classCode: classroom.classCode,
+            grade: classroom.grade,
+            textbookSeries: classroom.textbookSeries,
+            teacherName: teacher?.fullName || "",
+          },
+          myRanking: null,
+          leaderboard: [],
+        });
+      }
     } else if (auth.user.role === "TEACHER" && classroom.teacherId !== auth.user.id) {
       return NextResponse.json(
         { ok: false, error: "Bạn chỉ có quyền xem bảng xếp hạng của lớp do mình phụ trách." },
@@ -62,18 +82,35 @@ export async function GET(
       );
     }
 
+    const isStudentViewer = auth.user.role === "STUDENT";
     const myRanking =
       gradebook.students.find((s) => s.studentId === auth.user.id) || null;
+    const leaderboardRows = isStudentViewer
+      ? gradebook.students
+          .filter((s) => s.membershipStatus === "APPROVED")
+          .map((s) => ({
+            rank: s.rank,
+            studentId: s.studentId,
+            fullName: s.fullName,
+            grade: s.grade,
+            completedAssignments: s.completedAssignments,
+            totalAssignments: s.totalAssignments,
+            completionRate: s.completionRate,
+            averageScore: s.averageScore,
+            highestScore: s.highestScore,
+          }))
+      : gradebook.students;
 
     return NextResponse.json({
       ok: true,
+      pendingApproval: false,
       classroomId: classroom.id,
       classCode: classroom.classCode,
       classroomName: classroom.name,
       classAverageScore: gradebook.classAverageScore,
-      totalStudents: gradebook.students.length,
+      totalStudents: leaderboardRows.length,
       myRanking,
-      leaderboard: gradebook.students,
+      leaderboard: leaderboardRows,
     });
   } catch (error: any) {
     console.error("[GET /api/classrooms/[id]/leaderboard] Error:", error);

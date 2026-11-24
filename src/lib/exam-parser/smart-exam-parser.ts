@@ -18,6 +18,7 @@ export interface ParsedQuestionItem {
   shortAnswerUnit?: string;
   explanation: string;
   conservationMethod?: string;
+  missingAnswerKey?: boolean;
 }
 
 export interface ExamParseResult {
@@ -28,24 +29,41 @@ export interface ExamParseResult {
   textbookSeries: "KNTT" | "CTST" | "CD";
   durationMinutes: number;
   questions: ParsedQuestionItem[];
+  warnings: string[];
+  missingAnswerCount: number;
   error?: string;
 }
 
 /**
  * Trích xuất nội dung văn bản thuần túy từ Buffer của file upload (.docx, .pdf, .txt, .json)
+ * Từ chối định dạng Word nhị phân cũ (.doc / OLE2 0xD0 0xCF 0x11 0xE0) để tránh rơi về UTF-8 rác.
  */
 export async function extractTextFromFile(buffer: Buffer, fileName: string): Promise<string> {
-  const lowerName = fileName.toLowerCase();
+  const lowerName = fileName.toLowerCase().trim();
+
+  const hasOle2Signature =
+    buffer.length >= 4 &&
+    buffer[0] === 0xd0 &&
+    buffer[1] === 0xcf &&
+    buffer[2] === 0x11 &&
+    buffer[3] === 0xe0;
+
+  if (hasOle2Signature || lowerName.endsWith(".doc")) {
+    throw new Error(
+      "Định dạng Word cũ (.doc / binary OLE2) không được hỗ trợ. Vui lòng mở file và lưu lại dưới dạng .docx hoặc .pdf trước khi tải lên."
+    );
+  }
 
   // 1. File Microsoft Word (.docx)
-  if (lowerName.endsWith(".docx") || lowerName.endsWith(".doc")) {
+  if (lowerName.endsWith(".docx")) {
     try {
       const mammoth = await import("mammoth");
       const result = await mammoth.extractRawText({ buffer });
       return result.value || "";
     } catch (docxErr: any) {
-      console.warn("Lỗi đọc file .docx bằng mammoth, thử giải mã UTF-8:", docxErr.message);
-      return buffer.toString("utf-8");
+      throw new Error(
+        `Không thể đọc file .docx (${docxErr?.message || "lỗi cấu trúc file"}). Vui lòng lưu lại file dưới dạng .docx chuẩn hoặc .pdf.`
+      );
     }
   }
 
@@ -53,7 +71,10 @@ export async function extractTextFromFile(buffer: Buffer, fileName: string): Pro
   if (lowerName.endsWith(".pdf")) {
     try {
       const pdfModule: any = await import("pdf-parse");
-      const PDFParse = pdfModule.PDFParse || pdfModule.default?.PDFParse || (typeof pdfModule === "function" ? pdfModule : null);
+      const PDFParse =
+        pdfModule.PDFParse ||
+        pdfModule.default?.PDFParse ||
+        (typeof pdfModule === "function" ? pdfModule : null);
       if (PDFParse) {
         const parser = new PDFParse(buffer);
         await parser.load();
@@ -61,8 +82,11 @@ export async function extractTextFromFile(buffer: Buffer, fileName: string): Pro
         if (text && text.trim().length > 0) return text;
       }
     } catch (pdfErr: any) {
-      console.warn("Lỗi đọc file .pdf:", pdfErr.message);
+      throw new Error(
+        `Không thể trích xuất văn bản từ file .pdf (${pdfErr?.message || "file bị lỗi hoặc mã hóa"}).`
+      );
     }
+    throw new Error("File .pdf không chứa văn bản có thể đọc (có thể là ảnh scan).");
   }
 
   // 3. File văn bản thuần (.txt, .json, .csv...)
@@ -198,6 +222,8 @@ Hãy trả về DUY NHẤT một đối tượng JSON hợp lệ theo cấu trú
       const parsed = extractJsonFromText(outputText);
 
       if (parsed && Array.isArray(parsed.questions) && parsed.questions.length >= 5) {
+        const normalized = normalizeQuestions(parsed.questions);
+        const { warnings, missingAnswerCount } = collectMissingAnswerWarnings(normalized);
         return {
           ok: true,
           parsedVia: "GEMINI_AI",
@@ -207,7 +233,9 @@ Hãy trả về DUY NHẤT một đối tượng JSON hợp lệ theo cấu trú
             ? parsed.textbookSeries
             : "KNTT",
           durationMinutes: Number(parsed.durationMinutes) || 50,
-          questions: normalizeQuestions(parsed.questions),
+          questions: normalized,
+          warnings,
+          missingAnswerCount,
         };
       }
     } catch (err: any) {
@@ -241,9 +269,17 @@ export function parseExamWithDeterministicRules(text: string): ExamParseResult {
   }
 
   let textbookSeries: "KNTT" | "CTST" | "CD" = "KNTT";
-  if (/chân\s*trời\s*sáng\s*tạo|ctst/i.test(normalizedText)) textbookSeries = "CTST";
-  else if (/cánh\s*diều|cd/i.test(normalizedText)) textbookSeries = "CD";
-  else if (/kết\s*nối\s*tri\s*thức|kntt/i.test(normalizedText)) textbookSeries = "KNTT";
+  if (/chân\s*trời\s*sáng\s*tạo|\bctst\b/i.test(normalizedText)) {
+    textbookSeries = "CTST";
+  } else if (
+    /cánh\s*diều/i.test(normalizedText) ||
+    /(?:bộ\s*sách|sách\s*giáo\s*khoa|sgk)\s*[:\-]?\s*cd\b/i.test(normalizedText) ||
+    /\bCD\b/.test(normalizedText)
+  ) {
+    textbookSeries = "CD";
+  } else if (/kết\s*nối\s*tri\s*thức|\bkntt\b/i.test(normalizedText)) {
+    textbookSeries = "KNTT";
+  }
 
   let durationMinutes = 50;
   const durMatch = normalizedText.match(/(\d+)\s*phút/i);
@@ -349,6 +385,8 @@ export function parseExamWithDeterministicRules(text: string): ExamParseResult {
   }
 
   const questions: ParsedQuestionItem[] = [];
+  const warnings: string[] = [];
+  let missingAnswerCount = 0;
   let globalOrder = 0;
 
   // 4. Trích xuất Phần I (Trắc nghiệm nhiều lựa chọn)
@@ -357,7 +395,15 @@ export function parseExamWithDeterministicRules(text: string): ExamParseResult {
     for (const raw of rawQuestions) {
       globalOrder++;
       const { stem, options, inlineCorrect } = parsePart1QuestionContent(raw.content);
-      const correctOption = part1Answers[raw.number] || inlineCorrect || "A";
+      const resolvedCorrect = part1Answers[raw.number] || inlineCorrect;
+      const missingAnswerKey = !resolvedCorrect;
+
+      if (missingAnswerKey) {
+        missingAnswerCount++;
+        warnings.push(
+          `Câu ${globalOrder} (Phần I): Không tìm thấy đáp án đúng (A/B/C/D) trong file nguồn.`
+        );
+      }
 
       questions.push({
         partNumber: 1,
@@ -365,8 +411,11 @@ export function parseExamWithDeterministicRules(text: string): ExamParseResult {
         cognitiveLevel: raw.number <= 6 ? "NHAN_BIET" : raw.number <= 14 ? "THONG_HIEU" : "VAN_DUNG",
         stem: stem || `Câu ${raw.number}`,
         options: options,
-        correctOption,
-        explanation: `Đáp án đúng: ${correctOption}. Lời giải trích xuất từ đề thi chính thức.`,
+        correctOption: resolvedCorrect,
+        missingAnswerKey,
+        explanation: resolvedCorrect
+          ? `Đáp án đúng: ${resolvedCorrect}. Lời giải trích xuất từ đề thi chính thức.`
+          : "Chưa tìm thấy đáp án chuẩn trong tài liệu nguồn — giáo viên vui lòng bổ sung trước khi xuất bản.",
       });
     }
   }
@@ -378,18 +427,34 @@ export function parseExamWithDeterministicRules(text: string): ExamParseResult {
       globalOrder++;
       const { stem, statements } = parsePart2QuestionContent(raw.content);
       const ansObj = part2Answers[raw.number] || {};
+      const missingStmtKeys: string[] = [];
 
       const finalStatements = statements.map((st) => {
-        const isTrue = ansObj[st.key] !== undefined ? ansObj[st.key] : st.isTrue;
+        const resolved = ansObj[st.key] !== undefined ? ansObj[st.key] : st.inlineIsTrue;
+        if (resolved === null || resolved === undefined) {
+          missingStmtKeys.push(st.key);
+        }
+        const isTrue = typeof resolved === "boolean" ? resolved : false;
         return {
           key: st.key,
           text: st.text,
           isTrue,
-          trapExplanation: isTrue
-            ? "Mệnh đề đúng theo bản chất hóa học."
-            : "Mệnh đề sai (chứa bẫy lý thuyết/điều kiện phản ứng).",
+          trapExplanation:
+            resolved === null || resolved === undefined
+              ? "Chưa tìm thấy đáp án Đúng/Sai trong tài liệu nguồn — giáo viên vui lòng kiểm tra lại."
+              : isTrue
+              ? "Mệnh đề đúng theo bản chất hóa học."
+              : "Mệnh đề sai (chứa bẫy lý thuyết/điều kiện phản ứng).",
         };
       });
+
+      const missingAnswerKey = missingStmtKeys.length > 0;
+      if (missingAnswerKey) {
+        missingAnswerCount++;
+        warnings.push(
+          `Câu ${globalOrder} (Phần II): Thiếu đáp án Đúng/Sai cho mệnh đề (${missingStmtKeys.join(", ")}).`
+        );
+      }
 
       questions.push({
         partNumber: 2,
@@ -397,7 +462,10 @@ export function parseExamWithDeterministicRules(text: string): ExamParseResult {
         cognitiveLevel: "THONG_HIEU",
         stem: stem || `Câu ${raw.number}: Phân tích các phát biểu sau:`,
         statements: finalStatements,
-        explanation: `Đánh giá tính Đúng/Sai của từng mệnh đề dựa trên kiến thức Hóa học GDPT 2018.`,
+        missingAnswerKey,
+        explanation: missingAnswerKey
+          ? "Thiếu một phần đáp án Đúng/Sai từ file nguồn — cần giáo viên rà soát."
+          : `Đánh giá tính Đúng/Sai của từng mệnh đề dựa trên kiến thức Hóa học GDPT 2018.`,
       });
     }
   }
@@ -407,18 +475,33 @@ export function parseExamWithDeterministicRules(text: string): ExamParseResult {
     const rawQuestions = splitByQuestions(part3Text);
     for (const raw of rawQuestions) {
       globalOrder++;
-      const stem = cleanPart3Stem(raw.content);
+      const { stem, inlineValue, inlineUnit } = parsePart3QuestionContent(raw.content);
       const ansInfo = part3Answers[raw.number];
+      const resolvedValue = ansInfo?.value ?? inlineValue;
+      const missingAnswerKey =
+        resolvedValue === null || resolvedValue === undefined || !Number.isFinite(resolvedValue);
+
+      if (missingAnswerKey) {
+        missingAnswerCount++;
+        warnings.push(
+          `Câu ${globalOrder} (Phần III): Không tìm thấy đáp số chuẩn trong tài liệu nguồn.`
+        );
+      }
 
       questions.push({
         partNumber: 3,
         orderIndex: globalOrder,
         cognitiveLevel: "VAN_DUNG",
         stem: stem || `Câu ${raw.number}`,
-        shortAnswerValue: ansInfo?.value ?? 0,
+        shortAnswerValue: missingAnswerKey ? null : resolvedValue,
         shortAnswerTolerance: 0.05,
-        shortAnswerUnit: ansInfo?.unit || "",
-        explanation: ansInfo?.explanation || "Áp dụng định luật bảo toàn khối lượng/mol nguyên tố.",
+        shortAnswerUnit: ansInfo?.unit || inlineUnit || "",
+        missingAnswerKey,
+        explanation:
+          ansInfo?.explanation ||
+          (missingAnswerKey
+            ? "Chưa tìm thấy đáp số chuẩn trong tài liệu nguồn — giáo viên cần bổ sung."
+            : "Áp dụng định luật bảo toàn khối lượng/mol nguyên tố."),
       });
     }
   }
@@ -429,14 +512,24 @@ export function parseExamWithDeterministicRules(text: string): ExamParseResult {
     for (const raw of rawQuestions) {
       globalOrder++;
       const { stem, options, inlineCorrect } = parsePart1QuestionContent(raw.content);
+      const missingAnswerKey = !inlineCorrect;
+      if (missingAnswerKey) {
+        missingAnswerCount++;
+        warnings.push(
+          `Câu ${globalOrder} (Phần I): Không tìm thấy đáp án đúng (A/B/C/D) trong file nguồn.`
+        );
+      }
       questions.push({
         partNumber: 1,
         orderIndex: globalOrder,
         cognitiveLevel: "THONG_HIEU",
         stem: stem || `Câu ${raw.number}`,
         options,
-        correctOption: inlineCorrect || "A",
-        explanation: "Lời giải trích xuất từ văn bản đề thi.",
+        correctOption: inlineCorrect,
+        missingAnswerKey,
+        explanation: inlineCorrect
+          ? "Lời giải trích xuất từ văn bản đề thi."
+          : "Chưa tìm thấy đáp án chuẩn trong tài liệu nguồn — giáo viên vui lòng bổ sung.",
       });
     }
   }
@@ -449,6 +542,8 @@ export function parseExamWithDeterministicRules(text: string): ExamParseResult {
     textbookSeries,
     durationMinutes,
     questions,
+    warnings,
+    missingAnswerCount,
   };
 }
 
@@ -533,14 +628,14 @@ function parsePart1QuestionContent(content: string): {
  */
 function parsePart2QuestionContent(content: string): {
   stem: string;
-  statements: Array<{ key: "a" | "b" | "c" | "d"; text: string; isTrue: boolean }>;
+  statements: Array<{ key: "a" | "b" | "c" | "d"; text: string; inlineIsTrue: boolean | null }>;
 } {
   let stem = content;
-  const statements: Array<{ key: "a" | "b" | "c" | "d"; text: string; isTrue: boolean }> = [
-    { key: "a", text: "", isTrue: true },
-    { key: "b", text: "", isTrue: false },
-    { key: "c", text: "", isTrue: true },
-    { key: "d", text: "", isTrue: false },
+  const statements: Array<{ key: "a" | "b" | "c" | "d"; text: string; inlineIsTrue: boolean | null }> = [
+    { key: "a", text: "", inlineIsTrue: null },
+    { key: "b", text: "", inlineIsTrue: null },
+    { key: "c", text: "", inlineIsTrue: null },
+    { key: "d", text: "", inlineIsTrue: null },
   ];
 
   const firstStmtIdx = stem.search(/(?:^|[\n\t\s]+)[aA]\s*[\)\]\.:]/);
@@ -555,10 +650,22 @@ function parsePart2QuestionContent(content: string): {
       const key = matches[i][1].toLowerCase() as "a" | "b" | "c" | "d";
       const start = matches[i].index! + matches[i][0].length;
       const end = i + 1 < matches.length ? matches[i + 1].index! : stmtsPart.length;
-      const text = stmtsPart.slice(start, end).replace(/[\t\n]+/g, " ").trim();
+      let text = stmtsPart.slice(start, end).replace(/[\t\n]+/g, " ").trim();
+      let inlineIsTrue: boolean | null = null;
+
+      // Bóc tách nhãn đáp án nội dòng nếu có: "(Đúng)", "(Sai)", "(Đ)", "(S)", "(True)", "(False)"
+      const inlineTag = text.match(/\((Đúng|Sai|Đ|S|True|False)\)\s*\.?$/i);
+      if (inlineTag) {
+        const tagVal = inlineTag[1].toUpperCase();
+        inlineIsTrue = tagVal.startsWith("Đ") || tagVal === "TRUE";
+        text = text.slice(0, inlineTag.index).trim();
+      }
 
       const stObj = statements.find((s) => s.key === key);
-      if (stObj) stObj.text = text;
+      if (stObj) {
+        stObj.text = text;
+        stObj.inlineIsTrue = inlineIsTrue;
+      }
     }
   }
 
@@ -572,36 +679,105 @@ function parsePart2QuestionContent(content: string): {
 }
 
 /**
- * Làm sạch stem của Phần III (bỏ phần "Trả lời: ......")
+ * Tách nội dung + đáp số nội dòng của Phần III (nếu có) và làm sạch phần "Trả lời: ......"
  */
-function cleanPart3Stem(content: string): string {
-  return content.replace(/Trả\s*lời\s*[:\.]\s*[\.\s_]*/gi, "").trim();
+function parsePart3QuestionContent(content: string): {
+  stem: string;
+  inlineValue: number | null;
+  inlineUnit: string;
+} {
+  let working = content;
+  let inlineValue: number | null = null;
+  let inlineUnit = "";
+
+  const ansMatch = working.match(/(?:Đáp\s*số|Đáp\s*án)\s*[:=]\s*([+-]?\d+(?:[.,]\d+)?)/i);
+  if (ansMatch) {
+    const parsed = Number(ansMatch[1].replace(",", "."));
+    if (Number.isFinite(parsed)) {
+      inlineValue = parsed;
+    }
+    working = working.replace(ansMatch[0], "").trim();
+  }
+
+  const unitMatch = working.match(/Đơn\s*vị\s*[:=]\s*([^\n]+)/i);
+  if (unitMatch) {
+    inlineUnit = unitMatch[1].trim();
+    working = working.replace(unitMatch[0], "").trim();
+  }
+
+  const stem = working.replace(/Trả\s*lời\s*[:\.]\s*[\.\s_]*/gi, "").trim();
+  return { stem, inlineValue, inlineUnit };
+}
+
+function collectMissingAnswerWarnings(questions: ParsedQuestionItem[]): {
+  warnings: string[];
+  missingAnswerCount: number;
+} {
+  const warnings: string[] = [];
+  let missingAnswerCount = 0;
+
+  for (const q of questions) {
+    if (q.partNumber === 1) {
+      if (!q.correctOption || !["A", "B", "C", "D"].includes(String(q.correctOption).toUpperCase())) {
+        missingAnswerCount++;
+        warnings.push(`Câu ${q.orderIndex} (Phần I): Thiếu đáp án chuẩn.`);
+      }
+    } else if (q.partNumber === 2) {
+      if (q.missingAnswerKey) {
+        missingAnswerCount++;
+        warnings.push(`Câu ${q.orderIndex} (Phần II): Thiếu đáp án Đúng/Sai.`);
+      }
+    } else if (q.partNumber === 3) {
+      if (q.shortAnswerValue === null || q.shortAnswerValue === undefined || !Number.isFinite(q.shortAnswerValue)) {
+        missingAnswerCount++;
+        warnings.push(`Câu ${q.orderIndex} (Phần III): Thiếu đáp số chuẩn.`);
+      }
+    }
+  }
+
+  return { warnings, missingAnswerCount };
 }
 
 /**
  * Chuẩn hóa danh sách câu hỏi theo đúng format của CSDL ChemVerse
  */
 export function normalizeQuestions(questions: any[]): ParsedQuestionItem[] {
-  return questions.map((q, idx) => ({
-    partNumber: Number(q.partNumber || 1),
-    orderIndex: Number(q.orderIndex || idx + 1),
-    cognitiveLevel: q.cognitiveLevel || "THONG_HIEU",
-    stem: q.stem || "",
-    options: q.options || { A: "Phương án A", B: "Phương án B", C: "Phương án C", D: "Phương án D" },
-    correctOption: q.correctOption || "A",
-    statements: q.statements || [
-      { key: "a", text: "Mệnh đề a", isTrue: true },
-      { key: "b", text: "Mệnh đề b", isTrue: false },
-      { key: "c", text: "Mệnh đề c", isTrue: true },
-      { key: "d", text: "Mệnh đề d", isTrue: false },
-    ],
-    shortAnswerValue: q.shortAnswerValue !== undefined && q.shortAnswerValue !== null
-      ? typeof q.shortAnswerValue === "number"
-        ? q.shortAnswerValue
-        : parseFloat(q.shortAnswerValue) || 0
-      : null,
-    shortAnswerTolerance: 0.05,
-    shortAnswerUnit: q.shortAnswerUnit || "",
-    explanation: q.explanation || "Lời giải từ đề thi gốc.",
-  }));
+  return questions.map((q, idx) => {
+    const partNumber = Number(q.partNumber || 1);
+    const rawCorrect = q.correctOption ? String(q.correctOption).trim().toUpperCase() : undefined;
+    const hasValidP1 = rawCorrect ? ["A", "B", "C", "D"].includes(rawCorrect) : false;
+
+    const parsedShort =
+      q.shortAnswerValue !== undefined && q.shortAnswerValue !== null && String(q.shortAnswerValue).trim() !== ""
+        ? typeof q.shortAnswerValue === "number"
+          ? q.shortAnswerValue
+          : Number(String(q.shortAnswerValue).trim().replace(",", "."))
+        : null;
+    const validShort = parsedShort !== null && Number.isFinite(parsedShort) ? parsedShort : null;
+
+    const missingAnswerKey =
+      q.missingAnswerKey === true ||
+      (partNumber === 1 && !hasValidP1) ||
+      (partNumber === 3 && validShort === null);
+
+    return {
+      partNumber,
+      orderIndex: Number(q.orderIndex || idx + 1),
+      cognitiveLevel: q.cognitiveLevel || "THONG_HIEU",
+      stem: q.stem || "",
+      options: q.options || { A: "Phương án A", B: "Phương án B", C: "Phương án C", D: "Phương án D" },
+      correctOption: hasValidP1 ? rawCorrect : undefined,
+      statements: q.statements || [
+        { key: "a", text: "Mệnh đề a", isTrue: true },
+        { key: "b", text: "Mệnh đề b", isTrue: false },
+        { key: "c", text: "Mệnh đề c", isTrue: true },
+        { key: "d", text: "Mệnh đề d", isTrue: false },
+      ],
+      shortAnswerValue: validShort,
+      shortAnswerTolerance: q.shortAnswerTolerance ?? 0.05,
+      shortAnswerUnit: q.shortAnswerUnit || "",
+      explanation: q.explanation || "Lời giải từ đề thi gốc.",
+      missingAnswerKey,
+    };
+  });
 }

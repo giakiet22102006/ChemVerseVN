@@ -197,9 +197,9 @@ export async function POST(
       },
     });
 
-    if (!membership) {
+    if (!membership || membership.status !== "APPROVED") {
       return NextResponse.json(
-        { ok: false, error: "Bạn chưa tham gia lớp học này." },
+        { ok: false, error: "Bạn chưa là thành viên chính thức của lớp học này." },
         { status: 403 }
       );
     }
@@ -228,6 +228,17 @@ export async function POST(
     }
 
     const now = new Date();
+    if (now.getTime() < assignment.startTime.getTime()) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "ASSIGNMENT_NOT_STARTED",
+          error: "Bài kiểm tra chưa đến thời gian mở đề.",
+        },
+        { status: 403 }
+      );
+    }
+
     const isLate = now.getTime() > assignment.dueDate.getTime();
     if (isLate && !assignment.allowLateSubmission) {
       return NextResponse.json(
@@ -238,6 +249,23 @@ export async function POST(
         },
         { status: 403 }
       );
+    }
+
+    const maxAttempts = assignment.maxAttempts ?? 1;
+    if (maxAttempts > 0) {
+      const existingAttempts = await prisma.examSubmission.count({
+        where: { examId: assignment.exam.id, userId: auth.user.id },
+      });
+      if (existingAttempts >= maxAttempts) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: "MAX_ATTEMPTS_REACHED",
+            error: `Bạn đã hết số lượt làm bài cho phép (${maxAttempts} lần).`,
+          },
+          { status: 403 }
+        );
+      }
     }
 
     const body = await req.json();

@@ -39,9 +39,9 @@ export async function GET(
           },
         },
       });
-      if (!isMember || isMember.status !== "APPROVED") {
+      if (!isMember) {
         return NextResponse.json(
-          { ok: false, error: "Bạn chưa là thành viên chính thức của lớp học này." },
+          { ok: false, error: "Bạn chưa gửi yêu cầu tham gia hoặc chưa có trong lớp học này." },
           { status: 403 }
         );
       }
@@ -52,8 +52,12 @@ export async function GET(
       );
     }
 
+    const isStudentViewer = auth.user.role === "STUDENT";
     const members = await prisma.classroomMember.findMany({
-      where: { classroomId: classroom.id },
+      where: {
+        classroomId: classroom.id,
+        ...(isStudentViewer ? { status: ClassroomMemberStatus.APPROVED } : {}),
+      },
       include: {
         student: {
           select: {
@@ -78,7 +82,14 @@ export async function GET(
         studentId: m.studentId,
         status: m.status,
         joinedAt: m.joinedAt.toISOString(),
-        student: m.student,
+        student: isStudentViewer
+          ? {
+              id: m.student.id,
+              fullName: m.student.fullName,
+              grade: m.student.grade,
+              textbookSeries: m.student.textbookSeries,
+            }
+          : m.student,
       })),
     });
   } catch (error: any) {
@@ -342,9 +353,9 @@ export async function DELETE(
           },
         },
       });
-      if (!isMember || isMember.status !== "APPROVED") {
+      if (!isMember) {
         return NextResponse.json(
-          { ok: false, error: "Bạn chưa là thành viên chính thức của lớp học này." },
+          { ok: false, error: "Bạn chưa gửi yêu cầu tham gia hoặc chưa có trong lớp học này." },
           { status: 403 }
         );
       }
@@ -408,7 +419,11 @@ export async function DELETE(
       ok: true,
       removedMemberId: targetMember.id,
       removedStudentId: targetMember.studentId,
-      message: `Đã xóa học sinh "${targetMember.student.fullName}" khỏi lớp ${classroom.name}.`,
+      cancelledPendingRequest: targetMember.status === "PENDING",
+      message:
+        targetMember.status === "PENDING"
+          ? `Đã hủy yêu cầu tham gia lớp ${classroom.name}.`
+          : `Đã xóa học sinh "${targetMember.student.fullName}" khỏi lớp ${classroom.name}.`,
     });
   } catch (error: any) {
     console.error("[DELETE /api/classrooms/[id]/members] Error:", error);

@@ -211,21 +211,42 @@ export async function generateClassroomAnalytics(filterParams?: {
       }),
       prisma.classroom.findMany({
         where: { teacherId: filterParams.teacherId },
-        select: { id: true },
+        select: {
+          id: true,
+          members: {
+            where: { status: "APPROVED" },
+            select: { studentId: true },
+          },
+          assignments: {
+            select: { examId: true },
+          },
+        },
       }),
     ]);
-    const examIds = teacherExams.map((e) => e.id);
-    const classroomIds = teacherClassrooms.map((c) => c.id);
 
-    // Nếu giáo viên chưa có đề thi hoặc lớp học nào
-    if (examIds.length === 0 && classroomIds.length === 0) {
+    const approvedStudentIds = Array.from(
+      new Set(teacherClassrooms.flatMap((c) => c.members.map((m) => m.studentId)))
+    );
+    const allowedExamIds = Array.from(
+      new Set([
+        ...teacherExams.map((e) => e.id),
+        ...teacherClassrooms.flatMap((c) => c.assignments.map((a) => a.examId)),
+      ])
+    );
+
+    // Chỉ thống kê bài nộp của học sinh đã được duyệt (APPROVED) thuộc các lớp của giáo viên
+    if (approvedStudentIds.length === 0 || allowedExamIds.length === 0) {
       return buildEmptyAnalyticsResponse(filterParams);
     }
 
-    whereClause.OR = [
-      { examId: { in: examIds } },
-      { exam: { classroomAssignments: { some: { classroomId: { in: classroomIds } } } } },
-    ];
+    whereClause.userId = { in: approvedStudentIds };
+    if (filterParams.examId) {
+      if (!allowedExamIds.includes(filterParams.examId)) {
+        return buildEmptyAnalyticsResponse(filterParams);
+      }
+    } else {
+      whereClause.examId = { in: allowedExamIds };
+    }
   }
 
   const submissions = await prisma.examSubmission.findMany({
@@ -319,13 +340,21 @@ export async function generateClassroomAnalytics(filterParams?: {
     }
   >();
 
-  // 4. Thống kê 4 nhóm nguyên nhân sai lớn của cả lớp
+  // 4. Thống kê 4 nhóm nguyên nhân sai lớn của cả lớp và theo từng học sinh
   const categoryCountMap: Record<MisconceptionCategory, number> = {
     IUPAC_NOMENCLATURE: 0,
     LAB_PRACTICAL: 0,
     CONSERVATION_FORMULA: 0,
     EFFICIENCY_ROUNDING: 0,
   };
+
+  const studentErrorStatsMap = new Map<
+    string,
+    {
+      misconceptionCounts: Record<MisconceptionCategory, number>;
+      topicStats: Map<string, { title: string; attempts: number; wrongs: number }>;
+    }
+  >();
 
   // Duyệt qua từng bài nộp để tổng hợp chi tiết
   for (const sub of submissions) {
@@ -335,6 +364,19 @@ export async function generateClassroomAnalytics(filterParams?: {
     } catch {
       answersObj = {};
     }
+
+    if (!studentErrorStatsMap.has(sub.userId)) {
+      studentErrorStatsMap.set(sub.userId, {
+        misconceptionCounts: {
+          IUPAC_NOMENCLATURE: 0,
+          LAB_PRACTICAL: 0,
+          CONSERVATION_FORMULA: 0,
+          EFFICIENCY_ROUNDING: 0,
+        },
+        topicStats: new Map(),
+      });
+    }
+    const studentErrorStat = studentErrorStatsMap.get(sub.userId)!;
 
     const examQuestions = sub.exam.questions;
 
@@ -370,6 +412,15 @@ export async function generateClassroomAnalytics(filterParams?: {
       }
       const tStat = topicStatsMap.get(topic.id)!;
 
+      if (!studentErrorStat.topicStats.has(topic.id)) {
+        studentErrorStat.topicStats.set(topic.id, {
+          title: topic.title,
+          attempts: 0,
+          wrongs: 0,
+        });
+      }
+      const stTopicStat = studentErrorStat.topicStats.get(topic.id)!;
+
       // Xử lý Phần II: Đúng/Sai chùm 4 mệnh đề
       if (q.partNumber === 2 && q.statementsJson) {
         let statements: Array<{ key: "a" | "b" | "c" | "d"; text: string; isTrue: boolean; trapExplanation?: string }> = [];
@@ -386,7 +437,7 @@ export async function generateClassroomAnalytics(filterParams?: {
 
         for (const st of statements) {
           const stmtId = `${q.id}-${st.key}`;
-          const isUserProvided = userAnsForQ[st.key] !== undefined;
+          const isUserProvided = typeof userAnsForQ[st.key] === "boolean";
           const userVal = Boolean(userAnsForQ[st.key]);
           const isCorrect = isUserProvided && userVal === Boolean(st.isTrue);
 
@@ -420,12 +471,15 @@ export async function generateClassroomAnalytics(filterParams?: {
           const stmtStat = statementMap.get(stmtId)!;
           stmtStat.attempts += 1;
           tStat.attempts += 1;
+          stTopicStat.attempts += 1;
 
           if (!isCorrect) {
             stmtStat.wrongs += 1;
             tStat.wrongs += 1;
             tStat.misconceptionCounts[classification.category] += 1;
             categoryCountMap[classification.category] += 1;
+            stTopicStat.wrongs += 1;
+            studentErrorStat.misconceptionCounts[classification.category] += 1;
           } else {
             tStat.rights += 1;
           }
@@ -433,13 +487,15 @@ export async function generateClassroomAnalytics(filterParams?: {
       } else if (q.partNumber === 1) {
         // Phần I: Trắc nghiệm 4 lựa chọn
         const userChoice = answersObj.part1?.[String(q.orderIndex)] || answersObj.part1?.[q.id];
-        const isCorrect = userChoice && q.correctOption && userChoice.toUpperCase() === q.correctOption.toUpperCase();
+        const isCorrect = userChoice && q.correctOption && String(userChoice).toUpperCase() === q.correctOption.toUpperCase();
 
         tStat.attempts += 1;
+        stTopicStat.attempts += 1;
         if (isCorrect) {
           tStat.rights += 1;
         } else {
           tStat.wrongs += 1;
+          stTopicStat.wrongs += 1;
           const classification = classifyMisconception(
             q.stem,
             q.explanation,
@@ -448,21 +504,24 @@ export async function generateClassroomAnalytics(filterParams?: {
           );
           tStat.misconceptionCounts[classification.category] += 1;
           categoryCountMap[classification.category] += 1;
+          studentErrorStat.misconceptionCounts[classification.category] += 1;
         }
       } else if (q.partNumber === 3) {
         // Phần III: Trả lời ngắn điền số
-        const userAns = answersObj.part3?.[String(q.orderIndex)] || answersObj.part3?.[q.id];
-        const cleaned = String(userAns || "").trim().replace(",", ".");
-        const parsed = Number(cleaned);
-        const expected = q.shortAnswerValue || 0;
-        const tol = q.shortAnswerTolerance || 0.05;
-        const isCorrect = !Number.isNaN(parsed) && Math.abs(parsed - expected) <= tol + 1e-9;
+        const userAns = answersObj.part3?.[String(q.orderIndex)] ?? answersObj.part3?.[q.id];
+        const cleaned = userAns !== undefined && userAns !== null ? String(userAns).trim().replace(",", ".") : "";
+        const parsed = cleaned !== "" ? Number(cleaned) : Number.NaN;
+        const expected = q.shortAnswerValue ?? 0;
+        const tol = q.shortAnswerTolerance ?? 0.05;
+        const isCorrect = Number.isFinite(parsed) && Math.abs(parsed - expected) <= tol + 1e-9;
 
         tStat.attempts += 1;
+        stTopicStat.attempts += 1;
         if (isCorrect) {
           tStat.rights += 1;
         } else {
           tStat.wrongs += 1;
+          stTopicStat.wrongs += 1;
           const classification = classifyMisconception(
             q.stem,
             q.explanation,
@@ -471,6 +530,7 @@ export async function generateClassroomAnalytics(filterParams?: {
           );
           tStat.misconceptionCounts[classification.category] += 1;
           categoryCountMap[classification.category] += 1;
+          studentErrorStat.misconceptionCounts[classification.category] += 1;
         }
       }
     }
@@ -578,6 +638,7 @@ export async function generateClassroomAnalytics(filterParams?: {
       percentage: Math.round((categoryCountMap.EFFICIENCY_ROUNDING / totalMisconceptions) * 1000) / 10,
     },
   ];
+  misconceptionDistribution.sort((a, b) => b.count - a.count);
 
   // Danh sách học sinh cần lưu ý (At-Risk Students)
   const studentSubmissionsMap = new Map<string, typeof submissions>();
@@ -594,15 +655,44 @@ export async function generateClassroomAnalytics(filterParams?: {
     const avgScore = subs.reduce((a, b) => a + b.totalScore, 0) / subs.length;
 
     if (avgScore < 6.5) {
+      const ownStats = studentErrorStatsMap.get(userId);
+      const sortedOwnCats = ownStats
+        ? (Object.entries(ownStats.misconceptionCounts) as Array<[MisconceptionCategory, number]>).sort(
+            (a, b) => b[1] - a[1]
+          )
+        : [];
+      const topOwnEntry = sortedOwnCats.find(([, cnt]) => cnt > 0);
+      const topOwnMeta = topOwnEntry ? getMisconceptionCategoryMeta(topOwnEntry[0]) : null;
+
+      const ownWeakTopics = ownStats
+        ? Array.from(ownStats.topicStats.values())
+            .filter((t) => t.wrongs > 0)
+            .sort(
+              (a, b) =>
+                b.wrongs / Math.max(1, b.attempts) - a.wrongs / Math.max(1, a.attempts) ||
+                b.wrongs - a.wrongs
+            )
+            .slice(0, 2)
+            .map((t) => t.title)
+        : [];
+
       atRiskStudents.push({
         userId,
         fullName: latestSub.user.fullName,
         email: latestSub.user.email,
         grade: latestSub.user.grade,
         latestScore: latestSub.totalScore,
-        weakestTopics: topicHeatmap.slice(0, 2).map((t) => t.topicTitle),
-        primaryMisconception: misconceptionDistribution[0]?.label || "Sai bản chất thí nghiệm",
-        recommendedReview: "Gợi ý làm lại bài luyện tập Socratic AI (/student/ai-tutor) và xem lại bẫy Đúng/Sai.",
+        weakestTopics:
+          ownWeakTopics.length > 0
+            ? ownWeakTopics
+            : topicHeatmap.slice(0, 2).map((t) => t.topicTitle),
+        primaryMisconception:
+          topOwnMeta?.label ||
+          misconceptionDistribution[0]?.label ||
+          "Sai bản chất thí nghiệm & Hiện tượng",
+        recommendedReview: topOwnMeta
+          ? `${topOwnMeta.classroomAction} Luyện thêm với Socratic AI (/student/ai-tutor).`
+          : "Gợi ý làm lại bài luyện tập Socratic AI (/student/ai-tutor) và xem lại bẫy Đúng/Sai.",
       });
     }
   }

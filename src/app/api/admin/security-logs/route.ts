@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
       ];
     }
 
-    const [sessionLogs, totalLogs, revokedCount, activeCount, recentTokens, securityEmails] =
+    const [sessionLogs, filteredTotal, allSessionsCount, revokedCount, activeCount, recentTokens, securityEmails] =
       await Promise.all([
         prisma.sessionLog.findMany({
           where,
@@ -58,6 +58,7 @@ export async function GET(req: NextRequest) {
           },
         }),
         prisma.sessionLog.count({ where }),
+        prisma.sessionLog.count(),
         prisma.sessionLog.count({
           where: { status: SessionStatus.REVOKED_BY_NEW_DEVICE },
         }),
@@ -88,9 +89,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       sessionLogs,
-      total: totalLogs,
+      total: filteredTotal,
+      allSessionsCount,
       stats: {
-        total: totalLogs,
+        total: allSessionsCount,
         revoked: revokedCount,
         active: activeCount,
       },

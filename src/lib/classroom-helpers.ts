@@ -105,8 +105,91 @@ export interface ClassroomGradebookSummary {
     startTime: string;
     allowLateSubmission: boolean;
     showAnswerAfterSubmit: boolean;
+    maxAttempts: number;
+    gradingMethod: string;
   }>;
   students: ClassroomStudentRow[];
+}
+
+export interface GradeableSubmissionLike {
+  totalScore: number;
+  timeSpentSeconds?: number | null;
+  submittedAt: Date | string;
+}
+
+/**
+ * Chọn bài nộp tính điểm cho một bài tập theo `gradingMethod`:
+ * - "LATEST": ưu tiên lần nộp mới nhất theo `submittedAt`
+ * - "HIGHEST" (mặc định): ưu tiên điểm cao nhất, đồng điểm thì thời gian làm nhanh hơn, rồi mới nhất
+ */
+export function selectSubmissionByGradingMethod<T extends GradeableSubmissionLike>(
+  submissions: T[],
+  gradingMethod?: string | null
+): T | undefined {
+  if (!submissions || submissions.length === 0) return undefined;
+
+  const method = (gradingMethod || "HIGHEST").toUpperCase();
+  const sorted = [...submissions].sort((a, b) => {
+    const timeA =
+      a.submittedAt instanceof Date ? a.submittedAt.getTime() : new Date(a.submittedAt).getTime();
+    const timeB =
+      b.submittedAt instanceof Date ? b.submittedAt.getTime() : new Date(b.submittedAt).getTime();
+
+    if (method === "LATEST") {
+      if (timeB !== timeA) return timeB - timeA;
+      if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
+      return (
+        (a.timeSpentSeconds ?? Number.MAX_SAFE_INTEGER) -
+        (b.timeSpentSeconds ?? Number.MAX_SAFE_INTEGER)
+      );
+    }
+
+    if (b.totalScore !== a.totalScore) return b.totalScore - a.totalScore;
+    const spentA = a.timeSpentSeconds ?? Number.MAX_SAFE_INTEGER;
+    const spentB = b.timeSpentSeconds ?? Number.MAX_SAFE_INTEGER;
+    if (spentA !== spentB) return spentA - spentB;
+    return timeB - timeA;
+  });
+
+  return sorted[0];
+}
+
+/**
+ * Xác thực URL đính kèm bảng tin lớp học chống XSS (chỉ cho phép http:, https: hoặc route nội bộ bắt đầu bằng /).
+ */
+export function validateAnnouncementAttachmentUrl(
+  rawUrl: unknown
+): { ok: true; url: string | null } | { ok: false; error: string } {
+  if (rawUrl === null || rawUrl === undefined) return { ok: true, url: null };
+  const trimmed = String(rawUrl).trim();
+  if (!trimmed) return { ok: true, url: null };
+
+  if (/[\s\x00-\x1f]/.test(trimmed)) {
+    return {
+      ok: false,
+      error: "Liên kết đính kèm không hợp lệ (chứa khoảng trắng hoặc ký tự điều khiển).",
+    };
+  }
+
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//") && !trimmed.startsWith("/\\")) {
+    return { ok: true, url: trimmed };
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return {
+        ok: false,
+        error: "Liên kết đính kèm chỉ hỗ trợ http:// hoặc https:// (từ chối javascript:, data:, v.v.).",
+      };
+    }
+    return { ok: true, url: parsed.toString() };
+  } catch {
+    return {
+      ok: false,
+      error: "Định dạng URL đính kèm không hợp lệ. Chỉ hỗ trợ http://, https:// hoặc đường dẫn nội bộ.",
+    };
+  }
 }
 
 /**
@@ -183,14 +266,15 @@ export async function computeClassroomGradebookAndRankings(
         })
       : [];
 
-  // Map best submission per (userId, examId) and total count of submissions
-  const bestSubMap = new Map<string, (typeof submissions)[number]>();
-  const submissionCountMap = new Map<string, number>();
+  // Gom danh sách bài nộp theo cặp (userId, examId) để chọn đúng theo gradingMethod ("HIGHEST" hoặc "LATEST")
+  const submissionsByKey = new Map<string, typeof submissions>();
   for (const sub of submissions) {
     const key = `${sub.userId}::${sub.examId}`;
-    submissionCountMap.set(key, (submissionCountMap.get(key) || 0) + 1);
-    if (!bestSubMap.has(key)) {
-      bestSubMap.set(key, sub);
+    const list = submissionsByKey.get(key);
+    if (list) {
+      list.push(sub);
+    } else {
+      submissionsByKey.set(key, [sub]);
     }
   }
 
@@ -204,8 +288,9 @@ export async function computeClassroomGradebookAndRankings(
 
     const assignmentGrades: StudentAssignmentGradeItem[] = classroom.assignments.map(
       (assignment) => {
-        const sub = bestSubMap.get(`${member.studentId}::${assignment.examId}`);
-        const attemptsCount = submissionCountMap.get(`${member.studentId}::${assignment.examId}`) || 0;
+        const subList = submissionsByKey.get(`${member.studentId}::${assignment.examId}`) || [];
+        const sub = selectSubmissionByGradingMethod(subList, assignment.gradingMethod);
+        const attemptsCount = subList.length;
         if (sub) {
           completedAssignments += 1;
           totalScoreSum += sub.totalScore;
@@ -363,6 +448,8 @@ export async function computeClassroomGradebookAndRankings(
       startTime: a.startTime.toISOString(),
       allowLateSubmission: a.allowLateSubmission,
       showAnswerAfterSubmit: a.showAnswerAfterSubmit,
+      maxAttempts: a.maxAttempts ?? 1,
+      gradingMethod: a.gradingMethod ?? "HIGHEST",
     })),
     students: rankedStudents,
   };
@@ -448,7 +535,10 @@ export async function computeClassroomMisconceptions(
   const classroom = await prisma.classroom.findUnique({
     where: { id: classroomId },
     include: {
-      members: { select: { studentId: true } },
+      members: {
+        where: { status: "APPROVED" },
+        select: { studentId: true },
+      },
       assignments: {
         include: {
           exam: {
