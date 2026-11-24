@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useMemo, useRef } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useSessionGuard } from "@/components/security/SessionGuardProvider";
@@ -10,7 +10,6 @@ import {
   AlertTriangle,
   CheckCircle2,
   XCircle,
-  HelpCircle,
   ChevronLeft,
   ChevronRight,
   Send,
@@ -23,6 +22,7 @@ import {
   ShieldAlert,
   Flame,
   Printer,
+  Lock,
 } from "lucide-react";
 import { TitrationProgressBar } from "@/components/chem/TitrationProgressBar";
 import { ChemFormula } from "@/components/chem/ChemFormula";
@@ -44,16 +44,32 @@ interface QuestionData {
   cognitiveLevel: string;
   stem: string;
   options?: Record<string, string> | null;
+  correctOption?: string | null;
   statements?: Array<{
     key: "a" | "b" | "c" | "d";
     text: string;
-    isTrue: boolean;
+    isTrue?: boolean;
     trapExplanation?: string;
   }> | null;
+  shortAnswerValue?: number | null;
   shortAnswerUnit?: string | null;
   explanation: string;
   conservationMethod?: string | null;
   commonMisconception?: string | null;
+}
+
+interface LatestSubmissionPayload {
+  id: string;
+  submittedAt: string;
+  timeSpentSeconds: number;
+  violationsCount: number;
+  integrityScore: number;
+  answers: {
+    part1?: Record<string, string>;
+    part2?: Record<string, Record<string, boolean>>;
+    part3?: Record<string, string | number>;
+  };
+  gradingResult: FullGradingResult;
 }
 
 interface ExamData {
@@ -70,6 +86,10 @@ interface ExamData {
   maxAttempts?: number;
   canRetake?: boolean;
   remainingAttempts?: number | null;
+  canViewAnswers?: boolean;
+  showAnswerAfterSubmit?: boolean;
+  isOverdueLocked?: boolean;
+  latestSubmission?: LatestSubmissionPayload | null;
   submissions?: any[];
 }
 
@@ -77,7 +97,10 @@ export default function ExamTakingPage() {
   const params = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const modeParam = searchParams.get("mode");
   const queryClassroomId = searchParams.get("classroomId") || searchParams.get("class");
+  const queryAssignmentId = searchParams.get("assignmentId");
+
   const [activeClassroomId, setActiveClassroomId] = useState<string | null>(queryClassroomId);
   const { user } = useSessionGuard();
   const examId = params.id as string;
@@ -85,13 +108,14 @@ export default function ExamTakingPage() {
   const [exam, setExam] = useState<ExamData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   // Anti-cheat & Proctoring state
   const [violationsCount, setViolationsCount] = useState<number>(0);
   const [integrityScore, setIntegrityScore] = useState<number>(100);
   const [proctoringLog, setProctoringLog] = useState<any[]>([]);
 
-  // Active question index (1-based orderIndex: 1 to 28)
+  // Active question orderIndex
   const [activeQuestionNumber, setActiveQuestionNumber] = useState<number>(1);
 
   // Answers state
@@ -101,13 +125,14 @@ export default function ExamTakingPage() {
   >({});
   const [part3Answers, setPart3Answers] = useState<Record<string, string>>({});
 
-  // 50-minute Countdown Timer (50 * 60 = 3000s)
+  // Countdown Timer
   const [timeLeftSeconds, setTimeLeftSeconds] = useState<number>(50 * 60);
-  const [timerRunning, setTimerRunning] = useState<boolean>(true);
+  const [timerRunning, setTimerRunning] = useState<boolean>(false);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Submission state
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [gradingResult, setGradingResult] = useState<FullGradingResult | null>(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
@@ -115,8 +140,50 @@ export default function ExamTakingPage() {
   // LocalStorage draft persistence state + hydration guard
   const draftKey = `chemverse_exam_draft_${examId}`;
   const draftHydratedRef = useRef<boolean>(false);
+  const skipNextParamLoadRef = useRef<boolean>(false);
   const [hasRestoredDraft, setHasRestoredDraft] = useState<boolean>(false);
   const [lastDraftSavedAt, setLastDraftSavedAt] = useState<string | null>(null);
+
+  // Active exam room state (Shared Contract cho FloatingChemCopilot, Footer & StudentLayout)
+  const inActiveExam = !loading && Boolean(exam) && !gradingResult;
+
+  useEffect(() => {
+    if (typeof document === "undefined" || typeof window === "undefined") return;
+    document.body.dataset.inActiveExam = inActiveExam ? "true" : "false";
+    window.dispatchEvent(
+      new CustomEvent("chemverse:exam-state", {
+        detail: { inActiveExam, examId },
+      })
+    );
+  }, [inActiveExam, examId]);
+
+  useEffect(() => {
+    return () => {
+      if (typeof document !== "undefined") {
+        delete document.body.dataset.inActiveExam;
+      }
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("chemverse:exam-state", {
+            detail: { inActiveExam: false, examId },
+          })
+        );
+      }
+    };
+  }, [examId]);
+
+  // Cảnh báo trình duyệt trước khi đóng/rời tab khi đang thi thật
+  useEffect(() => {
+    if (!inActiveExam) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [inActiveExam]);
 
   useEffect(() => {
     draftHydratedRef.current = false;
@@ -124,34 +191,112 @@ export default function ExamTakingPage() {
     setLastDraftSavedAt(null);
   }, [examId]);
 
-  // Load Exam
-  useEffect(() => {
-    async function loadExam() {
+  const buildExamApiUrl = useCallback(
+    (overrideMode?: string | null) => {
+      const qs = new URLSearchParams();
+      const effectiveMode = overrideMode !== undefined ? overrideMode : modeParam;
+      if (effectiveMode) qs.set("mode", effectiveMode);
+      if (queryClassroomId) qs.set("classroomId", queryClassroomId);
+      if (queryAssignmentId) qs.set("assignmentId", queryAssignmentId);
+      const qStr = qs.toString();
+      return `/api/student/exams/${examId}${qStr ? `?${qStr}` : ""}`;
+    },
+    [examId, modeParam, queryClassroomId, queryAssignmentId]
+  );
+
+  const loadExamData = useCallback(
+    async (overrideMode?: string | null) => {
       setLoading(true);
+      setError(null);
+      setSubmitError(null);
       try {
-        const res = await fetch(`/api/student/exams/${examId}`);
+        const res = await fetch(buildExamApiUrl(overrideMode), { cache: "no-store" });
         const json = await res.json();
-        if (json.ok) {
-          setExam(json.exam);
-          setTimeLeftSeconds((json.exam.durationMinutes || 50) * 60);
-          if (!queryClassroomId && json.exam.assignedClassroomId) {
-            setActiveClassroomId(json.exam.assignedClassroomId);
-          }
-        } else {
+        if (!res.ok || !json.ok) {
           setError(json.error || "Không tìm thấy đề thi.");
+          setExam(null);
+          setTimerRunning(false);
+          return;
         }
-      } catch (err) {
+
+        const loadedExam: ExamData = json.exam;
+        const effectiveMode = overrideMode !== undefined ? overrideMode : modeParam;
+
+        if (effectiveMode === "retake" && loadedExam.canRetake === false) {
+          setError(
+            loadedExam.isOverdueLocked
+              ? "Bài kiểm tra đã quá hạn nộp và không cho phép làm lại."
+              : `Bạn đã dùng hết số lần làm bài cho phép (${loadedExam.maxAttempts} lần).`
+          );
+          setExam(loadedExam);
+          setTimerRunning(false);
+          return;
+        }
+
+        setExam(loadedExam);
+        if (!queryClassroomId && loadedExam.assignedClassroomId) {
+          setActiveClassroomId(loadedExam.assignedClassroomId);
+        }
+
+        const sorted = [...(loadedExam.questions || [])].sort(
+          (a, b) => a.orderIndex - b.orderIndex
+        );
+        const firstOrderIdx = sorted[0]?.orderIndex ?? 1;
+
+        if (loadedExam.latestSubmission && effectiveMode !== "retake") {
+          const sub = loadedExam.latestSubmission;
+          const p1 = sub.answers?.part1 && typeof sub.answers.part1 === "object" ? sub.answers.part1 : {};
+          const p2 = sub.answers?.part2 && typeof sub.answers.part2 === "object" ? sub.answers.part2 : {};
+          const rawP3 = sub.answers?.part3 && typeof sub.answers.part3 === "object" ? sub.answers.part3 : {};
+          const p3: Record<string, string> = {};
+          for (const [k, v] of Object.entries(rawP3)) {
+            p3[k] = v !== undefined && v !== null ? String(v) : "";
+          }
+
+          setPart1Answers(p1);
+          setPart2Answers(p2);
+          setPart3Answers(p3);
+          setGradingResult(sub.gradingResult);
+          setViolationsCount(sub.violationsCount ?? 0);
+          setIntegrityScore(sub.integrityScore ?? 100);
+          setTimerRunning(false);
+          setTimeLeftSeconds(0);
+          setActiveQuestionNumber(firstOrderIdx);
+          draftHydratedRef.current = true;
+        } else {
+          setGradingResult(null);
+          setPart1Answers({});
+          setPart2Answers({});
+          setPart3Answers({});
+          setViolationsCount(0);
+          setIntegrityScore(100);
+          setProctoringLog([]);
+          setTimeLeftSeconds((loadedExam.durationMinutes || 50) * 60);
+          setTimerRunning(true);
+          setActiveQuestionNumber(firstOrderIdx);
+        }
+      } catch {
         setError("Lỗi kết nối khi tải đề thi.");
+        setTimerRunning(false);
       } finally {
         setLoading(false);
       }
-    }
-    loadExam();
-  }, [examId]);
+    },
+    [buildExamApiUrl, modeParam, queryClassroomId]
+  );
 
-  // Hydrate exam draft from localStorage once exam is loaded
+  // Load Exam on mount / URL param change
   useEffect(() => {
-    if (loading || !exam || draftHydratedRef.current) return;
+    if (skipNextParamLoadRef.current) {
+      skipNextParamLoadRef.current = false;
+      return;
+    }
+    void loadExamData();
+  }, [loadExamData]);
+
+  // Hydrate exam draft from localStorage once active exam is loaded (KHÔNG ghi đè khi đang ở chế độ review)
+  useEffect(() => {
+    if (loading || !exam || gradingResult || draftHydratedRef.current) return;
     draftHydratedRef.current = true;
     if (typeof window === "undefined") return;
 
@@ -164,20 +309,20 @@ export default function ExamTakingPage() {
       const p1 = parsed.part1Answers && typeof parsed.part1Answers === "object" ? parsed.part1Answers : {};
       const p2 = parsed.part2Answers && typeof parsed.part2Answers === "object" ? parsed.part2Answers : {};
       const p3 = parsed.part3Answers && typeof parsed.part3Answers === "object" ? parsed.part3Answers : {};
-      const maxQ = exam.questions?.length || 28;
+      const validQuestionNumbers = new Set((exam.questions || []).map((q) => q.orderIndex));
+      const defaultFirst = exam.questions?.[0]?.orderIndex ?? 1;
       const qNum =
         typeof parsed.activeQuestionNumber === "number" &&
-        parsed.activeQuestionNumber >= 1 &&
-        parsed.activeQuestionNumber <= maxQ
+        validQuestionNumbers.has(parsed.activeQuestionNumber)
           ? parsed.activeQuestionNumber
-          : 1;
+          : defaultFirst;
 
       const hasAnyAnswer =
         Object.keys(p1).length > 0 ||
         Object.keys(p2).length > 0 ||
         Object.keys(p3).length > 0;
 
-      if (hasAnyAnswer || qNum > 1) {
+      if (hasAnyAnswer || qNum !== defaultFirst) {
         setPart1Answers(p1);
         setPart2Answers(p2);
         setPart3Answers(p3);
@@ -190,18 +335,19 @@ export default function ExamTakingPage() {
     } catch {
       // Bỏ qua nếu dữ liệu nháp trong localStorage không hợp lệ
     }
-  }, [loading, exam, draftKey]);
+  }, [loading, exam, gradingResult, draftKey]);
 
-  // Persist exam draft to localStorage after hydration
+  // Persist exam draft to localStorage while taking exam
   useEffect(() => {
     if (!draftHydratedRef.current || loading || !exam || gradingResult) return;
     if (typeof window === "undefined") return;
 
+    const firstQ = exam.questions?.[0]?.orderIndex ?? 1;
     const hasAnyData =
       Object.keys(part1Answers).length > 0 ||
       Object.keys(part2Answers).length > 0 ||
       Object.keys(part3Answers).length > 0 ||
-      activeQuestionNumber > 1;
+      activeQuestionNumber !== firstQ;
 
     try {
       if (!hasAnyData) {
@@ -231,25 +377,160 @@ export default function ExamTakingPage() {
     }
   }, [part1Answers, part2Answers, part3Answers, activeQuestionNumber, loading, exam, gradingResult, draftKey]);
 
-  // Timer Tick
+  // Ref đồng bộ toàn bộ trạng thái làm bài mới nhất — khắc phục triệt để Stale Closure khi hết giờ / auto-submit
+  const latestExamStateRef = useRef({
+    exam,
+    examId,
+    part1Answers,
+    part2Answers,
+    part3Answers,
+    timeLeftSeconds,
+    proctoringLog,
+    integrityScore,
+    violationsCount,
+    activeClassroomId,
+    assignmentId: queryAssignmentId,
+    gradingResult,
+  });
+  latestExamStateRef.current = {
+    exam,
+    examId,
+    part1Answers,
+    part2Answers,
+    part3Answers,
+    timeLeftSeconds,
+    proctoringLog,
+    integrityScore,
+    violationsCount,
+    activeClassroomId,
+    assignmentId: queryAssignmentId,
+    gradingResult,
+  };
+
+  // Submit Handler (đọc từ latestExamStateRef để luôn gửi đáp án mới nhất)
+  const handleSubmitExam = useCallback(
+    async (isAuto: boolean = false) => {
+      const state = latestExamStateRef.current;
+      if (submittingRef.current || state.gradingResult || !state.exam) return;
+
+      submittingRef.current = true;
+      setSubmitting(true);
+      setShowConfirmModal(false);
+      setSubmitError(null);
+
+      try {
+        const durationSeconds = (state.exam.durationMinutes || 50) * 60;
+        const timeSpent = Math.max(0, durationSeconds - state.timeLeftSeconds);
+
+        const res = await fetch(`/api/student/exams/${state.exam.id || state.examId}/submit`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            answers: {
+              part1: state.part1Answers,
+              part2: state.part2Answers,
+              part3: state.part3Answers,
+            },
+            timeSpentSeconds: timeSpent,
+            violationsCount: state.violationsCount,
+            integrityScore: state.integrityScore,
+            proctoringLog: state.proctoringLog,
+            classroomId: state.activeClassroomId,
+            assignmentId: state.assignmentId,
+          }),
+        });
+
+        const json = await res.json();
+        if (res.ok && json.ok) {
+          setGradingResult(json.gradingResult);
+          setTimerRunning(false);
+          // CHỈ xóa draft sau khi server đã xác nhận lưu bài thành công (200 OK & json.ok)
+          try {
+            localStorage.removeItem(draftKey);
+          } catch {}
+          setHasRestoredDraft(false);
+          setLastDraftSavedAt(null);
+
+          setExam((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  attemptsCount: json.attemptsCount ?? (prev.attemptsCount ?? 0) + 1,
+                  maxAttempts: json.maxAttempts ?? prev.maxAttempts,
+                  canRetake: json.canRetake ?? prev.canRetake,
+                  remainingAttempts: json.remainingAttempts ?? prev.remainingAttempts,
+                  canViewAnswers: json.canViewAnswers ?? prev.canViewAnswers,
+                  showAnswerAfterSubmit: json.showAnswerAfterSubmit ?? prev.showAnswerAfterSubmit,
+                }
+              : prev
+          );
+
+          // Nếu được phép xem đáp án sau khi nộp, làm mới exam payload để mở khóa lời giải & ExportModal
+          if (json.canViewAnswers) {
+            fetch(buildExamApiUrl(null), { cache: "no-store" })
+              .then((r) => r.json())
+              .then((refreshed) => {
+                if (refreshed?.ok && refreshed.exam) {
+                  setExam(refreshed.exam);
+                }
+              })
+              .catch(() => {});
+          }
+
+          if (modeParam === "retake") {
+            const nextQs = new URLSearchParams();
+            if (queryClassroomId) nextQs.set("classroomId", queryClassroomId);
+            if (queryAssignmentId) nextQs.set("assignmentId", queryAssignmentId);
+            const qsStr = nextQs.toString();
+            skipNextParamLoadRef.current = true;
+            router.replace(`/student/exam/${examId}${qsStr ? `?${qsStr}` : ""}`);
+          }
+        } else {
+          const msg = json.error || "Không thể nộp bài thi. Vui lòng thử lại.";
+          setSubmitError(msg);
+          if (!isAuto) {
+            alert("Lỗi khi nộp bài: " + msg);
+          }
+        }
+      } catch {
+        const msg = "Lỗi kết nối khi nộp bài thi. Nháp bài làm của em vẫn được giữ nguyên.";
+        setSubmitError(msg);
+        if (!isAuto) {
+          alert(msg);
+        }
+      } finally {
+        submittingRef.current = false;
+        setSubmitting(false);
+      }
+    },
+    [buildExamApiUrl, draftKey, examId, modeParam, queryAssignmentId, queryClassroomId, router]
+  );
+
+  const handleAutoSubmitRef = useRef<() => void>(() => {});
+  handleAutoSubmitRef.current = () => {
+    void handleSubmitExam(true);
+  };
+
+  // Timer Tick (gọi handleAutoSubmitRef.current() khi hết giờ -> luôn lấy live answers!)
   useEffect(() => {
-    if (!timerRunning || gradingResult) return;
+    if (!inActiveExam || !timerRunning) return;
 
     timerRef.current = setInterval(() => {
-      setTimeLeftSeconds((prev) => {
-        if (prev <= 1) {
-          clearInterval(timerRef.current!);
-          handleAutoSubmit();
-          return 0;
-        }
-        return prev - 1;
-      });
+      const currentLeft = latestExamStateRef.current.timeLeftSeconds;
+      if (currentLeft <= 1) {
+        if (timerRef.current) clearInterval(timerRef.current);
+        setTimeLeftSeconds(0);
+        setTimerRunning(false);
+        handleAutoSubmitRef.current();
+        return;
+      }
+      setTimeLeftSeconds(currentLeft - 1);
     }, 1000);
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [timerRunning, gradingResult]);
+  }, [inActiveExam, timerRunning]);
 
   // Format Time: mm:ss
   const formatTime = (secs: number) => {
@@ -258,36 +539,59 @@ export default function ExamTakingPage() {
     return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
   };
 
-  // Compute total answered questions
+  // Dynamic sorted question lists
+  const sortedQuestions = useMemo(
+    () => [...(exam?.questions || [])].sort((a, b) => a.orderIndex - b.orderIndex),
+    [exam?.questions]
+  );
+  const part1Questions = useMemo(
+    () => sortedQuestions.filter((q) => q.partNumber === 1),
+    [sortedQuestions]
+  );
+  const part2Questions = useMemo(
+    () => sortedQuestions.filter((q) => q.partNumber === 2),
+    [sortedQuestions]
+  );
+  const part3Questions = useMemo(
+    () => sortedQuestions.filter((q) => q.partNumber === 3),
+    [sortedQuestions]
+  );
+  const totalQuestions = sortedQuestions.length || 28;
+
+  const part2TotalStatements = useMemo(
+    () => part2Questions.reduce((sum, q) => sum + (q.statements?.length || 4), 0),
+    [part2Questions]
+  );
+
+  // Compute total answered questions dynamically
   const answeredCount = useMemo(() => {
     let count = 0;
-    // Part 1
-    count += Object.keys(part1Answers).length;
-    // Part 2: Each of the 4 questions is considered answered when all 4 sub-statements a,b,c,d are chosen
-    for (const qNum of [19, 20, 21, 22]) {
-      const qAns = part2Answers[String(qNum)];
-      if (qAns && Object.keys(qAns).length === 4) {
+    for (const q of part1Questions) {
+      if (part1Answers[String(q.orderIndex)]) count++;
+    }
+    for (const q of part2Questions) {
+      const requiredSubs = q.statements?.length || 4;
+      const qAns = part2Answers[String(q.orderIndex)];
+      if (qAns && Object.keys(qAns).length >= requiredSubs && requiredSubs > 0) {
         count++;
       }
     }
-    // Part 3: Count answered if not empty
-    for (const qNum of [23, 24, 25, 26, 27, 28]) {
-      const val = part3Answers[String(qNum)];
+    for (const q of part3Questions) {
+      const val = part3Answers[String(q.orderIndex)];
       if (val !== undefined && val.trim() !== "") {
         count++;
       }
     }
     return count;
-  }, [part1Answers, part2Answers, part3Answers]);
+  }, [part1Questions, part2Questions, part3Questions, part1Answers, part2Answers, part3Answers]);
 
-  // Active question object
-  const currentQuestion = useMemo(() => {
-    if (!exam?.questions) return null;
-    return (
-      exam.questions.find((q) => q.orderIndex === activeQuestionNumber) ||
-      exam.questions[0]
-    );
-  }, [exam, activeQuestionNumber]);
+  // Active question & index
+  const currentQuestionIndex = useMemo(() => {
+    const idx = sortedQuestions.findIndex((q) => q.orderIndex === activeQuestionNumber);
+    return idx >= 0 ? idx : 0;
+  }, [sortedQuestions, activeQuestionNumber]);
+
+  const currentQuestion = sortedQuestions[currentQuestionIndex] || null;
 
   // Handler for Part 1 choice
   const handleSelectPart1 = (qNum: number, optKey: string) => {
@@ -321,19 +625,15 @@ export default function ExamTakingPage() {
 
   /**
    * Handler for Part 3 Short Answer input:
-   * STRICT VALIDATION PER 2025 EXAM SPEC:
-   * Only allows digits (0-9), negative sign '-', and decimal separator (',' or '.')
-   * Maximum length: 4 characters!
+   * Chỉ cho phép số (0-9), dấu âm '-', và dấu chấm/phẩy thập phân ('.' hoặc ',').
+   * Nâng giới hạn lên tối đa 8 ký tự để nhập được các số như 10.25 hay -12.5.
    */
   const handleInputPart3 = (qNum: number, rawValue: string) => {
     if (gradingResult) return;
     setHasRestoredDraft(false);
 
-    // Filter characters: only allow 0-9, -, ., ,
     const filtered = rawValue.replace(/[^0-9\-.,]/g, "");
-
-    // Restrict max length to 4 characters per official 2025 optical sheet standard
-    const truncated = filtered.slice(0, 4);
+    const truncated = filtered.slice(0, 8);
 
     setPart3Answers((prev) => ({
       ...prev,
@@ -341,70 +641,31 @@ export default function ExamTakingPage() {
     }));
   };
 
-  // Submit Handler
-  const handleSubmitExam = async () => {
-    if (submitting || gradingResult) return;
-    setSubmitting(true);
-    setShowConfirmModal(false);
-
-    try {
-      const timeSpent = (exam?.durationMinutes || 50) * 60 - timeLeftSeconds;
-      const res = await fetch(`/api/student/exams/${exam?.id || examId}/submit`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          answers: {
-            part1: part1Answers,
-            part2: part2Answers,
-            part3: part3Answers,
-          },
-          timeSpentSeconds: timeSpent,
-          violationsCount,
-          integrityScore,
-          proctoringLog,
-        }),
-      });
-
-      const json = await res.json();
-      if (json.ok) {
-        setGradingResult(json.gradingResult);
-        setTimerRunning(false);
-        try {
-          localStorage.removeItem(draftKey);
-        } catch {}
-        setHasRestoredDraft(false);
-        setLastDraftSavedAt(null);
-      } else {
-        alert("Lỗi khi nộp bài: " + (json.error || "Vui lòng thử lại"));
-      }
-    } catch (err) {
-      alert("Lỗi kết nối khi nộp bài thi.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleAutoSubmit = () => {
-    handleSubmitExam();
-  };
-
-  const handleRetakeExam = () => {
+  const handleRetakeExam = async () => {
     if (exam?.canRetake === false) {
-      alert(`Bài kiểm tra này chỉ cho phép làm tối đa ${exam?.maxAttempts} lần. Bạn đã dùng hết số lượt quy định.`);
+      alert(
+        `Bài kiểm tra này chỉ cho phép làm tối đa ${exam?.maxAttempts} lần. Bạn đã dùng hết số lượt quy định.`
+      );
       return;
     }
+
     try {
       localStorage.removeItem(draftKey);
     } catch {}
+    draftHydratedRef.current = false;
     setHasRestoredDraft(false);
     setLastDraftSavedAt(null);
-    setGradingResult(null);
-    setPart1Answers({});
-    setPart2Answers({});
-    setPart3Answers({});
-    setTimeLeftSeconds((exam?.durationMinutes || 50) * 60);
-    setTimerRunning(true);
-    setActiveQuestionNumber(1);
+
+    const nextQs = new URLSearchParams();
+    nextQs.set("mode", "retake");
+    if (queryClassroomId) nextQs.set("classroomId", queryClassroomId);
+    if (queryAssignmentId) nextQs.set("assignmentId", queryAssignmentId);
+
+    if (modeParam !== "retake") {
+      skipNextParamLoadRef.current = true;
+      router.replace(`/student/exam/${examId}?${nextQs.toString()}`);
+    }
+    await loadExamData("retake");
   };
 
   if (loading) {
@@ -422,17 +683,37 @@ export default function ExamTakingPage() {
         <div className="p-6 rounded-3xl bg-rose-500/15 border border-[#FF2A85]/50 text-rose-200 text-sm">
           {error || "Không tìm thấy thông tin đề thi."}
         </div>
-        <Link
-          href="/student/exams"
-          className="inline-flex items-center gap-2 text-xs text-[#00F5D4] font-bold"
-        >
-          <ArrowLeft className="w-4 h-4" /> Quay lại danh sách đề thi
-        </Link>
+        <div className="flex flex-wrap items-center justify-center gap-4">
+          {modeParam === "retake" && exam && (exam.attemptsCount || 0) > 0 && (
+            <Link
+              href={`/student/exam/${examId}${
+                queryClassroomId ? `?classroomId=${queryClassroomId}` : ""
+              }`}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-bold"
+            >
+              Xem Lại Bài Đã Nộp
+            </Link>
+          )}
+          <Link
+            href="/student/exams"
+            className="inline-flex items-center gap-2 text-xs text-[#00F5D4] font-bold"
+          >
+            <ArrowLeft className="w-4 h-4" /> Quay lại danh sách đề thi
+          </Link>
+        </div>
       </div>
     );
   }
 
-  const isLowTime = timeLeftSeconds < 5 * 60; // Dưới 5 phút
+  const isLowTime = timeLeftSeconds < 5 * 60;
+  const answersHidden = Boolean(
+    gradingResult?.answersHidden || exam.canViewAnswers === false
+  );
+
+  const part1MaxScore = gradingResult?.maxScores?.part1 ?? part1Questions.length * 0.25;
+  const part2MaxScore = gradingResult?.maxScores?.part2 ?? part2Questions.length * 1.0;
+  const part3MaxScore = gradingResult?.maxScores?.part3 ?? part3Questions.length * 0.25;
+  const totalMaxScore = gradingResult?.maxScores?.total || exam.totalScore || 10.0;
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-24 space-y-6">
@@ -452,7 +733,7 @@ export default function ExamTakingPage() {
                 {exam.code}
               </span>
               <span className="text-xs text-slate-400 font-mono hidden sm:inline">
-                28 CÂU • 50 PHÚT
+                {totalQuestions} CÂU • {exam.durationMinutes || 50} PHÚT
               </span>
               {!gradingResult && (hasRestoredDraft || lastDraftSavedAt) && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-mono text-[10px]">
@@ -489,10 +770,9 @@ export default function ExamTakingPage() {
         )}
 
         {/* Đồng hồ đếm ngược & Nút nộp bài */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
           {!gradingResult ? (
             <>
-              {/* Countdown timer */}
               <div
                 className={`flex items-center gap-2 px-3.5 py-1.5 rounded-xl border font-mono font-bold text-xs sm:text-sm ${
                   isLowTime
@@ -504,7 +784,6 @@ export default function ExamTakingPage() {
                 <span>{formatTime(timeLeftSeconds)}</span>
               </div>
 
-              {/* Submit button */}
               <button
                 type="button"
                 onClick={() => setShowConfirmModal(true)}
@@ -515,7 +794,6 @@ export default function ExamTakingPage() {
                 <span>Nộp Bài Thi</span>
               </button>
 
-              {/* Nút In / Xuất Đề Chuẩn Bộ */}
               <button
                 type="button"
                 onClick={() => setShowExportModal(true)}
@@ -526,29 +804,38 @@ export default function ExamTakingPage() {
               </button>
             </>
           ) : (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="px-3.5 py-1.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-mono font-bold text-sm">
-                ĐIỂM: {gradingResult.totalScore.toFixed(2)} / 10.0
+                ĐIỂM: {gradingResult.totalScore.toFixed(2)} / {totalMaxScore.toFixed(1)}
               </div>
               <button
                 type="button"
                 onClick={() => setShowExportModal(true)}
                 className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-amber-400 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                title="In Đề & Đáp Án Chi Tiết"
+                title="In Đề Thi"
               >
-                <Printer className="w-3.5 h-3.5" /> Xuất Đề &amp; Lời Giải
+                <Printer className="w-3.5 h-3.5" />
+                <span>{answersHidden ? "Xuất Đề Thi" : "Xuất Đề & Lời Giải"}</span>
               </button>
               {exam?.canRetake === false ? (
                 <span className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-400 text-xs font-semibold">
-                  Đã hết lượt thi ({exam.maxAttempts}/{exam.maxAttempts} lần)
+                  {exam.isOverdueLocked
+                    ? "Đã quá hạn nộp bài"
+                    : `Đã hết lượt thi (${exam.attemptsCount ?? exam.maxAttempts}/${exam.maxAttempts} lần)`}
                 </span>
               ) : (
                 <button
                   type="button"
-                  onClick={handleRetakeExam}
-                  className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  onClick={() => void handleRetakeExam()}
+                  className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500/20 to-teal-500/20 hover:from-cyan-500/30 hover:to-teal-500/30 border border-cyan-500/40 text-cyan-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
-                  <RotateCcw className="w-3.5 h-3.5 text-[#00F5D4]" /> Làm Lại {exam?.remainingAttempts !== null && exam?.remainingAttempts !== undefined ? `(Còn ${exam.remainingAttempts} lượt)` : ""}
+                  <RotateCcw className="w-3.5 h-3.5 text-[#00F5D4]" />
+                  <span>
+                    Làm Lại Đề Này
+                    {exam?.remainingAttempts !== null && exam?.remainingAttempts !== undefined
+                      ? ` (Còn ${exam.remainingAttempts} lượt)`
+                      : ""}
+                  </span>
                 </button>
               )}
             </div>
@@ -556,22 +843,27 @@ export default function ExamTakingPage() {
         </div>
       </section>
 
-      {/* Banner thông báo hết lượt làm bài nếu đã hoàn thành */}
-      {exam?.canRetake === false && (exam?.attemptsCount || 0) > 0 && !gradingResult && (
-        <div className="p-4 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-200 text-xs flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-[#00F5D4] shrink-0" />
-            <span>
-              Em đã hoàn thành đủ số lượt làm bài của bài kiểm tra này ({exam.attemptsCount}/{exam.maxAttempts} lần). Hệ thống mở khóa toàn bộ đáp án chuẩn và phân tích bẫy sai bên dưới để em ôn luyện.
-            </span>
-          </div>
+      {submitError && (
+        <div className="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs flex items-center gap-2">
+          <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+          <span>{submitError}</span>
+        </div>
+      )}
+
+      {/* Banner thông báo khi giáo viên ẩn đáp án sau khi nộp */}
+      {gradingResult && answersHidden && (
+        <div className="p-4 rounded-2xl bg-amber-500/15 border border-amber-500/35 text-amber-200 text-xs flex items-center gap-2.5">
+          <Lock className="w-4 h-4 text-amber-400 shrink-0" />
+          <span>
+            Giáo viên đã cấu hình ẩn đáp án chi tiết và lời giải cho bài kiểm tra này. Em vẫn có thể xem điểm số và phần bài làm đã nộp của mình.
+          </span>
         </div>
       )}
 
       {/* Titration Burette Progress Bar */}
       <TitrationProgressBar
         answeredCount={answeredCount}
-        totalQuestions={28}
+        totalQuestions={totalQuestions}
         title="Tiến độ chuẩn độ đề thi THPT 2025"
         variant="combined"
         themeColor="dynamic"
@@ -591,48 +883,56 @@ export default function ExamTakingPage() {
                 <span className="text-[#00F5D4]">
                   {gradingResult.totalScore.toFixed(2)}
                 </span>{" "}
-                / 10.00 điểm
+                / {totalMaxScore.toFixed(2)} điểm
               </h2>
             </div>
 
             {/* Score pill per part */}
             <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-              <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-center min-w-[100px]">
-                <div className="text-slate-400 text-[10px]">Phần I (MCQ)</div>
-                <div className="text-sm font-bold text-[#00F5D4]">
-                  {gradingResult.part1Score.toFixed(2)} / 4.50đ
+              {part1Questions.length > 0 && (
+                <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-center min-w-[100px]">
+                  <div className="text-slate-400 text-[10px]">Phần I (MCQ)</div>
+                  <div className="text-sm font-bold text-[#00F5D4]">
+                    {gradingResult.part1Score.toFixed(2)} / {part1MaxScore.toFixed(2)}đ
+                  </div>
+                  <div className="text-[10px] text-slate-500">
+                    {gradingResult.correctCountPart1}/{part1Questions.length} câu
+                  </div>
                 </div>
-                <div className="text-[10px] text-slate-500">
-                  {gradingResult.correctCountPart1}/18 câu
+              )}
+              {part2Questions.length > 0 && (
+                <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-center min-w-[100px]">
+                  <div className="text-slate-400 text-[10px]">Phần II (Đúng/Sai)</div>
+                  <div className="text-sm font-bold text-[#FF2A85]">
+                    {gradingResult.part2Score.toFixed(2)} / {part2MaxScore.toFixed(2)}đ
+                  </div>
+                  <div className="text-[10px] text-slate-500">
+                    {gradingResult.correctStatementsPart2}/{part2TotalStatements} ý
+                  </div>
                 </div>
-              </div>
-              <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-center min-w-[100px]">
-                <div className="text-slate-400 text-[10px]">Phần II (Đúng/Sai)</div>
-                <div className="text-sm font-bold text-[#FF2A85]">
-                  {gradingResult.part2Score.toFixed(2)} / 4.00đ
+              )}
+              {part3Questions.length > 0 && (
+                <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-center min-w-[100px]">
+                  <div className="text-slate-400 text-[10px]">Phần III (Điền số)</div>
+                  <div className="text-sm font-bold text-[#F59E0B]">
+                    {gradingResult.part3Score.toFixed(2)} / {part3MaxScore.toFixed(2)}đ
+                  </div>
+                  <div className="text-[10px] text-slate-500">
+                    {gradingResult.correctCountPart3}/{part3Questions.length} câu
+                  </div>
                 </div>
-                <div className="text-[10px] text-slate-500">
-                  {gradingResult.correctStatementsPart2}/16 ý
-                </div>
-              </div>
-              <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-center min-w-[100px]">
-                <div className="text-slate-400 text-[10px]">Phần III (Điền số)</div>
-                <div className="text-sm font-bold text-[#F59E0B]">
-                  {gradingResult.part3Score.toFixed(2)} / 1.50đ
-                </div>
-                <div className="text-[10px] text-slate-500">
-                  {gradingResult.correctCountPart3}/6 câu
-                </div>
-              </div>
+              )}
             </div>
           </div>
 
-          {/* AI TRAP DETECTOR CALLOUT (Nếu có bẫy Đúng/Sai học sinh làm sai) */}
-          {gradingResult.trapsDetected.length > 0 && (
+          {/* AI TRAP DETECTOR CALLOUT */}
+          {!answersHidden && gradingResult.trapsDetected.length > 0 && (
             <div className="p-5 rounded-2xl bg-rose-950/30 border border-[#FF2A85]/50 space-y-3">
               <div className="flex items-center gap-2 text-sm font-bold text-[#FF2A85]">
                 <ShieldAlert className="w-5 h-5 text-[#FF2A85]" />
-                <span>AI Trap Detector — Cảnh Báo {gradingResult.trapsDetected.length} Bẫy Mệnh Đề Đúng/Sai Vừa Mắc Phải:</span>
+                <span>
+                  AI Trap Detector — Cảnh Báo {gradingResult.trapsDetected.length} Bẫy Mệnh Đề Đúng/Sai Vừa Mắc Phải:
+                </span>
               </div>
               <p className="text-xs text-rose-200/90 leading-relaxed">
                 Đề thi chuẩn 2025 thường gài bẫy ở các từ khóa tuyệt đối hóa hoặc trạng thái vật lý/môi trường.
@@ -701,9 +1001,9 @@ export default function ExamTakingPage() {
         </section>
       )}
 
-      {/* Main Workspace: Left Question Workspace + Right Question Navigator Grid */}
+      {/* Main Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* LEFT: Current Question Card (8 Cols) */}
+        {/* LEFT: Current Question Card */}
         <div className="lg:col-span-8 space-y-4">
           {currentQuestion && (
             <div className="lab-glass-card rounded-3xl p-6 sm:p-7 border border-slate-800 space-y-6">
@@ -726,7 +1026,7 @@ export default function ExamTakingPage() {
                 </div>
 
                 {/* Score badge in review mode */}
-                {gradingResult && (
+                {gradingResult && !answersHidden && (
                   <div>
                     {gradingResult.questionResults[currentQuestion.orderIndex]?.isCorrect ? (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 text-xs font-mono font-bold">
@@ -736,7 +1036,7 @@ export default function ExamTakingPage() {
                     ) : (
                       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-400 text-xs font-mono font-bold">
                         <XCircle className="w-3.5 h-3.5" /> +
-                        {gradingResult.questionResults[currentQuestion.orderIndex]?.score.toFixed(2)}đ
+                        {(gradingResult.questionResults[currentQuestion.orderIndex]?.score ?? 0).toFixed(2)}đ
                       </span>
                     )}
                   </div>
@@ -748,21 +1048,20 @@ export default function ExamTakingPage() {
                 <ChemFormula content={currentQuestion.stem} />
               </div>
 
-              {/* ======================================================== */}
-              {/* PHẦN I: 4 OPTIONS (A, B, C, D)                           */}
-              {/* ======================================================== */}
+              {/* PHẦN I: 4 OPTIONS */}
               {currentQuestion.partNumber === 1 && currentQuestion.options && (
                 <div className="space-y-3 pt-2">
                   {Object.entries(currentQuestion.options).map(([optKey, optText]) => {
                     const isSelected =
                       part1Answers[String(currentQuestion.orderIndex)] === optKey;
                     const isCorrectAnswer =
+                      !answersHidden &&
                       gradingResult?.questionResults[currentQuestion.orderIndex]?.correctAnswer ===
-                      optKey;
+                        optKey;
 
                     let btnStyle =
                       "bg-slate-950/70 border-slate-800 text-slate-200 hover:border-slate-700 hover:bg-slate-900";
-                    if (gradingResult) {
+                    if (gradingResult && !answersHidden) {
                       if (isCorrectAnswer) {
                         btnStyle =
                           "bg-emerald-500/20 border-emerald-500 text-emerald-200 font-bold";
@@ -794,10 +1093,10 @@ export default function ExamTakingPage() {
                         <div className="flex-1 pt-0.5">
                           <ChemFormula content={optText} />
                         </div>
-                        {gradingResult && isCorrectAnswer && (
+                        {gradingResult && !answersHidden && isCorrectAnswer && (
                           <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
                         )}
-                        {gradingResult && isSelected && !isCorrectAnswer && (
+                        {gradingResult && !answersHidden && isSelected && !isCorrectAnswer && (
                           <XCircle className="w-5 h-5 text-rose-400 shrink-0" />
                         )}
                       </button>
@@ -806,9 +1105,7 @@ export default function ExamTakingPage() {
                 </div>
               )}
 
-              {/* ======================================================== */}
-              {/* PHẦN II: 4 SUB-STATEMENTS a, b, c, d (ĐÚNG / SAI)        */}
-              {/* ======================================================== */}
+              {/* PHẦN II: 4 SUB-STATEMENTS */}
               {currentQuestion.partNumber === 2 && currentQuestion.statements && (
                 <div className="space-y-3.5 pt-2">
                   {currentQuestion.statements.map((stmt) => {
@@ -824,7 +1121,7 @@ export default function ExamTakingPage() {
                       <div
                         key={stmt.key}
                         className={`p-4 rounded-2xl border transition-all ${
-                          subResult
+                          subResult && !answersHidden
                             ? subResult.isMatch
                               ? "bg-emerald-950/20 border-emerald-500/40"
                               : subResult.user === null
@@ -843,7 +1140,6 @@ export default function ExamTakingPage() {
                             </div>
                           </div>
 
-                          {/* Buttons Đúng / Sai & Review Choice Badge */}
                           <div className="flex flex-wrap items-center gap-2 shrink-0 self-end sm:self-center font-mono">
                             {subResult && (
                               <span
@@ -896,8 +1192,8 @@ export default function ExamTakingPage() {
                           </div>
                         </div>
 
-                        {/* Trap explanation in review mode */}
-                        {subResult && !subResult.isMatch && (
+                        {/* Trap explanation in review mode (chỉ hiện khi được phép xem đáp án) */}
+                        {!answersHidden && subResult && !subResult.isMatch && (
                           <div
                             className={`mt-2.5 pt-2 border-t text-[11px] flex items-start gap-2 ${
                               subResult.user === null
@@ -930,15 +1226,13 @@ export default function ExamTakingPage() {
                 </div>
               )}
 
-              {/* ======================================================== */}
-              {/* PHẦN III: SHORT ANSWER INPUT (TỐI ĐA 4 KÝ TỰ SỐ/DẤU)     */}
-              {/* ======================================================== */}
+              {/* PHẦN III: SHORT ANSWER INPUT (TỐI ĐA 8 KÝ TỰ) */}
               {currentQuestion.partNumber === 3 && (
                 <div className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-4 pt-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="font-mono text-amber-400 font-bold flex items-center gap-1.5">
                       <Zap className="w-3.5 h-3.5" />
-                      Ô ĐIỀN ĐÁP ÁN (CHUẨN PHIẾU TRẮC NGHIỆM 2025 - TỐI ĐA 4 KÝ TỰ):
+                      Ô ĐIỀN ĐÁP ÁN (TỐI ĐA 8 KÝ TỰ SỐ/DẤU):
                     </span>
                     <span className="text-slate-400 font-mono text-[11px]">
                       Chỉ cho phép số 0-9, dấu âm &apos;-&apos; và dấu chấm &apos;.&apos; hoặc phẩy &apos;,&apos;
@@ -949,9 +1243,9 @@ export default function ExamTakingPage() {
                     <div className="relative flex-1">
                       <input
                         type="text"
-                        maxLength={4}
-                        placeholder="VD: 12.5"
-                        value={part3Answers[String(currentQuestion.orderIndex)] || ""}
+                        maxLength={8}
+                        placeholder="VD: 10.25"
+                        value={part3Answers[String(currentQuestion.orderIndex)] ?? ""}
                         onChange={(e) =>
                           handleInputPart3(currentQuestion.orderIndex, e.target.value)
                         }
@@ -974,17 +1268,19 @@ export default function ExamTakingPage() {
                           {part3Answers[String(currentQuestion.orderIndex)] || "(Trống)"}
                         </strong>
                       </div>
-                      <div className="text-emerald-400 font-bold">
-                        Đáp án chuẩn xác:{" "}
-                        {gradingResult.questionResults[currentQuestion.orderIndex]?.correctAnswer}
-                      </div>
+                      {!answersHidden && (
+                        <div className="text-emerald-400 font-bold">
+                          Đáp án chuẩn xác:{" "}
+                          {gradingResult.questionResults[currentQuestion.orderIndex]?.correctAnswer}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
               )}
 
               {/* POST-SUBMISSION DETAILED EXPLANATION */}
-              {gradingResult && (
+              {gradingResult && !answersHidden && (
                 <div className="p-5 rounded-2xl bg-slate-950 border border-cyan-500/30 space-y-3 pt-4">
                   <div className="text-xs font-bold text-[#00F5D4] flex items-center gap-2">
                     <Sparkles className="w-4 h-4" />
@@ -1024,21 +1320,27 @@ export default function ExamTakingPage() {
               <div className="flex items-center justify-between pt-4 border-t border-slate-800">
                 <button
                   type="button"
-                  disabled={activeQuestionNumber <= 1}
-                  onClick={() => setActiveQuestionNumber((prev) => Math.max(1, prev - 1))}
+                  disabled={currentQuestionIndex <= 0}
+                  onClick={() => {
+                    const prevQ = sortedQuestions[currentQuestionIndex - 1];
+                    if (prevQ) setActiveQuestionNumber(prevQ.orderIndex);
+                  }}
                   className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-30 text-slate-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" /> Câu Trước
                 </button>
 
                 <span className="text-xs font-mono text-slate-400">
-                  Câu {activeQuestionNumber} / 28
+                  Câu {currentQuestion.orderIndex} ({currentQuestionIndex + 1} / {totalQuestions})
                 </span>
 
                 <button
                   type="button"
-                  disabled={activeQuestionNumber >= 28}
-                  onClick={() => setActiveQuestionNumber((prev) => Math.min(28, prev + 1))}
+                  disabled={currentQuestionIndex >= sortedQuestions.length - 1}
+                  onClick={() => {
+                    const nextQ = sortedQuestions[currentQuestionIndex + 1];
+                    if (nextQ) setActiveQuestionNumber(nextQ.orderIndex);
+                  }}
                   className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-30 text-slate-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
                 >
                   Câu Kế Tiếp <ChevronRight className="w-4 h-4" />
@@ -1048,139 +1350,154 @@ export default function ExamTakingPage() {
           )}
         </div>
 
-        {/* RIGHT: Question Navigator Matrix Grid (4 Cols) */}
+        {/* RIGHT: Dynamic Question Navigator Matrix Grid */}
         <div className="lg:col-span-4 space-y-4">
           <div className="lab-glass-card rounded-3xl p-5 border border-slate-800 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                Bảng Câu Hỏi (28 Câu)
+                Bảng Câu Hỏi ({totalQuestions} Câu)
               </h3>
               <span className="text-xs font-mono text-[#00F5D4] font-bold">
-                {answeredCount}/28 đã làm
+                {answeredCount}/{totalQuestions} đã làm
               </span>
             </div>
 
-            {/* PHẦN I (1 - 18) */}
-            <div className="space-y-2">
-              <div className="text-[11px] font-mono text-[#00F5D4] font-bold flex items-center justify-between">
-                <span>PHẦN I (CÂU 1 - 18):</span>
-                <span className="text-slate-500 font-normal">0.25đ/câu</span>
+            {/* PHẦN I */}
+            {part1Questions.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-[11px] font-mono text-[#00F5D4] font-bold flex items-center justify-between">
+                  <span>
+                    PHẦN I (CÂU {part1Questions[0].orderIndex} - {part1Questions[part1Questions.length - 1].orderIndex}):
+                  </span>
+                  <span className="text-slate-500 font-normal">0.25đ/câu</span>
+                </div>
+                <div className="grid grid-cols-6 gap-1.5">
+                  {part1Questions.map((q) => {
+                    const qNum = q.orderIndex;
+                    const isCurrent = activeQuestionNumber === qNum;
+                    const isAnswered = Boolean(part1Answers[String(qNum)]);
+                    const qResult = gradingResult?.questionResults[qNum];
+
+                    let btnColor = "bg-slate-900 text-slate-400 border-slate-800";
+                    if (gradingResult && !answersHidden) {
+                      btnColor = qResult?.isCorrect
+                        ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/50 font-bold"
+                        : "bg-rose-500/20 text-rose-300 border-rose-500/50";
+                    } else if (isCurrent) {
+                      btnColor = "bg-[#00F5D4] text-slate-950 border-[#00F5D4] font-black shadow-md";
+                    } else if (isAnswered) {
+                      btnColor = "bg-slate-800 text-[#00F5D4] border-cyan-500/40 font-bold";
+                    }
+
+                    return (
+                      <button
+                        key={q.id}
+                        type="button"
+                        onClick={() => setActiveQuestionNumber(qNum)}
+                        className={`h-9 rounded-xl border text-xs font-mono transition cursor-pointer flex items-center justify-center ${btnColor}`}
+                      >
+                        {qNum}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="grid grid-cols-6 gap-1.5">
-                {Array.from({ length: 18 }, (_, i) => i + 1).map((qNum) => {
-                  const isCurrent = activeQuestionNumber === qNum;
-                  const isAnswered = Boolean(part1Answers[String(qNum)]);
-                  const qResult = gradingResult?.questionResults[qNum];
+            )}
 
-                  let btnColor = "bg-slate-900 text-slate-400 border-slate-800";
-                  if (gradingResult) {
-                    btnColor = qResult?.isCorrect
-                      ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/50 font-bold"
-                      : "bg-rose-500/20 text-rose-300 border-rose-500/50";
-                  } else if (isCurrent) {
-                    btnColor = "bg-[#00F5D4] text-slate-950 border-[#00F5D4] font-black shadow-md";
-                  } else if (isAnswered) {
-                    btnColor = "bg-slate-800 text-[#00F5D4] border-cyan-500/40 font-bold";
-                  }
+            {/* PHẦN II */}
+            {part2Questions.length > 0 && (
+              <div className="space-y-2 pt-2 border-t border-slate-800">
+                <div className="text-[11px] font-mono text-[#FF2A85] font-bold flex items-center justify-between">
+                  <span>
+                    PHẦN II: ĐÚNG / SAI ({part2Questions[0].orderIndex} - {part2Questions[part2Questions.length - 1].orderIndex}):
+                  </span>
+                  <span className="text-slate-500 font-normal">Lũy tiến 1.0đ</span>
+                </div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {part2Questions.map((q) => {
+                    const qNum = q.orderIndex;
+                    const isCurrent = activeQuestionNumber === qNum;
+                    const requiredSubs = q.statements?.length || 4;
+                    const subsCount = Object.keys(part2Answers[String(qNum)] || {}).length;
+                    const isFullyAnswered = subsCount >= requiredSubs && requiredSubs > 0;
+                    const qResult = gradingResult?.questionResults[qNum];
 
-                  return (
-                    <button
-                      key={qNum}
-                      type="button"
-                      onClick={() => setActiveQuestionNumber(qNum)}
-                      className={`h-9 rounded-xl border text-xs font-mono transition cursor-pointer flex items-center justify-center ${btnColor}`}
-                    >
-                      {qNum}
-                    </button>
-                  );
-                })}
+                    let btnColor = "bg-slate-900 text-slate-400 border-slate-800";
+                    if (gradingResult && !answersHidden) {
+                      btnColor = qResult?.isCorrect
+                        ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/50 font-bold"
+                        : (qResult?.score || 0) > 0
+                        ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
+                        : "bg-rose-500/20 text-rose-300 border-rose-500/50";
+                    } else if (isCurrent) {
+                      btnColor = "bg-[#FF2A85] text-white border-[#FF2A85] font-black shadow-md";
+                    } else if (isFullyAnswered) {
+                      btnColor = "bg-slate-800 text-[#FF2A85] border-[#FF2A85]/40 font-bold";
+                    } else if (subsCount > 0) {
+                      btnColor = "bg-slate-900 text-slate-300 border-amber-500/40";
+                    }
+
+                    return (
+                      <button
+                        key={q.id}
+                        type="button"
+                        onClick={() => setActiveQuestionNumber(qNum)}
+                        className={`h-9 rounded-xl border text-xs font-mono transition cursor-pointer flex flex-col items-center justify-center ${btnColor}`}
+                      >
+                        <span>{qNum}</span>
+                        {!gradingResult && (
+                          <span className="text-[9px] opacity-70">
+                            {subsCount}/{requiredSubs}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* PHẦN II (19 - 22) */}
-            <div className="space-y-2 pt-2 border-t border-slate-800">
-              <div className="text-[11px] font-mono text-[#FF2A85] font-bold flex items-center justify-between">
-                <span>PHẦN II: ĐÚNG / SAI (19 - 22):</span>
-                <span className="text-slate-500 font-normal">Lũy tiến 1.0đ</span>
+            {/* PHẦN III */}
+            {part3Questions.length > 0 && (
+              <div className="space-y-2 pt-2 border-t border-slate-800">
+                <div className="text-[11px] font-mono text-[#F59E0B] font-bold flex items-center justify-between">
+                  <span>
+                    PHẦN III: ĐIỀN SỐ ({part3Questions[0].orderIndex} - {part3Questions[part3Questions.length - 1].orderIndex}):
+                  </span>
+                  <span className="text-slate-500 font-normal">0.25đ/câu</span>
+                </div>
+                <div className="grid grid-cols-6 gap-1.5">
+                  {part3Questions.map((q) => {
+                    const qNum = q.orderIndex;
+                    const isCurrent = activeQuestionNumber === qNum;
+                    const isAnswered = (part3Answers[String(qNum)] || "").trim().length > 0;
+                    const qResult = gradingResult?.questionResults[qNum];
+
+                    let btnColor = "bg-slate-900 text-slate-400 border-slate-800";
+                    if (gradingResult && !answersHidden) {
+                      btnColor = qResult?.isCorrect
+                        ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/50 font-bold"
+                        : "bg-rose-500/20 text-rose-300 border-rose-500/50";
+                    } else if (isCurrent) {
+                      btnColor = "bg-[#F59E0B] text-slate-950 border-[#F59E0B] font-black shadow-md";
+                    } else if (isAnswered) {
+                      btnColor = "bg-slate-800 text-[#F59E0B] border-amber-500/40 font-bold";
+                    }
+
+                    return (
+                      <button
+                        key={q.id}
+                        type="button"
+                        onClick={() => setActiveQuestionNumber(qNum)}
+                        className={`h-9 rounded-xl border text-xs font-mono transition cursor-pointer flex items-center justify-center ${btnColor}`}
+                      >
+                        {qNum}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="grid grid-cols-4 gap-1.5">
-                {[19, 20, 21, 22].map((qNum) => {
-                  const isCurrent = activeQuestionNumber === qNum;
-                  const subsCount = Object.keys(part2Answers[String(qNum)] || {}).length;
-                  const isFullyAnswered = subsCount === 4;
-                  const qResult = gradingResult?.questionResults[qNum];
-
-                  let btnColor = "bg-slate-900 text-slate-400 border-slate-800";
-                  if (gradingResult) {
-                    btnColor = qResult?.isCorrect
-                      ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/50 font-bold"
-                      : (qResult?.score || 0) > 0
-                      ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
-                      : "bg-rose-500/20 text-rose-300 border-rose-500/50";
-                  } else if (isCurrent) {
-                    btnColor = "bg-[#FF2A85] text-white border-[#FF2A85] font-black shadow-md";
-                  } else if (isFullyAnswered) {
-                    btnColor = "bg-slate-800 text-[#FF2A85] border-[#FF2A85]/40 font-bold";
-                  } else if (subsCount > 0) {
-                    btnColor = "bg-slate-900 text-slate-300 border-amber-500/40";
-                  }
-
-                  return (
-                    <button
-                      key={qNum}
-                      type="button"
-                      onClick={() => setActiveQuestionNumber(qNum)}
-                      className={`h-9 rounded-xl border text-xs font-mono transition cursor-pointer flex flex-col items-center justify-center ${btnColor}`}
-                    >
-                      <span>{qNum}</span>
-                      {!gradingResult && (
-                        <span className="text-[9px] opacity-70">
-                          {subsCount}/4
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* PHẦN III (23 - 28) */}
-            <div className="space-y-2 pt-2 border-t border-slate-800">
-              <div className="text-[11px] font-mono text-[#F59E0B] font-bold flex items-center justify-between">
-                <span>PHẦN III: ĐIỀN SỐ (23 - 28):</span>
-                <span className="text-slate-500 font-normal">0.25đ/câu</span>
-              </div>
-              <div className="grid grid-cols-6 gap-1.5">
-                {[23, 24, 25, 26, 27, 28].map((qNum) => {
-                  const isCurrent = activeQuestionNumber === qNum;
-                  const isAnswered =
-                    (part3Answers[String(qNum)] || "").trim().length > 0;
-                  const qResult = gradingResult?.questionResults[qNum];
-
-                  let btnColor = "bg-slate-900 text-slate-400 border-slate-800";
-                  if (gradingResult) {
-                    btnColor = qResult?.isCorrect
-                      ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/50 font-bold"
-                      : "bg-rose-500/20 text-rose-300 border-rose-500/50";
-                  } else if (isCurrent) {
-                    btnColor = "bg-[#F59E0B] text-slate-950 border-[#F59E0B] font-black shadow-md";
-                  } else if (isAnswered) {
-                    btnColor = "bg-slate-800 text-[#F59E0B] border-amber-500/40 font-bold";
-                  }
-
-                  return (
-                    <button
-                      key={qNum}
-                      type="button"
-                      onClick={() => setActiveQuestionNumber(qNum)}
-                      className={`h-9 rounded-xl border text-xs font-mono transition cursor-pointer flex items-center justify-center ${btnColor}`}
-                    >
-                      {qNum}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            )}
 
             {/* Submit Action */}
             {!gradingResult && (
@@ -1208,7 +1525,7 @@ export default function ExamTakingPage() {
             </div>
 
             <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Bạn đã hoàn thành <strong className="text-[#00F5D4]">{answeredCount} / 28 câu hỏi</strong>.
+              Bạn đã hoàn thành <strong className="text-[#00F5D4]">{answeredCount} / {totalQuestions} câu hỏi</strong>.
               Thời gian làm bài còn lại là <strong>{formatTime(timeLeftSeconds)}</strong>.
               Bạn có chắc chắn muốn nộp bài để hệ thống chấm điểm theo chuẩn Bộ GD&amp;ĐT 2025?
             </p>
@@ -1223,7 +1540,7 @@ export default function ExamTakingPage() {
               </button>
               <button
                 type="button"
-                onClick={handleSubmitExam}
+                onClick={() => void handleSubmitExam(false)}
                 disabled={submitting}
                 className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-black transition cursor-pointer shadow-lg shadow-emerald-500/25"
               >
@@ -1234,23 +1551,24 @@ export default function ExamTakingPage() {
         </div>
       )}
 
-      {/* Live Webcam & Smart Anti-Cheating Guardian */}
-      {!gradingResult && exam && (
+      {/* Live Webcam & Smart Anti-Cheating Guardian (CHỈ mount khi đang làm bài) */}
+      {inActiveExam && exam && (
         <ExamProctorGuard
           examId={exam.id}
           examCode={exam.code}
           classroomId={activeClassroomId}
+          assignmentId={queryAssignmentId}
           studentName={user?.fullName || "Học sinh"}
           studentEmail={user?.email || "student@gmail.com"}
           currentQuestionNumber={activeQuestionNumber}
-          totalQuestions={exam.questions?.length || 28}
+          totalQuestions={totalQuestions}
           timeLeftSeconds={timeLeftSeconds}
           onViolation={(vCount, iScore, log) => {
             setViolationsCount(vCount);
             setIntegrityScore(iScore);
             setProctoringLog(log);
           }}
-          onForceSubmit={handleAutoSubmit}
+          onForceSubmit={() => handleAutoSubmitRef.current()}
           maxViolationsAllowed={3}
         />
       )}

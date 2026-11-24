@@ -2,24 +2,20 @@
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
 import {
-  Camera,
   CameraOff,
   ShieldAlert,
-  AlertTriangle,
   Eye,
-  CheckCircle2,
   Maximize,
   Minimize,
-  Volume2,
   AlertCircle,
   Video,
-  XCircle,
 } from "lucide-react";
 
 interface ExamProctorGuardProps {
   examId: string;
   examCode: string;
   classroomId?: string | null;
+  assignmentId?: string | null;
   studentName?: string;
   studentEmail?: string;
   currentQuestionNumber: number;
@@ -34,6 +30,7 @@ export function ExamProctorGuard({
   examId,
   examCode,
   classroomId,
+  assignmentId,
   studentName = "Học sinh",
   studentEmail = "student@gmail.com",
   currentQuestionNumber,
@@ -57,13 +54,15 @@ export function ExamProctorGuard({
   const [warningMessage, setWarningMessage] = useState("");
   const [teacherMessage, setTeacherMessage] = useState<string | null>(null);
 
-  // Violations log
-  const violationsLogRef = useRef<Array<{ type: string; timestamp: string; detail: string }>>([]);
+  // Violations log (lưu cả detail & details để tương thích mọi giao diện đọc log)
+  const violationsLogRef = useRef<
+    Array<{ type: string; timestamp: string; detail: string; details: string }>
+  >([]);
 
   // Fullscreen state
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  // Tham chiếu giữ trạng thái realtime mới nhất (tránh làm re-create hàm heartbeat mỗi giây)
+  // Ref đồng bộ hóa trạng thái realtime, tránh stale closure & tránh recreate interval
   const latestStateRef = useRef({
     currentQuestionNumber,
     totalQuestions,
@@ -73,25 +72,27 @@ export function ExamProctorGuard({
     streamActive,
   });
 
-  useEffect(() => {
-    latestStateRef.current = {
-      currentQuestionNumber,
-      totalQuestions,
-      timeLeftSeconds,
-      violationsCount,
-      integrityScore,
-      streamActive,
-    };
-  }, [
+  latestStateRef.current = {
     currentQuestionNumber,
     totalQuestions,
     timeLeftSeconds,
     violationsCount,
     integrityScore,
     streamActive,
-  ]);
+  };
 
+  const violationsCountRef = useRef(0);
+  const lastViolationTimestampRef = useRef<number>(0);
+  const hasSentSessionStartRef = useRef(false);
+  const sessionIdRef = useRef<string | null>(null);
+  const forceSubmittedRef = useRef(false);
   const isSendingRef = useRef(false);
+
+  const onViolationRef = useRef(onViolation);
+  onViolationRef.current = onViolation;
+
+  const onForceSubmitRef = useRef(onForceSubmit);
+  onForceSubmitRef.current = onForceSubmit;
 
   // 1. Khởi động Camera Giám thị
   useEffect(() => {
@@ -142,7 +143,9 @@ export function ExamProctorGuard({
 
   // 2. Chụp ảnh Snapshot nén từ Camera
   const captureSnapshot = useCallback((): string | null => {
-    if (!videoRef.current || !canvasRef.current || !streamActive) return null;
+    if (!videoRef.current || !canvasRef.current || !latestStateRef.current.streamActive) {
+      return null;
+    }
 
     try {
       const video = videoRef.current;
@@ -154,7 +157,6 @@ export function ExamProctorGuard({
       canvas.height = 180;
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-      // Thêm timestamp và tên học sinh lên ảnh snapshot
       ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
       ctx.fillRect(0, canvas.height - 24, canvas.width, 24);
       ctx.fillStyle = "#00F5D4";
@@ -165,12 +167,32 @@ export function ExamProctorGuard({
     } catch {
       return null;
     }
-  }, [streamActive]);
+  }, []);
 
-  // 3. Gửi heartbeat / vi phạm về Server
+  // 3. Xác nhận đã tiếp nhận lệnh giáo viên (ngăn lặp WARNING mỗi 6s & ngăn FORCE_SUBMIT bám sang lần thi sau)
+  const ackTeacherAction = useCallback(
+    async (sessionId?: string | null) => {
+      if (!classroomId) return;
+      try {
+        await fetch(`/api/classrooms/${classroomId}/proctoring`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId: sessionId || sessionIdRef.current || undefined,
+            action: "ACK_TEACHER_ACTION",
+          }),
+        });
+      } catch (err) {
+        console.error("Failed to acknowledge teacher action:", err);
+      }
+    },
+    [classroomId]
+  );
+
+  // 4. Gửi heartbeat / vi phạm về Server
   const sendProctorEvent = useCallback(
     async (violationType?: string, violationDetail?: string) => {
-      if (!classroomId) return;
+      if (!classroomId || forceSubmittedRef.current) return;
 
       // Chặn gửi đồng thời nhiều heartbeat trùng lặp (trừ khi có vi phạm khẩn cấp)
       if (isSendingRef.current && !violationType) {
@@ -180,6 +202,10 @@ export function ExamProctorGuard({
       isSendingRef.current = true;
       const snapshot = captureSnapshot();
       const current = latestStateRef.current;
+      const isInitialStart = !hasSentSessionStartRef.current;
+      if (isInitialStart) {
+        hasSentSessionStartRef.current = true;
+      }
 
       try {
         const res = await fetch(`/api/classrooms/${classroomId}/proctoring`, {
@@ -187,6 +213,8 @@ export function ExamProctorGuard({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             examId,
+            assignmentId: assignmentId || undefined,
+            eventType: isInitialStart ? "SESSION_START" : violationType || "HEARTBEAT",
             currentQuestion: current.currentQuestionNumber,
             totalQuestions: current.totalQuestions,
             timeLeftSeconds: current.timeLeftSeconds,
@@ -196,16 +224,30 @@ export function ExamProctorGuard({
             snapshotBase64: snapshot,
             violationType,
             violationDetail,
+            violationDetails: violationDetail,
           }),
         });
 
         const data = await res.json();
         if (data.ok) {
-          if (data.teacherAction === "WARNING" && data.teacherMessage) {
-            setTeacherMessage(data.teacherMessage);
-          } else if (data.teacherAction === "FORCE_SUBMIT") {
-            alert("Giáo viên đã phát lệnh đình chỉ bài thi của bạn do phát hiện vi phạm quy chế!");
-            onForceSubmit();
+          if (data.sessionId) {
+            sessionIdRef.current = data.sessionId;
+          }
+
+          if (data.teacherAction === "WARNING") {
+            await ackTeacherAction(data.sessionId);
+            setTeacherMessage(
+              data.teacherMessage ||
+                "Thầy cô đang quan sát! Đề nghị em tập trung làm bài nghiêm túc."
+            );
+          } else if (data.teacherAction === "FORCE_SUBMIT" && !forceSubmittedRef.current) {
+            forceSubmittedRef.current = true;
+            await ackTeacherAction(data.sessionId);
+            setTeacherMessage(
+              data.teacherMessage ||
+                "Giáo viên đã phát lệnh đình chỉ và thu bài thi ngay lập tức!"
+            );
+            onForceSubmitRef.current();
           }
         }
       } catch (e) {
@@ -214,55 +256,72 @@ export function ExamProctorGuard({
         isSendingRef.current = false;
       }
     },
-    [classroomId, examId, captureSnapshot, onForceSubmit]
+    [classroomId, examId, assignmentId, captureSnapshot, ackTeacherAction]
   );
 
-  // 4. Ghi nhận vi phạm
+  // 5. Ghi nhận vi phạm (chống đúp sự kiện visibilitychange + window.blur trong 1500ms)
   const triggerViolation = useCallback(
     (type: string, detail: string) => {
-      const newCount = violationsCount + 1;
+      if (forceSubmittedRef.current) return;
+
+      const now = Date.now();
+      if (now - lastViolationTimestampRef.current < 1500) {
+        return;
+      }
+      lastViolationTimestampRef.current = now;
+
+      const newCount = violationsCountRef.current + 1;
+      violationsCountRef.current = newCount;
       const newScore = Math.max(0, 100 - newCount * 25);
+
+      latestStateRef.current.violationsCount = newCount;
+      latestStateRef.current.integrityScore = newScore;
 
       setViolationsCount(newCount);
       setIntegrityScore(newScore);
 
       const logItem = {
         type,
-        timestamp: new Date().toLocaleTimeString("vi-VN"),
+        timestamp: new Date().toISOString(),
         detail,
+        details: detail,
       };
       violationsLogRef.current.push(logItem);
 
-      if (onViolation) {
-        onViolation(newCount, newScore, violationsLogRef.current);
+      if (onViolationRef.current) {
+        onViolationRef.current(newCount, newScore, [...violationsLogRef.current]);
       }
 
       setWarningMessage(detail);
       setShowWarningModal(true);
 
       // Gửi sự kiện vi phạm về Server kèm ảnh chụp ngay lập tức
-      sendProctorEvent(type, detail);
+      void sendProctorEvent(type, detail);
 
       // Tự động đình chỉ bài thi nếu vượt quá số lần cho phép
-      if (newCount >= maxViolationsAllowed) {
+      if (newCount >= maxViolationsAllowed && !forceSubmittedRef.current) {
+        forceSubmittedRef.current = true;
         setTimeout(() => {
-          alert(`Bạn đã vi phạm quy chế thi ${newCount} lần (quá giới hạn ${maxViolationsAllowed} lần). Hệ thống tự động thu bài!`);
-          onForceSubmit();
-        }, 3000);
+          onForceSubmitRef.current();
+        }, 2500);
       }
     },
-    [violationsCount, onViolation, sendProctorEvent, maxViolationsAllowed, onForceSubmit]
+    [sendProctorEvent, maxViolationsAllowed]
   );
 
-  // 5. Bắt sự kiện rời khỏi Tab / Thu nhỏ cửa sổ
+  // 6. Bắt sự kiện rời khỏi Tab / Thu nhỏ cửa sổ
   useEffect(() => {
-    let blurStartTime = 0;
+    let hiddenStartTime = 0;
+    let windowBlurStartTime = 0;
 
     const handleVisibilityChange = () => {
       if (document.hidden) {
-        blurStartTime = Date.now();
-      } else {
-        const durationSec = Math.round((Date.now() - blurStartTime) / 1000);
+        hiddenStartTime = Date.now();
+        windowBlurStartTime = 0;
+      } else if (hiddenStartTime > 0) {
+        const durationSec = Math.max(1, Math.round((Date.now() - hiddenStartTime) / 1000));
+        hiddenStartTime = 0;
+        windowBlurStartTime = 0;
         triggerViolation(
           "TAB_SWITCH",
           `Học sinh vừa chuyển sang tab khác hoặc thu nhỏ cửa sổ trong ${durationSec} giây.`
@@ -271,19 +330,21 @@ export function ExamProctorGuard({
     };
 
     const handleWindowBlur = () => {
-      blurStartTime = Date.now();
+      if (!document.hidden) {
+        windowBlurStartTime = Date.now();
+      }
     };
 
     const handleWindowFocus = () => {
-      if (blurStartTime > 0) {
-        const durationSec = Math.round((Date.now() - blurStartTime) / 1000);
+      if (windowBlurStartTime > 0 && !document.hidden) {
+        const durationSec = Math.round((Date.now() - windowBlurStartTime) / 1000);
+        windowBlurStartTime = 0;
         if (durationSec >= 2) {
           triggerViolation(
             "WINDOW_BLUR",
             `Màn hình bài thi bị mất tiêu điểm (mở ứng dụng ngoài hoặc chia đôi màn hình) trong ${durationSec}s.`
           );
         }
-        blurStartTime = 0;
       }
     };
 
@@ -298,7 +359,7 @@ export function ExamProctorGuard({
     };
   }, [triggerViolation]);
 
-  // 6. Chặn Chuột Phải, Copy, Paste, Cắt và các Phím tắt gian lận
+  // 7. Chặn Chuột Phải, Copy, Paste, Cắt và các Phím tắt gian lận
   useEffect(() => {
     const handleContextMenu = (e: MouseEvent) => {
       e.preventDefault();
@@ -323,7 +384,7 @@ export function ExamProctorGuard({
         return false;
       }
 
-      // Chặn Ctrl+C, Ctrl+V, Ctrl+A trên đề thi
+      // Chặn Ctrl+C, Ctrl+V trên đề thi
       if (e.ctrlKey && (e.key === "c" || e.key === "C" || e.key === "v" || e.key === "V")) {
         e.preventDefault();
         triggerViolation("SHORTCUT_COPY", "Sử dụng phím tắt sao chép đề bài.");
@@ -346,19 +407,19 @@ export function ExamProctorGuard({
     };
   }, [triggerViolation]);
 
-  // 7. Fullscreen Detection
+  // 8. Fullscreen Detection
   useEffect(() => {
     const handleFullscreenChange = () => {
       const active = Boolean(document.fullscreenElement);
       setIsFullscreen(active);
-      if (!active && violationsCount > 0) {
+      if (!active && violationsCountRef.current > 0) {
         triggerViolation("FULLSCREEN_EXIT", "Học sinh thoát khỏi chế độ toàn màn hình khi đang làm bài.");
       }
     };
 
     document.addEventListener("fullscreenchange", handleFullscreenChange);
     return () => document.removeEventListener("fullscreenchange", handleFullscreenChange);
-  }, [violationsCount, triggerViolation]);
+  }, [triggerViolation]);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
@@ -368,43 +429,44 @@ export function ExamProctorGuard({
     }
   };
 
-  // 8. Gửi snapshot ngay khi camera sẵn sàng
+  // 9. Gửi snapshot ngay khi camera sẵn sàng
   useEffect(() => {
     if (streamActive && classroomId) {
       const timer = setTimeout(() => {
-        sendProctorEvent();
+        void sendProctorEvent();
       }, 700);
       return () => clearTimeout(timer);
     }
   }, [streamActive, classroomId, sendProctorEvent]);
 
-  // 9. Cập nhật khi thí sinh chuyển câu hỏi (chỉ gửi khi số câu thực sự thay đổi)
+  // 10. Cập nhật khi thí sinh chuyển câu hỏi (chỉ gửi khi số câu thực sự thay đổi)
   const lastQuestionRef = useRef(currentQuestionNumber);
   useEffect(() => {
     if (classroomId && lastQuestionRef.current !== currentQuestionNumber) {
       lastQuestionRef.current = currentQuestionNumber;
-      sendProctorEvent();
+      void sendProctorEvent();
     }
   }, [currentQuestionNumber, classroomId, sendProctorEvent]);
 
-  // 10. Định kỳ gửi heartbeat & ảnh chụp snapshot trực tiếp (mỗi 6 giây)
+  // 11. Định kỳ gửi heartbeat & ảnh chụp snapshot trực tiếp (mỗi 6 giây)
   useEffect(() => {
     if (!classroomId) return;
-    // Gửi ngay 1 nhịp tim ban đầu
-    sendProctorEvent();
+    void sendProctorEvent();
 
     const timer = setInterval(() => {
-      sendProctorEvent();
+      void sendProctorEvent();
     }, 6000);
 
     return () => clearInterval(timer);
   }, [classroomId, sendProctorEvent]);
 
-  // 11. Báo cáo khi học sinh rời khỏi bài thi (đóng tab, chuyển trang, hoặc kết thúc)
+  // 12. Báo cáo khi học sinh rời khỏi bài thi (không gửi nếu đã kết thúc/nộp bài)
   useEffect(() => {
     if (!classroomId) return;
 
     const reportStudentLeave = () => {
+      if (forceSubmittedRef.current) return;
+
       const payload = JSON.stringify({
         examId,
         status: "OFFLINE",
@@ -413,7 +475,8 @@ export function ExamProctorGuard({
 
       try {
         if (navigator.sendBeacon) {
-          navigator.sendBeacon(`/api/classrooms/${classroomId}/proctoring`, payload);
+          const blob = new Blob([payload], { type: "application/json" });
+          navigator.sendBeacon(`/api/classrooms/${classroomId}/proctoring`, blob);
         } else {
           fetch(`/api/classrooms/${classroomId}/proctoring`, {
             method: "POST",
@@ -425,11 +488,9 @@ export function ExamProctorGuard({
       } catch {}
     };
 
-    window.addEventListener("beforeunload", reportStudentLeave);
     window.addEventListener("pagehide", reportStudentLeave);
 
     return () => {
-      window.removeEventListener("beforeunload", reportStudentLeave);
       window.removeEventListener("pagehide", reportStudentLeave);
       reportStudentLeave();
     };
@@ -449,13 +510,15 @@ export function ExamProctorGuard({
           <div key={i} className="text-center font-mono font-black text-sm text-white">
             <div>{studentName}</div>
             <div>{studentEmail}</div>
-            <div>{examCode} • {new Date().toLocaleDateString("vi-VN")}</div>
+            <div>
+              {examCode} • {new Date().toLocaleDateString("vi-VN")}
+            </div>
           </div>
         ))}
       </div>
 
-      {/* Floating Picture-in-Picture Webcam Widget */}
-      <div className="fixed bottom-3 right-3 z-30 flex flex-col items-end gap-2">
+      {/* Floating Picture-in-Picture Webcam Widget (bottom-4 left-4 để tránh đè nút/scrollbar bên phải) */}
+      <div className="fixed bottom-4 left-4 z-30 flex flex-col items-start gap-2">
         <div
           className={`lab-glass-card border shadow-2xl transition-all duration-300 overflow-hidden bg-slate-950/90 ${
             violationsCount > 0
@@ -463,8 +526,8 @@ export function ExamProctorGuard({
               : "border-emerald-500/40 shadow-emerald-950/20"
           } ${
             cameraMinimized
-              ? "w-auto max-w-[calc(100vw-1.5rem)] px-3 py-1.5 rounded-full"
-              : "w-56 sm:w-64 max-w-[calc(100vw-1.5rem)] p-3 rounded-2xl"
+              ? "w-auto max-w-[calc(100vw-2rem)] px-3 py-1.5 rounded-full"
+              : "w-56 sm:w-64 max-w-[calc(100vw-2rem)] p-3 rounded-2xl"
           }`}
         >
           {/* Header / Compact Pill */}
@@ -623,20 +686,22 @@ export function ExamProctorGuard({
       {/* Teacher Custom Message Popup */}
       {teacherMessage && (
         <div className="fixed top-20 right-4 z-50 max-w-sm rounded-2xl p-4 bg-amber-950/90 border-2 border-amber-500 text-white shadow-2xl space-y-2 animate-in slide-in-from-top-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
               <AlertCircle className="w-4 h-4 text-amber-400" />
               LỜI NHẮC TỪ GIÁO VIÊN BỘ MÔN
             </span>
             <button
+              type="button"
               onClick={() => setTeacherMessage(null)}
-              className="text-slate-400 hover:text-white"
+              className="text-slate-400 hover:text-white cursor-pointer"
+              aria-label="Đóng thông báo giáo viên"
             >
               ✕
             </button>
           </div>
           <p className="text-xs text-amber-100 leading-relaxed font-medium">
-            "{teacherMessage}"
+            &quot;{teacherMessage}&quot;
           </p>
         </div>
       )}
