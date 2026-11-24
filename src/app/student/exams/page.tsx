@@ -26,6 +26,7 @@ interface ExamListItem {
   code: string;
   title: string;
   description: string;
+  grade: number;
   durationMinutes: number;
   totalScore: number;
   _count: { questions: number };
@@ -77,10 +78,12 @@ export default function StudentExamsListPage() {
       if (!matchSearch) return false;
 
       if (selectedGrade === "ALL") return true;
-      if (selectedGrade === "10" && (exam.title.includes("10") || exam.description.includes("10"))) return true;
-      if (selectedGrade === "11" && (exam.title.includes("11") || exam.description.includes("11"))) return true;
-      if (selectedGrade === "12" && (exam.title.includes("12") || exam.description.includes("12"))) return true;
-      if (selectedGrade === "TN2025" && (exam.title.includes("2025") || exam.code.includes("2025"))) return true;
+      if (selectedGrade === "TN2025") {
+        return exam.title.includes("2025") || exam.code.includes("2025");
+      }
+      if (["10", "11", "12"].includes(selectedGrade)) {
+        return Number(exam.grade) === Number(selectedGrade);
+      }
 
       return false;
     });
@@ -131,7 +134,7 @@ export default function StudentExamsListPage() {
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
               Cấu trúc chuẩn 2025 gồm 28 câu trong 50 phút với cơ chế chấm điểm lũy tiến Phần II Đúng/Sai
-              và ô trả lời ngắn điền số tối đa 4 ký tự Phần III. Tích hợp AI Trap Detector chỉ rõ bẫy Đúng/Sai,
+              và ô trả lời ngắn điền số tối đa 8 ký tự Phần III. Tích hợp AI Trap Detector chỉ rõ bẫy Đúng/Sai,
               hướng dẫn giải theo 4 Định luật Bảo toàn và tính năng <strong className="text-white font-semibold">Xuất đề in ấn A4 / Word chuẩn Bộ</strong>.
             </p>
           </div>
@@ -149,7 +152,7 @@ export default function StudentExamsListPage() {
           </div>
           <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800">
             <span className="text-[#F59E0B] font-bold block mb-1">PHẦN III (Câu 23 - 28):</span>
-            <span className="text-slate-300">6 câu trả lời ngắn điền số (Tối đa 4 ký tự số, 0.25đ/câu = 1.5đ)</span>
+            <span className="text-slate-300">6 câu trả lời ngắn điền số (Hỗ trợ số âm &amp; thập phân, tối đa 8 ký tự, 0.25đ/câu = 1.5đ)</span>
           </div>
         </div>
 

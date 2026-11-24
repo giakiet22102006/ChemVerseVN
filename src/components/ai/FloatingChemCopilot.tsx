@@ -7,7 +7,6 @@ import {
   ArrowUpRight,
   Bot,
   Loader2,
-  Lock,
   MessageSquarePlus,
   Send,
   Sparkles,
@@ -33,6 +32,7 @@ const CONTEXT_LABELS: Record<string, string> = {
   "virtual-lab": "Phòng thí nghiệm ảo",
   "reaction-chain": "Chuỗi phản ứng",
   "molecular-3d": "Mô hình phân tử 3D",
+  "exam-review": "Xem lại bài thi",
   classroom: "Quản lý lớp học",
   "teacher-dashboard": "Bảng điều khiển Giáo viên",
   global: "Trợ lý ChemVerse toàn cục",
@@ -46,6 +46,17 @@ function derivePageContext(pathname: string): AiPageContext {
         route: pathname,
         entityType: "lesson",
         entityId: decodeURIComponent(slugSegment),
+      };
+    }
+  }
+
+  if (pathname.startsWith("/student/exam/")) {
+    const examSegment = pathname.slice("/student/exam/".length).split("/")[0];
+    if (examSegment) {
+      return {
+        route: pathname,
+        entityType: "exam-review",
+        entityId: decodeURIComponent(examSegment),
       };
     }
   }
@@ -85,7 +96,8 @@ export function FloatingChemCopilot() {
   const pathname = usePathname() ?? "";
 
   const [isOpen, setIsOpen] = useState(false);
-  const [showExamNotice, setShowExamNotice] = useState(false);
+  const [inActiveExam, setInActiveExam] = useState(false);
+  const [hasExamSignal, setHasExamSignal] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [messages, setMessages] = useState<CopilotMessage[]>([]);
   const [inputValue, setInputValue] = useState("");
@@ -96,8 +108,68 @@ export function FloatingChemCopilot() {
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const loadedContextKeyRef = useRef<string | null>(null);
 
-  const isAuthPage = pathname.startsWith("/auth/");
-  const isExamRoom = pathname.startsWith("/student/exam/");
+  const isAuthPage = pathname === "/auth" || pathname.startsWith("/auth/");
+  const isAdminPortal = pathname.startsWith("/admin-portal");
+  const isExamRoute =
+    pathname.startsWith("/student/exam/") || pathname.startsWith("/student/exams/");
+
+  // Lắng nghe sự kiện chemverse:exam-state & đọc dataset.inActiveExam để khóa/mở khóa AI tức thời
+  useEffect(() => {
+    const syncFromDom = () => {
+      if (typeof document === "undefined") return;
+      const val = document.body.dataset.inActiveExam;
+      if (val === "true") {
+        setInActiveExam(true);
+        setHasExamSignal(true);
+      } else if (val === "false") {
+        setInActiveExam(false);
+        setHasExamSignal(true);
+      } else {
+        setInActiveExam(false);
+        setHasExamSignal(false);
+      }
+    };
+
+    syncFromDom();
+
+    const handleExamState = (event: Event) => {
+      const custom = event as CustomEvent<{ inActiveExam?: boolean }>;
+      if (typeof custom.detail?.inActiveExam === "boolean") {
+        setInActiveExam(custom.detail.inActiveExam);
+        setHasExamSignal(true);
+      } else {
+        syncFromDom();
+      }
+    };
+
+    window.addEventListener("chemverse:exam-state", handleExamState);
+    return () => window.removeEventListener("chemverse:exam-state", handleExamState);
+  }, []);
+
+  useEffect(() => {
+    if (!isExamRoute) {
+      setInActiveExam(false);
+      setHasExamSignal(false);
+      return;
+    }
+
+    if (typeof document !== "undefined") {
+      const val = document.body.dataset.inActiveExam;
+      if (val === "true") {
+        setInActiveExam(true);
+        setHasExamSignal(true);
+      } else if (val === "false") {
+        setInActiveExam(false);
+        setHasExamSignal(true);
+      } else {
+        // Trên route phòng thi nhưng chưa có tín hiệu review -> mặc định khóa để không lộ flash
+        setInActiveExam(true);
+        setHasExamSignal(false);
+      }
+    }
+  }, [pathname, isExamRoute]);
+
+  const isExamBlocked = inActiveExam || (isExamRoute && !hasExamSignal);
 
   const pageContext = useMemo(() => derivePageContext(pathname), [pathname]);
 
@@ -120,13 +192,12 @@ export function FloatingChemCopilot() {
     [endpoint, pageContext.entityType, pageContext.entityId]
   );
 
-  // Tự động đóng drawer nếu người dùng bước vào phòng thi
+  // Tự động đóng drawer nếu bước vào phòng thi hoặc trang bị chặn
   useEffect(() => {
-    if (isExamRoom) {
+    if (isExamBlocked || isAuthPage || isAdminPortal) {
       setIsOpen(false);
-      setShowExamNotice(false);
     }
-  }, [isExamRoom]);
+  }, [isExamBlocked, isAuthPage, isAdminPortal]);
 
   // Cuộn xuống cuối khi có tin nhắn mới
   useEffect(() => {
@@ -137,7 +208,7 @@ export function FloatingChemCopilot() {
 
   // Nạp lại lịch sử hội thoại khi mở drawer hoặc chuyển pathname sang ngữ cảnh khác
   const loadConversationHistory = useCallback(async () => {
-    if (!user || isExamRoom) return;
+    if (!user || isExamBlocked || isAuthPage || isAdminPortal) return;
 
     setIsFetchingHistory(true);
     setErrorText(null);
@@ -179,13 +250,30 @@ export function FloatingChemCopilot() {
     } finally {
       setIsFetchingHistory(false);
     }
-  }, [user, isExamRoom, endpoint, pageContext.entityType, pageContext.entityId, contextKey]);
+  }, [
+    user,
+    isExamBlocked,
+    isAuthPage,
+    isAdminPortal,
+    endpoint,
+    pageContext.entityType,
+    pageContext.entityId,
+    contextKey,
+  ]);
 
   useEffect(() => {
-    if (!isOpen || !user || isExamRoom || isAuthPage) return;
+    if (!isOpen || !user || isExamBlocked || isAuthPage || isAdminPortal) return;
     if (loadedContextKeyRef.current === contextKey) return;
     void loadConversationHistory();
-  }, [isOpen, user, isExamRoom, isAuthPage, contextKey, loadConversationHistory]);
+  }, [
+    isOpen,
+    user,
+    isExamBlocked,
+    isAuthPage,
+    isAdminPortal,
+    contextKey,
+    loadConversationHistory,
+  ]);
 
   const handleNewConversation = () => {
     setConversationId(null);
@@ -197,7 +285,7 @@ export function FloatingChemCopilot() {
   const handleSendMessage = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const trimmed = inputValue.trim();
-    if (!trimmed || isSending || isExamRoom || !user) return;
+    if (!trimmed || isSending || isExamBlocked || !user) return;
 
     const tempUserMsg: CopilotMessage = {
       id: `local-${Date.now()}`,
@@ -254,35 +342,9 @@ export function FloatingChemCopilot() {
     }
   };
 
-  if (isLoading || !user || isAuthPage) {
+  // Ẩn hoàn toàn trên trang Auth, Admin Portal và khi đang trong phòng thi hoạt động
+  if (isLoading || !user || isAuthPage || isAdminPortal || isExamBlocked) {
     return null;
-  }
-
-  // Chế độ chống gian lận trong phòng thi
-  if (isExamRoom) {
-    return (
-      <div className="fixed bottom-5 right-5 z-40 flex flex-col items-end gap-2 max-w-[calc(100vw-2rem)]">
-        {showExamNotice && (
-          <div className="rounded-xl border border-amber-500/40 bg-slate-950/95 px-3.5 py-2.5 text-xs text-amber-200 shadow-xl backdrop-blur-md max-w-[280px]">
-            <div className="flex items-start gap-2">
-              <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
-              <span>
-                Trợ lý AI tạm khóa trong phòng thi (chỉ mở sau khi nộp bài)
-              </span>
-            </div>
-          </div>
-        )}
-        <button
-          type="button"
-          onClick={() => setShowExamNotice((prev) => !prev)}
-          title="Trợ lý AI tạm khóa trong phòng thi (chỉ mở sau khi nộp bài)"
-          aria-label="Trợ lý AI tạm khóa trong phòng thi"
-          className="w-12 h-12 rounded-full z-40 flex items-center justify-center border border-amber-500/40 bg-slate-900/90 text-amber-400 shadow-lg hover:bg-slate-800 transition-colors"
-        >
-          <Lock className="w-5 h-5" />
-        </button>
-      </div>
-    );
   }
 
   const contextLabel =
