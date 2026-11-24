@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { TextbookSeries } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 
@@ -6,22 +7,25 @@ export const dynamic = "force-dynamic";
 
 /**
  * GET /api/teacher/my-exams
- * Lấy danh sách đề thi do giáo viên hiện tại tạo
+ * Lấy danh sách đề thi do giáo viên hiện tại tạo (hoặc toàn bộ nếu ADMIN)
  */
 export async function GET(req: NextRequest) {
-  const auth = await requireAuthenticatedApi(req, ["TEACHER"]);
+  const auth = await requireAuthenticatedApi(req, ["TEACHER", "ADMIN"]);
   if (!auth.ok) {
     return auth.response;
   }
 
   try {
+    const isAdmin = auth.user.role === "ADMIN";
     const exams = await prisma.exam.findMany({
-      where: {
-        OR: [
-          { createdById: auth.user.id },
-          { isPublished: true },
-        ],
-      },
+      where: isAdmin
+        ? {}
+        : {
+            OR: [
+              { createdById: auth.user.id },
+              { isPublished: true },
+            ],
+          },
       include: {
         _count: {
           select: {
@@ -31,7 +35,7 @@ export async function GET(req: NextRequest) {
         },
       },
       orderBy: { createdAt: "desc" },
-      take: 50,
+      take: isAdmin ? 100 : 50,
     });
 
     return NextResponse.json({
@@ -47,7 +51,8 @@ export async function GET(req: NextRequest) {
         totalScore: ex.totalScore,
         isPublished: ex.isPublished,
         isAiGenerated: ex.isAiGenerated,
-        isMine: ex.createdById === auth.user.id,
+        isMine: isAdmin || ex.createdById === auth.user.id,
+        canEdit: isAdmin || ex.createdById === auth.user.id,
         questionCount: ex._count.questions,
         submissionCount: ex._count.submissions,
         createdAt: ex.createdAt.toISOString(),
@@ -63,11 +68,100 @@ export async function GET(req: NextRequest) {
 }
 
 /**
+ * POST /api/teacher/my-exams
+ * Khởi tạo đề thi nháp (manual draft) để giáo viên biên tập câu hỏi tại /teacher/questions?examId=...
+ */
+export async function POST(req: NextRequest) {
+  const auth = await requireAuthenticatedApi(req, ["TEACHER", "ADMIN"]);
+  if (!auth.ok) {
+    return auth.response;
+  }
+
+  try {
+    const body = await req.json();
+    const title = String(body.title || "").trim();
+    const description = String(
+      body.description || "Đề thi Hóa học chuẩn cấu trúc THPT 2025 (Soạn thảo thủ công)."
+    ).trim();
+    const grade = [10, 11, 12].includes(Number(body.grade)) ? Number(body.grade) : 12;
+    const validSeries: TextbookSeries[] = ["KNTT", "CTST", "CD"];
+    const textbookSeries: TextbookSeries = validSeries.includes(body.textbookSeries)
+      ? body.textbookSeries
+      : TextbookSeries.KNTT;
+    const durationMinutes =
+      Number(body.durationMinutes) >= 5 && Number(body.durationMinutes) <= 300
+        ? Math.round(Number(body.durationMinutes))
+        : 50;
+
+    if (!title) {
+      return NextResponse.json(
+        { ok: false, error: "Tiêu đề đề thi không được để trống." },
+        { status: 400 }
+      );
+    }
+
+    if (body.isPublished === true) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "Không thể xuất bản ngay đề thi 0 câu hỏi. Hãy tạo bản nháp và thêm câu hỏi trước.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const requestedCode = body.code
+      ? String(body.code)
+          .trim()
+          .toUpperCase()
+          .replace(/[^A-Z0-9_-]/g, "")
+          .slice(0, 32)
+      : "";
+    const code = requestedCode || `CV-${new Date().getFullYear()}-${randomSuffix}`;
+
+    const exam = await prisma.exam.create({
+      data: {
+        code,
+        title,
+        description,
+        grade,
+        textbookSeries,
+        durationMinutes,
+        isPublished: false,
+        isAiGenerated: false,
+        createdById: auth.user.id,
+      },
+    });
+
+    return NextResponse.json(
+      {
+        ok: true,
+        exam: {
+          ...exam,
+          questionCount: 0,
+          createdAt: exam.createdAt.toISOString(),
+        },
+        editQuestionsUrl: `/teacher/questions?examId=${exam.id}`,
+        message: `Đã khởi tạo đề thi nháp "${exam.title}" (${exam.code}).`,
+      },
+      { status: 201 }
+    );
+  } catch (err: any) {
+    console.error("[POST /api/teacher/my-exams] Error:", err);
+    return NextResponse.json(
+      { ok: false, error: "Lỗi khi khởi tạo đề thi mới: " + (err?.message || "Không xác định") },
+      { status: 500 }
+    );
+  }
+}
+
+/**
  * DELETE /api/teacher/my-exams
- * Xóa đề thi do chính giáo viên tạo
+ * Xóa đề thi do chính giáo viên tạo (hoặc ADMIN)
  */
 export async function DELETE(req: NextRequest) {
-  const auth = await requireAuthenticatedApi(req, ["TEACHER"]);
+  const auth = await requireAuthenticatedApi(req, ["TEACHER", "ADMIN"]);
   if (!auth.ok) {
     return auth.response;
   }
@@ -94,7 +188,7 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
-    if (!exam.createdById || exam.createdById !== auth.user.id) {
+    if (auth.user.role !== "ADMIN" && (!exam.createdById || exam.createdById !== auth.user.id)) {
       return NextResponse.json(
         { ok: false, error: "Bạn chỉ có quyền xóa đề thi do chính mình tạo (không được xóa đề thi hệ thống)." },
         { status: 403 }

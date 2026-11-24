@@ -6,6 +6,7 @@ import {
   computeClassroomMisconceptions,
   generateUniqueClassCode,
   resolveClassroomByIdOrCode,
+  validateAnnouncementAttachmentUrl,
 } from "@/lib/classroom-helpers";
 import { TextbookSeries } from "@prisma/client";
 
@@ -119,10 +120,42 @@ export async function GET(
       );
     }
 
+    // Học sinh đang chờ duyệt (PENDING) KHÔNG được xem thông báo, bài tập hay bảng điểm lớp
+    if (auth.user.role === "STUDENT" && myMembership?.status === "PENDING") {
+      return NextResponse.json({
+        ok: true,
+        pendingApproval: true,
+        classroom: {
+          id: classroom.id,
+          name: classroom.name,
+          classCode: classroom.classCode,
+          grade: classroom.grade,
+          textbookSeries: classroom.textbookSeries,
+          teacherName: classroom.teacher.fullName,
+        },
+        myMembership: {
+          id: myMembership.id,
+          status: myMembership.status,
+          joinedAt: myMembership.joinedAt.toISOString(),
+        },
+        members: [],
+        assignments: [],
+        announcements: [],
+        gradebook: null,
+        leaderboard: [],
+        myRanking: null,
+        misconceptions: [],
+      });
+    }
+
+    const isStudentViewer = auth.user.role === "STUDENT";
     const gradebook = await computeClassroomGradebookAndRankings(classroom.id);
-    const misconceptions = await computeClassroomMisconceptions(classroom.id);
+    const misconceptions = isStudentViewer
+      ? []
+      : await computeClassroomMisconceptions(classroom.id);
     const myRankRow =
       gradebook?.students.find((s) => s.studentId === auth.user.id) || null;
+    const approvedCount = classroom.members.filter((m) => m.status === "APPROVED").length;
 
     // Bổ sung thông tin bài nộp của từng bài tập
     const enrichedAssignments = classroom.assignments.map((a) => {
@@ -134,6 +167,8 @@ export async function GET(
         ).length || 0;
 
       const isOverdue = new Date().getTime() > a.dueDate.getTime();
+      const maxAttempts = a.maxAttempts ?? 1;
+      const attemptsCount = mySubGrade?.attemptsCount || (mySubGrade?.submitted ? 1 : 0);
 
       return {
         id: a.id,
@@ -145,16 +180,16 @@ export async function GET(
         dueDate: a.dueDate.toISOString(),
         allowLateSubmission: a.allowLateSubmission,
         showAnswerAfterSubmit: a.showAnswerAfterSubmit,
-        maxAttempts: a.maxAttempts ?? 1,
+        maxAttempts,
         gradingMethod: a.gradingMethod ?? "HIGHEST",
-        myAttemptsCount: mySubGrade?.attemptsCount || (mySubGrade?.submitted ? 1 : 0),
-        canRetake: (a.maxAttempts ?? 1) === 0 || (mySubGrade?.attemptsCount || (mySubGrade?.submitted ? 1 : 0)) < (a.maxAttempts ?? 1),
-        remainingAttempts: (a.maxAttempts ?? 1) === 0 ? null : Math.max(0, (a.maxAttempts ?? 1) - (mySubGrade?.attemptsCount || (mySubGrade?.submitted ? 1 : 0))),
+        myAttemptsCount: attemptsCount,
+        canRetake: maxAttempts === 0 || attemptsCount < maxAttempts,
+        remainingAttempts: maxAttempts === 0 ? null : Math.max(0, maxAttempts - attemptsCount),
         createdAt: a.createdAt.toISOString(),
         isOverdue,
-        canSubmit: (!isOverdue || a.allowLateSubmission) && ((a.maxAttempts ?? 1) === 0 || (mySubGrade?.attemptsCount || (mySubGrade?.submitted ? 1 : 0)) < (a.maxAttempts ?? 1)),
+        canSubmit: (!isOverdue || a.allowLateSubmission) && (maxAttempts === 0 || attemptsCount < maxAttempts),
         submittedStudentsCount,
-        totalStudentsCount: classroom.members.length,
+        totalStudentsCount: isStudentViewer ? approvedCount : classroom.members.length,
         exam: {
           id: a.exam.id,
           code: a.exam.code,
@@ -170,8 +205,49 @@ export async function GET(
       };
     });
 
+    const visibleMembers = isStudentViewer
+      ? classroom.members.filter((m) => m.status === "APPROVED")
+      : classroom.members;
+
+    const sanitizedGradebook = isStudentViewer
+      ? gradebook
+        ? {
+            classroomId: gradebook.classroomId,
+            classroomName: gradebook.classroomName,
+            classCode: gradebook.classCode,
+            grade: gradebook.grade,
+            textbookSeries: gradebook.textbookSeries,
+            totalMembers: gradebook.totalMembers,
+            approvedMembersCount: gradebook.approvedMembersCount,
+            pendingMembersCount: gradebook.pendingMembersCount,
+            totalAssignments: gradebook.totalAssignments,
+            classAverageScore: gradebook.classAverageScore,
+            highestStudentAverage: gradebook.highestStudentAverage,
+            overallCompletionRate: gradebook.overallCompletionRate,
+            assignments: gradebook.assignments,
+          }
+        : null
+      : gradebook;
+
+    const leaderboardRows = isStudentViewer
+      ? (gradebook?.students || [])
+          .filter((s) => s.membershipStatus === "APPROVED")
+          .map((s) => ({
+            rank: s.rank,
+            studentId: s.studentId,
+            fullName: s.fullName,
+            grade: s.grade,
+            completedAssignments: s.completedAssignments,
+            totalAssignments: s.totalAssignments,
+            completionRate: s.completionRate,
+            averageScore: s.averageScore,
+            highestScore: s.highestScore,
+          }))
+      : gradebook?.students || [];
+
     return NextResponse.json({
       ok: true,
+      pendingApproval: false,
       classroom: {
         id: classroom.id,
         name: classroom.name,
@@ -180,6 +256,7 @@ export async function GET(
         textbookSeries: classroom.textbookSeries,
         description: classroom.description,
         teacherId: classroom.teacherId,
+        teacherName: classroom.teacher.fullName,
         teacher: classroom.teacher,
         isActive: classroom.isActive,
         createdAt: classroom.createdAt.toISOString(),
@@ -191,7 +268,7 @@ export async function GET(
             joinedAt: myMembership.joinedAt.toISOString(),
           }
         : null,
-      members: classroom.members.map((m) => {
+      members: visibleMembers.map((m) => {
         const studentStats = gradebook?.students.find((s) => s.studentId === m.studentId);
         return {
           id: m.id,
@@ -199,7 +276,14 @@ export async function GET(
           studentId: m.studentId,
           status: m.status,
           joinedAt: m.joinedAt.toISOString(),
-          student: m.student,
+          student: isStudentViewer
+            ? {
+                id: m.student.id,
+                fullName: m.student.fullName,
+                grade: m.student.grade,
+                textbookSeries: m.student.textbookSeries,
+              }
+            : m.student,
           stats: studentStats
             ? {
                 rank: studentStats.rank,
@@ -212,17 +296,26 @@ export async function GET(
         };
       }),
       assignments: enrichedAssignments,
-      announcements: classroom.announcements.map((ann) => ({
-        id: ann.id,
-        classroomId: ann.classroomId,
-        authorId: ann.authorId,
-        content: ann.content,
-        attachmentUrl: ann.attachmentUrl,
-        createdAt: ann.createdAt.toISOString(),
-        author: ann.author,
-      })),
-      gradebook,
-      leaderboard: gradebook?.students || [],
+      announcements: classroom.announcements.map((ann) => {
+        const urlCheck = validateAnnouncementAttachmentUrl(ann.attachmentUrl);
+        return {
+          id: ann.id,
+          classroomId: ann.classroomId,
+          authorId: ann.authorId,
+          content: ann.content,
+          attachmentUrl: urlCheck.ok ? urlCheck.url : null,
+          createdAt: ann.createdAt.toISOString(),
+          author: isStudentViewer
+            ? {
+                id: ann.author.id,
+                fullName: ann.author.fullName,
+                role: ann.author.role,
+              }
+            : ann.author,
+        };
+      }),
+      gradebook: sanitizedGradebook,
+      leaderboard: leaderboardRows,
       myRanking: myRankRow,
       misconceptions,
     });

@@ -115,6 +115,14 @@ export async function PUT(
     const grade = body.grade !== undefined ? Number(body.grade) : undefined;
     const textbookSeries = body.textbookSeries as TextbookSeries | undefined;
     const isEmailVerified = body.isEmailVerified !== undefined ? Boolean(body.isEmailVerified) : undefined;
+    const isLocked = body.isLocked !== undefined ? Boolean(body.isLocked) : undefined;
+
+    if (role !== undefined && !Object.values(Role).includes(role)) {
+      return NextResponse.json(
+        { ok: false, error: "Vai trò (role) không hợp lệ." },
+        { status: 400 }
+      );
+    }
 
     const existing = await prisma.user.findUnique({ where: { id } });
     if (!existing) {
@@ -124,24 +132,72 @@ export async function PUT(
       );
     }
 
-    // Không cho phép tự hạ quyền Admin của chính mình nếu là Admin duy nhất
+    // Không cho phép tự hạ quyền hoặc tự khóa Admin đang vận hành
     if (existing.id === auth.user.id && role && role !== Role.ADMIN) {
       return NextResponse.json(
         { ok: false, error: "Không thể tự giáng quyền tài khoản Admin đang vận hành." },
         { status: 400 }
       );
     }
+    if (existing.id === auth.user.id && isLocked === true) {
+      return NextResponse.json(
+        { ok: false, error: "Không thể tự khóa tài khoản Admin đang đăng nhập." },
+        { status: 400 }
+      );
+    }
 
-    const updated = await prisma.user.update({
-      where: { id },
-      data: {
-        ...(fullName !== undefined && { fullName }),
-        ...(role !== undefined && { role }),
-        ...(grade !== undefined && { grade }),
-        ...(textbookSeries !== undefined && { textbookSeries }),
-        ...(isEmailVerified !== undefined && { isEmailVerified }),
-      },
+    const roleChanged = role !== undefined && role !== existing.role;
+    const lockChanged = isLocked !== undefined && isLocked !== existing.isLocked;
+    const shouldRevokeSession = roleChanged || lockChanged || isLocked === true;
+    const now = new Date();
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const nextUser = await tx.user.update({
+        where: { id },
+        data: {
+          ...(fullName !== undefined && { fullName }),
+          ...(role !== undefined && { role }),
+          ...(grade !== undefined && { grade }),
+          ...(textbookSeries !== undefined && { textbookSeries }),
+          ...(isEmailVerified !== undefined && { isEmailVerified }),
+          ...(isLocked !== undefined && { isLocked }),
+          ...(shouldRevokeSession && {
+            activeSessionId: null,
+            activeDeviceFingerprint: null,
+          }),
+        },
+      });
+
+      if (shouldRevokeSession) {
+        await tx.sessionLog.updateMany({
+          where: {
+            userId: id,
+            status: SessionStatus.ACTIVE,
+          },
+          data: {
+            status: SessionStatus.LOGGED_OUT,
+            logoutAt: now,
+            revokedByDevice: `Admin (${auth.user.email}) thay đổi quyền/trạng thái tài khoản`,
+          },
+        });
+      }
+
+      return nextUser;
     });
+
+    if (shouldRevokeSession && existing.activeSessionId) {
+      broadcastUserSessionRevocation(id, {
+        reason: isLocked ? "EMERGENCY_ACCOUNT_LOCK" : "ADMIN_FORCE_REVOKE",
+        userId: id,
+        deviceName: "Admin Portal",
+        browser: "Security Console",
+        os: "System",
+        ipAddress: "Admin Action",
+        loginTime: now.toISOString(),
+        alertMessage:
+          "Quyền hạn hoặc trạng thái tài khoản của bạn vừa được Quản trị viên cập nhật. Vui lòng đăng nhập lại.",
+      });
+    }
 
     return NextResponse.json({
       ok: true,
@@ -154,6 +210,8 @@ export async function PUT(
         grade: updated.grade,
         textbookSeries: updated.textbookSeries,
         isEmailVerified: updated.isEmailVerified,
+        isLocked: updated.isLocked,
+        activeSessionId: updated.activeSessionId,
       },
     });
   } catch (error) {
