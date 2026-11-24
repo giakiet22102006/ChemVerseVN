@@ -73,7 +73,7 @@ function LoginContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: email.trim().toLowerCase(),
-          password: password.trim(),
+          password,
           deviceInfo: currentDevice,
         }),
       });
@@ -113,10 +113,10 @@ function LoginContent() {
   };
 
   return (
-    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-12 lg:py-16">
+    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-12 lg:py-16">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        {/* Cột trái: Thông tin nền tảng giáo dục */}
-        <section className="lg:col-span-5 space-y-6">
+        {/* Cột trái trên desktop / xuống dưới trên mobile: Thông tin nền tảng giáo dục */}
+        <section className="order-2 lg:order-1 lg:col-span-5 space-y-6 min-w-0">
           <div className="space-y-4">
             <Link href="/" className="inline-flex items-center gap-2.5 group">
               <div className="w-10 h-10 rounded-2xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4] group-hover:scale-105 transition shadow-lg shadow-[#00F5D4]/15">
@@ -161,8 +161,8 @@ function LoginContent() {
           </div>
         </section>
 
-        {/* Cột phải: Form Đăng nhập sạch sẽ, chuyên nghiệp */}
-        <section className="lg:col-span-7">
+        {/* Cột phải trên desktop / lên đầu trên mobile: Form Đăng nhập sạch sẽ, chuyên nghiệp */}
+        <section className="order-1 lg:order-2 lg:col-span-7 min-w-0">
           <form
             onSubmit={handleSubmit}
             className="lab-glass-card rounded-3xl p-6 sm:p-10 space-y-5 border border-slate-700/80 shadow-2xl"
