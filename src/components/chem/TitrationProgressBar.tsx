@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { Droplet, FlaskConical, Gauge, Sparkles } from "lucide-react";
 
 export interface TitrationProgressBarProps {
@@ -21,6 +21,8 @@ export function TitrationProgressBar({
   className = "",
 }: TitrationProgressBarProps) {
   const [activeTab, setActiveTab] = useState<"combined" | "burette" | "flask">(variant);
+  const rawClipId = useId();
+  const flaskClipId = `flaskClip-${rawClipId.replace(/:/g, "")}`;
 
   const percentage = Math.min(100, Math.max(0, Math.round((answeredCount / Math.max(1, totalQuestions)) * 100)));
   const isEndpointReached = percentage >= 100;
@@ -75,17 +77,17 @@ export function TitrationProgressBar({
     <div className={`lab-glass-card rounded-2xl p-5 border border-cyan-500/30 ${className}`}>
       {/* Header bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
           <div
-            className="w-3 h-3 rounded-full animate-ping"
+            className="w-3 h-3 rounded-full animate-ping shrink-0"
             style={{ backgroundColor: liquid.primaryColor }}
           />
-          <div>
-            <div className="text-xs font-mono font-bold uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
+          <div className="min-w-0">
+            <div className="text-xs font-mono font-bold uppercase tracking-wider text-slate-200 flex flex-wrap items-center gap-1.5">
               <span>{title}</span>
               {isEndpointReached && (
-                <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-[#FF2A85]/20 text-[#FF2A85] border border-[#FF2A85]/40 animate-pulse font-mono font-bold">
-                  <Sparkles className="w-3 h-3" /> ĐIỂM TƯƠNG ĐƯƠNG PHENOLPHTHALEIN
+                <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-[#FF2A85]/20 text-[#FF2A85] border border-[#FF2A85]/40 animate-pulse font-mono font-bold shrink-0 whitespace-nowrap">
+                  <Sparkles className="w-3 h-3 shrink-0" /> ĐIỂM TƯƠNG ĐƯƠNG PHENOLPHTHALEIN
                 </span>
               )}
             </div>
@@ -96,11 +98,11 @@ export function TitrationProgressBar({
         </div>
 
         {/* View Switcher: Combined / Burette / Flask */}
-        <div className="flex items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-800 text-[11px] font-mono">
+        <div className="flex flex-wrap items-center gap-2 bg-slate-900/80 p-1 rounded-xl border border-slate-800 text-[11px] font-mono">
           <button
             type="button"
             onClick={() => setActiveTab("combined")}
-            className={`px-2.5 py-1 rounded-lg transition ${
+            className={`px-2.5 py-1 rounded-lg transition whitespace-nowrap cursor-pointer ${
               activeTab === "combined"
                 ? "bg-[#00F5D4]/20 text-[#00F5D4] font-bold"
                 : "text-slate-400 hover:text-white"
@@ -111,7 +113,7 @@ export function TitrationProgressBar({
           <button
             type="button"
             onClick={() => setActiveTab("burette")}
-            className={`px-2.5 py-1 rounded-lg transition ${
+            className={`px-2.5 py-1 rounded-lg transition whitespace-nowrap cursor-pointer ${
               activeTab === "burette"
                 ? "bg-[#00F5D4]/20 text-[#00F5D4] font-bold"
                 : "text-slate-400 hover:text-white"
@@ -122,7 +124,7 @@ export function TitrationProgressBar({
           <button
             type="button"
             onClick={() => setActiveTab("flask")}
-            className={`px-2.5 py-1 rounded-lg transition ${
+            className={`px-2.5 py-1 rounded-lg transition whitespace-nowrap cursor-pointer ${
               activeTab === "flask"
                 ? "bg-[#00F5D4]/20 text-[#00F5D4] font-bold"
                 : "text-slate-400 hover:text-white"
@@ -153,7 +155,7 @@ export function TitrationProgressBar({
               {Array.from({ length: 11 }).map((_, idx) => (
                 <div key={idx} className="flex flex-col items-center">
                   <div className={`w-[1px] bg-slate-200 ${idx % 2 === 0 ? "h-3" : "h-1.5"}`} />
-                  <span className="text-[9px] font-mono text-slate-400 select-none">
+                  <span className="text-[9px] leading-none font-mono text-slate-400 select-none">
                     {idx * 5}
                   </span>
                 </div>
@@ -171,7 +173,7 @@ export function TitrationProgressBar({
             )}
           </div>
 
-          <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 px-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400 px-1">
             <span>0 mL (Bắt đầu chuẩn độ)</span>
             <span className="font-bold text-white">
               Tiến độ: <span style={{ color: liquid.primaryColor }}>{percentage}%</span>
@@ -190,13 +192,13 @@ export function TitrationProgressBar({
             >
               <defs>
                 {/* Clip path giới hạn dung dịch trong lòng bình */}
-                <clipPath id="flaskClip">
+                <clipPath id={flaskClipId}>
                   <path d="M 40 10 L 60 10 L 60 40 L 92 110 A 8 8 0 0 1 84 118 L 16 118 A 8 8 0 0 1 8 110 L 40 40 Z" />
                 </clipPath>
               </defs>
 
               {/* Mực dung dịch dâng lên trong bình tam giác */}
-              <g clipPath="url(#flaskClip)">
+              <g clipPath={`url(#${flaskClipId})`}>
                 <rect
                   x="0"
                   y={120 - (percentage * 100) / 100}

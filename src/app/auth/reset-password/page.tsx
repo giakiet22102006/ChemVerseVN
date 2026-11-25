@@ -209,11 +209,11 @@ function ResetPasswordContent() {
   };
 
   return (
-    <main className="max-w-lg mx-auto px-4 py-10">
+    <main className="max-w-lg mx-auto px-4 pt-10 pb-24">
       <div className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-[#8B5CF6]/45 space-y-5">
         <div className="text-center space-y-2">
           <div className="w-14 h-14 mx-auto rounded-2xl bg-[#8B5CF6]/20 border border-[#8B5CF6]/50 flex items-center justify-center text-purple-300">
-            <Lock className="w-7 h-7" />
+            <Lock className="w-7 h-7 shrink-0" />
           </div>
           <span className="inline-block text-[11px] font-bold px-3 py-0.5 rounded-full bg-[#8B5CF6]/15 text-purple-300 border border-[#8B5CF6]/35">
             KHÔI PHỤC MẬT KHẨU AN TOÀN
@@ -278,13 +278,13 @@ function ResetPasswordContent() {
 
           {/* 6 ô mã OTP khôi phục */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="text-slate-300 font-semibold flex items-center gap-1.5">
-                <KeyRound className="w-3.5 h-3.5 text-purple-300" />
+                <KeyRound className="w-3.5 h-3.5 text-purple-300 shrink-0" />
                 Mã khôi phục 6 số
               </span>
               <span className="font-mono font-bold text-[#F59E0B] flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5" />
+                <Clock className="w-3.5 h-3.5 shrink-0" />
                 {secondsLeft > 0 ? `Còn ${formattedTimer}` : "Đã hết hạn"}
               </span>
             </div>
@@ -304,12 +304,12 @@ function ResetPasswordContent() {
                   onChange={(e) => handleDigitChange(idx, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(idx, e)}
                   onPaste={handlePaste}
-                  className="h-12 sm:h-13 text-center text-xl font-mono font-black rounded-xl bg-slate-950 border-2 border-slate-700 text-purple-300 focus:outline-none focus:border-[#8B5CF6] transition"
+                  className="w-full min-w-0 h-12 sm:h-13 text-center text-xl font-mono font-black rounded-xl bg-slate-950 border-2 border-slate-700 text-purple-300 focus:outline-none focus:border-[#8B5CF6] transition"
                 />
               ))}
             </div>
 
-            <div className="flex items-center justify-between text-[11px] text-slate-400">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
               <span className={remainingAttempts <= 2 ? "text-[#FF2A85] font-bold" : ""}>
                 Số lần thử còn lại: {remainingAttempts}/5 lần
               </span>
@@ -319,7 +319,7 @@ function ResetPasswordContent() {
                 onClick={handleResend}
                 className="inline-flex items-center gap-1 text-purple-300 hover:underline disabled:opacity-50 font-semibold cursor-pointer"
               >
-                <RefreshCw className={`w-3 h-3 ${isResending ? "animate-spin" : ""}`} />
+                <RefreshCw className={`w-3 h-3 shrink-0 ${isResending ? "animate-spin" : ""}`} />
                 {resendCooldown > 0 ? `Gửi lại sau ${resendCooldown}s` : "Cấp mã 6 số mới"}
               </button>
             </div>
@@ -330,7 +330,7 @@ function ResetPasswordContent() {
               Mật khẩu mới (tối thiểu 8 ký tự)
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-slate-400 shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 id="reset-new-password"
                 type={showPassword ? "text" : "password"}
@@ -348,7 +348,7 @@ function ResetPasswordContent() {
                 aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
               >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {showPassword ? <EyeOff className="w-4 h-4 shrink-0" /> : <Eye className="w-4 h-4 shrink-0" />}
               </button>
             </div>
           </div>
@@ -358,7 +358,7 @@ function ResetPasswordContent() {
               Xác nhận mật khẩu mới
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-slate-400 shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 id="reset-confirm-password"
                 type={showPassword ? "text" : "password"}
@@ -380,7 +380,7 @@ function ResetPasswordContent() {
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                 Đang cập nhật mật khẩu &amp; Thu hồi mọi phiên...
               </>
             ) : (

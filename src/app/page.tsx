@@ -36,13 +36,13 @@ export default async function HomePage() {
       {/* ========================================================================= */}
       {/* 1. HERO SECTION: CHINH PHỤC HÓA HỌC THPT & KỲ THI TỐT NGHIỆP 2025+        */}
       {/* ========================================================================= */}
-      <section className="relative lab-glass-card rounded-3xl p-6 sm:p-10 lg:p-12 overflow-hidden shadow-xl border border-slate-800/90">
+      <section className="relative lab-glass-card rounded-3xl p-5 sm:p-10 lg:p-12 overflow-hidden shadow-xl border border-slate-800/90">
         <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Cột trái: Giới thiệu & Truyền cảm hứng học tập */}
-          <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
+          <div className="lg:col-span-7 flex flex-col items-center lg:items-start gap-6 text-center lg:text-left min-w-0">
             {/* Badge tinh tế duy nhất: Đủ thông tin, chuẩn Academic Tech */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-900/90 text-slate-300 border border-slate-700">
-              <span className="w-2 h-2 rounded-full bg-[#00F5D4]" />
+            <div className="inline-flex flex-wrap items-center justify-center lg:justify-start gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium bg-slate-900/90 text-slate-300 border border-slate-700 max-w-full">
+              <span className="w-2 h-2 rounded-full bg-[#00F5D4] shrink-0" />
               <span>Chương trình GDPT 2018</span>
               <span className="text-slate-500">•</span>
               <span className="text-[#00F5D4] font-semibold">Đề thi THPT 2025+</span>
@@ -69,41 +69,41 @@ export default async function HomePage() {
             <div className="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-3">
               <Link
                 href="/student/learn"
-                className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#00F5D4] hover:bg-[#1efadb] text-slate-950 font-bold text-sm shadow-sm transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3.5 rounded-xl bg-[#00F5D4] hover:bg-[#1efadb] text-slate-950 font-bold text-sm shadow-sm transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] cursor-pointer whitespace-nowrap"
               >
-                <GraduationCap className="w-4 h-4" />
+                <GraduationCap className="w-4 h-4 shrink-0" />
                 <span>Khám Phá Lộ Trình Học</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 shrink-0" />
               </Link>
 
               <Link
                 href="/student/exams"
-                className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-sm transition"
+                className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-sm transition whitespace-nowrap"
               >
-                <FileCheck2 className="w-4 h-4 text-[#00F5D4]" />
+                <FileCheck2 className="w-4 h-4 text-[#00F5D4] shrink-0" />
                 <span>Luyện Đề Chuẩn 2025</span>
               </Link>
 
               <Link
                 href="/student/molecular-3d"
-                className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-[#00F5D4]/50 text-[#00F5D4] font-bold text-sm transition"
+                className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-3.5 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-[#00F5D4]/50 text-[#00F5D4] font-bold text-sm transition whitespace-nowrap"
               >
-                <Atom className="w-4 h-4" />
+                <Atom className="w-4 h-4 shrink-0" />
                 <span>Mô Hình Phân Tử 3D</span>
               </Link>
 
               <Link
                 href="/student/virtual-lab"
-                className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-sm transition"
+                className="inline-flex items-center justify-center gap-2 px-4 sm:px-5 py-3.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-sm transition whitespace-nowrap"
               >
-                <FlaskConical className="w-4 h-4 text-purple-400" />
+                <FlaskConical className="w-4 h-4 text-purple-400 shrink-0" />
                 <span>Phòng Thí Nghiệm Ảo</span>
               </Link>
             </div>
           </div>
 
           {/* Cột phải: Slider giới thiệu tính năng với chuyển động Morphing */}
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-5 min-w-0">
             <HeroFeatureSlider />
           </div>
         </div>
@@ -146,9 +146,9 @@ export default async function HomePage() {
           {/* KHÔNG GIAN 1: DÀNH CHO HỌC SINH */}
           <div className="bg-slate-900/95 rounded-3xl p-8 border border-slate-800 flex flex-col justify-between hover:border-[#00F5D4]/50 transition duration-200 group shadow-lg">
             <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-2xl bg-[#00F5D4]/15 border border-[#00F5D4]/30 flex items-center justify-center text-[#00F5D4] transition">
-                  <GraduationCap className="w-6 h-6" />
+              <div className="flex items-center justify-between gap-3">
+                <div className="w-12 h-12 shrink-0 rounded-2xl bg-[#00F5D4]/15 border border-[#00F5D4]/30 flex items-center justify-center text-[#00F5D4] transition">
+                  <GraduationCap className="w-6 h-6 shrink-0" />
                 </div>
                 <span className="text-xs font-semibold px-3 py-1 rounded-full bg-slate-950 text-[#00F5D4] border border-slate-800">
                   HỌC SINH
@@ -188,7 +188,7 @@ export default async function HomePage() {
                 className="w-full py-3.5 rounded-xl bg-[#00F5D4] hover:bg-[#1efadb] text-slate-950 font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer shadow-sm"
               >
                 <span>Bắt Đầu Học Ngay</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 shrink-0" />
               </Link>
             </div>
           </div>
@@ -196,9 +196,9 @@ export default async function HomePage() {
           {/* KHÔNG GIAN 2: DÀNH CHO GIÁO VIÊN */}
           <div className="bg-slate-900/95 rounded-3xl p-8 border border-slate-800 flex flex-col justify-between hover:border-purple-400/50 transition duration-200 group shadow-lg">
             <div className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div className="w-12 h-12 rounded-2xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-300 transition">
-                  <Users className="w-6 h-6" />
+              <div className="flex items-center justify-between gap-3">
+                <div className="w-12 h-12 shrink-0 rounded-2xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-300 transition">
+                  <Users className="w-6 h-6 shrink-0" />
                 </div>
                 <span className="text-xs font-semibold px-3 py-1 rounded-full bg-slate-950 text-purple-300 border border-slate-800">
                   GIÁO VIÊN
@@ -238,7 +238,7 @@ export default async function HomePage() {
                 className="w-full py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-sm transition flex items-center justify-center gap-2 cursor-pointer shadow-sm"
               >
                 <span>Vào Cổng Giảng Dạy</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 shrink-0" />
               </Link>
             </div>
           </div>
@@ -266,13 +266,13 @@ export default async function HomePage() {
             href="/tools/periodic-table"
             className="group bg-slate-900/95 rounded-3xl p-7 border border-slate-800 hover:border-[#00F5D4]/40 transition duration-200 block space-y-4 shadow-lg"
           >
-            <div className="flex items-center justify-between">
-              <div className="w-12 h-12 rounded-2xl bg-[#00F5D4]/15 border border-[#00F5D4]/30 flex items-center justify-center text-[#00F5D4] transition">
-                <TableProperties className="w-6 h-6" />
+            <div className="flex items-center justify-between gap-3">
+              <div className="w-12 h-12 shrink-0 rounded-2xl bg-[#00F5D4]/15 border border-[#00F5D4]/30 flex items-center justify-center text-[#00F5D4] transition">
+                <TableProperties className="w-6 h-6 shrink-0" />
               </div>
-              <span className="text-xs font-semibold text-[#00F5D4] flex items-center gap-1 group-hover:translate-x-1 transition">
+              <span className="text-xs font-semibold text-[#00F5D4] text-right flex items-center gap-1 group-hover:translate-x-1 transition">
                 <span>118 NGUYÊN TỐ</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </span>
             </div>
             <div>
@@ -292,13 +292,13 @@ export default async function HomePage() {
             href="/tools/chem-reference"
             className="group bg-slate-900/95 rounded-3xl p-7 border border-slate-800 hover:border-indigo-400/40 transition duration-200 block space-y-4 shadow-lg"
           >
-            <div className="flex items-center justify-between">
-              <div className="w-12 h-12 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 transition">
-                <Droplets className="w-6 h-6" />
+            <div className="flex items-center justify-between gap-3">
+              <div className="w-12 h-12 shrink-0 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 transition">
+                <Droplets className="w-6 h-6 shrink-0" />
               </div>
-              <span className="text-xs font-semibold text-indigo-300 flex items-center gap-1 group-hover:translate-x-1 transition">
+              <span className="text-xs font-semibold text-indigo-300 text-right flex items-center gap-1 group-hover:translate-x-1 transition">
                 <span>QUY TẮC ALPHA &amp; PIN GALVANI</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </span>
             </div>
             <div>
@@ -319,13 +319,13 @@ export default async function HomePage() {
       {/* ========================================================================= */}
       <section className="space-y-4 bg-slate-900/50 backdrop-blur-xl rounded-3xl p-6 sm:p-8 border border-white/10">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+          <h2 className="text-lg sm:text-xl font-bold text-white flex flex-wrap items-baseline gap-x-2 gap-y-1">
             <span>Mô Phỏng Tiến Độ Chuẩn Độ Hóa Học</span>
             <span className="text-xs font-normal text-slate-400">
               (Thực hành thể tích buret &amp; bình tam giác)
             </span>
           </h2>
-          <span className="text-xs font-medium text-[#00F5D4] bg-white/5 px-2.5 py-1 rounded-full border border-white/10">
+          <span className="text-xs font-medium text-[#00F5D4] bg-white/5 px-2.5 py-1 rounded-full border border-white/10 whitespace-nowrap shrink-0">
             Chỉ thị Phenolphthalein
           </span>
         </div>
@@ -350,16 +350,16 @@ export default async function HomePage() {
               Hệ thống hóa toàn bộ kiến thức Hóa học 10, 11, 12 với phiên âm danh pháp mới nhất
             </p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/student/learn"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#00F5D4] text-slate-950 hover:brightness-110 shadow-lg shadow-[#00F5D4]/20 transition cursor-pointer"
+              className="h-9 inline-flex items-center gap-1.5 px-4 rounded-xl text-xs font-bold whitespace-nowrap bg-[#00F5D4] text-slate-950 hover:brightness-110 shadow-lg shadow-[#00F5D4]/20 transition cursor-pointer"
             >
-              <BookOpen className="w-3.5 h-3.5" />
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
               <span>Vào lộ trình học chi tiết</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </Link>
-            <span className="text-xs font-medium text-slate-300 bg-white/5 px-3 py-1.5 rounded-xl border border-white/10">
+            <span className="h-9 inline-flex items-center whitespace-nowrap text-xs font-medium text-slate-300 bg-white/5 px-3.5 rounded-xl border border-white/10">
               {topics.length} chuyên đề đã kích hoạt
             </span>
           </div>
