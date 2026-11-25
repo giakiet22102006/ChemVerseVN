@@ -184,43 +184,43 @@ export default function TeacherProfilePage() {
   const u = data.user;
 
   return (
-    <main className="min-h-screen bg-[#070B14] text-slate-100 p-4 sm:p-6 lg:p-8 space-y-8 max-w-6xl mx-auto overflow-x-hidden">
+    <main className="min-h-screen bg-[#070B14] text-slate-100 px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8 pb-24 space-y-8 max-w-6xl mx-auto overflow-x-hidden">
       {/* 1. Header Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-purple-950/60 via-slate-900 to-indigo-950/50 border border-purple-500/30 p-6 sm:p-8 shadow-2xl">
         <div className="absolute top-0 right-0 w-80 h-80 bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4 min-w-0">
             <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-gradient-to-br from-purple-500 to-indigo-600 flex items-center justify-center text-white text-2xl font-black shadow-xl shadow-purple-500/20 shrink-0">
               {u.fullName?.charAt(0) || "GV"}
             </div>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/40 text-xs font-bold">
-                <GraduationCap className="w-3.5 h-3.5 text-purple-400" />
-                Giáo Viên Hóa Học THPT
+                <GraduationCap className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                <span>Giáo Viên Hóa Học THPT</span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white">{u.fullName}</h1>
+              <h1 className="text-2xl sm:text-3xl font-black text-white break-words">{u.fullName}</h1>
               <p className="text-xs text-slate-300 flex items-center gap-2 flex-wrap">
-                <span className="text-purple-300 font-mono">{u.email}</span>
+                <span className="text-purple-300 font-mono break-all">{u.email}</span>
                 {u.school && <span>• {u.school}</span>}
                 {u.province && <span>• {u.province}</span>}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto shrink-0">
             <Link
               href="/teacher/dashboard"
-              className="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-lg shadow-purple-600/20 transition flex items-center gap-1.5"
+              className="h-10 px-4 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-lg shadow-purple-600/20 transition inline-flex items-center gap-1.5 whitespace-nowrap"
             >
-              <BookOpen className="w-4 h-4" />
+              <BookOpen className="w-4 h-4 shrink-0" />
               <span>Bảng Điều Khiển GV</span>
             </Link>
             <Link
               href="/teacher/classrooms"
-              className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs transition flex items-center gap-1.5"
+              className="h-10 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs transition inline-flex items-center gap-1.5 whitespace-nowrap"
             >
-              <Users className="w-4 h-4 text-purple-400" />
+              <Users className="w-4 h-4 text-purple-400 shrink-0" />
               <span>Lớp Học</span>
             </Link>
           </div>
@@ -294,7 +294,7 @@ export default function TeacherProfilePage() {
               {/* Họ và tên */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5 text-purple-400" />
+                  <User className="w-3.5 h-3.5 text-purple-400 shrink-0" />
                   Họ và tên giáo viên <span className="text-rose-400">*</span>
                 </label>
                 <input
@@ -303,28 +303,28 @@ export default function TeacherProfilePage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Ví dụ: Thầy Nguyễn Văn An"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500 transition"
+                  className="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500 transition"
                 />
               </div>
 
               {/* Email (Chỉ đọc) */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-slate-400" />
+                  <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                   Email tài khoản (Google OAuth / Gmail)
                 </label>
                 <input
                   type="email"
                   disabled
                   value={u.email}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-sm text-slate-400 cursor-not-allowed"
+                  className="w-full h-11 px-3.5 rounded-xl bg-slate-950/60 border border-slate-800/80 text-sm text-slate-400 cursor-not-allowed"
                 />
               </div>
 
               {/* Số điện thoại */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-teal-400" />
+                  <Phone className="w-3.5 h-3.5 text-teal-400 shrink-0" />
                   Số điện thoại liên hệ
                 </label>
                 <input
@@ -332,20 +332,20 @@ export default function TeacherProfilePage() {
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   placeholder="Ví dụ: 0912 345 678"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500 transition"
+                  className="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500 transition"
                 />
               </div>
 
               {/* Tỉnh / Thành phố */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-rose-400" />
+                  <MapPin className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                   Tỉnh / Thành phố công tác
                 </label>
                 <select
                   value={province}
                   onChange={(e) => setProvince(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500 transition"
+                  className="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500 transition"
                 >
                   <option value="">-- Chọn Tỉnh / Thành phố --</option>
                   {VIETNAM_PROVINCES.map((prov) => (
@@ -360,7 +360,7 @@ export default function TeacherProfilePage() {
             {/* Trường học / Đơn vị công tác */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                <Building className="w-3.5 h-3.5 text-amber-400" />
+                <Building className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 Trường THPT / Đơn vị giảng dạy
               </label>
               <input
@@ -368,14 +368,14 @@ export default function TeacherProfilePage() {
                 value={school}
                 onChange={(e) => setSchool(e.target.value)}
                 placeholder="Ví dụ: THPT Chuyên Lê Hồng Phong, THPT Chu Văn An..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500 transition"
+                className="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-purple-500 transition"
               />
             </div>
 
             {/* Giới thiệu / Lời nhắn nhủ */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+                <Sparkles className="w-3.5 h-3.5 text-purple-400 shrink-0" />
                 Giới thiệu bản thân &amp; Phương pháp giảng dạy
               </label>
               <textarea
@@ -391,7 +391,7 @@ export default function TeacherProfilePage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="px-6 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-sm shadow-lg shadow-purple-600/30 transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                className="h-11 px-6 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-sm shadow-lg shadow-purple-600/30 transition inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 whitespace-nowrap"
               >
                 {saving ? (
                   <>
@@ -441,9 +441,9 @@ export default function TeacherProfilePage() {
             <div className="pt-2">
               <Link
                 href="/auth/forgot-password"
-                className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition flex items-center justify-center gap-2"
+                className="w-full h-11 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition inline-flex items-center justify-center gap-2 whitespace-nowrap"
               >
-                <KeyRound className="w-4 h-4 text-purple-400" />
+                <KeyRound className="w-4 h-4 text-purple-400 shrink-0" />
                 <span>Đổi Mật Khẩu (Mã OTP Gmail)</span>
               </Link>
             </div>
@@ -452,29 +452,29 @@ export default function TeacherProfilePage() {
           {/* Lịch sử phiên đăng nhập gần nhất */}
           <div className="p-6 rounded-3xl bg-slate-900/90 border border-slate-800 space-y-3 shadow-xl">
             <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-2">
-              <Clock className="w-4 h-4 text-purple-400" />
-              Lịch sử phiên đăng nhập
+              <Clock className="w-4 h-4 text-purple-400 shrink-0" />
+              <span>Lịch sử phiên đăng nhập</span>
             </h3>
 
             <div className="space-y-2">
               {data.recentSessions.slice(0, 4).map((s) => (
                 <div
                   key={s.id}
-                  className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs flex items-center justify-between"
+                  className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs flex items-center justify-between gap-2.5"
                 >
-                  <div className="space-y-0.5">
-                    <div className="font-semibold text-white flex items-center gap-1.5">
-                      <Laptop className="w-3 h-3 text-slate-400" />
-                      <span>{s.browser} • {s.os}</span>
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="font-semibold text-white flex items-center gap-1.5 min-w-0">
+                      <Laptop className="w-3 h-3 text-slate-400 shrink-0" />
+                      <span className="truncate">{s.browser} • {s.os}</span>
                     </div>
-                    <div className="text-[10px] text-slate-500 font-mono">IP: {s.ipAddress}</div>
+                    <div className="text-[10px] text-slate-500 font-mono truncate">IP: {s.ipAddress}</div>
                   </div>
-                  <div className="text-right">
-                    <span className="text-[10px] text-slate-400 font-mono block">
+                  <div className="text-right shrink-0">
+                    <span className="text-[10px] text-slate-400 font-mono block whitespace-nowrap">
                       {new Date(s.loginAt).toLocaleDateString("vi-VN")}
                     </span>
                     <span
-                      className={`text-[10px] font-semibold ${
+                      className={`text-[10px] font-semibold whitespace-nowrap inline-block ${
                         s.status === "ACTIVE"
                           ? "text-emerald-400"
                           : s.status === "REVOKED_BY_NEW_DEVICE"

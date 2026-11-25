@@ -154,7 +154,7 @@ export default function TeacherClassroomsPage() {
   };
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8 overflow-x-hidden">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-24 space-y-8 overflow-x-hidden">
       {/* Toast Notification */}
       {toastMsg && (
         <div className="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center justify-between">
@@ -317,72 +317,76 @@ export default function TeacherClassroomsPage() {
                 <Link
                   key={cls.id}
                   href={`/teacher/classrooms/${cls.id}`}
-                  className="group lab-glass-card rounded-2xl p-5 border border-slate-800 hover:border-[#00F5D4]/60 transition-all hover:-translate-y-1 block space-y-4"
+                  className="group lab-glass-card rounded-2xl p-5 border border-slate-800 hover:border-[#00F5D4]/60 transition-all hover:-translate-y-1 flex flex-col justify-between h-full gap-4"
                 >
-                  {/* Card Header: Grade Badge + Class Code */}
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-3">
-                      <div
-                        className="w-12 h-12 rounded-xl flex items-center justify-center font-black text-slate-950 text-base shadow-md group-hover:scale-105 transition shrink-0"
-                        style={{ backgroundColor: elementColor }}
+                  <div className="space-y-4">
+                    {/* Card Header: Grade Badge + Class Code */}
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div
+                          className="w-12 h-12 rounded-xl flex items-center justify-center font-black text-slate-950 text-base shadow-md group-hover:scale-105 transition shrink-0"
+                          style={{ backgroundColor: elementColor }}
+                        >
+                          {gradeBadge}
+                        </div>
+                        <div className="min-w-0">
+                          <span className="inline-block px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[10px] font-bold whitespace-nowrap">
+                            Lớp {cls.grade} • {cls.textbookSeries}
+                          </span>
+                          <h3 className="text-sm font-black text-white group-hover:text-[#00F5D4] transition line-clamp-1 mt-0.5">
+                            {cls.name}
+                          </h3>
+                        </div>
+                      </div>
+
+                      {/* Class Code Pill with Copy */}
+                      <button
+                        type="button"
+                        onClick={(e) => handleCopyCode(e, cls.classCode)}
+                        className="px-3 py-1.5 rounded-xl bg-slate-950 border border-[#00F5D4]/40 text-[#00F5D4] font-mono text-xs font-black flex items-center gap-1.5 hover:bg-[#00F5D4]/15 transition shrink-0 whitespace-nowrap"
+                        title="Bấm để sao chép mã lớp 6 ký tự gửi cho học sinh"
                       >
-                        {gradeBadge}
+                        <span>{cls.classCode}</span>
+                        {copiedCode === cls.classCode ? (
+                          <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                      </button>
+                    </div>
+
+                    <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed">
+                      {cls.description || "Lớp học trực tuyến ôn tập Hóa học THPT chương trình GDPT 2018."}
+                    </p>
+                  </div>
+
+                  <div className="mt-auto space-y-3">
+                    {/* Card Stats */}
+                    <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-800/80 text-[11px]">
+                      <div>
+                        <span className="text-slate-400 block">Học sinh:</span>
+                        <strong className="text-white">{cls.stats.approvedMembers}</strong>
+                        {cls.stats.pendingMembers > 0 && (
+                          <span className="ml-1 px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[10px] font-bold whitespace-nowrap shrink-0 inline-block">
+                            +{cls.stats.pendingMembers}
+                          </span>
+                        )}
                       </div>
                       <div>
-                        <span className="inline-block px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[10px] font-bold">
-                          Lớp {cls.grade} • {cls.textbookSeries}
-                        </span>
-                        <h3 className="text-sm font-black text-white group-hover:text-[#00F5D4] transition line-clamp-1 mt-0.5">
-                          {cls.name}
-                        </h3>
+                        <span className="text-slate-400 block">Bài kiểm tra:</span>
+                        <strong className="text-[#00F5D4]">{cls.stats.assignmentCount}</strong> đề
+                      </div>
+                      <div>
+                        <span className="text-slate-400 block">Bảng tin:</span>
+                        <strong className="text-purple-300">{cls.stats.announcementCount}</strong> tin
                       </div>
                     </div>
 
-                    {/* Class Code Pill with Copy */}
-                    <button
-                      type="button"
-                      onClick={(e) => handleCopyCode(e, cls.classCode)}
-                      className="px-3 py-1.5 rounded-xl bg-slate-950 border border-[#00F5D4]/40 text-[#00F5D4] font-mono text-xs font-black flex items-center gap-1.5 hover:bg-[#00F5D4]/15 transition shrink-0"
-                      title="Bấm để sao chép mã lớp 6 ký tự gửi cho học sinh"
-                    >
-                      <span>{cls.classCode}</span>
-                      {copiedCode === cls.classCode ? (
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                  </div>
-
-                  <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed">
-                    {cls.description || "Lớp học trực tuyến ôn tập Hóa học THPT chương trình GDPT 2018."}
-                  </p>
-
-                  {/* Card Stats */}
-                  <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-800/80 text-[11px]">
-                    <div>
-                      <span className="text-slate-400 block">Học sinh:</span>
-                      <strong className="text-white">{cls.stats.approvedMembers}</strong>
-                      {cls.stats.pendingMembers > 0 && (
-                        <span className="ml-1 px-1 rounded bg-amber-400/20 text-amber-300 text-[10px] font-bold">
-                          +{cls.stats.pendingMembers}
-                        </span>
-                      )}
+                    {/* Footer Action */}
+                    <div className="pt-1 flex items-center justify-between text-xs font-bold text-[#00F5D4] group-hover:translate-x-0.5 transition">
+                      <span>Vào quản lý chi tiết lớp</span>
+                      <ArrowRight className="w-4 h-4 shrink-0" />
                     </div>
-                    <div>
-                      <span className="text-slate-400 block">Bài kiểm tra:</span>
-                      <strong className="text-[#00F5D4]">{cls.stats.assignmentCount}</strong> đề
-                    </div>
-                    <div>
-                      <span className="text-slate-400 block">Bảng tin:</span>
-                      <strong className="text-purple-300">{cls.stats.announcementCount}</strong> tin
-                    </div>
-                  </div>
-
-                  {/* Footer Action */}
-                  <div className="pt-2 flex items-center justify-between text-xs font-bold text-[#00F5D4] group-hover:translate-x-0.5 transition">
-                    <span>Vào quản lý chi tiết lớp</span>
-                    <ArrowRight className="w-4 h-4" />
                   </div>
                 </Link>
               );
@@ -411,7 +415,7 @@ export default function TeacherClassroomsPage() {
 
             <form onSubmit={handleCreateClass} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-300">
+                <label className="block text-xs font-semibold text-slate-300">
                   Tên lớp học *
                 </label>
                 <input
@@ -420,19 +424,19 @@ export default function TeacherClassroomsPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="VD: Hóa 12A1 - Luyện thi Tốt nghiệp THPT 2025"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
+                  className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-300">
+                  <label className="block text-xs font-semibold text-slate-300">
                     Khối lớp (GDPT 2018)
                   </label>
                   <select
                     value={grade}
                     onChange={(e) => setGrade(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
+                    className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
                   >
                     <option value={12}>Khối 12 (Ester, Kim loại, Cấu trúc 2025)</option>
                     <option value={11}>Khối 11 (Carbonyl, Cân bằng hóa học)</option>
@@ -441,13 +445,13 @@ export default function TeacherClassroomsPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-300">
+                  <label className="block text-xs font-semibold text-slate-300">
                     Bộ sách giáo khoa
                   </label>
                   <select
                     value={textbookSeries}
                     onChange={(e) => setTextbookSeries(e.target.value as any)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
+                    className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
                   >
                     <option value="KNTT">Kết nối tri thức (KNTT)</option>
                     <option value="CTST">Chân trời sáng tạo (CTST)</option>
@@ -457,7 +461,7 @@ export default function TeacherClassroomsPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-300">
+                <label className="block text-xs font-semibold text-slate-300">
                   Mô tả / Mục tiêu lớp học
                 </label>
                 <textarea
