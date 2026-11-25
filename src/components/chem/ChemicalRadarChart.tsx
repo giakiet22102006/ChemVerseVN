@@ -104,9 +104,9 @@ export function ChemicalRadarChart({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#00F5D4] animate-pulse" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#00F5D4] animate-pulse shrink-0" />
             <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Award className="w-4 h-4 text-[#00F5D4]" />
+              <Award className="w-4 h-4 text-[#00F5D4] shrink-0" />
               Biểu Đồ Radar: 4 Năng Lực Hóa Học THPT
             </h3>
           </div>
@@ -115,8 +115,8 @@ export function ChemicalRadarChart({
           </p>
         </div>
 
-        <div className={`px-3 py-1.5 rounded-xl border border-slate-700 ${rank.bg} flex items-center gap-2`}>
-          <Sparkles className="w-4 h-4" style={{ color: rank.color }} />
+        <div className={`px-3 py-1.5 rounded-xl border border-slate-700 ${rank.bg} flex items-center gap-2 shrink-0 whitespace-nowrap`}>
+          <Sparkles className="w-4 h-4 shrink-0" style={{ color: rank.color }} />
           <span className="text-xs font-mono font-bold" style={{ color: rank.color }}>
             {rank.title} • {avgScore}/100
           </span>
@@ -127,11 +127,10 @@ export function ChemicalRadarChart({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         {/* SVG Container */}
         <div className="lg:col-span-6 flex justify-center">
-          <div className="relative">
+          <div className="relative w-full max-w-[320px] flex justify-center">
             <svg
-              width={size}
-              height={size}
-              className="overflow-visible select-none drop-shadow-2xl"
+              viewBox="0 0 320 320"
+              className="w-full max-w-[320px] h-auto aspect-square overflow-visible select-none drop-shadow-2xl"
             >
               {/* Concentric Grid Polygons */}
               {gridLevels.map((lvl) => {
@@ -241,15 +240,15 @@ export function ChemicalRadarChart({
                     : "bg-slate-950/60 border-slate-800/80 hover:bg-slate-900/60"
                 }`}
               >
-                <div className="flex items-center justify-between text-xs mb-1.5">
-                  <span className="font-bold text-slate-200 flex items-center gap-1.5">
+                <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
+                  <span className="font-bold text-slate-200 flex items-center gap-1.5 min-w-0">
                     <span
-                      className="w-2 h-2 rounded-full"
+                      className="w-2 h-2 rounded-full shrink-0"
                       style={{ backgroundColor: axis.color }}
                     />
-                    {axis.label}
+                    <span className="truncate">{axis.label}</span>
                   </span>
-                  <span className="font-mono font-bold" style={{ color: axis.color }}>
+                  <span className="font-mono font-bold shrink-0 whitespace-nowrap" style={{ color: axis.color }}>
                     {val}%
                   </span>
                 </div>

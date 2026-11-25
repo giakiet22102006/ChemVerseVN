@@ -252,14 +252,14 @@ export default function StudentProfilePage() {
   const currentUser = profileData?.user || authUser;
 
   return (
-    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 pb-24 space-y-8">
       {/* 1. Header Profile Banner */}
       <section className="relative overflow-hidden rounded-3xl lab-glass-card border border-[#00F5D4]/30 p-6 sm:p-8 bg-gradient-to-br from-slate-900/90 via-[#0A0F1D] to-slate-950">
         <div className="absolute -right-20 -top-20 w-80 h-80 bg-[#00F5D4]/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -left-20 -bottom-20 w-80 h-80 bg-purple-600/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="flex items-center gap-4 sm:gap-5">
+          <div className="flex items-center gap-4 sm:gap-5 min-w-0">
             {/* Avatar chữ cái đầu với hiệu ứng Neon */}
             <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-tr from-[#00F5D4] via-cyan-500 to-purple-600 p-0.5 shadow-xl shadow-[#00F5D4]/20 shrink-0">
               <div className="w-full h-full rounded-[14px] bg-slate-950 flex items-center justify-center text-2xl sm:text-3xl font-black text-[#00F5D4]">
@@ -267,24 +267,28 @@ export default function StudentProfilePage() {
               </div>
             </div>
 
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
                   {currentUser?.fullName || "Học Sinh ChemVerse"}
                 </h1>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#00F5D4]" />
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40 whitespace-nowrap shrink-0">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
                   Tài khoản Học sinh
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 text-xs text-slate-400">
-                <span className="flex items-center gap-1.5 text-slate-300">
-                  <Mail className="w-3.5 h-3.5 text-cyan-400" />
-                  {currentUser?.email}
-                </span>
-                <span>•</span>
-                <span className="text-slate-300 font-mono text-[11px]">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400">
+                {currentUser?.email ? (
+                  <>
+                    <span className="flex items-center gap-1.5 text-slate-300 min-w-0">
+                      <Mail className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                      <span className="truncate">{currentUser.email}</span>
+                    </span>
+                    <span>•</span>
+                  </>
+                ) : null}
+                <span className="text-slate-300 font-mono text-[11px] whitespace-nowrap">
                   ID: #{currentUser?.id?.slice(-8) || "CHEM2025"}
                 </span>
                 <span>•</span>
@@ -392,7 +396,7 @@ export default function StudentProfilePage() {
 
             {/* Trường Họ và Tên */}
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
+              <label className="text-xs font-bold text-slate-300 flex flex-wrap items-center justify-between gap-1">
                 <span>Họ và Tên Học Sinh *</span>
                 <span className="text-[11px] text-slate-400 font-normal">
                   Hiển thị trên bảng xếp hạng và bài thi
@@ -406,18 +410,18 @@ export default function StudentProfilePage() {
                   placeholder="Nhập họ và tên của bạn (ví dụ: Lập Hàn, Nguyễn Văn A)"
                   required
                   maxLength={60}
-                  className="w-full px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-800 text-white text-sm focus:outline-none focus:border-[#00F5D4] focus:ring-1 focus:ring-[#00F5D4] transition"
+                  className="w-full pl-4 pr-10 py-3 rounded-xl bg-slate-950/80 border border-slate-800 text-white text-sm focus:outline-none focus:border-[#00F5D4] focus:ring-1 focus:ring-[#00F5D4] transition"
                 />
-                <User className="w-4 h-4 text-slate-500 absolute right-3.5 top-3.5" />
+                <User className="w-4 h-4 text-slate-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             </div>
 
             {/* Trường Email (Read-only để bảo mật đăng nhập Google) */}
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
+              <label className="text-xs font-bold text-slate-300 flex flex-wrap items-center justify-between gap-1">
                 <span>Địa Chỉ Gmail Đăng Nhập</span>
                 <span className="text-[11px] text-emerald-400 flex items-center gap-1 font-semibold">
-                  <CheckCircle2 className="w-3 h-3" /> Đã liên kết &amp; bảo mật
+                  <CheckCircle2 className="w-3 h-3 shrink-0" /> Đã liên kết &amp; bảo mật
                 </span>
               </label>
               <div className="relative">
@@ -425,9 +429,9 @@ export default function StudentProfilePage() {
                   type="email"
                   value={currentUser?.email || ""}
                   disabled
-                  className="w-full px-4 py-3 rounded-xl bg-slate-900/50 border border-slate-800 text-slate-400 text-sm cursor-not-allowed"
+                  className="w-full pl-4 pr-10 py-3 rounded-xl bg-slate-900/50 border border-slate-800 text-slate-400 text-sm cursor-not-allowed"
                 />
-                <Mail className="w-4 h-4 text-slate-600 absolute right-3.5 top-3.5" />
+                <Mail className="w-4 h-4 text-slate-600 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
               <p className="text-[11px] text-slate-400 italic">
                 * Email được liên kết cố định với Google OAuth / Mã OTP để bảo vệ tài khoản và lịch sử bài thi của bạn.
@@ -524,7 +528,7 @@ export default function StudentProfilePage() {
                   <select
                     value={province}
                     onChange={(e) => setProvince(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-[#00F5D4] transition"
+                    className="h-11 w-full px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-[#00F5D4] transition"
                   >
                     <option value="">-- Chọn Tỉnh / Thành phố --</option>
                     {VIETNAM_PROVINCES.map((prov) => (
@@ -538,7 +542,7 @@ export default function StudentProfilePage() {
                 {/* Số điện thoại */}
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-teal-400" />
+                    <Phone className="w-3.5 h-3.5 text-teal-400 shrink-0" />
                     Số điện thoại liên hệ
                   </label>
                   <input
@@ -546,7 +550,7 @@ export default function StudentProfilePage() {
                     value={phoneNumber}
                     onChange={(e) => setPhoneNumber(e.target.value)}
                     placeholder="Ví dụ: 0987 654 321"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-[#00F5D4] transition"
+                    className="h-11 w-full px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-[#00F5D4] transition"
                   />
                 </div>
               </div>
@@ -554,7 +558,7 @@ export default function StudentProfilePage() {
               {/* Trường THPT */}
               <div className="space-y-1.5">
                 <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                  <Building className="w-3.5 h-3.5 text-amber-400" />
+                  <Building className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   Trường THPT đang theo học
                 </label>
                 <input
@@ -562,7 +566,7 @@ export default function StudentProfilePage() {
                   value={school}
                   onChange={(e) => setSchool(e.target.value)}
                   placeholder="Ví dụ: THPT Chuyên Lê Hồng Phong, THPT Kim Liên, THPT Bùi Thị Xuân..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-[#00F5D4] transition"
+                  className="h-11 w-full px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-[#00F5D4] transition"
                 />
               </div>
 
@@ -711,12 +715,12 @@ export default function StudentProfilePage() {
                       key={s.id}
                       className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 text-xs space-y-1"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-slate-200 truncate max-w-[160px]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-slate-200 min-w-0 truncate">
                           {s.deviceName || `${s.os} - ${s.browser}`}
                         </span>
                         <span
-                          className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
+                          className={`text-[10px] font-mono px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap ${
                             s.status === "ACTIVE"
                               ? "bg-emerald-500/15 text-emerald-400"
                               : s.status === "REVOKED_BY_NEW_DEVICE"
@@ -737,9 +741,9 @@ export default function StudentProfilePage() {
                             : s.status}
                         </span>
                       </div>
-                      <div className="text-[11px] text-slate-400 flex items-center justify-between">
-                        <span>{s.ipAddress}</span>
-                        <span>{new Date(s.loginAt).toLocaleDateString("vi-VN", { hour: "2-digit", minute: "2-digit" })}</span>
+                      <div className="text-[11px] text-slate-400 flex items-center justify-between gap-2">
+                        <span className="min-w-0 truncate">{s.ipAddress}</span>
+                        <span className="shrink-0 whitespace-nowrap">{new Date(s.loginAt).toLocaleDateString("vi-VN", { hour: "2-digit", minute: "2-digit" })}</span>
                       </div>
                     </div>
                   ))}
