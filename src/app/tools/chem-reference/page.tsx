@@ -88,15 +88,15 @@ export default function ChemReferencePage() {
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition"
+              className="p-2.5 shrink-0 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition"
               title="Quay lại trang chủ"
             >
-              <ChevronLeft className="w-5 h-5" />
+              <ChevronLeft className="w-5 h-5 shrink-0" />
             </Link>
             <div>
               <h1 className="text-xl sm:text-2xl font-black text-white flex flex-wrap items-center gap-2.5">
                 <span>Sổ Tay Tra Cứu Hóa Học Tương Tác</span>
-                <span className="text-xs px-3 py-1 rounded-full bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40 font-bold tracking-wide">
+                <span className="text-xs px-3 py-1 rounded-full bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40 font-bold tracking-wide whitespace-nowrap">
                   GDPT 2018
                 </span>
               </h1>
@@ -107,29 +107,29 @@ export default function ChemReferencePage() {
           </div>
 
           {/* Tab Navigation */}
-          <div className="flex items-center gap-2 p-1.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs sm:text-sm">
+          <div className="w-full sm:w-auto flex items-center gap-1.5 sm:gap-2 p-1.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-[11px] sm:text-sm overflow-x-auto scrollbar-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <button
               type="button"
               onClick={() => setActiveTab("solubility")}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition cursor-pointer font-bold ${
+              className={`flex-1 sm:flex-initial justify-center whitespace-nowrap flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2.5 rounded-xl transition cursor-pointer font-bold ${
                 activeTab === "solubility"
                   ? "bg-[#00F5D4] text-slate-950 shadow-lg shadow-[#00F5D4]/25"
                   : "text-slate-300 hover:text-white"
               }`}
             >
-              <Droplets className="w-4 h-4" />
+              <Droplets className="w-4 h-4 shrink-0" />
               <span>Bảng Tính Tan & Kết Tủa</span>
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("electrochem")}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition cursor-pointer font-bold ${
+              className={`flex-1 sm:flex-initial justify-center whitespace-nowrap flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2.5 rounded-xl transition cursor-pointer font-bold ${
                 activeTab === "electrochem"
                   ? "bg-[#00F5D4] text-slate-950 shadow-lg shadow-[#00F5D4]/25"
                   : "text-slate-300 hover:text-white"
               }`}
             >
-              <BatteryCharging className="w-4 h-4" />
+              <BatteryCharging className="w-4 h-4 shrink-0" />
               <span>Dãy Điện Hóa & Pin Galvani</span>
             </button>
           </div>
@@ -236,9 +236,9 @@ export default function ChemReferencePage() {
 
                   {/* Cột phải: Phương trình ion rút gọn (nếu có) */}
                   {selectedCell.data.netIonicEquation && (
-                    <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 text-xs font-mono space-y-1.5 min-w-[280px]">
+                    <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 text-xs font-mono space-y-1.5 w-full md:w-auto md:min-w-[280px]">
                       <div className="text-[#00F5D4] font-bold flex items-center gap-1.5">
-                        <Sparkles className="w-4 h-4" />
+                        <Sparkles className="w-4 h-4 shrink-0" />
                         <span>Phương Trình Ion Rút Gọn:</span>
                       </div>
                       <div className="text-sm text-white py-1">
@@ -343,7 +343,7 @@ export default function ChemReferencePage() {
             <section className="lab-glass-card rounded-3xl p-6 border border-[#00F5D4]/30 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <Zap className="w-5 h-5 text-[#00F5D4]" />
+                  <Zap className="w-5 h-5 text-[#00F5D4] shrink-0" />
                   <h2 className="text-lg font-bold text-white">
                     Dãy Thế Điện Cực Chuẩn Của Kim Loại (E° Mⁿ⁺/M)
                   </h2>
@@ -355,31 +355,31 @@ export default function ChemReferencePage() {
 
               {/* Chiều mũi tên Oxi hóa / Khử */}
               <div className="space-y-2 text-xs font-mono">
-                <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-300">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-300">
                   <span>← TÍNH KHỬ CỦA KIM LOẠI TĂNG DẦN (K mạnh nhất)</span>
                   <span>TÍNH KHỬ CỦA KIM LOẠI GIẢM DẦN (Au yếu nhất) →</span>
                 </div>
 
                 {/* Thanh cuộn ngang các cặp thế điện cực */}
                 <div className="overflow-x-auto pb-2">
-                  <div className="flex items-center gap-2 min-w-[1050px]">
+                  <div className="flex items-stretch gap-2 min-w-full w-max px-2">
                     {REDOX_SERIES.map((couple) => {
                       const isNegative = couple.standardPotential < 0;
                       const isZero = couple.standardPotential === 0;
                       return (
                         <div
                           key={couple.id}
-                          className="flex-1 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-[#00F5D4]/60 transition text-center space-y-1"
+                          className="flex-1 min-w-[58px] p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-[#00F5D4]/60 transition text-center flex flex-col justify-between gap-1"
                         >
-                          <div className="text-sm font-bold text-[#00F5D4]">
+                          <div className="h-6 flex items-center justify-center text-sm font-bold text-[#00F5D4] whitespace-nowrap">
                             <ChemFormula content={`\\ce{${couple.oxidizedForm}}`} />
                           </div>
                           <div className="h-[1px] bg-slate-700 w-full" />
-                          <div className="text-sm font-bold text-amber-300">
+                          <div className="h-6 flex items-center justify-center text-sm font-bold text-amber-300 whitespace-nowrap">
                             <ChemFormula content={`\\ce{${couple.reducedForm}}`} />
                           </div>
                           <div
-                            className={`text-[11px] font-mono font-bold ${
+                            className={`text-[11px] font-mono font-bold whitespace-nowrap ${
                               isZero
                                 ? "text-emerald-400"
                                 : isNegative
@@ -395,7 +395,7 @@ export default function ChemReferencePage() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between px-3 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-300">
                   <span>TÍNH OXI HÓA CỦA CATION TĂNG DẦN (K⁺ yếu nhất → Au³⁺ mạnh nhất) →</span>
                 </div>
               </div>
@@ -405,7 +405,7 @@ export default function ChemReferencePage() {
             <section className="lab-glass-card rounded-3xl p-6 md:p-8 border border-[#FF2A85]/30 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <span className="w-8 h-8 rounded-xl bg-[#FF2A85]/20 text-[#FF2A85] flex items-center justify-center font-black text-lg border border-[#FF2A85]/40">
+                  <span className="w-8 h-8 shrink-0 rounded-xl bg-[#FF2A85]/20 text-[#FF2A85] flex items-center justify-center font-black text-lg border border-[#FF2A85]/40">
                     α
                   </span>
                   <div>
@@ -428,7 +428,7 @@ export default function ChemReferencePage() {
               {/* Bộ chọn 2 cặp Oxi hóa - Khử */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
-                  <label className="text-xs font-mono text-slate-400">
+                  <label className="block text-xs font-mono text-slate-400">
                     Chọn Cặp Oxi Hóa - Khử (1):
                   </label>
                   <select
@@ -448,7 +448,7 @@ export default function ChemReferencePage() {
                 </div>
 
                 <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
-                  <label className="text-xs font-mono text-slate-400">
+                  <label className="block text-xs font-mono text-slate-400">
                     Chọn Cặp Oxi Hóa - Khử (2):
                   </label>
                   <select
@@ -485,7 +485,7 @@ export default function ChemReferencePage() {
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 max-w-xl mx-auto gap-8 relative py-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 max-w-xl mx-auto gap-3 sm:gap-8 relative py-4">
                     {/* Cặp thế điện cực thấp hơn bên trái */}
                     <div className="p-4 rounded-xl bg-slate-900/80 border border-sky-500/40 text-center space-y-2">
                       <div className="text-xs font-mono text-slate-400">
@@ -547,7 +547,7 @@ export default function ChemReferencePage() {
             <section className="lab-glass-card rounded-3xl p-6 md:p-8 border border-[#00F5D4]/30 space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
-                  <BatteryCharging className="w-6 h-6 text-[#00F5D4]" />
+                  <BatteryCharging className="w-6 h-6 text-[#00F5D4] shrink-0" />
                   <div>
                     <h2 className="text-lg sm:text-xl font-bold text-white">
                       Tính Sức Điện Động Chuẩn Của Pin Galvani (E°pin)
@@ -566,9 +566,9 @@ export default function ChemReferencePage() {
               {/* Bộ chọn Cực Anode & Cực Cathode */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
-                  <label className="text-xs font-mono text-slate-400 flex items-center justify-between">
+                  <label className="text-xs font-mono text-slate-400 flex flex-wrap items-center justify-between gap-2">
                     <span>Cực Âm (Anode — Quá trình Oxi hóa):</span>
-                    <span className="text-amber-400 font-bold">{formatPotential(galvanicAnode.standardPotential)}</span>
+                    <span className="text-amber-400 font-bold shrink-0">{formatPotential(galvanicAnode.standardPotential)}</span>
                   </label>
                   <select
                     value={galvanicAnode.id}
@@ -587,9 +587,9 @@ export default function ChemReferencePage() {
                 </div>
 
                 <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
-                  <label className="text-xs font-mono text-slate-400 flex items-center justify-between">
+                  <label className="text-xs font-mono text-slate-400 flex flex-wrap items-center justify-between gap-2">
                     <span>Cực Dương (Cathode — Quá trình Khử):</span>
-                    <span className="text-[#00F5D4] font-bold">{formatPotential(galvanicCathode.standardPotential)}</span>
+                    <span className="text-[#00F5D4] font-bold shrink-0">{formatPotential(galvanicCathode.standardPotential)}</span>
                   </label>
                   <select
                     value={galvanicCathode.id}

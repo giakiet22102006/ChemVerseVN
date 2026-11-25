@@ -91,108 +91,110 @@ export function ContactForm() {
   };
 
   return (
-    <form className="space-y-4" onSubmit={handleSubmit} noValidate>
-      {errorMessage && (
-        <div
-          role="alert"
-          className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs sm:text-sm text-rose-200 flex items-start gap-2.5"
-        >
-          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-          <span>{errorMessage}</span>
-        </div>
-      )}
+    <form className="h-full flex-1 flex flex-col justify-between gap-4" onSubmit={handleSubmit} noValidate>
+      <div className="space-y-4 flex-1 flex flex-col">
+        {errorMessage && (
+          <div
+            role="alert"
+            className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs sm:text-sm text-rose-200 flex items-start gap-2.5"
+          >
+            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+            <span>{errorMessage}</span>
+          </div>
+        )}
 
-      {successMessage && (
-        <div
-          role="status"
-          className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs sm:text-sm text-emerald-200 flex items-start gap-2.5"
-        >
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-          <span>{successMessage}</span>
-        </div>
-      )}
+        {successMessage && (
+          <div
+            role="status"
+            className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs sm:text-sm text-emerald-200 flex items-start gap-2.5"
+          >
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+            <span>{successMessage}</span>
+          </div>
+        )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label htmlFor="contact-full-name" className="block text-xs font-semibold text-slate-300">
+              Họ và tên của bạn
+            </label>
+            <input
+              id="contact-full-name"
+              name="fullName"
+              type="text"
+              value={fullName}
+              onChange={(e) => {
+                setFullName(e.target.value);
+                if (errorMessage) setErrorMessage(null);
+              }}
+              placeholder="Nhập họ và tên..."
+              maxLength={120}
+              required
+              className="w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-white/10 text-white text-sm placeholder:text-slate-400 focus:outline-none focus:border-[#00F5D4]"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="contact-email" className="block text-xs font-semibold text-slate-300">
+              Địa chỉ Email
+            </label>
+            <input
+              id="contact-email"
+              name="email"
+              type="email"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (errorMessage) setErrorMessage(null);
+              }}
+              placeholder="tenban@gmail.com"
+              maxLength={254}
+              required
+              className="w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-white/10 text-white text-sm placeholder:text-slate-400 focus:outline-none focus:border-[#00F5D4]"
+            />
+          </div>
+        </div>
+
         <div className="space-y-1.5">
-          <label htmlFor="contact-full-name" className="text-xs font-semibold text-slate-300">
-            Họ và tên của bạn
+          <label htmlFor="contact-subject" className="block text-xs font-semibold text-slate-300">
+            Chủ đề liên hệ
           </label>
-          <input
-            id="contact-full-name"
-            name="fullName"
-            type="text"
-            value={fullName}
+          <select
+            id="contact-subject"
+            name="subject"
+            value={subject}
             onChange={(e) => {
-              setFullName(e.target.value);
+              setSubject(e.target.value);
               if (errorMessage) setErrorMessage(null);
             }}
-            placeholder="Nhập họ và tên..."
-            maxLength={120}
-            required
-            className="w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-white/10 text-white text-sm placeholder:text-slate-400 focus:outline-none focus:border-[#00F5D4]"
-          />
+            className="w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-white/10 text-white text-sm focus:outline-none focus:border-[#00F5D4]"
+          >
+            {CONTACT_SUBJECT_OPTIONS.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
         </div>
-        <div className="space-y-1.5">
-          <label htmlFor="contact-email" className="text-xs font-semibold text-slate-300">
-            Địa chỉ Email
+
+        <div className="space-y-1.5 flex-1 flex flex-col">
+          <label htmlFor="contact-message" className="block text-xs font-semibold text-slate-300">
+            Nội dung chi tiết
           </label>
-          <input
-            id="contact-email"
-            name="email"
-            type="email"
-            value={email}
+          <textarea
+            id="contact-message"
+            name="message"
+            rows={4}
+            value={message}
             onChange={(e) => {
-              setEmail(e.target.value);
+              setMessage(e.target.value);
               if (errorMessage) setErrorMessage(null);
             }}
-            placeholder="tenban@gmail.com"
-            maxLength={254}
+            placeholder="Nhập nội dung bạn cần hỗ trợ (tối thiểu 10 ký tự)..."
+            maxLength={3000}
             required
-            className="w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-white/10 text-white text-sm placeholder:text-slate-400 focus:outline-none focus:border-[#00F5D4]"
+            className="w-full flex-1 min-h-[120px] px-4 py-2.5 rounded-xl bg-slate-800/80 border border-white/10 text-white text-sm placeholder:text-slate-400 focus:outline-none focus:border-[#00F5D4]"
           />
         </div>
-      </div>
-
-      <div className="space-y-1.5">
-        <label htmlFor="contact-subject" className="text-xs font-semibold text-slate-300">
-          Chủ đề liên hệ
-        </label>
-        <select
-          id="contact-subject"
-          name="subject"
-          value={subject}
-          onChange={(e) => {
-            setSubject(e.target.value);
-            if (errorMessage) setErrorMessage(null);
-          }}
-          className="w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-white/10 text-white text-sm focus:outline-none focus:border-[#00F5D4]"
-        >
-          {CONTACT_SUBJECT_OPTIONS.map((opt) => (
-            <option key={opt} value={opt}>
-              {opt}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div className="space-y-1.5">
-        <label htmlFor="contact-message" className="text-xs font-semibold text-slate-300">
-          Nội dung chi tiết
-        </label>
-        <textarea
-          id="contact-message"
-          name="message"
-          rows={4}
-          value={message}
-          onChange={(e) => {
-            setMessage(e.target.value);
-            if (errorMessage) setErrorMessage(null);
-          }}
-          placeholder="Nhập nội dung bạn cần hỗ trợ (tối thiểu 10 ký tự)..."
-          maxLength={3000}
-          required
-          className="w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-white/10 text-white text-sm placeholder:text-slate-400 focus:outline-none focus:border-[#00F5D4]"
-        />
       </div>
 
       <div className="pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -207,12 +209,12 @@ export function ContactForm() {
         >
           {isSubmitting ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" />
               <span>Đang gửi...</span>
             </>
           ) : (
             <>
-              <Send className="w-4 h-4" />
+              <Send className="w-4 h-4 shrink-0" />
               <span>Gửi Tin Nhắn</span>
             </>
           )}

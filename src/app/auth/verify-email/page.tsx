@@ -191,11 +191,11 @@ function VerifyEmailContent() {
   };
 
   return (
-    <main className="max-w-lg mx-auto px-4 py-12">
+    <main className="max-w-lg mx-auto px-4 pt-12 pb-24">
       <div className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-[#00F5D4]/35 space-y-6">
         <div className="text-center space-y-2">
           <div className="w-14 h-14 mx-auto rounded-2xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4]">
-            <MailCheck className="w-7 h-7" />
+            <MailCheck className="w-7 h-7 shrink-0" />
           </div>
           <span className="inline-block text-[11px] font-bold px-3 py-0.5 rounded-full bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/30">
             XÁC THỰC BẢO MẬT GMAIL • HIỆU LỰC 5 PHÚT
@@ -250,9 +250,9 @@ function VerifyEmailContent() {
 
           {/* 6 ô nhập OTP */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="text-slate-300 font-semibold flex items-center gap-1.5">
-                <KeyRound className="w-3.5 h-3.5 text-[#00F5D4]" />
+                <KeyRound className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
                 Mã xác thực 6 chữ số
               </span>
               <span
@@ -260,7 +260,7 @@ function VerifyEmailContent() {
                   secondsLeft <= 60 ? "text-[#FF2A85]" : "text-[#F59E0B]"
                 }`}
               >
-                <Clock className="w-3.5 h-3.5" />
+                <Clock className="w-3.5 h-3.5 shrink-0" />
                 {secondsLeft > 0 ? `Còn ${formattedTimer}` : "Đã hết hạn (00:00)"}
               </span>
             </div>
@@ -280,12 +280,12 @@ function VerifyEmailContent() {
                   onChange={(e) => handleDigitChange(idx, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(idx, e)}
                   onPaste={handlePaste}
-                  className="h-13 sm:h-14 text-center text-xl sm:text-2xl font-mono font-black rounded-xl bg-slate-950 border-2 border-slate-700 text-[#00F5D4] focus:outline-none focus:border-[#00F5D4] focus:shadow-[0_0_16px_rgba(0,245,212,0.28)] transition"
+                  className="w-full min-w-0 h-13 sm:h-14 text-center text-xl sm:text-2xl font-mono font-black rounded-xl bg-slate-950 border-2 border-slate-700 text-[#00F5D4] focus:outline-none focus:border-[#00F5D4] focus:shadow-[0_0_16px_rgba(0,245,212,0.28)] transition"
                 />
               ))}
             </div>
 
-            <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-1">
               <span>Còn {remainingAttempts}/5 lần nhập mã</span>
               <button
                 type="button"
@@ -293,7 +293,7 @@ function VerifyEmailContent() {
                 onClick={handleResendOtp}
                 className="inline-flex items-center gap-1 text-[#00F5D4] hover:underline disabled:opacity-50 font-semibold cursor-pointer"
               >
-                <RefreshCw className={`w-3 h-3 ${isResending ? "animate-spin" : ""}`} />
+                <RefreshCw className={`w-3 h-3 shrink-0 ${isResending ? "animate-spin" : ""}`} />
                 {resendCooldown > 0
                   ? `Gửi lại sau ${resendCooldown}s`
                   : "Gửi lại mã OTP mới"}
@@ -308,7 +308,7 @@ function VerifyEmailContent() {
           >
             {isVerifying ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                 Đang kiểm tra mã xác thực...
               </>
             ) : (
