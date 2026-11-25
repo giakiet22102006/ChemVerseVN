@@ -517,8 +517,8 @@ export function ExamProctorGuard({
         ))}
       </div>
 
-      {/* Floating Picture-in-Picture Webcam Widget (bottom-4 left-4 để tránh đè nút/scrollbar bên phải) */}
-      <div className="fixed bottom-4 left-4 z-30 flex flex-col items-start gap-2">
+      {/* Floating Picture-in-Picture Webcam Widget (bottom-3/4 left-3/4 để tránh đè nút/scrollbar bên phải) */}
+      <div className="fixed bottom-3 left-3 sm:bottom-4 sm:left-4 z-30 flex flex-col items-start gap-2">
         <div
           className={`lab-glass-card border shadow-2xl transition-all duration-300 overflow-hidden bg-slate-950/90 ${
             violationsCount > 0
@@ -685,11 +685,11 @@ export function ExamProctorGuard({
 
       {/* Teacher Custom Message Popup */}
       {teacherMessage && (
-        <div className="fixed top-20 right-4 z-50 max-w-sm rounded-2xl p-4 bg-amber-950/90 border-2 border-amber-500 text-white shadow-2xl space-y-2 animate-in slide-in-from-top-4">
+        <div className="fixed top-20 left-4 right-4 sm:left-auto z-50 sm:max-w-sm rounded-2xl p-4 bg-amber-950/90 border-2 border-amber-500 text-white shadow-2xl space-y-2 animate-in slide-in-from-top-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
-              <AlertCircle className="w-4 h-4 text-amber-400" />
-              LỜI NHẮC TỪ GIÁO VIÊN BỘ MÔN
+            <span className="text-xs font-bold text-amber-300 flex items-center gap-1.5 min-w-0">
+              <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
+              <span className="truncate">LỜI NHẮC TỪ GIÁO VIÊN BỘ MÔN</span>
             </span>
             <button
               type="button"

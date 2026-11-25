@@ -135,7 +135,7 @@ export function GoogleAuthModal({
         </button>
 
         {/* Header với Google Logo */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 pr-10">
           <div className="w-11 h-11 rounded-2xl bg-white flex items-center justify-center shadow-md shrink-0">
             <svg className="w-6 h-6" viewBox="0 0 24 24">
               <path
@@ -219,7 +219,7 @@ export function GoogleAuthModal({
                   <select
                     value={grade}
                     onChange={(e) => setGrade(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-[#00F5D4]"
+                    className="w-full h-10 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-[#00F5D4]"
                   >
                     <option value={12}>Lớp 12 (Ôn thi THPT)</option>
                     <option value={11}>Lớp 11 (Cân bằng &amp; Hữu cơ)</option>
@@ -234,7 +234,7 @@ export function GoogleAuthModal({
                   <select
                     value={textbookSeries}
                     onChange={(e) => setTextbookSeries(e.target.value as "KNTT" | "CTST" | "CD")}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-[#00F5D4]"
+                    className="w-full h-10 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-[#00F5D4]"
                   >
                     <option value="KNTT">Kết nối tri thức</option>
                     <option value="CTST">Chân trời sáng tạo</option>
@@ -317,7 +317,7 @@ export function GoogleAuthModal({
                     onClick={onClose}
                     className="w-full py-2.5 px-4 rounded-xl bg-[#00F5D4] hover:brightness-110 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
                   >
-                    <LogIn className="w-4 h-4" />
+                    <LogIn className="w-4 h-4 shrink-0" />
                     <span>Đăng nhập Email + Mật khẩu</span>
                   </button>
                   <Link
@@ -325,7 +325,7 @@ export function GoogleAuthModal({
                     onClick={onClose}
                     className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition"
                   >
-                    <KeyRound className="w-4 h-4 text-[#00F5D4]" />
+                    <KeyRound className="w-4 h-4 text-[#00F5D4] shrink-0" />
                     <span>Đăng ký Email + OTP</span>
                   </Link>
                 </>
@@ -336,7 +336,7 @@ export function GoogleAuthModal({
                     onClick={onClose}
                     className="w-full py-2.5 px-4 rounded-xl bg-[#00F5D4] hover:brightness-110 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
                   >
-                    <KeyRound className="w-4 h-4" />
+                    <KeyRound className="w-4 h-4 shrink-0" />
                     <span>Đăng ký Email + OTP</span>
                   </button>
                   <Link
@@ -344,7 +344,7 @@ export function GoogleAuthModal({
                     onClick={onClose}
                     className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition"
                   >
-                    <LogIn className="w-4 h-4 text-[#00F5D4]" />
+                    <LogIn className="w-4 h-4 text-[#00F5D4] shrink-0" />
                     <span>Đã có tài khoản? Đăng nhập</span>
                   </Link>
                 </>

@@ -70,7 +70,7 @@ export function ElementCard({
   const cardContent = (
     <div
       onClick={onClick}
-      className={`group relative flex flex-col justify-between rounded-2xl lab-glass-card glass-reflection transition-all duration-300 text-left select-none cursor-pointer ${
+      className={`group relative h-full flex flex-col justify-between rounded-2xl lab-glass-card glass-reflection transition-all duration-300 text-left select-none cursor-pointer ${
         isActive ? "ring-2 ring-white brightness-125" : "hover:-translate-y-1.5"
       } ${
         isCompact ? "p-3 h-28" : isLarge ? "p-6 min-h-[220px]" : "p-5 min-h-[180px]"
@@ -113,7 +113,7 @@ export function ElementCard({
         {isTopicMode ? (
           <div className="flex items-center gap-3">
             <div
-              className={`inline-flex items-center justify-center rounded-xl border font-black tracking-tight transition-transform duration-300 group-hover:scale-105 ${
+              className={`inline-flex items-center justify-center rounded-xl border font-black tracking-tight whitespace-nowrap shrink-0 transition-transform duration-300 group-hover:scale-105 ${
                 isCompact ? "px-2.5 py-1.5 text-lg" : isLarge ? "px-4 py-2.5 text-3xl" : "px-3.5 py-2 text-2xl sm:text-3xl"
               }`}
               style={{
@@ -176,13 +176,13 @@ export function ElementCard({
       </div>
 
       {/* Dưới: Tên IUPAC & Danh pháp bổ sung */}
-      <div className="w-full pt-1.5 border-t border-slate-800/80">
-        <div className="flex items-center justify-between gap-1">
-          <span className="text-xs sm:text-sm font-bold text-slate-100 group-hover:text-white truncate">
+      <div className="w-full pt-2 border-t border-slate-800/80">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs sm:text-sm font-bold text-slate-100 group-hover:text-white truncate min-w-0">
             {name}
           </span>
           {textbookSeries && (
-            <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-800 shrink-0">
+            <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-800 shrink-0 whitespace-nowrap">
               {textbookSeries}
             </span>
           )}
@@ -196,11 +196,11 @@ export function ElementCard({
 
         {/* Các thuật ngữ IUPAC nổi bật nếu có */}
         {iupacTerms.length > 0 && (
-          <div className="flex flex-wrap gap-1 mt-2">
+          <div className="flex flex-wrap gap-1.5 mt-2">
             {iupacTerms.slice(0, 3).map((term, i) => (
               <span
                 key={i}
-                className="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-900/90 text-slate-300 border border-slate-800"
+                className="text-[10px] px-2 py-0.5 rounded-full bg-slate-900/90 text-slate-300 border border-slate-800 max-w-full truncate"
               >
                 <strong style={{ color: colorAccent }}>{renderTermSymbol(term.symbol)}:</strong> {term.iupacName}
               </span>
@@ -213,7 +213,7 @@ export function ElementCard({
 
   if (href) {
     return (
-      <Link href={href} className="block">
+      <Link href={href} className="block h-full">
         {cardContent}
       </Link>
     );

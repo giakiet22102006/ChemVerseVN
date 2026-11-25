@@ -36,10 +36,30 @@ body {
   letter-spacing: -0.01em;
 }
 
-/* Đồng bộ toàn bộ chữ trong dự án sang font rõ ràng sắc nét Be Vietnam Pro, kể cả các class font-mono cũ */
+/* Tailwind v4 sinh margin-block-end trên phần tử con trước cho .space-y-*;
+   đặt mặc định display: block với độ ưu tiên 0 (:where) cho <label> trực tiếp
+   để tránh vertical margin bị bỏ qua trên inline box mà không đè lên .flex/.inline-flex */
+:where([class*="space-y-"] > label) {
+  display: block;
+}
+
+/* Đồng bộ toàn bộ chữ trong dự án sang font rõ ràng sắc nét Be Vietnam Pro, kể cả các class font-mono cũ,
+   nhưng giữ nguyên tracking-* cho mã OTP và nhãn định danh */
 [class*="font-mono"] {
   font-family: var(--font-sans) !important;
+}
+[class*="font-mono"]:not([class*="tracking-"]) {
   letter-spacing: normal !important;
+}
+
+.animate-spin-slow {
+  animation: spin 8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin-slow {
+    animation: none;
+  }
 }
 
 /* Giữ font monospace riêng cho khối code / pre */
@@ -140,19 +160,33 @@ code, pre, kbd, samp, .font-code {
   left: 150%;
 }
 
-/* KaTeX custom style cho hiển thị hóa học chuẩn trên Desktop & Mobile */
+/* KaTeX custom style cho hiển thị hóa học chuẩn trên Desktop & Mobile:
+   Giữ display: inline & vertical-align: baseline cho văn bản pha công thức để không làm lệch dòng,
+   không tự nhảy xuống dòng mới sau tiền tố "Câu 1:", và không cắt mất dấu tiếng Việt kép */
 .chem-formula-container {
-  display: inline-block;
-  vertical-align: middle;
+  display: inline;
+  vertical-align: baseline;
   max-width: 100%;
   word-break: normal;
+  overflow-wrap: break-word;
+}
+
+.chem-formula-block {
+  display: block;
+  width: 100%;
+  max-width: 100%;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
 }
 
+.chem-formula-container .katex {
+  vertical-align: baseline;
+}
+
 .katex {
-  font-size: 1.05em;
+  font-size: 1.03em;
+  line-height: 1.25;
   text-rendering: optimizeLegibility;
 }
 

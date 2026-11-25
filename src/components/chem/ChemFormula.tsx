@@ -63,11 +63,11 @@ export function renderChemFormulaHtml(text: string, block = false): string {
       });
       if (out.includes("katex-error")) {
         // Fallback an toàn: Escape HTML trước khi bọc span
-        return `<span class="inline-block font-sans font-semibold">${formatFallbackText(tex)}</span>`;
+        return `<span class="font-sans font-semibold">${formatFallbackText(tex)}</span>`;
       }
       return out;
     } catch {
-      return `<span class="inline-block font-sans font-semibold">${formatFallbackText(tex)}</span>`;
+      return `<span class="font-sans font-semibold">${formatFallbackText(tex)}</span>`;
     }
   };
 
@@ -130,8 +130,8 @@ export function renderChemFormulaHtml(text: string, block = false): string {
 
   const formatEmphasis = (input: string) =>
     input
-      .replace(/\*\*(.+?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>')
-      .replace(/(?<!\*)\*(?!\s|\*)([^*\n]+?)(?<!\s)\*(?!\*)/g, '<em class="text-cyan-200 italic">$1</em>');
+      .replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold">$1</strong>')
+      .replace(/(?<!\*)\*(?!\s|\*)([^*\n]+?)(?<!\s)\*(?!\*)/g, '<em class="italic opacity-95">$1</em>');
 
   const formatInline = (line: string) => {
     const inlineCodes: string[] = [];
@@ -207,7 +207,7 @@ export function renderChemFormulaHtml(text: string, block = false): string {
       flushList();
       blocks.push({
         type: "html",
-        content: `<div class="font-bold text-white mt-2 mb-1">${formatInline(headingMatch[2])}</div>`,
+        content: `<div class="font-bold mt-2 mb-1">${formatInline(headingMatch[2])}</div>`,
       });
       continue;
     }
@@ -274,9 +274,18 @@ export function renderChemFormulaHtml(text: string, block = false): string {
 export function ChemFormula({ content, className = "", block = false }: ChemFormulaProps) {
   const renderedHtml = useMemo(() => renderChemFormulaHtml(content, block), [content, block]);
 
+  if (block) {
+    return (
+      <div
+        className={`chem-formula-block ${className}`.trim()}
+        dangerouslySetInnerHTML={{ __html: renderedHtml }}
+      />
+    );
+  }
+
   return (
     <span
-      className={`chem-formula-container inline-block align-middle font-normal ${className}`}
+      className={`chem-formula-container ${className}`.trim()}
       dangerouslySetInnerHTML={{ __html: renderedHtml }}
     />
   );
