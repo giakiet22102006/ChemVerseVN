@@ -161,30 +161,30 @@ export default async function TeacherLessonsPage({
     : [];
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6 overflow-x-hidden">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-24 space-y-6 overflow-x-hidden">
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/teacher/dashboard"
-          className="inline-flex items-center gap-2 text-xs font-bold text-slate-300 hover:text-[#00F5D4] transition"
+          className="h-9 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 inline-flex items-center gap-2 text-xs font-bold text-slate-300 hover:text-[#00F5D4] transition whitespace-nowrap"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4 shrink-0" />
           <span>Quay lại Bảng Điều Khiển GV</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/teacher/exams/create"
-            className="px-3.5 py-2 rounded-xl bg-[#00F5D4]/15 hover:bg-[#00F5D4]/25 border border-[#00F5D4]/40 text-[#00F5D4] text-xs font-bold inline-flex items-center gap-1.5"
+            className="h-9 px-3.5 rounded-xl bg-[#00F5D4]/15 hover:bg-[#00F5D4]/25 border border-[#00F5D4]/40 text-[#00F5D4] text-xs font-bold inline-flex items-center gap-1.5 transition whitespace-nowrap"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5 shrink-0" />
             <span>Tạo Đề Thi Mới</span>
           </Link>
           <Link
             href="/teacher/questions"
-            className="px-3.5 py-2 rounded-xl bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/40 text-purple-300 text-xs font-bold inline-flex items-center gap-1.5"
+            className="h-9 px-3.5 rounded-xl bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/40 text-purple-300 text-xs font-bold inline-flex items-center gap-1.5 transition whitespace-nowrap"
           >
-            <Pencil className="w-3.5 h-3.5" />
+            <Pencil className="w-3.5 h-3.5 shrink-0" />
             <span>Biên Tập Câu Hỏi</span>
           </Link>
         </div>
@@ -317,7 +317,7 @@ export default async function TeacherLessonsPage({
                       {iupacTerms.slice(0, 4).map((term, idx) => (
                         <span
                           key={idx}
-                          className="px-2 py-0.5 rounded-lg bg-slate-950 border border-slate-800 text-[10px] text-cyan-300"
+                          className="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-[10px] text-cyan-300 leading-snug break-words"
                         >
                           {term.oldName || term.old} →{" "}
                           <strong>{term.iupacName || term.iupac}</strong>
@@ -329,6 +329,10 @@ export default async function TeacherLessonsPage({
                   <div className="space-y-1.5 pt-1 border-t border-slate-800/80">
                     {topic.lessons.map((lesson, idx) => {
                       const isActive = selectedLesson?.id === lesson.id;
+                      const cleanLessonTitle = lesson.title
+                        .trim()
+                        .replace(/^(bài\s*\d+\s*[:.-]\s*)(\1)+/i, "$1");
+                      const hasLessonPrefix = /^bài\s*\d+/i.test(cleanLessonTitle);
                       return (
                         <Link
                           key={lesson.id}
@@ -339,12 +343,14 @@ export default async function TeacherLessonsPage({
                               : "bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-700"
                           }`}
                         >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-bold">
-                              Bài {idx + 1}: {lesson.title}
+                          <div className="flex items-start justify-between gap-2.5">
+                            <span className="font-bold min-w-0 break-words">
+                              {hasLessonPrefix
+                                ? cleanLessonTitle
+                                : `Bài ${idx + 1}: ${cleanLessonTitle}`}
                             </span>
-                            <span className="text-[10px] font-mono text-slate-400 shrink-0 flex items-center gap-1">
-                              <Clock className="w-3 h-3" />
+                            <span className="text-[10px] font-mono text-slate-400 shrink-0 whitespace-nowrap flex items-center gap-1 mt-0.5">
+                              <Clock className="w-3 h-3 shrink-0" />
                               {lesson.durationMinutes}p
                             </span>
                           </div>

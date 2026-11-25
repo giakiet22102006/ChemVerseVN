@@ -851,7 +851,7 @@ function TeacherDashboardContent() {
   }
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8 overflow-x-hidden">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-24 space-y-8 overflow-x-hidden">
       {forbiddenPortal && (
         <div className="flex items-center gap-3 p-4 rounded-2xl bg-rose-500/15 border border-[#FF2A85]/50 text-xs text-rose-200">
           <ShieldAlert className="w-5 h-5 text-[#FF2A85] shrink-0" />
@@ -865,9 +865,9 @@ function TeacherDashboardContent() {
       <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-[#8B5CF6]/40 space-y-6 min-w-0 max-w-full">
         <div className="flex flex-wrap items-start justify-between gap-4 min-w-0">
           <div className="space-y-2 min-w-0 max-w-full">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-[#8B5CF6]/20 text-purple-300 border border-[#8B5CF6]/40">
-              <Sparkles className="w-3.5 h-3.5 text-[#00F5D4]" />
-              KHÔNG GIAN GIẢNG DẠY • CHEMVERSE VN
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[10px] sm:text-xs font-bold bg-[#8B5CF6]/20 text-purple-300 border border-[#8B5CF6]/40 max-w-full">
+              <Sparkles className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
+              <span className="truncate">KHÔNG GIAN GIẢNG DẠY • CHEMVERSE VN</span>
             </span>
             <h1 className="text-2xl sm:text-3xl font-black text-white break-words">
               Phòng Nghiên Cứu Giảng Dạy &amp; AI Soạn Đề — {data?.user.fullName}
@@ -878,9 +878,9 @@ function TeacherDashboardContent() {
             </p>
           </div>
 
-          <div className="w-full sm:w-auto max-w-full min-w-0 overflow-x-auto break-words px-4 py-3 rounded-2xl bg-slate-950/90 border border-slate-800 text-xs font-mono">
+          <div className="w-full sm:w-auto max-w-full min-w-0 overflow-x-auto px-4 py-3 rounded-2xl bg-slate-950/90 border border-slate-800 text-xs font-mono">
             <div className="text-[#00F5D4] font-bold mb-1">Phương trình &amp; Danh pháp IUPAC 2018:</div>
-            <div className="overflow-x-auto max-w-full break-words">
+            <div className="overflow-x-auto max-w-full">
               <ChemFormula content="$\ce{CH3COOC6H5 + 2NaOH ->[t^\circ] CH3COONa + C6H5ONa + H2O}$" />
             </div>
           </div>
@@ -937,67 +937,75 @@ function TeacherDashboardContent() {
         </div>
 
         {/* TABS SWITCHER */}
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/80">
+        <div className="flex items-center gap-1.5 pt-2 border-t border-slate-800/80 overflow-x-auto xl:flex-wrap scrollbar-none">
           <button
             onClick={() => setActiveTab("OVERVIEW")}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
               activeTab === "OVERVIEW"
                 ? "bg-purple-600 text-white shadow-lg shadow-purple-600/25"
                 : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700"
             }`}
           >
-            <Activity className="w-4 h-4 text-[#00F5D4]" />
+            <Activity className="w-4 h-4 shrink-0 text-[#00F5D4]" />
             <span>Bảng Điều Khiển &amp; Bài Nộp</span>
           </button>
 
           <button
             onClick={() => setActiveTab("CLASSROOMS")}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
               activeTab === "CLASSROOMS"
                 ? "bg-gradient-to-r from-[#00F5D4] to-cyan-400 text-slate-950 shadow-lg shadow-[#00F5D4]/25"
                 : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700"
             }`}
           >
-            <GraduationCap className="w-4 h-4 text-purple-900" />
+            <GraduationCap
+              className={`w-4 h-4 shrink-0 ${
+                activeTab === "CLASSROOMS" ? "text-slate-950" : "text-purple-400"
+              }`}
+            />
             <span>Quản Lý Lớp Học Trực Tuyến</span>
           </button>
 
           <button
             onClick={() => setActiveTab("AI_GENERATOR")}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
               activeTab === "AI_GENERATOR"
                 ? "bg-[#00F5D4] text-slate-950 shadow-lg shadow-[#00F5D4]/25"
                 : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700"
             }`}
           >
-            <Sparkles className="w-4 h-4 text-purple-900" />
+            <Sparkles
+              className={`w-4 h-4 shrink-0 ${
+                activeTab === "AI_GENERATOR" ? "text-slate-950" : "text-amber-400"
+              }`}
+            />
             <span>Soạn Đề &amp; Tạo Đề AI</span>
           </button>
 
           <button
             onClick={() => setActiveTab("UPLOAD_EXAM")}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
               activeTab === "UPLOAD_EXAM"
                 ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/25"
                 : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700"
             }`}
           >
-            <UploadCloud className="w-4 h-4 text-emerald-300" />
+            <UploadCloud className="w-4 h-4 shrink-0 text-emerald-300" />
             <span>Tải Lên File Đề Thi (Word / PDF / TXT)</span>
-            <span className="px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black uppercase">
+            <span className="px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black uppercase shrink-0">
               Mới
             </span>
           </button>
 
           <button
             onClick={() => setActiveTab("HEATMAP")}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
               activeTab === "HEATMAP"
                 ? "bg-[#FF2A85] text-white shadow-lg shadow-[#FF2A85]/25"
                 : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700"
             }`}
           >
-            <Flame className="w-4 h-4 text-amber-300" />
+            <Flame className="w-4 h-4 shrink-0 text-amber-300" />
             <span>Bản Đồ Nhiệt Lỗ Hổng Kiến Thức</span>
           </button>
         </div>
@@ -1019,7 +1027,7 @@ function TeacherDashboardContent() {
         <div className="space-y-8 animate-fadeIn">
           {/* FILTER TOOLBAR */}
           <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3">
               <span className="text-xs font-bold text-slate-300">Lọc theo khối lớp:</span>
               <button
                 onClick={() => setFilterGrade(undefined)}
@@ -1232,14 +1240,14 @@ function TeacherDashboardContent() {
                     onChange={(e) => setHeatmapAiInput(e.target.value)}
                     placeholder="Hỏi trợ lý AI về lỗ hổng kiến thức, học sinh yếu hoặc kế hoạch ôn tập..."
                     disabled={heatmapAiLoading}
-                    className="flex-1 px-3.5 py-2 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-[#00F5D4] focus:outline-none text-xs text-white placeholder:text-slate-500"
+                    className="flex-1 min-w-0 h-9 px-3.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-[#00F5D4] focus:outline-none text-xs text-white placeholder:text-slate-500"
                   />
                   <button
                     type="submit"
                     disabled={heatmapAiLoading || !heatmapAiInput.trim()}
-                    className="px-4 py-2 rounded-xl bg-[#00F5D4] hover:bg-[#00e0c2] disabled:opacity-50 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition shrink-0"
+                    className="h-9 px-4 rounded-xl bg-[#00F5D4] hover:bg-[#00e0c2] disabled:opacity-50 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition shrink-0 whitespace-nowrap"
                   >
-                    <Send className="w-3.5 h-3.5" />
+                    <Send className="w-3.5 h-3.5 shrink-0" />
                     <span>Hỏi AI</span>
                   </button>
                 </form>
@@ -1249,7 +1257,7 @@ function TeacherDashboardContent() {
 
           {/* 4 NGUYÊN NHÂN LỖ HỔNG LỚN (MISCONCEPTION CATEGORIES) */}
           <section className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
                 <BrainCircuit className="w-5 h-5 text-purple-400 shrink-0" />
                 Phân Loại 4 Nhóm Lỗ Hổng Kiến Thức Cả Lớp
@@ -1334,20 +1342,20 @@ function TeacherDashboardContent() {
                     className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition space-y-4"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
                         <div
                           className="w-11 h-11 rounded-xl flex items-center justify-center font-black text-slate-950 text-base shadow-md shrink-0"
                           style={{ backgroundColor: t.colorAccent || "#00F5D4" }}
                         >
                           L{t.grade}
                         </div>
-                        <div>
-                          <div className="text-xs font-mono text-slate-400">Lớp {t.grade} • {t.topicCode}</div>
+                        <div className="min-w-0">
+                          <div className="text-xs font-mono text-slate-400 truncate">Lớp {t.grade} • {t.topicCode}</div>
                           <div className="text-sm font-bold text-white line-clamp-1">{t.topicTitle}</div>
                         </div>
                       </div>
 
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeBg}`}>
+                      <span className={`shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeBg}`}>
                         {t.riskLevel === "CRITICAL" ? "BÁO ĐỘNG" : t.riskLevel === "WARNING" ? "CẦN LƯU Ý" : "AN TOÀN"}
                       </span>
                     </div>
@@ -1384,17 +1392,17 @@ function TeacherDashboardContent() {
 
           {/* BẢN ĐỒ NHIỆT TỪNG MỆNH ĐỀ (a, b, c, d) CỦA CÂU ĐÚNG/SAI */}
           <section className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                  <Flame className="w-5 h-5 text-[#FF2A85]" />
+                  <Flame className="w-5 h-5 text-[#FF2A85] shrink-0" />
                   Bản Đồ Nhiệt Từng Mệnh Đề (a, b, c, d) Trong Câu Đúng/Sai
                 </h2>
                 <p className="text-xs text-slate-400">
                   Xác định chính xác từng phát biểu học sinh đang có tỷ lệ sai cao nhất và chỉ rõ bẫy lý thuyết
                 </p>
               </div>
-              <span className="text-xs font-mono text-purple-300">
+              <span className="text-xs font-mono text-purple-300 shrink-0">
                 Phân tích {analytics?.statementHeatmap.length || 0} mệnh đề
               </span>
             </div>
@@ -1421,14 +1429,14 @@ function TeacherDashboardContent() {
                     }`}
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold bg-slate-800 text-white">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-2.5 py-0.5 rounded-lg text-xs font-mono font-bold bg-slate-800 text-white whitespace-nowrap">
                           Câu {st.questionNumber}{st.statementKey})
                         </span>
-                        <span className="text-xs text-slate-400 font-mono">[{st.examCode}]</span>
+                        <span className="text-xs text-slate-400 font-mono whitespace-nowrap">[{st.examCode}]</span>
                         <span className="text-xs text-purple-300">{st.topicTitle}</span>
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold whitespace-nowrap ${
                             st.isTrue ? "bg-emerald-500/20 text-emerald-400" : "bg-rose-500/20 text-rose-400"
                           }`}
                         >
@@ -1478,9 +1486,9 @@ function TeacherDashboardContent() {
 
           {/* DANH SÁCH HỌC SINH CẦN LƯU Ý (AT RISK STUDENTS) */}
           <section className="space-y-4">
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-amber-400" />
-              Học Sinh Cần Phụ Đạo &amp; Bổ Trợ Kiến Thức (Điểm &lt; 6.5)
+            <h2 className="text-lg font-bold text-white flex flex-wrap items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
+              <span>Học Sinh Cần Phụ Đạo &amp; Bổ Trợ Kiến Thức (Điểm &lt; 6.5)</span>
             </h2>
 
             {!analytics?.atRiskStudents || analytics.atRiskStudents.length === 0 ? (
@@ -1488,28 +1496,28 @@ function TeacherDashboardContent() {
                 Chưa có học sinh nào nằm trong nhóm nguy cơ (Điểm &lt; 6.5) hoặc lớp chưa có bài nộp.
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs bg-slate-900/80 rounded-2xl border border-slate-800 overflow-hidden">
+              <div className="overflow-x-auto rounded-2xl border border-slate-800">
+                <table className="w-full min-w-[640px] text-left text-xs bg-slate-900/80 overflow-hidden">
                   <thead className="text-slate-400 border-b border-slate-800 bg-slate-950/60">
                     <tr>
-                      <th className="p-3">Học sinh</th>
-                      <th className="p-3">Điểm gần nhất</th>
-                      <th className="p-3">Chuyên đề yếu nhất</th>
-                      <th className="p-3">Nguyên nhân sai chính</th>
-                      <th className="p-3">Gợi ý hành động</th>
+                      <th className="px-3 py-3 whitespace-nowrap">Học sinh</th>
+                      <th className="px-3 py-3 whitespace-nowrap">Điểm gần nhất</th>
+                      <th className="px-3 py-3 whitespace-nowrap">Chuyên đề yếu nhất</th>
+                      <th className="px-3 py-3 whitespace-nowrap">Nguyên nhân sai chính</th>
+                      <th className="px-3 py-3">Gợi ý hành động</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800">
                     {analytics.atRiskStudents.map((st) => (
                       <tr key={st.userId} className="text-slate-200">
-                        <td className="p-3">
+                        <td className="px-3 py-3">
                           <div className="font-bold text-white">{st.fullName}</div>
                           <div className="text-[11px] text-slate-400 font-mono">{st.email}</div>
                         </td>
-                        <td className="p-3 font-mono font-bold text-[#FF2A85]">{st.latestScore.toFixed(2)}</td>
-                        <td className="p-3 text-purple-300">{st.weakestTopics.join(", ")}</td>
-                        <td className="p-3 text-amber-300">{st.primaryMisconception}</td>
-                        <td className="p-3 text-slate-300 text-[11px]">{st.recommendedReview}</td>
+                        <td className="px-3 py-3 font-mono font-bold text-[#FF2A85] whitespace-nowrap">{st.latestScore.toFixed(2)}</td>
+                        <td className="px-3 py-3 text-purple-300">{st.weakestTopics.join(", ")}</td>
+                        <td className="px-3 py-3 text-amber-300">{st.primaryMisconception}</td>
+                        <td className="px-3 py-3 text-slate-300 text-[11px]">{st.recommendedReview}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -1527,10 +1535,10 @@ function TeacherDashboardContent() {
         <div className="space-y-8 animate-fadeIn">
           {/* CONFIGURATION STUDIO */}
           <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-[#00F5D4]/40 space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-xl font-black text-white flex items-center gap-2.5">
-                  <Sparkles className="w-6 h-6 text-[#00F5D4]" />
+                  <Sparkles className="w-6 h-6 text-[#00F5D4] shrink-0" />
                   AI Exam Generator Studio (Chuẩn Ma Trận 2025)
                 </h2>
                 <p className="text-xs text-slate-300 mt-1">
@@ -1538,7 +1546,7 @@ function TeacherDashboardContent() {
                 </p>
               </div>
 
-              <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/30">
+              <span className="px-3 py-1 rounded-full text-xs font-mono font-bold bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/30 shrink-0 whitespace-nowrap">
                 100% IUPAC GDPT 2018
               </span>
             </div>
@@ -1582,7 +1590,7 @@ function TeacherDashboardContent() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-300 block mb-1.5 flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-300 mb-1.5 flex flex-wrap items-center justify-between gap-1">
                     <span>3. Tên Đề Thi Tùy Chọn:</span>
                     <span className="text-[10px] text-[#00F5D4] font-normal">Dễ nhận biết khi giao bài</span>
                   </label>
@@ -1749,8 +1757,8 @@ function TeacherDashboardContent() {
           {generatedExam && (
             <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-slate-800 space-y-6">
               <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-slate-800">
-                <div>
-                  <div className="flex items-center gap-2 mb-1">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
                     <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/30">
                       {generatedExam.isAiGenerated ? `AI Model: ${generatedExam.aiModel}` : "SMART FALLBACK BANK"}
                     </span>
@@ -1760,15 +1768,15 @@ function TeacherDashboardContent() {
                       </span>
                     )}
                   </div>
-                  <div className="flex items-center gap-2.5 mt-1">
+                  <div className="flex flex-wrap items-center gap-2.5 mt-1">
                     <h3 className="text-xl font-bold text-white">{generatedExam.title}</h3>
                     {generatedExam.savedExam && (
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`/teacher/questions?examId=${generatedExam.savedExam.id}`}
-                          className="px-2.5 py-1 rounded-lg bg-[#8B5CF6]/20 hover:bg-[#8B5CF6]/30 text-xs font-semibold text-purple-200 border border-[#8B5CF6]/40 transition flex items-center gap-1"
+                          className="px-2.5 py-1 rounded-lg bg-[#8B5CF6]/20 hover:bg-[#8B5CF6]/30 text-xs font-semibold text-purple-200 border border-[#8B5CF6]/40 transition flex items-center gap-1 whitespace-nowrap"
                         >
-                          <Pencil className="w-3.5 h-3.5" />
+                          <Pencil className="w-3.5 h-3.5 shrink-0" />
                           <span>Biên tập câu hỏi</span>
                         </Link>
                         <button
@@ -1780,10 +1788,10 @@ function TeacherDashboardContent() {
                               description: generatedExam.description || "",
                             })
                           }
-                          className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-[#00F5D4] border border-slate-700 transition flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-[#00F5D4] border border-slate-700 transition flex items-center gap-1 cursor-pointer whitespace-nowrap"
                           title="Đổi tên đề thi này"
                         >
-                          <Pencil className="w-3.5 h-3.5" />
+                          <Pencil className="w-3.5 h-3.5 shrink-0" />
                           <span>Đổi tên đề</span>
                         </button>
                       </div>
@@ -1793,10 +1801,10 @@ function TeacherDashboardContent() {
                 </div>
 
                 {/* FILTER PARTS */}
-                <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800 text-xs">
                   <button
                     onClick={() => setExamPartFilter(0)}
-                    className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                    className={`px-3 py-1.5 rounded-lg font-bold transition whitespace-nowrap ${
                       examPartFilter === 0 ? "bg-[#00F5D4] text-slate-950" : "text-slate-300 hover:text-white"
                     }`}
                   >
@@ -1804,7 +1812,7 @@ function TeacherDashboardContent() {
                   </button>
                   <button
                     onClick={() => setExamPartFilter(1)}
-                    className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                    className={`px-3 py-1.5 rounded-lg font-bold transition whitespace-nowrap ${
                       examPartFilter === 1 ? "bg-[#00F5D4] text-slate-950" : "text-slate-300 hover:text-white"
                     }`}
                   >
@@ -1812,7 +1820,7 @@ function TeacherDashboardContent() {
                   </button>
                   <button
                     onClick={() => setExamPartFilter(2)}
-                    className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                    className={`px-3 py-1.5 rounded-lg font-bold transition whitespace-nowrap ${
                       examPartFilter === 2 ? "bg-[#00F5D4] text-slate-950" : "text-slate-300 hover:text-white"
                     }`}
                   >
@@ -1820,7 +1828,7 @@ function TeacherDashboardContent() {
                   </button>
                   <button
                     onClick={() => setExamPartFilter(3)}
-                    className={`px-3 py-1.5 rounded-lg font-bold transition ${
+                    className={`px-3 py-1.5 rounded-lg font-bold transition whitespace-nowrap ${
                       examPartFilter === 3 ? "bg-[#00F5D4] text-slate-950" : "text-slate-300 hover:text-white"
                     }`}
                   >
@@ -1838,9 +1846,9 @@ function TeacherDashboardContent() {
                       key={q.orderIndex}
                       className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-4"
                     >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-slate-800 text-white">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-slate-800 text-white whitespace-nowrap">
                             Câu {q.orderIndex} (Phần {q.partNumber})
                           </span>
                           <span className="text-[11px] font-mono text-slate-400">
@@ -1946,30 +1954,30 @@ function TeacherDashboardContent() {
       {/* ==================================================================== */}
       {activeTab === "OVERVIEW" && (
         <section className="lab-glass-card rounded-3xl p-6 border border-slate-800 space-y-4 animate-fadeIn">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <Award className="w-5 h-5 text-[#F59E0B]" />
+              <Award className="w-5 h-5 text-[#F59E0B] shrink-0" />
               Kết Quả Bài Làm Mới Nhất Của Học Sinh (Chấm Lũy Tiến Đúng/Sai)
             </h2>
             <span className="text-xs text-slate-400">Hiển thị {data?.recentSubmissions.length || 0} bài nộp gần đây</span>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[640px] text-left text-xs">
               <thead className="text-slate-400 border-b border-slate-800">
                 <tr>
-                  <th className="py-2.5 pr-4">Học sinh</th>
-                  <th className="py-2.5 pr-4">Mã đề</th>
-                  <th className="py-2.5 pr-4">Phần I (4.5đ)</th>
-                  <th className="py-2.5 pr-4">Phần II (4.0đ)</th>
-                  <th className="py-2.5 pr-4">Phần III (1.5đ)</th>
-                  <th className="py-2.5">Tổng điểm</th>
+                  <th className="px-3 py-2.5 whitespace-nowrap">Học sinh</th>
+                  <th className="px-3 py-2.5 whitespace-nowrap">Mã đề</th>
+                  <th className="px-3 py-2.5 whitespace-nowrap">Phần I (4.5đ)</th>
+                  <th className="px-3 py-2.5 whitespace-nowrap">Phần II (4.0đ)</th>
+                  <th className="px-3 py-2.5 whitespace-nowrap">Phần III (1.5đ)</th>
+                  <th className="px-3 py-2.5 whitespace-nowrap">Tổng điểm</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
                 {(!data?.recentSubmissions || data.recentSubmissions.length === 0) ? (
                   <tr>
-                    <td colSpan={6} className="py-10 text-center text-slate-400">
+                    <td colSpan={6} className="px-3 py-10 text-center text-slate-400">
                       <div className="flex flex-col items-center justify-center gap-2">
                         <Users className="w-8 h-8 text-slate-500 opacity-60" />
                         <span className="font-bold text-slate-300 text-sm">Chưa có bài thi nào được nộp</span>
@@ -1982,15 +1990,15 @@ function TeacherDashboardContent() {
                 ) : (
                   data.recentSubmissions.map((sub) => (
                     <tr key={sub.id} className="text-slate-200">
-                      <td className="py-3 pr-4">
+                      <td className="px-3 py-3">
                         <div className="font-bold">{sub.user.fullName}</div>
                         <div className="text-[11px] text-slate-400 font-mono">{sub.user.email}</div>
                       </td>
-                      <td className="py-3 pr-4 font-mono text-[#00F5D4]">{sub.exam.code}</td>
-                      <td className="py-3 pr-4 font-mono">{sub.part1Score.toFixed(2)}</td>
-                      <td className="py-3 pr-4 font-mono">{sub.part2Score.toFixed(2)}</td>
-                      <td className="py-3 pr-4 font-mono">{sub.part3Score.toFixed(2)}</td>
-                      <td className="py-3 font-mono font-black text-emerald-400 text-sm">
+                      <td className="px-3 py-3 font-mono text-[#00F5D4] whitespace-nowrap">{sub.exam.code}</td>
+                      <td className="px-3 py-3 font-mono whitespace-nowrap">{sub.part1Score.toFixed(2)}</td>
+                      <td className="px-3 py-3 font-mono whitespace-nowrap">{sub.part2Score.toFixed(2)}</td>
+                      <td className="px-3 py-3 font-mono whitespace-nowrap">{sub.part3Score.toFixed(2)}</td>
+                      <td className="px-3 py-3 font-mono font-black text-emerald-400 text-sm whitespace-nowrap">
                         {sub.totalScore.toFixed(2)} / 10
                       </td>
                     </tr>
@@ -2314,9 +2322,9 @@ function TeacherDashboardContent() {
                       key={idx}
                       className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3 text-xs"
                     >
-                      <div className="flex items-center justify-between text-slate-400">
-                        <span className="font-bold text-white flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono text-[11px]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-slate-400">
+                        <span className="font-bold text-white flex flex-wrap items-center gap-2">
+                          <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono text-[11px] whitespace-nowrap">
                             Câu {q.orderIndex || idx + 1}
                           </span>
                           <span className="text-[11px] font-semibold text-slate-300">
@@ -2327,7 +2335,7 @@ function TeacherDashboardContent() {
                               : "Phần III: Trả lời ngắn điền số"}
                           </span>
                         </span>
-                        <span className="text-[11px] text-purple-400 font-semibold">
+                        <span className="text-[11px] text-purple-400 font-semibold whitespace-nowrap">
                           {COGNITIVE_LEVEL_LABELS[q.cognitiveLevel] || q.cognitiveLevel}
                         </span>
                       </div>
@@ -2371,14 +2379,16 @@ function TeacherDashboardContent() {
                           {q.statements.map((st: any, sIdx: number) => (
                             <div
                               key={sIdx}
-                              className="p-2 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between text-[11px]"
+                              className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between gap-3 text-[11px]"
                             >
-                              <div className="flex items-center gap-2">
-                                <span className="font-mono font-bold text-slate-400">{st.key})</span>
-                                <span className="text-slate-300">{st.text}</span>
+                              <div className="flex items-start gap-2 min-w-0">
+                                <span className="font-mono font-bold text-slate-400 shrink-0">{st.key})</span>
+                                <div className="text-slate-300 min-w-0 break-words overflow-x-auto">
+                                  <ChemFormula content={st.text} />
+                                </div>
                               </div>
                               <span
-                                className={`px-2 py-0.5 rounded font-black text-[10px] ${
+                                className={`shrink-0 whitespace-nowrap px-2 py-0.5 rounded font-black text-[10px] ${
                                   st.isTrue ? "bg-emerald-500/20 text-emerald-400" : "bg-rose-500/20 text-rose-400"
                                 }`}
                               >
@@ -2413,10 +2423,10 @@ function TeacherDashboardContent() {
 
           {/* KHỐI 3: DANH SÁCH ĐỀ THI DO BẠN QUẢN LÝ & XUẤT BẢN */}
           <section className="lab-glass-card rounded-3xl p-6 border border-slate-800 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-                  <FileSpreadsheet className="w-5 h-5 text-purple-400" />
+                  <FileSpreadsheet className="w-5 h-5 text-purple-400 shrink-0" />
                   <span>Kho Đề Thi Do Giáo Viên Quản Lý ({myExams.length} đề)</span>
                 </h3>
                 <p className="text-xs text-slate-400 mt-0.5">
@@ -2426,9 +2436,9 @@ function TeacherDashboardContent() {
               <button
                 type="button"
                 onClick={fetchMyExams}
-                className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition flex items-center gap-1 cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition flex items-center gap-1 cursor-pointer shrink-0 whitespace-nowrap"
               >
-                <RefreshCw className={`w-3.5 h-3.5 ${loadingMyExams ? "animate-spin" : ""}`} />
+                <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loadingMyExams ? "animate-spin" : ""}`} />
                 <span>Làm mới</span>
               </button>
             </div>
@@ -2444,14 +2454,14 @@ function TeacherDashboardContent() {
                 {myExams.map((ex) => (
                   <div
                     key={ex.id}
-                    className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-purple-500/40 transition space-y-3.5 flex flex-col justify-between"
+                    className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-purple-500/40 transition flex flex-col h-full justify-between gap-3.5"
                   >
                     <div className="space-y-2">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-mono font-bold text-xs px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 whitespace-nowrap">
                           {ex.code}
                         </span>
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-[11px] text-slate-400 whitespace-nowrap">
                           Khối {ex.grade} • {ex.durationMinutes} phút
                         </span>
                       </div>
@@ -2459,7 +2469,7 @@ function TeacherDashboardContent() {
                       <p className="text-xs text-slate-400 line-clamp-2">{ex.description}</p>
                     </div>
 
-                    <div className="space-y-3 pt-2 border-t border-slate-800/80">
+                    <div className="space-y-3 pt-2 border-t border-slate-800/80 mt-auto">
                       <div className="flex items-center justify-between text-[11px] text-slate-400">
                         <span>Câu hỏi: <strong className="text-white">{ex.questionCount}</strong></span>
                         <span>Đã nộp bài: <strong className="text-[#00F5D4]">{ex.submissionCount}</strong></span>
@@ -2469,10 +2479,10 @@ function TeacherDashboardContent() {
                         {ex.isMine && (
                           <Link
                             href={`/teacher/questions?examId=${ex.id}`}
-                            className="py-1.5 px-2.5 rounded-lg bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/40 text-xs font-semibold text-purple-300 transition flex items-center justify-center gap-1"
+                            className="py-1.5 px-2.5 rounded-lg bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/40 text-xs font-semibold text-purple-300 transition flex items-center justify-center gap-1 whitespace-nowrap"
                             title="Mở trình biên tập câu hỏi"
                           >
-                            <Pencil className="w-3.5 h-3.5" />
+                            <Pencil className="w-3.5 h-3.5 shrink-0" />
                             <span>Soạn câu hỏi</span>
                           </Link>
                         )}
@@ -2486,10 +2496,10 @@ function TeacherDashboardContent() {
                                 description: ex.description || "",
                               })
                             }
-                            className="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-amber-400 hover:text-amber-300 transition flex items-center justify-center gap-1 cursor-pointer"
+                            className="py-1.5 px-2 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-amber-400 hover:text-amber-300 transition flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
                             title="Đổi tên đề thi"
                           >
-                            <Pencil className="w-3.5 h-3.5" />
+                            <Pencil className="w-3.5 h-3.5 shrink-0" />
                             <span>Đổi tên</span>
                           </button>
                         )}
@@ -2497,16 +2507,16 @@ function TeacherDashboardContent() {
                         <button
                           type="button"
                           onClick={() => copyShareLink(ex.id)}
-                          className="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition flex items-center justify-center gap-1 cursor-pointer"
+                          className="flex-1 py-1.5 px-2.5 rounded-lg bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
                         >
                           {copiedExamId === ex.id ? (
                             <>
-                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                               <span className="text-emerald-400">Đã copy!</span>
                             </>
                           ) : (
                             <>
-                              <Copy className="w-3.5 h-3.5 text-[#00F5D4]" />
+                              <Copy className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
                               <span>Copy link</span>
                             </>
                           )}
@@ -2516,17 +2526,17 @@ function TeacherDashboardContent() {
                           href={`/student/exam/${ex.id}`}
                           target="_blank"
                           rel="noreferrer"
-                          className="py-1.5 px-3 rounded-lg bg-[#00F5D4]/15 hover:bg-[#00F5D4]/25 text-[#00F5D4] border border-[#00F5D4]/30 text-xs font-bold transition flex items-center gap-1"
+                          className="py-1.5 px-3 rounded-lg bg-[#00F5D4]/15 hover:bg-[#00F5D4]/25 text-[#00F5D4] border border-[#00F5D4]/30 text-xs font-bold transition flex items-center gap-1 whitespace-nowrap"
                         >
                           <span>Làm thử</span>
-                          <ExternalLink className="w-3 h-3" />
+                          <ExternalLink className="w-3 h-3 shrink-0" />
                         </a>
 
                         {ex.isMine && (
                           <button
                             type="button"
                             onClick={() => handleDeleteExam(ex.id)}
-                            className="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 transition cursor-pointer"
+                            className="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border border-rose-500/30 transition cursor-pointer shrink-0"
                             title="Xóa đề thi"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -2613,8 +2623,8 @@ function TeacherDashboardContent() {
 
       {/* RENAME SUCCESS TOAST */}
       {renameToast && (
-        <div className="fixed bottom-6 right-6 z-50 px-4 py-2.5 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-xs shadow-xl flex items-center gap-2 animate-fadeIn">
-          <CheckCircle2 className="w-4 h-4 text-slate-950" />
+        <div className="fixed bottom-20 right-6 z-50 px-4 py-2.5 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-xs shadow-xl flex items-center gap-2 animate-fadeIn">
+          <CheckCircle2 className="w-4 h-4 text-slate-950 shrink-0" />
           <span>{renameToast}</span>
         </div>
       )}
