@@ -340,8 +340,8 @@ export function LessonTheoryViewer({
           </div>
         </div>
 
-        {/* Right: Readability Controls */}
-        <div className="flex items-center gap-3 shrink-0 self-end md:self-center">
+        {/* Right: Readability Controls (self-start trên mobile để căn thẳng lề trái mục lục và tránh vùng FAB góc phải) */}
+        <div className="flex items-center gap-3 shrink-0 self-start md:self-center">
           <div className="flex items-center gap-1 bg-slate-950/90 rounded-xl p-1 border border-slate-800 text-[11px]">
             <span className="px-2 text-slate-500 font-bold whitespace-nowrap shrink-0">Cỡ chữ:</span>
             {(["normal", "large", "xlarge"] as const).map((sz) => (

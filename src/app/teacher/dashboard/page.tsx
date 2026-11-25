@@ -937,13 +937,13 @@ function TeacherDashboardContent() {
         </div>
 
         {/* TABS SWITCHER */}
-        <div className="flex items-center gap-1.5 pt-2 border-t border-slate-800/80 overflow-x-auto xl:flex-wrap scrollbar-none">
+        <div className="flex items-center gap-1.5 pt-2 border-t border-slate-800/80 overflow-x-auto 2xl:flex-wrap scrollbar-none">
           <button
             onClick={() => setActiveTab("OVERVIEW")}
-            className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`h-9 shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
               activeTab === "OVERVIEW"
-                ? "bg-purple-600 text-white shadow-lg shadow-purple-600/25"
-                : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700"
+                ? "bg-purple-600 text-white border-purple-500 shadow-lg shadow-purple-600/25"
+                : "bg-slate-900 text-slate-300 hover:bg-slate-800 border-slate-700"
             }`}
           >
             <Activity className="w-4 h-4 shrink-0 text-[#00F5D4]" />
@@ -952,10 +952,10 @@ function TeacherDashboardContent() {
 
           <button
             onClick={() => setActiveTab("CLASSROOMS")}
-            className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`h-9 shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
               activeTab === "CLASSROOMS"
-                ? "bg-gradient-to-r from-[#00F5D4] to-cyan-400 text-slate-950 shadow-lg shadow-[#00F5D4]/25"
-                : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700"
+                ? "bg-gradient-to-r from-[#00F5D4] to-cyan-400 text-slate-950 border-[#00F5D4] shadow-lg shadow-[#00F5D4]/25"
+                : "bg-slate-900 text-slate-300 hover:bg-slate-800 border-slate-700"
             }`}
           >
             <GraduationCap
@@ -968,10 +968,10 @@ function TeacherDashboardContent() {
 
           <button
             onClick={() => setActiveTab("AI_GENERATOR")}
-            className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`h-9 shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
               activeTab === "AI_GENERATOR"
-                ? "bg-[#00F5D4] text-slate-950 shadow-lg shadow-[#00F5D4]/25"
-                : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700"
+                ? "bg-[#00F5D4] text-slate-950 border-[#00F5D4] shadow-lg shadow-[#00F5D4]/25"
+                : "bg-slate-900 text-slate-300 hover:bg-slate-800 border-slate-700"
             }`}
           >
             <Sparkles
@@ -984,14 +984,14 @@ function TeacherDashboardContent() {
 
           <button
             onClick={() => setActiveTab("UPLOAD_EXAM")}
-            className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`h-9 shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
               activeTab === "UPLOAD_EXAM"
-                ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/25"
-                : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700"
+                ? "bg-gradient-to-r from-emerald-500 to-teal-500 text-white border-emerald-400 shadow-lg shadow-emerald-500/25"
+                : "bg-slate-900 text-slate-300 hover:bg-slate-800 border-slate-700"
             }`}
           >
             <UploadCloud className="w-4 h-4 shrink-0 text-emerald-300" />
-            <span>Tải Lên File Đề Thi (Word / PDF / TXT)</span>
+            <span>Tải Lên File Đề Thi (Word/PDF)</span>
             <span className="px-1.5 py-0.5 rounded-md bg-amber-400 text-slate-950 text-[10px] font-black uppercase shrink-0">
               Mới
             </span>
@@ -999,10 +999,10 @@ function TeacherDashboardContent() {
 
           <button
             onClick={() => setActiveTab("HEATMAP")}
-            className={`shrink-0 whitespace-nowrap flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+            className={`h-9 shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-3 rounded-xl text-xs font-bold border transition cursor-pointer ${
               activeTab === "HEATMAP"
-                ? "bg-[#FF2A85] text-white shadow-lg shadow-[#FF2A85]/25"
-                : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-700"
+                ? "bg-[#FF2A85] text-white border-[#FF2A85] shadow-lg shadow-[#FF2A85]/25"
+                : "bg-slate-900 text-slate-300 hover:bg-slate-800 border-slate-700"
             }`}
           >
             <Flame className="w-4 h-4 shrink-0 text-amber-300" />
