@@ -297,30 +297,30 @@ function TeacherCreateExamContent() {
   };
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8 overflow-x-hidden">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-24 space-y-8 overflow-x-hidden">
       {/* Breadcrumb & Quick Links */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/teacher/dashboard"
-          className="inline-flex items-center gap-2 text-xs font-bold text-slate-300 hover:text-[#00F5D4] transition"
+          className="h-9 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 inline-flex items-center gap-2 text-xs font-bold text-slate-300 hover:text-[#00F5D4] transition whitespace-nowrap"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4 shrink-0" />
           <span>Quay lại Bảng Điều Khiển Giáo Viên</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/teacher/questions"
-            className="px-3.5 py-2 rounded-xl bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/40 text-purple-300 text-xs font-bold inline-flex items-center gap-1.5 transition"
+            className="h-9 px-3.5 rounded-xl bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/40 text-purple-300 text-xs font-bold inline-flex items-center gap-1.5 transition whitespace-nowrap"
           >
-            <Pencil className="w-3.5 h-3.5" />
+            <Pencil className="w-3.5 h-3.5 shrink-0" />
             <span>Trình Biên Tập Câu Hỏi</span>
           </Link>
           <Link
             href="/teacher/lessons"
-            className="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold inline-flex items-center gap-1.5 transition"
+            className="h-9 px-3.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold inline-flex items-center gap-1.5 transition whitespace-nowrap"
           >
-            <BookOpen className="w-3.5 h-3.5" />
+            <BookOpen className="w-3.5 h-3.5 shrink-0" />
             <span>Học Liệu GDPT 2018</span>
           </Link>
         </div>
@@ -419,7 +419,7 @@ function TeacherCreateExamContent() {
           )}
 
           <form onSubmit={handleCreateManualExam} className="space-y-4 text-xs">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
               <div className="sm:col-span-2 space-y-1.5">
                 <label className="font-bold text-slate-300 block">Tiêu đề đề thi *</label>
                 <input
@@ -428,7 +428,7 @@ function TeacherCreateExamContent() {
                   value={manualTitle}
                   onChange={(e) => setManualTitle(e.target.value)}
                   placeholder="VD: Đề Kiểm Tra Giữa Kỳ I — Ester & Carbohydrate"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
+                  className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
                 />
               </div>
               <div className="space-y-1.5">
@@ -438,18 +438,18 @@ function TeacherCreateExamContent() {
                   value={manualCode}
                   onChange={(e) => setManualCode(e.target.value.toUpperCase())}
                   placeholder="Tự sinh nếu để trống"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-[#00F5D4] focus:outline-none"
+                  className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-[#00F5D4] focus:outline-none"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
               <div className="space-y-1.5">
                 <label className="font-bold text-slate-300 block">Khối lớp</label>
                 <select
                   value={manualGrade}
                   onChange={(e) => setManualGrade(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
+                  className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
                 >
                   <option value={12}>Lớp 12 (THPT 2025)</option>
                   <option value={11}>Lớp 11 (GDPT 2018)</option>
@@ -461,7 +461,7 @@ function TeacherCreateExamContent() {
                 <select
                   value={manualSeries}
                   onChange={(e) => setManualSeries(e.target.value as any)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
+                  className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
                 >
                   <option value="KNTT">Kết nối tri thức (KNTT)</option>
                   <option value="CTST">Chân trời sáng tạo (CTST)</option>
@@ -476,7 +476,7 @@ function TeacherCreateExamContent() {
                   max={300}
                   value={manualDuration}
                   onChange={(e) => setManualDuration(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-[#00F5D4] focus:outline-none"
+                  className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-[#00F5D4] focus:outline-none"
                 />
               </div>
             </div>
@@ -533,7 +533,7 @@ function TeacherCreateExamContent() {
             </div>
           )}
 
-          <form onSubmit={handleGenerateAiExam} className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          <form onSubmit={handleGenerateAiExam} className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end text-xs">
             <div className="space-y-1.5">
               <label className="font-bold text-slate-300 block">Khối lớp</label>
               <select
@@ -543,7 +543,7 @@ function TeacherCreateExamContent() {
                   setAiGrade(g);
                   setAiTopic(PRESET_TOPICS_BY_GRADE[g]?.[0] || "");
                 }}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#8B5CF6] focus:outline-none"
               >
                 <option value={12}>Lớp 12</option>
                 <option value={11}>Lớp 11</option>
@@ -556,7 +556,7 @@ function TeacherCreateExamContent() {
               <select
                 value={aiTopic}
                 onChange={(e) => setAiTopic(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#8B5CF6] focus:outline-none"
               >
                 {(PRESET_TOPICS_BY_GRADE[aiGrade] || []).map((t) => (
                   <option key={t} value={t}>
@@ -571,7 +571,7 @@ function TeacherCreateExamContent() {
               <select
                 value={aiSeries}
                 onChange={(e) => setAiSeries(e.target.value as any)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#8B5CF6] focus:outline-none"
               >
                 <option value="KNTT">Kết nối tri thức</option>
                 <option value="CTST">Chân trời sáng tạo</option>
@@ -586,42 +586,42 @@ function TeacherCreateExamContent() {
                 value={aiTitle}
                 onChange={(e) => setAiTitle(e.target.value)}
                 placeholder="VD: Đề Luyện Tập Ester Lớp 12A1"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#8B5CF6] focus:outline-none"
               />
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
-              <div className="space-y-1">
-                <label className="text-[11px] text-slate-400 block">Phần I</label>
+            <div className="grid grid-cols-3 gap-2 items-end">
+              <div className="space-y-1.5">
+                <label className="font-bold text-slate-300 block">Phần I</label>
                 <input
                   type="number"
                   min={1}
                   max={24}
                   value={aiP1}
                   onChange={(e) => setAiP1(Number(e.target.value))}
-                  className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                  className="w-full h-10 px-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-[#8B5CF6] focus:outline-none"
                 />
               </div>
-              <div className="space-y-1">
-                <label className="text-[11px] text-slate-400 block">Phần II</label>
+              <div className="space-y-1.5">
+                <label className="font-bold text-slate-300 block">Phần II</label>
                 <input
                   type="number"
                   min={1}
                   max={8}
                   value={aiP2}
                   onChange={(e) => setAiP2(Number(e.target.value))}
-                  className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                  className="w-full h-10 px-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-[#8B5CF6] focus:outline-none"
                 />
               </div>
-              <div className="space-y-1">
-                <label className="text-[11px] text-slate-400 block">Phần III</label>
+              <div className="space-y-1.5">
+                <label className="font-bold text-slate-300 block">Phần III</label>
                 <input
                   type="number"
                   min={1}
                   max={10}
                   value={aiP3}
                   onChange={(e) => setAiP3(Number(e.target.value))}
-                  className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                  className="w-full h-10 px-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-[#8B5CF6] focus:outline-none"
                 />
               </div>
             </div>
@@ -761,14 +761,14 @@ function TeacherCreateExamContent() {
                   type="text"
                   value={uploadTitle}
                   onChange={(e) => setUploadTitle(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-emerald-400 focus:outline-none"
                 />
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-2 items-center">
                 <select
                   value={uploadGrade}
                   onChange={(e) => setUploadGrade(Number(e.target.value))}
-                  className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-emerald-400 focus:outline-none"
                 >
                   <option value={12}>Lớp 12</option>
                   <option value={11}>Lớp 11</option>
@@ -777,7 +777,7 @@ function TeacherCreateExamContent() {
                 <select
                   value={uploadSeries}
                   onChange={(e) => setUploadSeries(e.target.value as any)}
-                  className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-emerald-400 focus:outline-none"
                 >
                   <option value="KNTT">KNTT</option>
                   <option value="CTST">CTST</option>
@@ -789,7 +789,7 @@ function TeacherCreateExamContent() {
                   max={180}
                   value={uploadDuration}
                   onChange={(e) => setUploadDuration(Number(e.target.value))}
-                  className="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                  className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-emerald-400 focus:outline-none"
                 />
               </div>
 
@@ -857,17 +857,17 @@ function TeacherCreateExamContent() {
 
       {/* EXISTING EXAMS SHORTCUT LIST */}
       <section className="lab-glass-card rounded-3xl p-6 border border-slate-800 space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-bold text-white flex items-center gap-2">
-            <FileText className="w-4 h-4 text-[#00F5D4]" />
+            <FileText className="w-4 h-4 text-[#00F5D4] shrink-0" />
             <span>Đề Thi Hiện Có Trong Kho ({myExams.length})</span>
           </h2>
           <button
             type="button"
             onClick={loadMyExams}
-            className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-300 flex items-center gap-1.5 cursor-pointer"
+            className="h-9 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-300 inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${loadingExams ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${loadingExams ? "animate-spin" : ""}`} />
             <span>Làm mới</span>
           </button>
         </div>
@@ -876,13 +876,13 @@ function TeacherCreateExamContent() {
           {myExams.slice(0, 9).map((ex) => (
             <div
               key={ex.id}
-              className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col justify-between gap-3"
+              className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col h-full justify-between gap-3"
             >
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[11px] font-mono">
-                  <span className="text-[#00F5D4] font-bold">{ex.code}</span>
+                <div className="flex items-center justify-between gap-2 text-[11px] font-mono">
+                  <span className="text-[#00F5D4] font-bold truncate">{ex.code}</span>
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                    className={`shrink-0 whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-bold ${
                       ex.isPublished
                         ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
                         : "bg-amber-500/15 text-amber-300 border border-amber-500/30"
@@ -891,7 +891,7 @@ function TeacherCreateExamContent() {
                     {ex.isPublished ? "ĐÃ XUẤT BẢN" : "BẢN NHÁP"}
                   </span>
                 </div>
-                <h3 className="text-xs font-bold text-white line-clamp-2">{ex.title}</h3>
+                <h3 className="text-xs font-bold text-white min-h-[2.5rem] line-clamp-2">{ex.title}</h3>
                 <div className="text-[11px] text-slate-400">
                   Khối {ex.grade} • {ex.questionCount} câu • {ex.durationMinutes} phút
                 </div>
@@ -900,18 +900,18 @@ function TeacherCreateExamContent() {
               {ex.canEdit || ex.isMine ? (
                 <Link
                   href={`/teacher/questions?examId=${ex.id}`}
-                  className="w-full py-2 rounded-xl bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/40 text-purple-200 text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                  className="w-full py-2 rounded-xl bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/40 text-purple-200 text-xs font-bold flex items-center justify-center gap-1.5 transition mt-auto whitespace-nowrap"
                 >
-                  <Pencil className="w-3.5 h-3.5" />
+                  <Pencil className="w-3.5 h-3.5 shrink-0" />
                   <span>Biên Tập Câu Hỏi</span>
                 </Link>
               ) : (
                 <Link
                   href={`/student/exam/${ex.id}`}
-                  className="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 transition"
+                  className="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center justify-center gap-1.5 transition mt-auto whitespace-nowrap"
                 >
                   <span>Xem Đề Thi</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                 </Link>
               )}
             </div>

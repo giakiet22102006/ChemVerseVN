@@ -412,30 +412,30 @@ function TeacherQuestionsEditorContent() {
   }, [exam, partFilter]);
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6 overflow-x-hidden">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-24 space-y-6 overflow-x-hidden">
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/teacher/dashboard"
-          className="inline-flex items-center gap-2 text-xs font-bold text-slate-300 hover:text-[#00F5D4] transition"
+          className="h-9 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 inline-flex items-center gap-2 text-xs font-bold text-slate-300 hover:text-[#00F5D4] transition whitespace-nowrap"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4 shrink-0" />
           <span>Quay lại Bảng Điều Khiển GV</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/teacher/exams/create"
-            className="px-3.5 py-2 rounded-xl bg-[#00F5D4]/15 hover:bg-[#00F5D4]/25 border border-[#00F5D4]/40 text-[#00F5D4] text-xs font-bold inline-flex items-center gap-1.5"
+            className="h-9 px-3.5 rounded-xl bg-[#00F5D4]/15 hover:bg-[#00F5D4]/25 border border-[#00F5D4]/40 text-[#00F5D4] text-xs font-bold inline-flex items-center gap-1.5 transition whitespace-nowrap"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-3.5 h-3.5 shrink-0" />
             <span>Tạo Đề Thi Mới</span>
           </Link>
           <Link
             href="/teacher/lessons"
-            className="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold inline-flex items-center gap-1.5"
+            className="h-9 px-3.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold inline-flex items-center gap-1.5 transition whitespace-nowrap"
           >
-            <BookOpen className="w-3.5 h-3.5" />
+            <BookOpen className="w-3.5 h-3.5 shrink-0" />
             <span>Học Liệu GDPT 2018</span>
           </Link>
         </div>
@@ -446,7 +446,7 @@ function TeacherQuestionsEditorContent() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#8B5CF6]/20 text-purple-300 border border-[#8B5CF6]/40">
-              <FlaskConical className="w-3 h-3 text-[#00F5D4]" />
+              <FlaskConical className="w-3 h-3 text-[#00F5D4] shrink-0" />
               NGÂN HÀNG &amp; BIÊN TẬP CÂU HỎI KATEX
             </span>
             <h1 className="text-xl sm:text-2xl font-black text-white mt-1">
@@ -461,7 +461,7 @@ function TeacherQuestionsEditorContent() {
             <select
               value={selectedExamId}
               onChange={(e) => handleSelectExamChange(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
+              className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
             >
               <option value="">-- Chọn đề thi --</option>
               {examsList.map((ex) => (
@@ -496,7 +496,7 @@ function TeacherQuestionsEditorContent() {
             className="pt-4 border-t border-slate-800/80 space-y-4 text-xs"
           >
             <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-              <div className="md:col-span-5 space-y-1">
+              <div className="md:col-span-4 space-y-1">
                 <label className="text-[11px] font-bold text-slate-400 block">
                   Tiêu đề đề thi ({exam.code})
                 </label>
@@ -504,7 +504,7 @@ function TeacherQuestionsEditorContent() {
                   type="text"
                   value={metaTitle}
                   onChange={(e) => setMetaTitle(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
+                  className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
                 />
               </div>
               <div className="md:col-span-2 space-y-1">
@@ -512,7 +512,7 @@ function TeacherQuestionsEditorContent() {
                 <select
                   value={metaGrade}
                   onChange={(e) => setMetaGrade(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
                 >
                   <option value={12}>Lớp 12</option>
                   <option value={11}>Lớp 11</option>
@@ -524,14 +524,14 @@ function TeacherQuestionsEditorContent() {
                 <select
                   value={metaSeries}
                   onChange={(e) => setMetaSeries(e.target.value as any)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                  className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
                 >
                   <option value="KNTT">KNTT</option>
                   <option value="CTST">CTST</option>
                   <option value="CD">CD</option>
                 </select>
               </div>
-              <div className="md:col-span-1 space-y-1">
+              <div className="md:col-span-2 space-y-1">
                 <label className="text-[11px] font-bold text-slate-400 block">Phút</label>
                 <input
                   type="number"
@@ -539,16 +539,16 @@ function TeacherQuestionsEditorContent() {
                   max={300}
                   value={metaDuration}
                   onChange={(e) => setMetaDuration(Number(e.target.value))}
-                  className="w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                  className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-[#00F5D4] focus:outline-none"
                 />
               </div>
               <div className="md:col-span-2 flex items-center gap-2">
                 <button
                   type="submit"
                   disabled={savingMeta}
-                  className="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full h-10 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <Save className="w-3.5 h-3.5 text-[#00F5D4]" />
+                  <Save className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
                   <span>{savingMeta ? "Đang lưu" : "Lưu Đề"}</span>
                 </button>
               </div>
@@ -692,8 +692,8 @@ function TeacherQuestionsEditorContent() {
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded bg-slate-800 text-[#00F5D4] font-mono font-bold">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <span className="px-2 py-0.5 rounded bg-slate-800 text-[#00F5D4] font-mono font-bold whitespace-nowrap">
                           Câu {q.orderIndex}
                         </span>
                         <span className="text-[11px] text-purple-300 font-semibold">
@@ -706,7 +706,7 @@ function TeacherQuestionsEditorContent() {
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
                           onClick={() => handleStartEditQuestion(q)}
@@ -783,13 +783,13 @@ function TeacherQuestionsEditorContent() {
             </div>
 
             <form onSubmit={handleSaveQuestion} className="space-y-4 text-xs">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                 <div className="space-y-1">
                   <label className="font-bold text-slate-300 block">Loại câu hỏi</label>
                   <select
                     value={qType}
                     onChange={(e) => setQType(e.target.value as QuestionTypeUnion)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
                   >
                     <option value="MULTIPLE_CHOICE">Phần I: Trắc nghiệm A/B/C/D</option>
                     <option value="TRUE_FALSE_GROUP">Phần II: Đúng/Sai a-d</option>
@@ -802,7 +802,7 @@ function TeacherQuestionsEditorContent() {
                   <select
                     value={qCognitiveLevel}
                     onChange={(e) => setQCognitiveLevel(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+                    className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
                   >
                     <option value="NHAN_BIET">Nhận biết</option>
                     <option value="THONG_HIEU">Thông hiểu</option>
@@ -819,7 +819,7 @@ function TeacherQuestionsEditorContent() {
                     max={100}
                     value={qOrderIndex}
                     onChange={(e) => setQOrderIndex(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono"
+                    className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-[#00F5D4] focus:outline-none"
                   />
                 </div>
               </div>
