@@ -110,6 +110,7 @@ export function FloatingChemCopilot() {
 
   const isAuthPage = pathname === "/auth" || pathname.startsWith("/auth/");
   const isAdminPortal = pathname.startsWith("/admin-portal");
+  const isDedicatedAiTutorPage = pathname.startsWith("/student/ai-tutor");
   const isExamRoute =
     pathname.startsWith("/student/exam/") || pathname.startsWith("/student/exams/");
 
@@ -342,8 +343,8 @@ export function FloatingChemCopilot() {
     }
   };
 
-  // Ẩn hoàn toàn trên trang Auth, Admin Portal và khi đang trong phòng thi hoạt động
-  if (isLoading || !user || isAuthPage || isAdminPortal || isExamBlocked) {
+  // Ẩn hoàn toàn trên trang Auth, Admin Portal, trang Gia sư AI toàn màn hình và khi đang trong phòng thi hoạt động
+  if (isLoading || !user || isAuthPage || isAdminPortal || isDedicatedAiTutorPage || isExamBlocked) {
     return null;
   }
 
@@ -359,9 +360,9 @@ export function FloatingChemCopilot() {
           type="button"
           onClick={() => setIsOpen(true)}
           aria-label="Mở Trợ lý AI ChemVerse"
-          className="fixed bottom-5 right-5 w-12 h-12 rounded-full z-40 flex items-center justify-center bg-gradient-to-br from-cyan-400 to-teal-500 text-slate-950 shadow-[0_8px_30px_rgba(0,245,212,0.35)] hover:scale-105 active:scale-95 transition-transform"
+          className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 w-11 h-11 sm:w-12 sm:h-12 rounded-full z-40 flex items-center justify-center bg-gradient-to-br from-cyan-400 to-teal-500 text-slate-950 shadow-[0_8px_30px_rgba(0,245,212,0.35)] hover:scale-105 active:scale-95 transition-transform cursor-pointer"
         >
-          <Sparkles className="w-5 h-5" />
+          <Sparkles className="w-5 h-5 shrink-0" />
         </button>
       )}
 
@@ -369,7 +370,7 @@ export function FloatingChemCopilot() {
       {isOpen && (
         <aside
           aria-label="Floating AI Copilot ChemVerse"
-          className="fixed bottom-5 right-5 z-40 w-[400px] max-w-[calc(100vw-2rem)] h-[540px] max-h-[calc(100dvh-5.5rem)] flex flex-col rounded-2xl border border-cyan-500/30 bg-slate-950/95 backdrop-blur-xl shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden"
+          className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-[9150] w-[400px] max-w-[calc(100vw-2rem)] h-[540px] max-h-[calc(100dvh-5.5rem)] flex flex-col rounded-2xl border border-cyan-500/30 bg-slate-950/95 backdrop-blur-xl shadow-[0_20px_60px_rgba(0,0,0,0.65)] overflow-hidden"
         >
           {/* Header */}
           <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-800 bg-slate-900/80">
@@ -523,7 +524,7 @@ export function FloatingChemCopilot() {
                   : "Nhập câu hỏi Hóa học..."
               }
               disabled={isSending}
-              className="flex-1 min-w-0 resize-none rounded-xl border border-slate-700 bg-slate-950/90 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/70 max-h-24"
+              className="flex-1 min-w-0 min-h-9 resize-none rounded-xl border border-slate-700 bg-slate-950/90 px-3 py-1.5 leading-5 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/70 max-h-24"
             />
             <button
               type="submit"

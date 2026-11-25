@@ -357,17 +357,17 @@ export function SimulatedGmailWidget() {
           />
           <div className="fixed bottom-5 left-5 right-5 sm:right-auto z-[9200] sm:w-[min(calc(100vw-2.5rem),60rem)] h-[82vh] rounded-3xl bg-[#0A0F1D] border border-[#00F5D4]/40 shadow-[0_0_60px_rgba(0,245,212,0.2)] flex flex-col overflow-hidden">
             {/* Top Bar */}
-            <div className="px-5 py-3.5 bg-slate-900/95 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4]">
+            <div className="px-5 py-3.5 bg-slate-900/95 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4] shrink-0">
                   <Inbox className="w-5 h-5" />
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm md:text-base font-extrabold text-white">
                       Hộp Thư Gmail Giả Lập In-App (ChemVerse Mail Sandbox)
                     </h3>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 whitespace-nowrap shrink-0">
                       SMTP + IN-APP SYNC
                     </span>
                   </div>
@@ -407,8 +407,8 @@ export function SimulatedGmailWidget() {
             </div>
 
             {/* Filter Bar */}
-            <div className="px-5 py-2.5 bg-slate-950/80 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
+            <div className="px-5 py-2.5 bg-slate-950/80 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {(
                   [
                     { id: "ALL", label: "Tất cả thư" },
@@ -452,9 +452,9 @@ export function SimulatedGmailWidget() {
             </div>
 
             {/* Main Split View */}
-            <div className="flex-1 grid grid-cols-1 md:grid-cols-12 min-h-0">
+            <div className="flex-1 flex flex-col md:grid md:grid-cols-12 min-h-0">
               {/* Left Email List */}
-              <div className="md:col-span-5 border-b md:border-b-0 md:border-r border-slate-800 overflow-y-auto divide-y divide-slate-800/70 max-h-56 md:max-h-none">
+              <div className="shrink-0 md:col-span-5 border-b md:border-b-0 md:border-r border-slate-800 overflow-y-auto divide-y divide-slate-800/70 max-h-52 md:max-h-none">
                 {filteredEmails.length === 0 ? (
                   <div className="p-8 text-center text-xs text-slate-400 space-y-2">
                     <Sparkles className="w-6 h-6 text-slate-600 mx-auto" />
@@ -530,7 +530,7 @@ export function SimulatedGmailWidget() {
               </div>
 
               {/* Right Email Content Preview */}
-              <div className="md:col-span-7 overflow-y-auto p-5 bg-slate-950/60 space-y-4">
+              <div className="flex-1 min-h-0 md:col-span-7 overflow-y-auto p-5 bg-slate-950/60 space-y-4">
                 {!selectedEmail ? (
                   <div className="h-full flex items-center justify-center text-sm text-slate-500">
                     Chọn một email ở danh sách bên trái để xem nội dung chi tiết.

@@ -300,21 +300,21 @@ export function SessionGuardProvider({ children }: { children: React.ReactNode }
           aria-modal="true"
           className="fixed inset-0 z-[8500] flex items-center justify-center p-4 bg-red-950/80 backdrop-blur-xl"
         >
-          <div className="relative w-full max-w-2xl rounded-3xl bg-[#0D0A14] border-2 border-[#FF2A85] shadow-[0_0_80px_rgba(255,42,133,0.55)] overflow-hidden">
+          <div className="relative w-full max-w-2xl max-h-[92dvh] flex flex-col rounded-3xl bg-[#0D0A14] border-2 border-[#FF2A85] shadow-[0_0_80px_rgba(255,42,133,0.55)] overflow-hidden">
             {/* Thanh cảnh báo nhấp nháy phía trên */}
-            <div className="bg-gradient-to-r from-red-600 via-[#FF2A85] to-red-600 px-6 py-3 flex items-center justify-between text-white">
-              <div className="flex items-center gap-2.5 text-xs font-mono font-extrabold tracking-wider uppercase">
-                <AlertOctagon className="w-4 h-4 animate-pulse" />
-                SINGLE-DEVICE SESSION GUARD • PHÁT HIỆN XUNG ĐỘT PHIÊN ĐĂNG NHẬP
+            <div className="shrink-0 bg-gradient-to-r from-red-600 via-[#FF2A85] to-red-600 px-5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-white">
+              <div className="flex items-center gap-2.5 text-xs font-mono font-extrabold tracking-wider uppercase min-w-0">
+                <AlertOctagon className="w-4 h-4 animate-pulse shrink-0" />
+                <span>SINGLE-DEVICE SESSION GUARD • PHÁT HIỆN XUNG ĐỘT PHIÊN ĐĂNG NHẬP</span>
               </div>
-              <span className="text-[11px] font-mono bg-black/30 px-2.5 py-0.5 rounded-full font-bold">
+              <span className="text-[11px] font-mono bg-black/30 px-2.5 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0">
                 HTTP 401 • REVOKED
               </span>
             </div>
 
-            <div className="p-6 md:p-8 space-y-6">
+            <div className="p-5 sm:p-6 md:p-8 space-y-6 overflow-y-auto">
               {/* Header đỏ cảnh báo */}
-              <div className="flex items-start gap-4">
+              <div className="flex flex-col sm:flex-row items-start gap-4">
                 <div className="shrink-0 w-14 h-14 rounded-2xl bg-red-500/20 border border-[#FF2A85]/60 flex items-center justify-center text-[#FF2A85] shadow-[0_0_25px_rgba(255,42,133,0.35)]">
                   <ShieldAlert className="w-8 h-8" />
                 </div>
@@ -379,7 +379,7 @@ export function SessionGuardProvider({ children }: { children: React.ReactNode }
               <div className="text-xs text-slate-400 bg-slate-900/60 border border-slate-800 rounded-xl px-4 py-2.5">
                 📧 Hệ thống cũng đã gửi <strong>Email Cảnh báo Bảo mật</strong> kèm liên kết khóa khẩn cấp tới hộp thư{" "}
                 <strong className="text-[#00F5D4]">{securityConflict.victimEmail || "@gmail.com"}</strong>{" "}
-                (bạn có thể mở <em>Hộp thư Gmail Giả lập</em> ở góc phải bên dưới để kiểm tra ngay).
+                (bạn có thể mở <em>Hộp thư Gmail Giả lập</em> ở góc trái bên dưới để kiểm tra ngay).
               </div>
 
               {/* Các nút hành động */}

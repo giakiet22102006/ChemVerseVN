@@ -131,43 +131,43 @@ export function TopSecurityNavbar() {
           </div>
         </Link>
 
-        {/* Desktop Tối Giản: 4 Nhóm Menu Trọng Tâm */}
+        {/* Desktop Tối Giản: 4 Nhóm Menu Trọng Tâm (đồng bộ h-9 & border tránh lệch chiều cao) */}
         <nav className="hidden lg:flex items-center gap-1.5 text-sm font-semibold">
           {/* 1. Lộ trình học / Bảng điều khiển */}
           {user?.role === "ADMIN" ? (
             <Link
               href="/admin-portal/dashboard"
-              className={`px-3 py-2 rounded-xl transition flex items-center gap-1.5 ${
+              className={`h-9 px-3 rounded-xl transition inline-flex items-center gap-1.5 whitespace-nowrap border ${
                 pathname?.startsWith("/admin-portal")
-                  ? "text-[#FF2A85] bg-[#FF2A85]/15 border border-[#FF2A85]/40 font-bold"
-                  : "text-slate-300 hover:text-white hover:bg-slate-800/60"
+                  ? "text-[#FF2A85] bg-[#FF2A85]/15 border-[#FF2A85]/40 font-bold"
+                  : "text-slate-300 border-transparent hover:text-white hover:bg-slate-800/60"
               }`}
             >
-              <LayoutDashboard className="w-4 h-4 text-[#FF2A85]" />
+              <LayoutDashboard className="w-4 h-4 text-[#FF2A85] shrink-0" />
               <span>Cổng Quản Trị</span>
             </Link>
           ) : user?.role === "TEACHER" ? (
             <Link
               href="/teacher/dashboard"
-              className={`px-3 py-2 rounded-xl transition flex items-center gap-1.5 ${
+              className={`h-9 px-3 rounded-xl transition inline-flex items-center gap-1.5 whitespace-nowrap border ${
                 pathname?.startsWith("/teacher/dashboard")
-                  ? "text-purple-300 bg-purple-500/20 border border-purple-500/40 font-bold"
-                  : "text-slate-300 hover:text-white hover:bg-slate-800/60"
+                  ? "text-purple-300 bg-purple-500/20 border-purple-500/40 font-bold"
+                  : "text-slate-300 border-transparent hover:text-white hover:bg-slate-800/60"
               }`}
             >
-              <Sparkles className="w-4 h-4 text-purple-400" />
+              <Sparkles className="w-4 h-4 text-purple-400 shrink-0" />
               <span>Bảng Điều Khiển GV</span>
             </Link>
           ) : (
             <Link
               href="/student/learn"
-              className={`px-3 py-2 rounded-xl transition flex items-center gap-1.5 ${
+              className={`h-9 px-3 rounded-xl transition inline-flex items-center gap-1.5 whitespace-nowrap border ${
                 pathname?.startsWith("/student/learn") || pathname === "/student/dashboard"
-                  ? "text-[#00F5D4] bg-[#00F5D4]/10 border border-[#00F5D4]/30 font-bold"
-                  : "text-slate-300 hover:text-white hover:bg-slate-800/60"
+                  ? "text-[#00F5D4] bg-[#00F5D4]/10 border-[#00F5D4]/30 font-bold"
+                  : "text-slate-300 border-transparent hover:text-white hover:bg-slate-800/60"
               }`}
             >
-              <BookOpen className="w-4 h-4 text-[#00F5D4]" />
+              <BookOpen className="w-4 h-4 text-[#00F5D4] shrink-0" />
               <span>Lộ Trình Học</span>
             </Link>
           )}
@@ -181,15 +181,15 @@ export function TopSecurityNavbar() {
                 ? "/teacher/classrooms"
                 : "/student/classrooms"
             }
-            className={`px-3 py-2 rounded-xl transition flex items-center gap-1.5 ${
+            className={`h-9 px-3 rounded-xl transition inline-flex items-center gap-1.5 whitespace-nowrap border ${
               pathname?.startsWith("/teacher/classrooms") ||
               pathname?.startsWith("/student/classrooms") ||
               pathname?.startsWith("/admin-portal/classrooms")
-                ? "text-[#00F5D4] bg-[#00F5D4]/10 border border-[#00F5D4]/30 font-bold"
-                : "text-slate-300 hover:text-white hover:bg-slate-800/60"
+                ? "text-[#00F5D4] bg-[#00F5D4]/10 border-[#00F5D4]/30 font-bold"
+                : "text-slate-300 border-transparent hover:text-white hover:bg-slate-800/60"
             }`}
           >
-            <GraduationCap className="w-4 h-4 text-pink-400" />
+            <GraduationCap className="w-4 h-4 text-pink-400 shrink-0" />
             <span>Lớp Học</span>
           </Link>
 
@@ -201,15 +201,15 @@ export function TopSecurityNavbar() {
                 setLabDropdownOpen((prev) => !prev);
                 setStudyDropdownOpen(false);
               }}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition cursor-pointer ${
+              className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-xl transition cursor-pointer whitespace-nowrap border ${
                 isLabActive
-                  ? "text-[#00F5D4] bg-[#00F5D4]/10 border border-[#00F5D4]/30 font-bold"
-                  : "text-slate-300 hover:text-white hover:bg-slate-800/60"
+                  ? "text-[#00F5D4] bg-[#00F5D4]/10 border-[#00F5D4]/30 font-bold"
+                  : "text-slate-300 border-transparent hover:text-white hover:bg-slate-800/60"
               }`}
             >
-              <FlaskConical className="w-4 h-4 text-emerald-400" />
+              <FlaskConical className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>Phòng Lab &amp; 3D</span>
-              <ChevronDown className={`w-3.5 h-3.5 opacity-70 transition-transform duration-200 ${labDropdownOpen ? "rotate-180" : ""}`} />
+              <ChevronDown className={`w-3.5 h-3.5 shrink-0 opacity-70 transition-transform duration-200 ${labDropdownOpen ? "rotate-180" : ""}`} />
             </button>
 
             {labDropdownOpen && (
@@ -297,15 +297,15 @@ export function TopSecurityNavbar() {
                 setStudyDropdownOpen((prev) => !prev);
                 setLabDropdownOpen(false);
               }}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-xl transition cursor-pointer ${
+              className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-xl transition cursor-pointer whitespace-nowrap border ${
                 isStudyActive
-                  ? "text-[#00F5D4] bg-[#00F5D4]/10 border border-[#00F5D4]/30 font-bold"
-                  : "text-slate-300 hover:text-white hover:bg-slate-800/60"
+                  ? "text-[#00F5D4] bg-[#00F5D4]/10 border-[#00F5D4]/30 font-bold"
+                  : "text-slate-300 border-transparent hover:text-white hover:bg-slate-800/60"
               }`}
             >
-              <FileCheck2 className="w-4 h-4 text-amber-400" />
+              <FileCheck2 className="w-4 h-4 text-amber-400 shrink-0" />
               <span>Luyện Thi &amp; Tra Cứu</span>
-              <ChevronDown className={`w-3.5 h-3.5 opacity-70 transition-transform duration-200 ${studyDropdownOpen ? "rotate-180" : ""}`} />
+              <ChevronDown className={`w-3.5 h-3.5 shrink-0 opacity-70 transition-transform duration-200 ${studyDropdownOpen ? "rotate-180" : ""}`} />
             </button>
 
             {studyDropdownOpen && (
@@ -440,7 +440,7 @@ export function TopSecurityNavbar() {
                       onClick={() => setUserDropdownOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[#00F5D4] hover:text-white hover:bg-slate-800/80 transition font-bold"
                     >
-                      <IdCard className="w-4 h-4 text-[#00F5D4]" />
+                      <IdCard className="w-4 h-4 text-[#00F5D4] shrink-0" />
                       <span>Thông Tin Tài Khoản</span>
                     </Link>
 
@@ -451,7 +451,7 @@ export function TopSecurityNavbar() {
                           onClick={() => setUserDropdownOpen(false)}
                           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
                         >
-                          <LayoutDashboard className="w-4 h-4 text-cyan-400" />
+                          <LayoutDashboard className="w-4 h-4 text-cyan-400 shrink-0" />
                           <span>Tổng Quan &amp; Báo Cáo</span>
                         </Link>
                         <Link
@@ -459,7 +459,7 @@ export function TopSecurityNavbar() {
                           onClick={() => setUserDropdownOpen(false)}
                           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
                         >
-                          <BookOpen className="w-4 h-4 text-purple-400" />
+                          <BookOpen className="w-4 h-4 text-purple-400 shrink-0" />
                           <span>Học Theo Lộ Trình</span>
                         </Link>
                         <Link
@@ -467,7 +467,7 @@ export function TopSecurityNavbar() {
                           onClick={() => setUserDropdownOpen(false)}
                           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
                         >
-                          <GraduationCap className="w-4 h-4 text-pink-400" />
+                          <GraduationCap className="w-4 h-4 text-pink-400 shrink-0" />
                           <span>Lớp Học Trực Tuyến</span>
                         </Link>
                         <Link
@@ -475,7 +475,7 @@ export function TopSecurityNavbar() {
                           onClick={() => setUserDropdownOpen(false)}
                           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
                         >
-                          <FileCheck2 className="w-4 h-4 text-amber-400" />
+                          <FileCheck2 className="w-4 h-4 text-amber-400 shrink-0" />
                           <span>Phòng Thi Chuẩn 2025</span>
                         </Link>
                       </>
@@ -493,7 +493,7 @@ export function TopSecurityNavbar() {
                           }}
                           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
                         >
-                          <LayoutDashboard className="w-4 h-4 text-purple-400" />
+                          <LayoutDashboard className="w-4 h-4 text-purple-400 shrink-0" />
                           <span>Bảng Điều Khiển GV</span>
                         </Link>
                         <Link
@@ -506,7 +506,7 @@ export function TopSecurityNavbar() {
                           }}
                           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
                         >
-                          <GraduationCap className="w-4 h-4 text-[#00F5D4]" />
+                          <GraduationCap className="w-4 h-4 text-[#00F5D4] shrink-0" />
                           <span>Quản Lý Lớp Học</span>
                         </Link>
                         <Link
@@ -519,7 +519,7 @@ export function TopSecurityNavbar() {
                           }}
                           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
                         >
-                          <Sparkles className="w-4 h-4 text-amber-400" />
+                          <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
                           <span>Soạn Đề &amp; Tạo Đề AI</span>
                         </Link>
                         <Link
@@ -532,7 +532,7 @@ export function TopSecurityNavbar() {
                           }}
                           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
                         >
-                          <UploadCloud className="w-4 h-4 text-[#00F5D4]" />
+                          <UploadCloud className="w-4 h-4 text-[#00F5D4] shrink-0" />
                           <span>Tải Lên File Đề Thi (Word/PDF)</span>
                         </Link>
                         <Link
@@ -545,7 +545,7 @@ export function TopSecurityNavbar() {
                           }}
                           className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
                         >
-                          <Flame className="w-4 h-4 text-[#FF2A85]" />
+                          <Flame className="w-4 h-4 text-[#FF2A85] shrink-0" />
                           <span>Bản Đồ Nhiệt Kiến Thức</span>
                         </Link>
 
@@ -559,7 +559,7 @@ export function TopSecurityNavbar() {
                             onClick={() => setUserDropdownOpen(false)}
                             className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
                           >
-                            <FlaskConical className="w-4 h-4 text-emerald-400" />
+                            <FlaskConical className="w-4 h-4 text-emerald-400 shrink-0" />
                             <span>Phòng Thí Nghiệm Ảo</span>
                           </Link>
                           <Link
@@ -567,7 +567,7 @@ export function TopSecurityNavbar() {
                             onClick={() => setUserDropdownOpen(false)}
                             className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
                           >
-                            <Box className="w-4 h-4 text-cyan-400" />
+                            <Box className="w-4 h-4 text-cyan-400 shrink-0" />
                             <span>Mô Hình 3D &amp; Lắp Ghép</span>
                           </Link>
                           <Link
@@ -575,7 +575,7 @@ export function TopSecurityNavbar() {
                             onClick={() => setUserDropdownOpen(false)}
                             className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-rose-300 hover:text-white hover:bg-slate-800/80 transition"
                           >
-                            <Swords className="w-4 h-4 text-rose-400" />
+                            <Swords className="w-4 h-4 text-rose-400 shrink-0" />
                             <span>Đấu Trường ChemBattle 1v1</span>
                           </Link>
                           <Link
@@ -583,7 +583,7 @@ export function TopSecurityNavbar() {
                             onClick={() => setUserDropdownOpen(false)}
                             className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-amber-300 hover:text-white hover:bg-slate-800/80 transition"
                           >
-                            <FileCheck2 className="w-4 h-4 text-amber-400" />
+                            <FileCheck2 className="w-4 h-4 text-amber-400 shrink-0" />
                             <span>Phòng Thi Chuẩn 2025</span>
                           </Link>
                           <Link
@@ -591,7 +591,7 @@ export function TopSecurityNavbar() {
                             onClick={() => setUserDropdownOpen(false)}
                             className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-purple-300 hover:text-white hover:bg-slate-800/80 transition"
                           >
-                            <BookOpen className="w-4 h-4 text-purple-400" />
+                            <BookOpen className="w-4 h-4 text-purple-400 shrink-0" />
                             <span>Lộ Trình Học &amp; Bài Giảng</span>
                           </Link>
                         </div>
@@ -604,7 +604,7 @@ export function TopSecurityNavbar() {
                         onClick={() => setUserDropdownOpen(false)}
                         className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
                       >
-                        <LayoutDashboard className="w-4 h-4 text-[#FF2A85]" />
+                        <LayoutDashboard className="w-4 h-4 text-[#FF2A85] shrink-0" />
                         <span>Trang Quản Trị Hệ Thống</span>
                       </Link>
                     )}
@@ -616,7 +616,7 @@ export function TopSecurityNavbar() {
                       onClick={() => setUserDropdownOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition text-xs"
                     >
-                      <KeyRound className="w-4 h-4" />
+                      <KeyRound className="w-4 h-4 shrink-0" />
                       <span>Đổi Mật Khẩu</span>
                     </Link>
 
@@ -628,7 +628,7 @@ export function TopSecurityNavbar() {
                       }}
                       className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition text-xs font-semibold cursor-pointer text-left"
                     >
-                      <LogOut className="w-4 h-4" />
+                      <LogOut className="w-4 h-4 shrink-0" />
                       <span>Đăng Xuất</span>
                     </button>
                   </div>
@@ -637,18 +637,18 @@ export function TopSecurityNavbar() {
             </div>
           ) : (
             !isLoading && (
-              /* Khi chưa đăng nhập */
+              /* Khi chưa đăng nhập: đồng bộ đúng h-9 cho cả Đăng Nhập, Đăng Ký & nút Mobile Menu */
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <Link
                   href="/auth/login"
-                  className="px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-200 hover:text-white hover:bg-slate-800/70 border border-slate-700/80 transition whitespace-nowrap"
+                  className="h-9 px-3 sm:px-3.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-200 hover:text-white hover:bg-slate-800/70 border border-slate-700/80 transition inline-flex items-center justify-center whitespace-nowrap"
                 >
                   Đăng Nhập
                 </Link>
 
                 <Link
                   href="/auth/register"
-                  className="hidden sm:flex px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-slate-950 bg-[#00F5D4] hover:bg-[#00e0c2] shadow-sm transition items-center gap-1.5 whitespace-nowrap"
+                  className="hidden sm:inline-flex h-9 px-3.5 rounded-xl text-xs sm:text-sm font-bold text-slate-950 bg-[#00F5D4] hover:bg-[#00e0c2] border border-[#00F5D4] shadow-sm transition items-center justify-center gap-1.5 whitespace-nowrap"
                 >
                   <UserPlus className="w-3.5 h-3.5 shrink-0" />
                   <span>Đăng Ký</span>
@@ -661,7 +661,7 @@ export function TopSecurityNavbar() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="lg:hidden p-2 rounded-xl bg-slate-900/90 border border-slate-700 text-slate-300 hover:text-white cursor-pointer"
+            className="lg:hidden w-9 h-9 inline-flex items-center justify-center rounded-xl bg-slate-900/90 border border-slate-700 text-slate-300 hover:text-white cursor-pointer shrink-0"
             aria-label="Toggle mobile menu"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -713,7 +713,7 @@ export function TopSecurityNavbar() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800/70"
                 >
-                  <LayoutDashboard className="w-4 h-4 text-[#FF2A85]" />
+                  <LayoutDashboard className="w-4 h-4 text-[#FF2A85] shrink-0" />
                   <span>Cổng Quản Trị Hệ Thống</span>
                 </Link>
                 <Link
@@ -721,7 +721,7 @@ export function TopSecurityNavbar() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800/70"
                 >
-                  <GraduationCap className="w-4 h-4 text-pink-400" />
+                  <GraduationCap className="w-4 h-4 text-pink-400 shrink-0" />
                   <span>Quản Lý Lớp Học</span>
                 </Link>
               </>
@@ -732,7 +732,7 @@ export function TopSecurityNavbar() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800/70"
                 >
-                  <Sparkles className="w-4 h-4 text-purple-400" />
+                  <Sparkles className="w-4 h-4 text-purple-400 shrink-0" />
                   <span>Bảng Điều Khiển Giáo Viên</span>
                 </Link>
                 <Link
@@ -740,7 +740,7 @@ export function TopSecurityNavbar() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800/70"
                 >
-                  <GraduationCap className="w-4 h-4 text-[#00F5D4]" />
+                  <GraduationCap className="w-4 h-4 text-[#00F5D4] shrink-0" />
                   <span>Quản Lý Lớp Học</span>
                 </Link>
               </>
@@ -751,7 +751,7 @@ export function TopSecurityNavbar() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800/70"
                 >
-                  <BookOpen className="w-4 h-4 text-[#00F5D4]" />
+                  <BookOpen className="w-4 h-4 text-[#00F5D4] shrink-0" />
                   <span>Lộ Trình Học Lớp 10 - 11 - 12</span>
                 </Link>
                 <Link
@@ -759,7 +759,7 @@ export function TopSecurityNavbar() {
                   onClick={() => setMobileMenuOpen(false)}
                   className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800/70"
                 >
-                  <GraduationCap className="w-4 h-4 text-pink-400" />
+                  <GraduationCap className="w-4 h-4 text-pink-400 shrink-0" />
                   <span>Lớp Học Trực Tuyến</span>
                 </Link>
               </>
@@ -776,7 +776,7 @@ export function TopSecurityNavbar() {
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800/70"
             >
-              <FlaskConical className="w-4 h-4 text-emerald-400" />
+              <FlaskConical className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>Phòng Thí Nghiệm Ảo</span>
             </Link>
             <Link
@@ -784,7 +784,7 @@ export function TopSecurityNavbar() {
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800/70"
             >
-              <Box className="w-4 h-4 text-cyan-400" />
+              <Box className="w-4 h-4 text-cyan-400 shrink-0" />
               <span>Mô Hình 3D &amp; Tự Lắp Ghép</span>
             </Link>
             <Link
@@ -792,7 +792,7 @@ export function TopSecurityNavbar() {
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-rose-300 hover:bg-slate-800/70"
             >
-              <Swords className="w-4 h-4 text-rose-400" />
+              <Swords className="w-4 h-4 text-rose-400 shrink-0" />
               <span>Đấu Trường ChemBattle 1v1</span>
             </Link>
             <Link
@@ -800,7 +800,7 @@ export function TopSecurityNavbar() {
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800/70"
             >
-              <GitFork className="w-4 h-4 text-sky-400" />
+              <GitFork className="w-4 h-4 text-sky-400 shrink-0" />
               <span>Chuỗi Phản Ứng Hóa Học</span>
             </Link>
           </div>
@@ -815,7 +815,7 @@ export function TopSecurityNavbar() {
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800/70"
             >
-              <FileCheck2 className="w-4 h-4 text-amber-400" />
+              <FileCheck2 className="w-4 h-4 text-amber-400 shrink-0" />
               <span>Luyện Đề Chuẩn THPT 2025</span>
             </Link>
             <Link
@@ -823,7 +823,7 @@ export function TopSecurityNavbar() {
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800/70"
             >
-              <Bot className="w-4 h-4 text-purple-400" />
+              <Bot className="w-4 h-4 text-purple-400 shrink-0" />
               <span>Gia Sư AI Socratic</span>
             </Link>
             <Link
@@ -831,7 +831,7 @@ export function TopSecurityNavbar() {
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800/70"
             >
-              <TableProperties className="w-4 h-4 text-[#00F5D4]" />
+              <TableProperties className="w-4 h-4 text-[#00F5D4] shrink-0" />
               <span>Bảng Tuần Hoàn 118 Nguyên Tố</span>
             </Link>
             <Link
@@ -839,7 +839,7 @@ export function TopSecurityNavbar() {
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm font-medium text-slate-200 hover:bg-slate-800/70"
             >
-              <Droplets className="w-4 h-4 text-indigo-400" />
+              <Droplets className="w-4 h-4 text-indigo-400 shrink-0" />
               <span>Bảng Tính Tan &amp; Dãy Điện Hóa</span>
             </Link>
           </div>

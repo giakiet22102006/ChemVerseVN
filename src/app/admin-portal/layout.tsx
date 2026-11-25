@@ -193,29 +193,29 @@ export default function AdminPortalLayout({ children }: AdminPortalLayoutProps) 
                         : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
                     }`}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
                       <div
-                        className="w-8 h-8 rounded-xl flex items-center justify-center transition-colors"
+                        className="w-8 h-8 rounded-xl flex items-center justify-center transition-colors shrink-0"
                         style={{
                           backgroundColor: isActive ? `${item.color}25` : "rgba(30, 41, 59, 0.5)",
                           color: item.color,
                         }}
                       >
-                        <Icon className="w-4 h-4" />
+                        <Icon className="w-4 h-4 shrink-0" />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <div
-                          className={`text-xs font-bold leading-tight ${
+                          className={`text-xs font-bold leading-tight truncate ${
                             isActive ? "text-white" : "text-slate-300"
                           }`}
                         >
                           {item.label}
                         </div>
-                        <div className="text-[10px] text-slate-400">{item.subLabel}</div>
+                        <div className="text-[10px] text-slate-400 truncate">{item.subLabel}</div>
                       </div>
                     </div>
                     {isActive && (
-                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform" />
+                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
                     )}
                   </Link>
                 );
@@ -248,7 +248,7 @@ export default function AdminPortalLayout({ children }: AdminPortalLayoutProps) 
             })}
           </div>
 
-          <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
+          <div className="p-4 sm:p-6 lg:p-8 pb-16 max-w-7xl mx-auto space-y-6">
             {children}
           </div>
         </main>

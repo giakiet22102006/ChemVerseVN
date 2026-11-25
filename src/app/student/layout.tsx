@@ -180,7 +180,7 @@ export default function StudentLayout({
           <div
             ref={scrollContainerRef}
             onScroll={checkScroll}
-            className="w-full flex items-center justify-start lg:justify-center overflow-x-auto py-2 gap-1 sm:gap-1.5 scrollbar-none scroll-smooth px-6 sm:px-8"
+            className="w-full flex items-center justify-start xl:justify-center overflow-x-auto py-2 gap-1 scrollbar-none scroll-smooth px-2 sm:px-3"
           >
             {STUDENT_NAV_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -193,7 +193,7 @@ export default function StudentLayout({
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
+                  className={`h-8 inline-flex items-center gap-1.5 px-2.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
                     isActive
                       ? "bg-slate-900 border font-bold shadow-sm"
                       : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
