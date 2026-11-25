@@ -137,13 +137,13 @@ export default function StudentClassroomsPage() {
       : "Cánh diều";
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pb-24 space-y-8">
       {/* HEADER & FORM NHẬP MÃ LỚP 6 KÝ TỰ */}
       <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-[#00F5D4]/35 space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40">
-              <GraduationCap className="w-3.5 h-3.5" />
+              <GraduationCap className="w-3.5 h-3.5 shrink-0" />
               LỚP HỌC TRỰC TUYẾN • KẾT NỐI GIÁO VIÊN &amp; HỌC SINH
             </span>
             <h1 className="text-2xl sm:text-3xl font-black text-white">
@@ -157,10 +157,10 @@ export default function StudentClassroomsPage() {
           {/* Form nhập mã lớp (classCode) */}
           <form
             onSubmit={handleJoinClassroom}
-            className="w-full sm:w-auto min-w-[300px] p-4 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-3"
+            className="w-full sm:w-auto sm:min-w-[320px] p-4 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-3"
           >
             <div className="text-xs font-bold text-white flex items-center gap-2">
-              <KeyRound className="w-4 h-4 text-[#00F5D4]" />
+              <KeyRound className="w-4 h-4 text-[#00F5D4] shrink-0" />
               <span>Tham Gia Lớp Học Bằng Mã Lớp (6 Ký Tự)</span>
             </div>
             <div className="flex items-center gap-2">
@@ -170,12 +170,12 @@ export default function StudentClassroomsPage() {
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                 placeholder="VD: CHEM12"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-mono font-black tracking-widest uppercase text-[#00F5D4] placeholder:text-slate-600 focus:border-[#00F5D4] focus:outline-none"
+                className="h-11 w-full min-w-0 px-3.5 rounded-xl bg-slate-900 border border-slate-700 text-sm font-mono font-black tracking-widest uppercase text-[#00F5D4] placeholder:text-slate-600 focus:border-[#00F5D4] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={joining}
-                className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00F5D4] to-cyan-400 text-slate-950 font-bold text-xs whitespace-nowrap hover:brightness-110 transition cursor-pointer disabled:opacity-50"
+                className="h-11 px-4 rounded-xl bg-gradient-to-r from-[#00F5D4] to-cyan-400 text-slate-950 font-bold text-xs whitespace-nowrap shrink-0 hover:brightness-110 transition cursor-pointer disabled:opacity-50"
               >
                 {joining ? "Đang xử lý..." : "Tham Gia"}
               </button>
@@ -232,16 +232,16 @@ export default function StudentClassroomsPage() {
                 <div
                   key={cls.id}
                   onClick={() => setSelectedClassroomId(cls.id)}
-                  className={`p-5 rounded-2xl border transition cursor-pointer space-y-3 ${
+                  className={`p-5 rounded-2xl border transition cursor-pointer flex flex-col h-full gap-3 ${
                     isSelected
                       ? "bg-slate-900 border-[#00F5D4] shadow-lg shadow-[#00F5D4]/10"
                       : "bg-slate-900/60 border-slate-800 hover:border-slate-700"
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="px-2 py-0.5 rounded bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/30 text-[10px] font-mono font-bold">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2 mb-1">
+                        <span className="px-2 py-0.5 rounded bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/30 text-[10px] font-mono font-bold whitespace-nowrap shrink-0">
                           Mã lớp: {cls.classCode}
                         </span>
                         <span className="text-[11px] text-slate-400">
@@ -256,8 +256,8 @@ export default function StudentClassroomsPage() {
 
                     {cls.myProgress && (
                       <div className="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-right shrink-0">
-                        <div className="text-[10px] text-amber-300 font-semibold">Thứ hạng lớp</div>
-                        <div className="text-sm font-black text-amber-400">
+                        <div className="text-[10px] text-amber-300 font-semibold whitespace-nowrap">Thứ hạng lớp</div>
+                        <div className="text-sm font-black text-amber-400 whitespace-nowrap">
                           Hạng #{cls.myProgress.rank}/{cls.myProgress.totalStudents}
                         </div>
                       </div>
@@ -266,7 +266,7 @@ export default function StudentClassroomsPage() {
 
                   <p className="text-xs text-slate-400 line-clamp-2">{cls.description}</p>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs">
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs">
                     <div className="flex items-center gap-4 text-slate-300">
                       <span>
                         Bài kiểm tra:{" "}
@@ -487,11 +487,13 @@ export default function StudentClassroomsPage() {
 
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs text-slate-400">
                         <span className="flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-[#00F5D4]" />
-                          Hạn nộp bài:{" "}
-                          <strong className="text-slate-200">
-                            {new Date(asg.dueDate).toLocaleString("vi-VN")}
-                          </strong>
+                          <Calendar className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
+                          <span>
+                            Hạn nộp bài:{" "}
+                            <strong className="text-slate-200">
+                              {new Date(asg.dueDate).toLocaleString("vi-VN")}
+                            </strong>
+                          </span>
                         </span>
                         <span>
                           Số học sinh trong lớp đã nộp:{" "}
@@ -554,14 +556,14 @@ export default function StudentClassroomsPage() {
           {/* 3. TAB BẢNG XẾP HẠNG LỚP HỌC */}
           {activeTab === "LEADERBOARD" && (
             <div className="overflow-x-auto rounded-2xl border border-slate-800">
-              <table className="w-full text-left border-collapse text-xs">
+              <table className="w-full min-w-[580px] text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-950/90 text-slate-400 border-b border-slate-800">
-                    <th className="py-3 px-4">Thứ Hạng</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Thứ Hạng</th>
                     <th className="py-3 px-4">Học Sinh</th>
-                    <th className="py-3 px-4">Số Bài Đã Hoàn Thành</th>
-                    <th className="py-3 px-4">Điểm Cao Nhất</th>
-                    <th className="py-3 px-4">Điểm Trung Bình Lớp</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Số Bài Đã Hoàn Thành</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Điểm Cao Nhất</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Điểm Trung Bình Lớp</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/70 bg-slate-900/60">
@@ -574,26 +576,26 @@ export default function StudentClassroomsPage() {
                           isMe ? "bg-[#00F5D4]/10 border-l-2 border-l-[#00F5D4]" : "hover:bg-slate-800/40"
                         }`}
                       >
-                        <td className="py-3 px-4 font-black text-amber-400 text-sm">
+                        <td className="py-3 px-4 font-black text-amber-400 text-sm whitespace-nowrap">
                           #{row.rank}
                         </td>
                         <td className="py-3 px-4">
                           <div className="font-bold text-white flex items-center gap-2">
                             <span>{row.fullName}</span>
                             {isMe && (
-                              <span className="px-2 py-0.5 rounded bg-[#00F5D4] text-slate-950 text-[10px] font-black">
+                              <span className="px-2 py-0.5 rounded bg-[#00F5D4] text-slate-950 text-[10px] font-black shrink-0 whitespace-nowrap">
                                 Bạn
                               </span>
                             )}
                           </div>
                         </td>
-                        <td className="py-3 px-4 text-slate-300 font-semibold">
+                        <td className="py-3 px-4 text-slate-300 font-semibold whitespace-nowrap">
                           {row.completedAssignments}/{row.totalAssignments} bài ({row.completionRate}%)
                         </td>
-                        <td className="py-3 px-4 text-slate-200 font-bold">
+                        <td className="py-3 px-4 text-slate-200 font-bold whitespace-nowrap">
                           {row.highestScore.toFixed(2)} đ
                         </td>
-                        <td className="py-3 px-4 font-black text-base text-[#00F5D4]">
+                        <td className="py-3 px-4 font-black text-base text-[#00F5D4] whitespace-nowrap">
                           {row.averageScore.toFixed(2)} đ
                         </td>
                       </tr>

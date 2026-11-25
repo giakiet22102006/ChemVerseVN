@@ -70,14 +70,14 @@ export default function StudentClassroomDetailPage({
   const leaderboard = detailData?.leaderboard || [];
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pb-24 space-y-6">
       {/* Back Button */}
       <div>
         <Link
           href="/student/classrooms"
           className="inline-flex items-center gap-2 text-xs font-bold text-slate-300 hover:text-[#00F5D4] transition"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="w-4 h-4 shrink-0" />
           <span>Quay lại Danh Sách Lớp Học Của Tôi</span>
         </Link>
       </div>
@@ -86,9 +86,9 @@ export default function StudentClassroomDetailPage({
       {cls && (
         <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-[#00F5D4]/35 space-y-6">
           <div className="flex flex-wrap items-start justify-between gap-6">
-            <div className="space-y-2 max-w-2xl">
+            <div className="space-y-2 max-w-2xl min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="px-3 py-1 rounded-full bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40 text-xs font-mono font-bold">
+                <span className="px-3 py-1 rounded-full bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40 text-xs font-mono font-bold whitespace-nowrap shrink-0">
                   MÃ LỚP: {cls.classCode}
                 </span>
                 <span className="text-xs text-purple-300 font-semibold">
@@ -297,11 +297,13 @@ export default function StudentClassroomDetailPage({
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs text-slate-400">
                       <span className="flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-[#00F5D4]" />
-                        Hạn chót:{" "}
-                        <strong className="text-slate-200">
-                          {dueDate.toLocaleString("vi-VN")}
-                        </strong>
+                        <Calendar className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
+                        <span>
+                          Hạn chót:{" "}
+                          <strong className="text-slate-200">
+                            {dueDate.toLocaleString("vi-VN")}
+                          </strong>
+                        </span>
                       </span>
                       <span>
                         Số bạn trong lớp đã làm:{" "}
@@ -377,14 +379,14 @@ export default function StudentClassroomDetailPage({
             </div>
 
             <div className="overflow-x-auto rounded-2xl border border-slate-800">
-              <table className="w-full text-left border-collapse text-xs">
+              <table className="w-full min-w-[580px] text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-950/90 text-slate-400 border-b border-slate-800">
-                    <th className="py-3 px-4">Thứ Hạng</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Thứ Hạng</th>
                     <th className="py-3 px-4">Học Sinh</th>
-                    <th className="py-3 px-4">Số Đề Hoàn Thành</th>
-                    <th className="py-3 px-4">Điểm Cao Nhất</th>
-                    <th className="py-3 px-4">Điểm TB Lớp</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Số Đề Hoàn Thành</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Điểm Cao Nhất</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Điểm TB Lớp</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/70 bg-slate-900/60">
@@ -403,40 +405,40 @@ export default function StudentClassroomDetailPage({
                             : "hover:bg-slate-800/40"
                         }`}
                       >
-                        <td className="py-3.5 px-4 font-black">
+                        <td className="py-3.5 px-4 font-black whitespace-nowrap">
                           {isTop1 ? (
-                            <span className="text-amber-300 flex items-center gap-1 font-black text-sm">
+                            <span className="text-amber-300 flex items-center gap-1 font-black text-sm whitespace-nowrap">
                               🥇 #1
                             </span>
                           ) : isTop2 ? (
-                            <span className="text-slate-300 flex items-center gap-1 font-bold text-sm">
+                            <span className="text-slate-300 flex items-center gap-1 font-bold text-sm whitespace-nowrap">
                               🥈 #2
                             </span>
                           ) : isTop3 ? (
-                            <span className="text-amber-600 flex items-center gap-1 font-bold text-sm">
+                            <span className="text-amber-600 flex items-center gap-1 font-bold text-sm whitespace-nowrap">
                               🥉 #3
                             </span>
                           ) : (
-                            <span className="text-slate-400">#{row.rank}</span>
+                            <span className="text-slate-400 whitespace-nowrap">#{row.rank}</span>
                           )}
                         </td>
                         <td className="py-3.5 px-4">
                           <div className="font-bold text-white flex items-center gap-2">
                             <span>{row.fullName}</span>
                             {isMe && (
-                              <span className="px-2 py-0.5 rounded bg-[#00F5D4] text-slate-950 text-[10px] font-black">
+                              <span className="px-2 py-0.5 rounded bg-[#00F5D4] text-slate-950 text-[10px] font-black shrink-0 whitespace-nowrap">
                                 Bạn
                               </span>
                             )}
                           </div>
                         </td>
-                        <td className="py-3.5 px-4 text-slate-300 font-semibold">
+                        <td className="py-3.5 px-4 text-slate-300 font-semibold whitespace-nowrap">
                           {row.completedAssignments}/{row.totalAssignments} đề ({row.completionRate}%)
                         </td>
-                        <td className="py-3.5 px-4 text-slate-200 font-bold">
+                        <td className="py-3.5 px-4 text-slate-200 font-bold whitespace-nowrap">
                           {row.highestScore.toFixed(2)} đ
                         </td>
-                        <td className="py-3.5 px-4 font-black text-sm text-[#00F5D4]">
+                        <td className="py-3.5 px-4 font-black text-sm text-[#00F5D4] whitespace-nowrap">
                           {row.averageScore.toFixed(2)} đ
                         </td>
                       </tr>

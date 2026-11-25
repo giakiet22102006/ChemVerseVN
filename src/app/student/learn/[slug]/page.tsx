@@ -370,20 +370,20 @@ export default function LessonStudyPage({
   ];
 
   return (
-    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-24 space-y-6">
       {/* 1. Breadcrumbs & Top Navigation */}
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <Link
             href="/student/learn"
-            className="hover:text-white flex items-center gap-1 transition font-medium"
+            className="hover:text-white flex items-center gap-1 transition font-medium whitespace-nowrap shrink-0"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
             Lộ trình học tập
           </Link>
-          <ChevronRight className="w-3.5 h-3.5 opacity-50" />
-          <span className="text-slate-300">Lớp {lesson.topic.grade}</span>
-          <ChevronRight className="w-3.5 h-3.5 opacity-50" />
+          <ChevronRight className="w-3.5 h-3.5 opacity-50 shrink-0" />
+          <span className="text-slate-300 whitespace-nowrap shrink-0">Lớp {lesson.topic.grade}</span>
+          <ChevronRight className="w-3.5 h-3.5 opacity-50 shrink-0" />
           <span className="text-[#00F5D4] truncate max-w-[200px] sm:max-w-none">
             {lesson.topic.title}
           </span>
@@ -393,14 +393,14 @@ export default function LessonStudyPage({
         <button
           type="button"
           onClick={toggleCompleteLesson}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border ${
+          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border whitespace-nowrap shrink-0 ${
             isCompleted
               ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30"
               : "bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500"
           }`}
         >
           <CheckCircle2
-            className={`w-4 h-4 ${isCompleted ? "text-emerald-400" : "text-slate-500"}`}
+            className={`w-4 h-4 shrink-0 ${isCompleted ? "text-emerald-400" : "text-slate-500"}`}
           />
           <span>{isCompleted ? "Đã Hoàn Thành Bài Học" : "Đánh Dấu Hoàn Thành"}</span>
         </button>
@@ -409,14 +409,14 @@ export default function LessonStudyPage({
       {/* 2. Lesson Title Banner */}
       <section className="rounded-3xl lab-glass-card border border-slate-800 p-6 sm:p-7 space-y-3 relative overflow-hidden bg-gradient-to-br from-slate-900/90 via-[#0A0F1D] to-slate-950">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40">
+          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40 whitespace-nowrap shrink-0">
             {lesson.topic.code}
           </span>
-          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30">
+          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-500/15 text-purple-300 border border-purple-500/30 whitespace-nowrap shrink-0">
             Sách {lesson.topic.textbookSeries}
           </span>
-          <span className="flex items-center gap-1 text-[11px] text-slate-400 font-mono">
-            <Clock className="w-3 h-3 text-slate-400" />
+          <span className="flex items-center gap-1 text-[11px] text-slate-400 font-mono whitespace-nowrap shrink-0">
+            <Clock className="w-3 h-3 text-slate-400 shrink-0" />
             {lesson.durationMinutes} phút
           </span>
         </div>
@@ -429,7 +429,7 @@ export default function LessonStudyPage({
         </p>
 
         {/* Tab Navigation Menu */}
-        <div className="pt-4 border-t border-slate-800/80 flex items-center gap-2 overflow-x-auto scrollbar-none">
+        <div className="pt-4 border-t border-slate-800/80 flex items-center gap-2 overflow-x-auto max-w-full scrollbar-none">
           {[
             { id: "THEORY", label: "📖 Lý Thuyết Trọng Tâm", color: "#00F5D4" },
             { id: "SIMULATION", label: "🔬 Mô Phỏng Nhúng", color: "#EC4899" },
@@ -441,7 +441,7 @@ export default function LessonStudyPage({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id as any)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 cursor-pointer border ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap shrink-0 cursor-pointer border ${
                 activeTab === tab.id
                   ? "bg-slate-900 border font-black shadow-sm"
                   : "bg-slate-950/60 text-slate-400 hover:text-white border-transparent hover:bg-slate-900/40"
@@ -476,17 +476,19 @@ export default function LessonStudyPage({
           {keyEquations.length > 0 && (
             <div className="rounded-3xl lab-glass-card border border-sky-500/30 p-6 space-y-4 bg-sky-950/10">
               <h3 className="text-sm font-bold text-sky-300 flex items-center gap-2">
-                <Zap className="w-4 h-4 text-sky-400" />
+                <Zap className="w-4 h-4 text-sky-400 shrink-0" />
                 Phương Trình Hóa Học Trọng Tâm Cần Nhớ ({keyEquations.length})
               </h3>
               <div className="grid grid-cols-1 gap-2.5">
                 {keyEquations.map((eq, i) => (
                   <div
                     key={i}
-                    className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 flex items-center justify-between text-xs font-mono"
+                    className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-3 text-xs font-mono"
                   >
-                    <ChemFormula content={`$${eq}$`} />
-                    <span className="text-[10px] text-slate-500 font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-800">
+                    <div className="min-w-0 overflow-x-auto">
+                      <ChemFormula content={`$${eq}$`} />
+                    </div>
+                    <span className="text-[10px] text-slate-500 font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-800 shrink-0 whitespace-nowrap">
                       PTPỨ #{i + 1}
                     </span>
                   </div>
@@ -499,7 +501,7 @@ export default function LessonStudyPage({
           {iupacGlossary.length > 0 && (
             <div className="rounded-3xl lab-glass-card border border-purple-500/30 p-6 space-y-4 bg-purple-950/10">
               <h3 className="text-sm font-bold text-purple-300 flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-purple-400" />
+                <BookOpen className="w-4 h-4 text-purple-400 shrink-0" />
                 Bảng Danh Pháp IUPAC Chuẩn GDPT 2018 Trong Bài
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -508,12 +510,12 @@ export default function LessonStudyPage({
                     key={i}
                     className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-1"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#00F5D4]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#00F5D4] min-w-0">
                         {term.iupac}
                       </span>
                       {term.pronunciation && (
-                        <span className="text-[10px] font-mono text-purple-300 bg-purple-500/15 px-1.5 py-0.5 rounded border border-purple-500/30">
+                        <span className="text-[10px] font-mono text-purple-300 bg-purple-500/15 px-1.5 py-0.5 rounded border border-purple-500/30 shrink-0 whitespace-nowrap">
                           {term.pronunciation}
                         </span>
                       )}
@@ -599,11 +601,11 @@ export default function LessonStudyPage({
             <div className="lg:col-span-7 relative h-80 rounded-3xl bg-slate-950/95 border border-slate-800 p-4 flex flex-col items-center justify-center overflow-hidden shadow-2xl">
               {/* 1. THÍ NGHIỆM ĐIỀU CHẾ ESTER */}
               {simType === "ester-prep" && (
-                <div className="w-full h-full flex flex-col items-center justify-between py-2 relative">
+                <div className="w-full h-full flex flex-col items-center justify-between pt-10 pb-2 relative">
                   {/* Trạng thái nhiệt độ */}
                   <div className="absolute top-2 left-3 flex items-center gap-2 z-20">
                     <span
-                      className={`w-2.5 h-2.5 rounded-full ${
+                      className={`w-2.5 h-2.5 rounded-full shrink-0 ${
                         simStep === 2 ? "bg-rose-500 animate-ping" : "bg-slate-600"
                       }`}
                     />
@@ -613,10 +615,10 @@ export default function LessonStudyPage({
                   </div>
 
                   {/* 2 ống nghiệm nối bằng ống sinh hàn dẫn hơi */}
-                  <div className="flex items-end justify-center gap-12 sm:gap-16 w-full my-auto">
+                  <div className="flex items-end justify-center gap-8 sm:gap-16 w-full my-auto">
                     {/* Ống 1: Đun hỗn hợp acid + alcohol */}
                     <div className="flex flex-col items-center">
-                      <span className="text-[9px] font-mono font-bold text-slate-400 mb-1">
+                      <span className="text-[9px] font-mono font-bold text-slate-400 mb-1 max-w-[130px] text-center leading-tight">
                         Ống 1: CH₃COOH + C₂H₅OH + H₂SO₄
                       </span>
                       <div className="relative w-16 h-36 rounded-b-2xl border-2 border-slate-400/50 bg-slate-900/30 backdrop-blur-sm flex flex-col justify-end overflow-hidden">
@@ -642,7 +644,7 @@ export default function LessonStudyPage({
                     </div>
 
                     {/* Ống dẫn hơi thủy tinh cong */}
-                    <div className="absolute top-16 w-28 sm:w-36 h-10 pointer-events-none">
+                    <div className="absolute top-20 w-28 sm:w-36 h-10 pointer-events-none">
                       <svg viewBox="0 0 120 40" className="w-full h-full overflow-visible">
                         <path
                           d="M 10 35 L 10 5 Q 10 0, 20 0 L 100 0 Q 110 0, 110 5 L 110 35"
@@ -659,7 +661,7 @@ export default function LessonStudyPage({
 
                     {/* Ống 2: Thu este trong dung dịch NaCl bão hòa */}
                     <div className="flex flex-col items-center">
-                      <span className="text-[9px] font-mono font-bold text-slate-400 mb-1">
+                      <span className="text-[9px] font-mono font-bold text-slate-400 mb-1 max-w-[130px] text-center leading-tight">
                         Ống 2: Nước lạnh + NaCl bão hòa
                       </span>
                       <div className="relative w-16 h-36 rounded-b-2xl border-2 border-slate-400/50 bg-slate-900/30 backdrop-blur-sm flex flex-col justify-end overflow-hidden">
@@ -1307,10 +1309,10 @@ export default function LessonStudyPage({
       {/* TAB 3: LUYỆN TẬP & TRẮC NGHIỆM NHANH */}
       {activeTab === "QUIZ" && (
         <div className="rounded-3xl lab-glass-card border border-slate-800 p-6 sm:p-8 space-y-6">
-          <div className="border-b border-slate-800/80 pb-4 flex items-center justify-between">
+          <div className="border-b border-slate-800/80 pb-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <HelpCircle className="w-5 h-5 text-amber-400" />
+                <HelpCircle className="w-5 h-5 text-amber-400 shrink-0" />
                 Kiểm Tra Nhanh Độ Hiểu Bài (Checkpoint Quiz)
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
@@ -1324,9 +1326,9 @@ export default function LessonStudyPage({
                   setSelectedAnswers({});
                   setSubmittedQuiz(false);
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer shrink-0 whitespace-nowrap"
               >
-                <RotateCcw className="w-3.5 h-3.5 text-[#00F5D4]" />
+                <RotateCcw className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
                 Làm Lại
               </button>
             )}
@@ -1601,14 +1603,14 @@ export default function LessonStudyPage({
               value={aiInputText}
               onChange={(e) => setAiInputText(e.target.value)}
               placeholder="Nhập thắc mắc của bạn về bài học này..."
-              className="flex-1 px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-800 text-white text-xs focus:outline-none focus:border-purple-500 transition"
+              className="flex-1 h-11 min-w-0 px-4 rounded-xl bg-slate-950/80 border border-slate-800 text-white text-xs focus:outline-none focus:border-purple-500 transition"
             />
             <button
               type="submit"
               disabled={aiLoading || !aiInputText.trim()}
-              className="px-5 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-md shadow-purple-600/20"
+              className="h-11 px-5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-md shadow-purple-600/20 shrink-0 whitespace-nowrap"
             >
-              <Send className="w-3.5 h-3.5" />
+              <Send className="w-3.5 h-3.5 shrink-0" />
               <span>Gửi</span>
             </button>
           </form>
@@ -1620,7 +1622,7 @@ export default function LessonStudyPage({
         <div className="rounded-3xl lab-glass-card border border-sky-500/30 p-6 sm:p-8 space-y-6">
           <div className="border-b border-slate-800/80 pb-4">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Layers className="w-5 h-5 text-sky-400" />
+              <Layers className="w-5 h-5 text-sky-400 shrink-0" />
               Thẻ Ghi Nhớ Tương Tác 2 Mặt (Spaced Repetition Flashcards)
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
@@ -1677,14 +1679,14 @@ export default function LessonStudyPage({
       )}
 
       {/* 4. Bottom Previous / Next Lesson Navigation */}
-      <div className="flex items-center justify-between pt-6 border-t border-slate-800/80">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-6 border-t border-slate-800/80">
         {prevLesson ? (
           <Link
             href={`/student/learn/${prevLesson.slug}`}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition"
           >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <div className="text-left">
+            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+            <div className="text-left min-w-0">
               <div className="text-[10px] text-slate-500">Bài trước</div>
               <div className="truncate max-w-[140px] sm:max-w-[200px]">{prevLesson.title}</div>
             </div>
@@ -1698,19 +1700,19 @@ export default function LessonStudyPage({
             href={`/student/learn/${nextLesson.slug}`}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 hover:bg-[#00F5D4]/25 text-xs font-bold text-[#00F5D4] transition"
           >
-            <div className="text-right">
+            <div className="text-right min-w-0">
               <div className="text-[10px] text-slate-400">Bài tiếp theo</div>
               <div className="truncate max-w-[140px] sm:max-w-[200px]">{nextLesson.title}</div>
             </div>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-3.5 h-3.5 shrink-0" />
           </Link>
         ) : (
           <Link
             href="/student/learn"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs whitespace-nowrap"
           >
             <span>Hoàn thành chuyên đề</span>
-            <CheckCircle2 className="w-3.5 h-3.5" />
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
           </Link>
         )}
       </div>

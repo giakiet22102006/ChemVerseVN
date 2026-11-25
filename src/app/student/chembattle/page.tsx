@@ -917,7 +917,7 @@ export default function ChemBattlePage() {
   const activeOpponentAvatar = gameMode === "pvp" ? opponent?.avatar || "⚡" : botNames[difficulty].avatar;
 
   return (
-    <div className="min-h-screen bg-[#070B14] text-slate-100 p-4 sm:p-6 lg:p-8 space-y-6">
+    <main className="min-h-screen bg-[#070B14] text-slate-100 p-4 sm:p-6 lg:p-8 pb-24 space-y-6">
       {/* Header Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-rose-950/70 via-slate-900 to-amber-950/60 border border-rose-500/30 p-6 sm:p-8 shadow-2xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1127,28 +1127,28 @@ export default function ChemBattlePage() {
             <input
               readOnly
               value={typeof window !== "undefined" ? `${window.location.origin}/student/chembattle?room=${roomCode}` : ""}
-              className="flex-1 bg-transparent text-xs text-slate-400 font-mono outline-none px-2"
+              className="flex-1 min-w-0 h-11 bg-slate-900/70 border border-slate-800 rounded-xl text-xs text-slate-300 font-mono outline-none px-3"
             />
             <button
               onClick={copyInviteLink}
-              className="px-3.5 py-2 rounded-xl bg-teal-500 hover:bg-teal-600 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer"
+              className="h-11 px-4 rounded-xl bg-teal-500 hover:bg-teal-600 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
             >
-              <Copy className="w-3.5 h-3.5" />
+              <Copy className="w-3.5 h-3.5 shrink-0" />
               <span>{copiedLink ? "Đã copy link!" : "Copy Link"}</span>
             </button>
           </div>
 
           {/* Players in room */}
           <div className="grid grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-950/60 border border-slate-800">
-            <div className="text-center p-3 rounded-xl bg-slate-900 border border-teal-500/40 space-y-1">
+            <div className="text-center p-3 rounded-xl bg-slate-900 border border-teal-500/40 space-y-1 min-w-0">
               <div className="text-2xl">🧪</div>
-              <div className="font-bold text-sm text-white">{roomPlayers[0]?.name || "Bạn (Host)"}</div>
+              <div className="font-bold text-sm text-white truncate">{roomPlayers[0]?.name || "Bạn (Host)"}</div>
               <span className="text-[10px] text-teal-400 font-semibold">● Đã sẵn sàng</span>
             </div>
 
-            <div className="text-center p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-1">
+            <div className="text-center p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-1 min-w-0">
               <div className="text-2xl">{roomPlayers[1] ? "⚡" : "⏳"}</div>
-              <div className="font-bold text-sm text-white">
+              <div className="font-bold text-sm text-white truncate">
                 {roomPlayers[1]?.name || "Đang đợi bạn học..."}
               </div>
               <span className={`text-[10px] font-semibold ${roomPlayers[1] ? "text-emerald-400" : "text-slate-500 animate-pulse"}`}>
@@ -1198,13 +1198,13 @@ export default function ChemBattlePage() {
           {/* Health Bars & Live Timer */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-center bg-slate-900/95 border border-slate-800 rounded-3xl p-5 shadow-2xl">
             {/* Player Bar */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span className="flex items-center gap-1.5 text-teal-400">
-                  <User className="w-4 h-4" />
-                  Bạn (Thí sinh)
+            <div className="space-y-2 min-w-0">
+              <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                <span className="flex items-center gap-1.5 text-teal-400 min-w-0">
+                  <User className="w-4 h-4 shrink-0" />
+                  <span className="truncate">Bạn (Thí sinh)</span>
                 </span>
-                <span className="text-white">{playerHp}/100 HP</span>
+                <span className="text-white shrink-0 whitespace-nowrap">{playerHp}/100 HP</span>
               </div>
               <div className="h-3.5 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700">
                 <div
@@ -1252,13 +1252,13 @@ export default function ChemBattlePage() {
             </div>
 
             {/* Opponent Bar */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span className="flex items-center gap-1.5 text-rose-400">
-                  <span className="text-sm">{activeOpponentAvatar}</span>
-                  {activeOpponentName}
+            <div className="space-y-2 min-w-0">
+              <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                <span className="flex items-center gap-1.5 text-rose-400 min-w-0">
+                  <span className="text-sm shrink-0">{activeOpponentAvatar}</span>
+                  <span className="truncate">{activeOpponentName}</span>
                 </span>
-                <span className="text-white">{botHp}/100 HP</span>
+                <span className="text-white shrink-0 whitespace-nowrap">{botHp}/100 HP</span>
               </div>
               <div className="h-3.5 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700">
                 <div
@@ -1379,13 +1379,13 @@ export default function ChemBattlePage() {
 
           {/* Scores Overview */}
           <div className="grid grid-cols-2 gap-4 p-4 rounded-2xl bg-slate-800/50 border border-slate-700 text-left">
-            <div>
-              <div className="text-[11px] text-slate-400">Điểm của bạn</div>
+            <div className="min-w-0">
+              <div className="text-[11px] text-slate-400 truncate">Điểm của bạn</div>
               <div className="text-2xl font-black text-teal-400">{playerScore}</div>
               <div className="text-[11px] text-slate-400 mt-1">HP: {playerHp}%</div>
             </div>
-            <div>
-              <div className="text-[11px] text-slate-400">{activeOpponentName}</div>
+            <div className="min-w-0">
+              <div className="text-[11px] text-slate-400 truncate">{activeOpponentName}</div>
               <div className="text-2xl font-black text-rose-400">{botScore}</div>
               <div className="text-[11px] text-slate-400 mt-1">HP: {botHp}%</div>
             </div>
@@ -1434,6 +1434,6 @@ export default function ChemBattlePage() {
           </div>
         </div>
       )}
-    </div>
+    </main>
   );
 }
