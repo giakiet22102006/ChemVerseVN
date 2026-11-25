@@ -325,12 +325,12 @@ function UsersManagementContent() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 min-w-0">
       {/* 1. HEADER & ACTIONS BAR */}
       <section className="flex flex-wrap items-center justify-between gap-4 p-6 rounded-3xl bg-[#0B1120]/90 border border-slate-800">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#38BDF8]/20 text-[#38BDF8] border border-[#38BDF8]/40">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#38BDF8]/20 text-[#38BDF8] border border-[#38BDF8]/40 whitespace-nowrap">
               QUẢN TRỊ TÀI KHOẢN
             </span>
             <span className="text-xs text-slate-400">DANH SÁCH NGƯỜI DÙNG</span>
@@ -343,22 +343,22 @@ function UsersManagementContent() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={loadUsers}
-            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 whitespace-nowrap shrink-0 transition cursor-pointer"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-[#00F5D4] ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-3.5 h-3.5 text-[#00F5D4] shrink-0 ${loading ? "animate-spin" : ""}`} />
             <span>Làm mới</span>
           </button>
 
           <button
             type="button"
             onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#00F5D4] hover:brightness-110 text-xs font-black text-slate-950 shadow-lg shadow-[#00F5D4]/20 transition cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#00F5D4] hover:brightness-110 text-xs font-black text-slate-950 shadow-lg shadow-[#00F5D4]/20 whitespace-nowrap shrink-0 transition cursor-pointer"
           >
-            <UserPlus className="w-4 h-4" />
+            <UserPlus className="w-4 h-4 shrink-0" />
             <span>Tạo Tài Khoản Mới</span>
           </button>
         </div>
@@ -377,7 +377,7 @@ function UsersManagementContent() {
           <button
             type="button"
             onClick={() => setActionMessage(null)}
-            className="text-slate-400 hover:text-white font-mono ml-3"
+            className="text-slate-400 hover:text-white font-mono ml-3 shrink-0"
           >
             ✕
           </button>
@@ -391,7 +391,7 @@ function UsersManagementContent() {
           <button
             type="button"
             onClick={() => setActiveTab("ALL")}
-            className={`px-3.5 py-2 rounded-xl transition ${
+            className={`px-3.5 py-2 rounded-xl transition whitespace-nowrap ${
               activeTab === "ALL"
                 ? "bg-slate-800 text-white shadow-md"
                 : "text-slate-400 hover:text-slate-200"
@@ -403,63 +403,63 @@ function UsersManagementContent() {
           <button
             type="button"
             onClick={() => setActiveTab("STUDENT")}
-            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === "STUDENT"
                 ? "bg-[#00F5D4]/20 text-[#00F5D4] border border-[#00F5D4]/40"
                 : "text-slate-400 hover:text-slate-200"
             }`}
           >
-            <GraduationCap className="w-3.5 h-3.5" />
+            <GraduationCap className="w-3.5 h-3.5 shrink-0" />
             Học Sinh
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("TEACHER")}
-            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === "TEACHER"
                 ? "bg-[#8B5CF6]/20 text-[#8B5CF6] border border-[#8B5CF6]/40"
                 : "text-slate-400 hover:text-slate-200"
             }`}
           >
-            <UserCheck className="w-3.5 h-3.5" />
+            <UserCheck className="w-3.5 h-3.5 shrink-0" />
             Giáo Viên
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("UNVERIFIED")}
-            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === "UNVERIFIED"
                 ? "bg-amber-500/20 text-amber-400 border border-amber-500/40"
                 : "text-slate-400 hover:text-slate-200"
             }`}
           >
-            <Ban className="w-3.5 h-3.5" />
+            <Ban className="w-3.5 h-3.5 shrink-0" />
             Chờ Xác Thực Gmail
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("LOCKED")}
-            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 whitespace-nowrap ${
               activeTab === "LOCKED"
                 ? "bg-rose-500/20 text-rose-400 border border-rose-500/40"
                 : "text-slate-400 hover:text-slate-200"
             }`}
           >
-            <Lock className="w-3.5 h-3.5" />
+            <Lock className="w-3.5 h-3.5 shrink-0" />
             Đang Bị Khóa
           </button>
         </div>
 
         {/* SEARCH & GRADE FILTERS */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 w-full lg:w-auto">
           {/* Grade filter */}
           <select
             value={gradeFilter}
             onChange={(e) => setGradeFilter(e.target.value)}
-            className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono text-slate-200 focus:outline-none focus:border-[#00F5D4]"
+            className="h-9 px-3 shrink-0 w-full sm:w-auto rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono text-slate-200 focus:outline-none focus:border-[#00F5D4]"
           >
             <option value="ALL">Mọi Khối Lớp</option>
             <option value="10">Khối 10 (GDPT 2018)</option>
@@ -468,14 +468,14 @@ function UsersManagementContent() {
           </select>
 
           {/* Search box */}
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-3" />
+          <div className="relative w-full sm:w-64">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               placeholder="Tìm theo Tên hoặc Gmail..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="pl-8 pr-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#00F5D4] w-64"
+              className="h-9 w-full pl-8 pr-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#00F5D4]"
             />
           </div>
         </div>
@@ -484,16 +484,16 @@ function UsersManagementContent() {
       {/* 3. BẢNG DỮ LIỆU TÀI KHOẢN CHUYÊN SÂU */}
       <div className="rounded-3xl bg-[#0B1120]/90 border border-slate-800 overflow-hidden shadow-2xl">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full min-w-[960px] text-left text-xs">
             <thead className="bg-slate-950/80 text-slate-400 font-mono border-b border-slate-800">
               <tr>
-                <th className="py-3 px-4">Tài khoản &amp; Gmail</th>
-                <th className="py-3 px-3">Vai trò</th>
-                <th className="py-3 px-3">Khối / Sách</th>
-                <th className="py-3 px-3">Xác thực Gmail</th>
-                <th className="py-3 px-3">Thiết bị đang giữ phiên</th>
-                <th className="py-3 px-3">Trạng thái TK</th>
-                <th className="py-3 px-4 text-right">Thao tác Admin</th>
+                <th className="py-3 px-4 whitespace-nowrap">Tài khoản &amp; Gmail</th>
+                <th className="py-3 px-3 whitespace-nowrap">Vai trò</th>
+                <th className="py-3 px-3 whitespace-nowrap">Khối / Sách</th>
+                <th className="py-3 px-3 whitespace-nowrap">Xác thực Gmail</th>
+                <th className="py-3 px-3 whitespace-nowrap">Thiết bị đang giữ phiên</th>
+                <th className="py-3 px-3 whitespace-nowrap">Trạng thái TK</th>
+                <th className="py-3 px-4 text-right whitespace-nowrap">Thao tác Admin</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60 font-sans">
@@ -516,23 +516,23 @@ function UsersManagementContent() {
                       {/* Name & Email */}
                       <td className="py-3.5 px-4">
                         <div className="font-bold text-white text-[13px] flex items-center gap-1.5">
-                          {u.fullName}
+                          <span>{u.fullName}</span>
                           {u.isLocked && (
-                            <span className="px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[9px] font-mono">
+                            <span className="px-1.5 py-0.5 whitespace-nowrap shrink-0 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[9px] font-mono">
                               LOCKED
                             </span>
                           )}
                         </div>
                         <div className="font-mono text-[11px] text-slate-400">{u.email}</div>
-                        <div className="text-[10px] text-slate-500 font-mono mt-0.5">
+                        <div className="text-[10px] text-slate-500 font-mono mt-0.5 whitespace-nowrap">
                           Tạo ngày: {new Date(u.createdAt).toLocaleDateString("vi-VN")}
                         </div>
                       </td>
 
                       {/* Role */}
-                      <td className="py-3.5 px-3">
+                      <td className="py-3.5 px-3 whitespace-nowrap">
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
+                          className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold whitespace-nowrap inline-block ${
                             u.role === "TEACHER"
                               ? "bg-purple-500/20 text-purple-300 border border-purple-500/40"
                               : u.role === "ADMIN"
@@ -545,28 +545,28 @@ function UsersManagementContent() {
                       </td>
 
                       {/* Grade & Series */}
-                      <td className="py-3.5 px-3 font-mono text-[11px]">
-                        <div className="font-semibold text-slate-200">
+                      <td className="py-3.5 px-3 font-mono text-[11px] whitespace-nowrap">
+                        <div className="font-semibold text-slate-200 whitespace-nowrap">
                           {u.role === "STUDENT" ? `Khối ${u.grade}` : "Toàn cấp 3"}
                         </div>
-                        <div className="text-slate-400 text-[10px]">{u.textbookSeries}</div>
+                        <div className="text-slate-400 text-[10px] whitespace-nowrap">{u.textbookSeries}</div>
                       </td>
 
                       {/* Email Verified */}
-                      <td className="py-3.5 px-3">
+                      <td className="py-3.5 px-3 whitespace-nowrap">
                         {u.isEmailVerified ? (
-                          <span className="inline-flex items-center gap-1 text-emerald-400 text-[11px] font-semibold">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Đã xác thực
+                          <span className="inline-flex items-center gap-1 text-emerald-400 text-[11px] font-semibold whitespace-nowrap">
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> Đã xác thực
                           </span>
                         ) : (
                           <div className="space-y-1">
-                            <span className="inline-flex items-center gap-1 text-amber-400 text-[11px] font-semibold">
-                              <Ban className="w-3.5 h-3.5" /> Chờ OTP
+                            <span className="inline-flex items-center gap-1 text-amber-400 text-[11px] font-semibold whitespace-nowrap">
+                              <Ban className="w-3.5 h-3.5 shrink-0" /> Chờ OTP
                             </span>
                             <button
                               type="button"
                               onClick={() => executeUserAction(u.id, "RESEND_VERIFICATION_OTP")}
-                              className="block text-[10px] font-mono text-[#00F5D4] hover:underline"
+                              className="block text-[10px] font-mono text-[#00F5D4] hover:underline whitespace-nowrap"
                             >
                               Gửi lại mã OTP
                             </button>
@@ -578,8 +578,8 @@ function UsersManagementContent() {
                       <td className="py-3.5 px-3 max-w-xs font-mono text-[11px]">
                         {hasActiveSession ? (
                           <div className="space-y-0.5">
-                            <div className="flex items-center gap-1.5 text-emerald-400 font-bold">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+                            <div className="flex items-center gap-1.5 text-emerald-400 font-bold whitespace-nowrap">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping shrink-0" />
                               <span>ACTIVE SESSION</span>
                             </div>
                             <div className="text-slate-400 truncate max-w-[200px]" title={u.activeDeviceFingerprint || ""}>
@@ -588,33 +588,33 @@ function UsersManagementContent() {
                             <button
                               type="button"
                               onClick={() => handleViewDevice(u)}
-                              className="text-[10px] text-[#00F5D4] hover:underline flex items-center gap-1"
+                              className="text-[10px] text-[#00F5D4] hover:underline flex items-center gap-1 whitespace-nowrap"
                             >
-                              <Laptop className="w-3 h-3" /> Chi tiết thiết bị
+                              <Laptop className="w-3 h-3 shrink-0" /> Chi tiết thiết bị
                             </button>
                           </div>
                         ) : (
-                          <span className="text-slate-500 font-mono text-[11px]">
+                          <span className="text-slate-500 font-mono text-[11px] whitespace-nowrap">
                             Ngoại tuyến (Không có phiên)
                           </span>
                         )}
                       </td>
 
                       {/* Account Lock status */}
-                      <td className="py-3.5 px-3">
+                      <td className="py-3.5 px-3 whitespace-nowrap">
                         {u.isLocked ? (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[10px] font-mono font-bold">
-                            <Lock className="w-3 h-3" /> ĐANG KHÓA
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/40 text-[10px] font-mono font-bold whitespace-nowrap">
+                            <Lock className="w-3 h-3 shrink-0" /> ĐANG KHÓA
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-slate-400 text-[11px]">
-                            <Unlock className="w-3 h-3 text-emerald-400" /> Bình thường
+                          <span className="inline-flex items-center gap-1 text-slate-400 text-[11px] whitespace-nowrap">
+                            <Unlock className="w-3 h-3 text-emerald-400 shrink-0" /> Bình thường
                           </span>
                         )}
                       </td>
 
                       {/* Action buttons */}
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">
                           {/* Xem thiết bị */}
                           <button
@@ -707,17 +707,17 @@ function UsersManagementContent() {
       {/* 4. MODAL CHI TIẾT THIẾT BỊ ĐANG ĐĂNG NHẬP */}
       {isDeviceModalOpen && selectedUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
-          <div className="max-w-2xl w-full bg-[#0D1322] border border-slate-700 rounded-3xl p-6 shadow-2xl space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400">
+          <div className="max-w-2xl w-full max-h-[90dvh] overflow-y-auto bg-[#0D1322] border border-slate-700 rounded-3xl p-6 shadow-2xl space-y-5">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 shrink-0 rounded-2xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400">
                   <Laptop className="w-5 h-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-base font-black text-white">
                     Chi Tiết Thiết Bị &amp; Khóa Phiên Đơn
                   </h3>
-                  <p className="text-xs font-mono text-slate-400">
+                  <p className="text-xs font-mono text-slate-400 truncate">
                     {selectedUser.fullName} ({selectedUser.email})
                   </p>
                 </div>
@@ -725,7 +725,7 @@ function UsersManagementContent() {
               <button
                 type="button"
                 onClick={() => setIsDeviceModalOpen(false)}
-                className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white"
+                className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -739,16 +739,16 @@ function UsersManagementContent() {
               <div className="space-y-4">
                 {/* Active Session Box */}
                 <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-mono text-slate-400 font-bold uppercase">
                       Phiên Hoạt Động Hiện Tại
                     </span>
                     {selectedUser.activeSessionId ? (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-[10px] font-mono font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-[10px] font-mono font-bold whitespace-nowrap">
                         ACTIVE SINGLE-SESSION
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px] font-mono">
+                      <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px] font-mono whitespace-nowrap">
                         OFFLINE
                       </span>
                     )}
@@ -756,27 +756,27 @@ function UsersManagementContent() {
 
                   {selectedUser.activeSessionId ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
-                      <div>
+                      <div className="min-w-0">
                         <span className="text-slate-500 block">Session ID:</span>
                         <code className="text-[#00F5D4] font-mono text-[11px] truncate block">
                           {selectedUser.activeSessionId}
                         </code>
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <span className="text-slate-500 block">Dấu vân tay thiết bị:</span>
-                        <div className="text-slate-200 font-mono text-[11px]">
+                        <div className="text-slate-200 font-mono text-[11px] truncate">
                           {selectedUser.activeDeviceFingerprint || "N/A"}
                         </div>
                       </div>
                       {userDetail?.activeSessionLog && (
                         <>
-                          <div>
+                          <div className="min-w-0">
                             <span className="text-slate-500 block">Trình duyệt &amp; OS:</span>
                             <div className="text-white font-medium">
                               {userDetail.activeSessionLog.browser} ({userDetail.activeSessionLog.os})
                             </div>
                           </div>
-                          <div>
+                          <div className="min-w-0">
                             <span className="text-slate-500 block">Địa chỉ IP &amp; Thời gian:</span>
                             <div className="text-[#F59E0B] font-mono">
                               {userDetail.activeSessionLog.ipAddress} • {new Date(userDetail.activeSessionLog.loginAt).toLocaleTimeString("vi-VN")}
@@ -804,15 +804,15 @@ function UsersManagementContent() {
                           key={log.id}
                           className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] flex items-center justify-between gap-3 font-mono"
                         >
-                          <div>
-                            <span className="text-white font-semibold">{log.deviceName}</span>
+                          <div className="min-w-0">
+                            <span className="text-white font-semibold truncate block">{log.deviceName}</span>
                             <div className="text-slate-500 text-[10px]">
                               IP: {log.ipAddress} • {new Date(log.loginAt).toLocaleString("vi-VN")}
                             </div>
                           </div>
                           <div className="text-right shrink-0">
                             <span
-                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold whitespace-nowrap ${
                                 log.status === "ACTIVE"
                                   ? "text-emerald-400"
                                   : log.status === "REVOKED_BY_NEW_DEVICE"
@@ -843,26 +843,26 @@ function UsersManagementContent() {
                 </div>
 
                 {/* Footer Buttons */}
-                <div className="flex items-center justify-between pt-2 border-t border-slate-800">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800">
                   <span className="text-[11px] text-slate-400 font-mono">
                     Chính sách Single-Device Lock: Ngắt tức thì khi có phiên mới
                   </span>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {selectedUser.activeSessionId && (
                       <button
                         type="button"
                         onClick={() => executeUserAction(selectedUser.id, "REVOKE_SESSION")}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-xs font-bold text-amber-300 transition cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-xs font-bold text-amber-300 whitespace-nowrap transition cursor-pointer"
                       >
-                        <PowerOff className="w-3.5 h-3.5" />
+                        <PowerOff className="w-3.5 h-3.5 shrink-0" />
                         Thu Hồi Phiên Ngay (Force Logout)
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => setIsDeviceModalOpen(false)}
-                      className="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 cursor-pointer"
+                      className="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 whitespace-nowrap cursor-pointer"
                     >
                       Đóng
                     </button>
@@ -877,13 +877,13 @@ function UsersManagementContent() {
       {/* 5. MODAL TẠO MỚI TÀI KHOẢN */}
       {isCreateModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
-          <div className="max-w-lg w-full bg-[#0D1322] border border-slate-700 rounded-3xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#00F5D4]/20 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4]">
+          <div className="max-w-lg w-full max-h-[90dvh] overflow-y-auto bg-[#0D1322] border border-slate-700 rounded-3xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 shrink-0 rounded-xl bg-[#00F5D4]/20 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4]">
                   <UserPlus className="w-4 h-4" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-base font-black text-white">
                     Tạo Mới Tài Khoản Học Sinh / Giáo Viên
                   </h3>
@@ -895,7 +895,7 @@ function UsersManagementContent() {
               <button
                 type="button"
                 onClick={() => setIsCreateModalOpen(false)}
-                className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white"
+                className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -912,7 +912,7 @@ function UsersManagementContent() {
                   placeholder="VD: TS. Nguyễn Hoàng Minh hoặc Lê Minh Khôi"
                   value={createForm.fullName}
                   onChange={(e) => setCreateForm({ ...createForm, fullName: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
+                  className="h-10 w-full px-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
                 />
               </div>
 
@@ -926,7 +926,7 @@ function UsersManagementContent() {
                   placeholder="VD: user.chemverse@gmail.com"
                   value={createForm.email}
                   onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:border-[#00F5D4]"
+                  className="h-10 w-full px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:border-[#00F5D4]"
                 />
               </div>
 
@@ -940,11 +940,11 @@ function UsersManagementContent() {
                   placeholder="••••••••"
                   value={createForm.password}
                   onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:border-[#00F5D4]"
+                  className="h-10 w-full px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:border-[#00F5D4]"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-slate-300 font-semibold mb-1">
                     Vai trò tài khoản:
@@ -957,7 +957,7 @@ function UsersManagementContent() {
                         role: e.target.value as "STUDENT" | "TEACHER",
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
+                    className="h-10 w-full px-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
                   >
                     <option value="STUDENT">Học sinh (STUDENT)</option>
                     <option value="TEACHER">Giáo viên (TEACHER)</option>
@@ -973,7 +973,7 @@ function UsersManagementContent() {
                     onChange={(e) =>
                       setCreateForm({ ...createForm, grade: Number(e.target.value) })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
+                    className="h-10 w-full px-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
                   >
                     <option value={10}>Lớp 10</option>
                     <option value={11}>Lớp 11</option>
@@ -994,7 +994,7 @@ function UsersManagementContent() {
                       textbookSeries: e.target.value as "KNTT" | "CTST" | "CD",
                     })
                   }
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
+                  className="h-10 w-full px-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
                 >
                   <option value="KNTT">Kết nối tri thức với cuộc sống (KNTT)</option>
                   <option value="CTST">Chân trời sáng tạo (CTST)</option>
@@ -1014,7 +1014,7 @@ function UsersManagementContent() {
                         sendOtp: !e.target.checked,
                       })
                     }
-                    className="w-4 h-4 rounded text-[#00F5D4] focus:ring-0"
+                    className="w-4 h-4 shrink-0 rounded text-[#00F5D4] focus:ring-0"
                   />
                   <span>Đánh dấu tài khoản này ĐÃ XÁC THỰC GMAIL ngay lập tức</span>
                 </label>
@@ -1027,7 +1027,7 @@ function UsersManagementContent() {
                       onChange={(e) =>
                         setCreateForm({ ...createForm, sendOtp: e.target.checked })
                       }
-                      className="w-4 h-4 rounded text-amber-400 focus:ring-0"
+                      className="w-4 h-4 shrink-0 rounded text-amber-400 focus:ring-0"
                     />
                     <span>Tự động phát hành mã OTP 6 số gửi tới hộp thư Gmail</span>
                   </label>
@@ -1057,17 +1057,17 @@ function UsersManagementContent() {
       {/* 6. MODAL CHỈNH SỬA THÔNG TIN & PHÂN QUYỀN */}
       {isEditModalOpen && selectedUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
-          <div className="max-w-lg w-full bg-[#0D1322] border border-slate-700 rounded-3xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-[#8B5CF6]/20 border border-[#8B5CF6]/40 flex items-center justify-center text-[#8B5CF6]">
+          <div className="max-w-lg w-full max-h-[90dvh] overflow-y-auto bg-[#0D1322] border border-slate-700 rounded-3xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 shrink-0 rounded-xl bg-[#8B5CF6]/20 border border-[#8B5CF6]/40 flex items-center justify-center text-[#8B5CF6]">
                   <Edit3 className="w-4 h-4" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-base font-black text-white">
                     Chỉnh Sửa Thông Tin &amp; Phân Quyền
                   </h3>
-                  <p className="text-[11px] font-mono text-slate-400">
+                  <p className="text-[11px] font-mono text-slate-400 truncate">
                     {selectedUser.email}
                   </p>
                 </div>
@@ -1075,7 +1075,7 @@ function UsersManagementContent() {
               <button
                 type="button"
                 onClick={() => setIsEditModalOpen(false)}
-                className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white"
+                className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1091,11 +1091,11 @@ function UsersManagementContent() {
                   required
                   value={editForm.fullName}
                   onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
+                  className="h-10 w-full px-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-slate-300 font-semibold mb-1">
                     Phân quyền (Role):
@@ -1108,7 +1108,7 @@ function UsersManagementContent() {
                         role: e.target.value as "STUDENT" | "TEACHER" | "ADMIN",
                       })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
+                    className="h-10 w-full px-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
                   >
                     <option value="STUDENT">Học sinh (STUDENT)</option>
                     <option value="TEACHER">Giáo viên (TEACHER)</option>
@@ -1125,7 +1125,7 @@ function UsersManagementContent() {
                     onChange={(e) =>
                       setEditForm({ ...editForm, grade: Number(e.target.value) })
                     }
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
+                    className="h-10 w-full px-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
                   >
                     <option value={10}>Lớp 10</option>
                     <option value={11}>Lớp 11</option>
@@ -1146,7 +1146,7 @@ function UsersManagementContent() {
                       textbookSeries: e.target.value as "KNTT" | "CTST" | "CD",
                     })
                   }
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
+                  className="h-10 w-full px-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
                 >
                   <option value="KNTT">Kết nối tri thức với cuộc sống (KNTT)</option>
                   <option value="CTST">Chân trời sáng tạo (CTST)</option>
@@ -1162,7 +1162,7 @@ function UsersManagementContent() {
                     onChange={(e) =>
                       setEditForm({ ...editForm, isEmailVerified: e.target.checked })
                     }
-                    className="w-4 h-4 rounded text-[#00F5D4] focus:ring-0"
+                    className="w-4 h-4 shrink-0 rounded text-[#00F5D4] focus:ring-0"
                   />
                   <span>Trạng thái Gmail đã xác thực</span>
                 </label>
@@ -1191,17 +1191,17 @@ function UsersManagementContent() {
       {/* 7. MODAL ĐẶT LẠI MẬT KHẨU HOẶC GỬI MÃ OTP QUA GMAIL */}
       {isResetPwdModalOpen && selectedUser && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
-          <div className="max-w-md w-full bg-[#0D1322] border border-slate-700 rounded-3xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-400">
+          <div className="max-w-md w-full max-h-[90dvh] overflow-y-auto bg-[#0D1322] border border-slate-700 rounded-3xl p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 shrink-0 rounded-xl bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-purple-400">
                   <KeyRound className="w-4 h-4" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-base font-black text-white">
                     Reset Mật Khẩu &amp; Khôi Phục
                   </h3>
-                  <p className="text-[11px] font-mono text-slate-400">
+                  <p className="text-[11px] font-mono text-slate-400 truncate">
                     {selectedUser.email}
                   </p>
                 </div>
@@ -1209,7 +1209,7 @@ function UsersManagementContent() {
               <button
                 type="button"
                 onClick={() => setIsResetPwdModalOpen(false)}
-                className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white"
+                className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1219,10 +1219,10 @@ function UsersManagementContent() {
               {/* Option 1: Send OTP to Gmail */}
               <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
                 <div className="font-bold text-white flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-[#00F5D4]" />
+                  <Mail className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
                   Cách 1: Gửi Mã OTP Khôi Phục Về Gmail
                 </div>
-                <p className="text-slate-400 text-[11px] leading-relaxed">
+                <p className="text-slate-400 text-[11px] leading-relaxed break-words">
                   Hệ thống sẽ phát hành mã OTP 6 số băm SHA-256 gửi tới hộp thư Gmail <strong>{selectedUser.email}</strong> để người dùng tự đặt mật khẩu mới.
                 </p>
                 <button
@@ -1240,7 +1240,7 @@ function UsersManagementContent() {
               {/* Option 2: Set directly */}
               <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
                 <div className="font-bold text-white flex items-center gap-1.5">
-                  <Lock className="w-3.5 h-3.5 text-purple-400" />
+                  <Lock className="w-3.5 h-3.5 text-purple-400 shrink-0" />
                   Cách 2: Đặt Mật Khẩu Mới Trực Tiếp Bởi Admin
                 </div>
                 <p className="text-slate-400 text-[11px]">
@@ -1251,7 +1251,7 @@ function UsersManagementContent() {
                   placeholder="Nhập mật khẩu mới (tối thiểu 6 ký tự)..."
                   value={newDirectPassword}
                   onChange={(e) => setNewDirectPassword(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#070B14] border border-slate-700 text-white font-mono focus:outline-none focus:border-[#00F5D4]"
+                  className="h-10 w-full px-3 rounded-xl bg-[#070B14] border border-slate-700 text-white font-mono focus:outline-none focus:border-[#00F5D4]"
                 />
                 <button
                   type="button"
@@ -1275,13 +1275,13 @@ function UsersManagementContent() {
       {/* 6. MODAL XÁC NHẬN XÓA TÀI KHOẢN */}
       {isDeleteModalOpen && userToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
-          <div className="max-w-md w-full bg-[#0D1322] border-2 border-rose-500/60 rounded-3xl p-6 shadow-2xl shadow-rose-950/50 space-y-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400">
+          <div className="max-w-md w-full max-h-[90dvh] overflow-y-auto bg-[#0D1322] border-2 border-rose-500/60 rounded-3xl p-6 shadow-2xl shadow-rose-950/50 space-y-5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-11 h-11 shrink-0 rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400">
                   <Trash2 className="w-5 h-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-base font-black text-white">
                     Xác Nhận Xóa Tài Khoản
                   </h3>
@@ -1293,24 +1293,24 @@ function UsersManagementContent() {
               <button
                 type="button"
                 onClick={() => setIsDeleteModalOpen(false)}
-                className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
+                className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white shrink-0 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400">Họ và tên:</span>
-                <span className="text-white font-bold">{userToDelete.fullName}</span>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-slate-400 shrink-0">Họ và tên:</span>
+                <span className="text-white font-bold truncate min-w-0">{userToDelete.fullName}</span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400">Địa chỉ Gmail:</span>
-                <span className="text-[#00F5D4] font-mono font-semibold">{userToDelete.email}</span>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-slate-400 shrink-0">Địa chỉ Gmail:</span>
+                <span className="text-[#00F5D4] font-mono font-semibold truncate min-w-0">{userToDelete.email}</span>
               </div>
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400">Vai trò:</span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-200">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-slate-400 shrink-0">Vai trò:</span>
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-200 shrink-0 whitespace-nowrap">
                   {userToDelete.role === "STUDENT" ? `Học sinh Lớp ${userToDelete.grade}` : userToDelete.role}
                 </span>
               </div>
