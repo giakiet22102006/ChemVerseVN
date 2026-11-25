@@ -445,13 +445,13 @@ export default function StudentAiTutorPage() {
     PROMPT_CATEGORIES.find((c) => c.id === selectedCategory) || PROMPT_CATEGORIES[0];
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pb-24 space-y-8">
       {/* 1. Header Banner */}
       <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-purple-500/35 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1.5">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-purple-500/15 text-purple-300 border border-purple-500/40">
-              <Bot className="w-3.5 h-3.5 text-[#8B5CF6]" />
+              <Bot className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
               TOÀN NĂNG HÓA HỌC THPT — GDPT 2018 &amp; ĐỀ THI 2025
             </span>
             <h1 className="text-2xl sm:text-3xl font-black text-white">
@@ -476,8 +476,8 @@ export default function StudentAiTutorPage() {
                 : "bg-slate-900 text-slate-400 hover:text-white border-slate-800"
             }`}
           >
-            <Bot className="w-4 h-4" />
-            <span>🤖 Trò Chuyện &amp; Hỏi Đáp Toàn Năng</span>
+            <Bot className="w-4 h-4 shrink-0" />
+            <span>Trò Chuyện &amp; Hỏi Đáp Toàn Năng</span>
           </button>
 
           <button
@@ -489,8 +489,8 @@ export default function StudentAiTutorPage() {
                 : "bg-slate-900 text-slate-400 hover:text-white border-slate-800"
             }`}
           >
-            <GitFork className="w-4 h-4" />
-            <span>🔄 Thiết Kế Chuỗi Chuyển Hóa</span>
+            <GitFork className="w-4 h-4 shrink-0" />
+            <span>Thiết Kế Chuỗi Chuyển Hóa</span>
           </button>
 
           <button
@@ -505,8 +505,8 @@ export default function StudentAiTutorPage() {
                 : "bg-slate-900 text-slate-400 hover:text-white border-slate-800"
             }`}
           >
-            <Scale className="w-4 h-4" />
-            <span>⚡ Cân Bằng Oxi Hóa - Khử Tự Động</span>
+            <Scale className="w-4 h-4 shrink-0" />
+            <span>Cân Bằng Oxi Hóa - Khử Tự Động</span>
           </button>
         </div>
       </section>
@@ -518,9 +518,9 @@ export default function StudentAiTutorPage() {
         <section className="space-y-4">
           {/* Persona Switcher Bar */}
           <div className="rounded-3xl p-4 sm:p-5 bg-gradient-to-r from-slate-900/90 via-purple-950/20 to-slate-900/90 border border-purple-500/30 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-xs text-purple-300 font-extrabold flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#00F5D4]" />
+                <Sparkles className="w-4 h-4 text-[#00F5D4] shrink-0" />
                 Chọn Nhà Khoa Học / Nhân Cách Đồng Hành:
               </span>
               <span className="text-[11px] text-slate-400 hidden sm:inline">
@@ -536,18 +536,18 @@ export default function StudentAiTutorPage() {
                     key={p.id}
                     type="button"
                     onClick={() => handleSelectPersona(p.id)}
-                    className={`p-3 rounded-2xl border text-left transition flex items-center gap-3 cursor-pointer ${
+                    className={`p-3 rounded-2xl border text-left transition flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 cursor-pointer min-w-0 ${
                       isSelected
                         ? "bg-purple-600/20 border-purple-400 text-white shadow-lg shadow-purple-500/20 ring-1 ring-purple-400"
                         : "bg-slate-900/70 border-slate-800 text-slate-300 hover:border-slate-700 hover:bg-slate-850"
                     }`}
                   >
-                    <div className="text-2xl shrink-0 p-1 rounded-xl bg-slate-800/80 border border-slate-700">
+                    <div className="text-xl sm:text-2xl shrink-0 p-1 rounded-xl bg-slate-800/80 border border-slate-700">
                       {p.avatar}
                     </div>
-                    <div className="overflow-hidden">
-                      <div className="font-bold text-xs truncate text-white">{p.name}</div>
-                      <div className="text-[10px] text-slate-400 truncate">{p.role}</div>
+                    <div className="min-w-0 w-full">
+                      <div className="font-bold text-xs text-white leading-snug sm:truncate">{p.name}</div>
+                      <div className="text-[10px] text-slate-400 line-clamp-2 sm:truncate leading-tight mt-0.5">{p.role}</div>
                     </div>
                   </button>
                 );
@@ -557,9 +557,9 @@ export default function StudentAiTutorPage() {
 
           {/* Quick Categories Bar */}
           <div className="rounded-2xl p-4 bg-slate-950/70 border border-slate-800 space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs text-slate-400 font-bold flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-[#00F5D4]" /> Chọn chủ đề em cần hỏi nhanh:
+                <Sparkles className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" /> Chọn chủ đề em cần hỏi nhanh:
               </span>
               <span className="text-[11px] text-slate-500">Bao phủ toàn bộ Lớp 10, 11, 12</span>
             </div>
@@ -632,12 +632,12 @@ export default function StudentAiTutorPage() {
           {/* Chat Window */}
           <div className="lab-glass-card rounded-3xl p-6 border border-slate-800 flex flex-col h-[650px]">
             {/* Chat Window Top Bar */}
-            <div className="flex items-center justify-between gap-2 pb-3 mb-2 border-b border-slate-800/80">
-              <div className="flex items-center gap-2 text-xs text-slate-300 font-bold">
-                <span className="text-base">{currentPersonaData.avatar}</span>
-                <span>{currentPersonaData.name}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-2 border-b border-slate-800/80">
+              <div className="flex items-center gap-2 text-xs text-slate-300 font-bold min-w-0">
+                <span className="text-base shrink-0">{currentPersonaData.avatar}</span>
+                <span className="truncate">{currentPersonaData.name}</span>
                 {conversationId && (
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0 whitespace-nowrap">
                     Đã lưu lịch sử
                   </span>
                 )}
@@ -645,9 +645,9 @@ export default function StudentAiTutorPage() {
               <button
                 type="button"
                 onClick={handleNewConversation}
-                className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 hover:text-white flex items-center gap-1.5 transition cursor-pointer"
+                className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 hover:text-white flex items-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
               >
-                <PlusCircle className="w-3.5 h-3.5 text-[#00F5D4]" />
+                <PlusCircle className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
                 <span>Cuộc trò chuyện mới</span>
               </button>
             </div>
@@ -737,14 +737,14 @@ export default function StudentAiTutorPage() {
                   value={userInput}
                   onChange={(e) => setUserInput(e.target.value)}
                   disabled={isAiTyping}
-                  className="flex-1 px-4 py-3 rounded-2xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-white text-xs sm:text-sm outline-none transition disabled:opacity-50"
+                  className="flex-1 h-12 min-w-0 px-4 rounded-2xl bg-slate-950 border border-slate-800 focus:border-purple-500 text-white text-xs sm:text-sm outline-none transition disabled:opacity-50"
                 />
                 <button
                   type="submit"
                   disabled={!userInput.trim() || isAiTyping}
-                  className="px-5 py-3 rounded-2xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-xs flex items-center gap-2 transition cursor-pointer shadow-lg shadow-purple-600/25 shrink-0"
+                  className="h-12 px-5 rounded-2xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-xs flex items-center gap-2 transition cursor-pointer shadow-lg shadow-purple-600/25 shrink-0 whitespace-nowrap"
                 >
-                  <Send className="w-4 h-4" />
+                  <Send className="w-4 h-4 shrink-0" />
                   <span className="hidden sm:inline">Gửi Câu Hỏi</span>
                 </button>
               </form>
@@ -904,17 +904,17 @@ export default function StudentAiTutorPage() {
                 value={equationInput}
                 onChange={(e) => setEquationInput(e.target.value)}
                 placeholder="Nhập phản ứng dạng: Cu + HNO3(đặc) -> Cu(NO3)2 + NO2 + H2O hoặc Fe + H2SO4 đặc nóng..."
-                className="flex-1 px-4 py-3 rounded-2xl bg-slate-950 border border-slate-800 text-white font-mono text-xs sm:text-sm focus:border-[#00F5D4] outline-none"
+                className="flex-1 h-12 min-w-0 px-4 rounded-2xl bg-slate-950 border border-slate-800 text-white font-mono text-xs sm:text-sm focus:border-[#00F5D4] outline-none"
               />
               <button
                 type="submit"
                 disabled={isBalancing || !equationInput.trim()}
-                className="px-6 py-3 rounded-2xl bg-[#00F5D4] text-slate-950 font-bold text-xs flex items-center justify-center gap-2 hover:bg-[#00F5D4]/80 transition cursor-pointer shadow-lg shadow-[#00F5D4]/20 disabled:opacity-50 shrink-0"
+                className="h-12 px-6 rounded-2xl bg-[#00F5D4] text-slate-950 font-bold text-xs flex items-center justify-center gap-2 hover:bg-[#00F5D4]/80 transition cursor-pointer shadow-lg shadow-[#00F5D4]/20 disabled:opacity-50 shrink-0 whitespace-nowrap"
               >
                 {isBalancing ? (
-                  <RefreshCw className="w-4 h-4 animate-spin" />
+                  <RefreshCw className="w-4 h-4 animate-spin shrink-0" />
                 ) : (
-                  <Zap className="w-4 h-4" />
+                  <Zap className="w-4 h-4 shrink-0" />
                 )}
                 <span>Cân Bằng Ngay</span>
               </button>

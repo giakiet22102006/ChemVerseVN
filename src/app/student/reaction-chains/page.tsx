@@ -1300,18 +1300,18 @@ export default function ReactionChainsPage() {
   };
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pb-24 space-y-8">
       {/* Header & Feature Badges */}
       <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-sky-500/35 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-sky-500/15 text-sky-400 border border-sky-500/40">
-                <GitFork className="w-3.5 h-3.5" />
+                <GitFork className="w-3.5 h-3.5 shrink-0" />
                 DYNAMIC REACTION GRAPHS • GDPT 2018 (TRỌN BỘ {totalChainsCount} CHUỖI)
               </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40">
-                <Sparkles className="w-3.5 h-3.5" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/40 whitespace-nowrap shrink-0">
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
                 DẠNG BÀI ẨN SỐ [X, Y, Z] ĐỀ THI 2025
               </span>
             </div>
@@ -1329,9 +1329,9 @@ export default function ReactionChainsPage() {
             <button
               type="button"
               onClick={() => setIsAiBoxOpen((v) => !v)}
-              className="px-3.5 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-500/40 font-bold text-xs flex items-center gap-2 transition cursor-pointer shadow-md shadow-purple-500/15"
+              className="px-3.5 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-500/40 font-bold text-xs flex items-center gap-2 transition cursor-pointer shadow-md shadow-purple-500/15 whitespace-nowrap shrink-0"
             >
-              <Bot className="w-4 h-4 text-purple-400" />
+              <Bot className="w-4 h-4 text-purple-400 shrink-0" />
               <span>{isAiBoxOpen ? "Đóng AI Tra Cứu" : "AI Tra Cứu Chuỗi"}</span>
             </button>
 
@@ -1348,13 +1348,13 @@ export default function ReactionChainsPage() {
                   return next;
                 });
               }}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer border ${
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer border whitespace-nowrap shrink-0 ${
                 isMysteryMode
                   ? "bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/25 font-black"
                   : "bg-slate-900 text-amber-300 border-amber-500/40 hover:bg-slate-800"
               }`}
             >
-              {isMysteryMode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              {isMysteryMode ? <EyeOff className="w-4 h-4 shrink-0" /> : <Eye className="w-4 h-4 shrink-0" />}
               <span>{isMysteryMode ? "Tắt Ẩn Số [X, Y]" : "Luyện Thi Ẩn Số [X, Y]"}</span>
             </button>
           </div>
@@ -1363,48 +1363,50 @@ export default function ReactionChainsPage() {
         {/* AI Socratic Chain Assistant Drawer */}
         {isAiBoxOpen && (
           <div className="p-5 rounded-2xl bg-purple-950/40 border border-purple-500/40 space-y-4 animate-in fade-in slide-in-from-top-2 duration-200">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-sm font-bold text-purple-200">
-                <Bot className="w-4 h-4 text-purple-400" />
+                <Bot className="w-4 h-4 text-purple-400 shrink-0" />
                 <span>Trợ Lý AI Phân Tích &amp; Lập Lộ Trình Chuỗi Chuyển Hóa (Gemini Socratic)</span>
               </div>
-              <span className="text-[11px] text-purple-300 font-mono">Chuẩn GDPT 2018</span>
+              <span className="text-[11px] text-purple-300 font-mono whitespace-nowrap shrink-0">Chuẩn GDPT 2018</span>
             </div>
 
-            <form onSubmit={handleAiSolveChain} className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-              <div className="sm:col-span-5">
+            <form onSubmit={handleAiSolveChain} className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+              <div className="md:col-span-4">
                 <input
                   type="text"
                   value={aiStartCompound}
                   onChange={(e) => setAiStartCompound(e.target.value)}
                   placeholder="Chất xuất phát (VD: CH4, CaC2, N2, FeS2...)"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-purple-500/40 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-purple-400"
+                  className="h-10 w-full px-3.5 rounded-xl bg-slate-900 border border-purple-500/40 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-purple-400"
                 />
               </div>
-              <div className="sm:col-span-1 flex justify-center text-purple-400 font-bold">➔</div>
-              <div className="sm:col-span-4">
+              <div className="md:col-span-1 flex justify-center text-purple-400 font-bold">
+                <span className="inline-block rotate-90 md:rotate-0">➔</span>
+              </div>
+              <div className="md:col-span-4">
                 <input
                   type="text"
                   value={aiTargetCompound}
                   onChange={(e) => setAiTargetCompound(e.target.value)}
                   placeholder="Chất đích (VD: PVC, Cao su Buna, H2SO4...)"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-purple-500/40 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-purple-400"
+                  className="h-10 w-full px-3.5 rounded-xl bg-slate-900 border border-purple-500/40 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-purple-400"
                 />
               </div>
-              <div className="sm:col-span-2">
+              <div className="md:col-span-3">
                 <button
                   type="submit"
                   disabled={aiLoading || !aiStartCompound || !aiTargetCompound}
-                  className="w-full py-2.5 rounded-xl bg-purple-500 hover:bg-purple-400 disabled:opacity-50 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  className="h-10 w-full px-4 rounded-xl bg-purple-500 hover:bg-purple-400 disabled:opacity-50 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {aiLoading ? (
                     <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
                       <span>Đang giải...</span>
                     </>
                   ) : (
                     <>
-                      <Send className="w-3.5 h-3.5" />
+                      <Send className="w-3.5 h-3.5 shrink-0" />
                       <span>Vẽ Chuỗi</span>
                     </>
                   )}
@@ -1547,7 +1549,7 @@ export default function ReactionChainsPage() {
               }
             >
               <span
-                className="w-2 h-2 rounded-full"
+                className="w-2 h-2 rounded-full shrink-0"
                 style={{ backgroundColor: chain.colorAccent }}
               />
               <span>
@@ -1560,7 +1562,7 @@ export default function ReactionChainsPage() {
                     )
                   : chain.shortTitle}
               </span>
-              <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-normal">
+              <span className="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 font-normal whitespace-nowrap shrink-0">
                 {chain.category} - Lớp {chain.grade}
               </span>
             </button>
@@ -1677,20 +1679,20 @@ export default function ReactionChainsPage() {
                       <button
                         type="button"
                         onClick={() => handleSelectStep(matchingStep)}
-                        className={`group flex flex-col items-center justify-center px-2.5 py-2 rounded-2xl border transition-all cursor-pointer min-w-[95px] max-w-[140px] shrink-0 ${
+                        className={`group flex flex-col items-center justify-center gap-1 px-3 py-1.5 rounded-2xl border transition-all cursor-pointer min-w-[156px] max-w-[200px] shrink-0 ${
                           activeStep?.stepIndex === matchingStep.stepIndex
                             ? "bg-[#00F5D4]/15 border-[#00F5D4] text-[#00F5D4] shadow-md shadow-[#00F5D4]/30 scale-105 ring-2 ring-[#00F5D4]/30"
                             : "bg-slate-900/90 hover:bg-slate-800 border-slate-800 text-slate-300 hover:text-white"
                         }`}
                         title={`Bấm để xem phản ứng Bước ${matchingStep.stepIndex}: ${endpoints.fromName} -> ${endpoints.toName}`}
                       >
-                        <span className="text-[10px] font-mono font-bold uppercase tracking-tight text-center px-1 mb-1 leading-tight break-words whitespace-normal">
+                        <span className="text-[10px] font-mono font-bold uppercase tracking-tight text-center px-1 leading-tight break-words whitespace-normal">
                           {matchingStep.conditionLabel}
                         </span>
-                        <div className="flex items-center gap-1 font-mono text-xs font-black my-0.5">
-                          <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition text-[#00F5D4]" />
+                        <div className="flex items-center gap-1 font-mono text-xs font-black">
+                          <ArrowRight className="w-4 h-4 shrink-0 group-hover:translate-x-1 transition text-[#00F5D4]" />
                         </div>
-                        <span className="text-[10px] font-mono font-semibold opacity-70 mt-0.5">
+                        <span className="text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full bg-slate-950/70 border border-slate-800/80 opacity-85 whitespace-nowrap shrink-0">
                           Bước {matchingStep.stepIndex}
                         </span>
                       </button>

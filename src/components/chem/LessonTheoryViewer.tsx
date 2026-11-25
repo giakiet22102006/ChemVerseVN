@@ -136,24 +136,24 @@ export function LessonTheoryViewer({
           key={lineIndex}
           className="my-3.5 p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-slate-950 via-[#0B132B] to-slate-950 border border-cyan-500/30 shadow-lg shadow-cyan-950/20 relative group overflow-x-auto"
         >
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 flex items-center gap-1">
-              <Zap className="w-3 h-3 text-cyan-400" />
+              <Zap className="w-3 h-3 text-cyan-400 shrink-0" />
               Phương trình phản ứng hóa học
             </span>
             <button
               onClick={() => handleCopy(trimmed)}
-              className="px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] flex items-center gap-1 transition cursor-pointer"
+              className="px-2 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white text-[11px] flex items-center gap-1 transition cursor-pointer shrink-0 whitespace-nowrap"
               title="Sao chép công thức"
             >
               {copiedEq === trimmed ? (
                 <>
-                  <Check className="w-3 h-3 text-emerald-400" />
+                  <Check className="w-3 h-3 text-emerald-400 shrink-0" />
                   <span className="text-emerald-400 font-bold">Đã chép</span>
                 </>
               ) : (
                 <>
-                  <Copy className="w-3 h-3 text-slate-400" />
+                  <Copy className="w-3 h-3 text-slate-400 shrink-0" />
                   <span>Sao chép</span>
                 </>
               )}
@@ -180,7 +180,7 @@ export function LessonTheoryViewer({
           <div className="p-1.5 rounded-xl bg-amber-500/20 text-amber-300 shrink-0 mt-0.5">
             <Lightbulb className="w-4 h-4" />
           </div>
-          <div className="leading-relaxed">
+          <div className="min-w-0 flex-1 leading-relaxed">
             <ChemFormula content={trimmed} />
           </div>
         </div>
@@ -196,7 +196,7 @@ export function LessonTheoryViewer({
           <div className="p-1.5 rounded-xl bg-emerald-500/20 text-emerald-300 shrink-0 mt-0.5">
             <Eye className="w-4 h-4" />
           </div>
-          <div className="leading-relaxed">
+          <div className="min-w-0 flex-1 leading-relaxed">
             <ChemFormula content={trimmed} />
           </div>
         </div>
@@ -212,7 +212,7 @@ export function LessonTheoryViewer({
           <div className="p-1.5 rounded-xl bg-cyan-500/20 text-cyan-300 shrink-0 mt-0.5">
             <Atom className="w-4 h-4" />
           </div>
-          <div className="leading-relaxed">
+          <div className="min-w-0 flex-1 leading-relaxed">
             <ChemFormula content={trimmed} />
           </div>
         </div>
@@ -228,7 +228,7 @@ export function LessonTheoryViewer({
           <div className="p-1.5 rounded-xl bg-purple-500/20 text-purple-300 shrink-0 mt-0.5">
             <Sparkles className="w-4 h-4" />
           </div>
-          <div className="leading-relaxed">
+          <div className="min-w-0 flex-1 leading-relaxed">
             <ChemFormula content={trimmed} />
           </div>
         </div>
@@ -239,9 +239,11 @@ export function LessonTheoryViewer({
     if (/^[0-9]+\.\s+\*\*/.test(trimmed) || /^[a-z]\)\s+\*\*/.test(trimmed)) {
       return (
         <div key={lineIndex} className="pt-3 pb-1">
-          <div className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#00F5D4] shrink-0" />
-            <ChemFormula content={trimmed} />
+          <div className="text-sm sm:text-base font-bold text-white flex items-start gap-2">
+            <span className="w-2 h-2 rounded-full bg-[#00F5D4] mt-2 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <ChemFormula content={trimmed} />
+            </div>
           </div>
         </div>
       );
@@ -255,7 +257,7 @@ export function LessonTheoryViewer({
           className="ml-5 sm:ml-7 my-1.5 flex items-start gap-2 text-slate-300 leading-relaxed"
         >
           <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 mt-2 shrink-0 opacity-80" />
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <ChemFormula content={trimmed.slice(2)} />
           </div>
         </div>
@@ -270,7 +272,7 @@ export function LessonTheoryViewer({
           className="my-2 flex items-start gap-2.5 text-slate-200 leading-relaxed"
         >
           <span className="w-2 h-2 rounded-md bg-[#00F5D4]/40 border border-[#00F5D4] mt-1.5 shrink-0" />
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <ChemFormula content={trimmed.slice(2)} />
           </div>
         </div>
@@ -325,11 +327,11 @@ export function LessonTheoryViewer({
                   {isDone ? (
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                   ) : (
-                    <span className="w-4 h-4 rounded-full bg-slate-800 text-slate-400 text-[10px] flex items-center justify-center font-bold">
+                    <span className="w-4 h-4 rounded-full bg-slate-800 text-slate-400 text-[10px] flex items-center justify-center font-bold shrink-0">
                       {idx + 1}
                     </span>
                   )}
-                  <span className="max-w-[160px] truncate">
+                  <span className="inline-block max-w-[160px] truncate align-bottom">
                     <ChemFormula content={sec.title} className="font-semibold" />
                   </span>
                 </button>
@@ -340,16 +342,16 @@ export function LessonTheoryViewer({
 
         {/* Right: Readability Controls */}
         <div className="flex items-center gap-3 shrink-0 self-end md:self-center">
-          <div className="flex items-center bg-slate-950/90 rounded-xl p-1 border border-slate-800 text-[11px]">
-            <span className="px-2 text-slate-500 font-bold">Cỡ chữ:</span>
+          <div className="flex items-center gap-1 bg-slate-950/90 rounded-xl p-1 border border-slate-800 text-[11px]">
+            <span className="px-2 text-slate-500 font-bold whitespace-nowrap shrink-0">Cỡ chữ:</span>
             {(["normal", "large", "xlarge"] as const).map((sz) => (
               <button
                 key={sz}
                 onClick={() => setTextSize(sz)}
-                className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                   textSize === sz
                     ? "bg-[#00F5D4]/20 text-[#00F5D4] border border-[#00F5D4]/40"
-                    : "text-slate-400 hover:text-white"
+                    : "border border-transparent text-slate-400 hover:text-white"
                 }`}
               >
                 {sz === "normal" ? "A" : sz === "large" ? "A+" : "A++"}
@@ -375,18 +377,18 @@ export function LessonTheoryViewer({
             >
               {/* Section Header */}
               <div className="p-5 sm:p-6 border-b border-slate-800/80 flex items-center justify-between gap-4 bg-slate-950/40">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/80 flex items-center justify-center shrink-0 shadow-inner">
                     {getSectionIcon(section.title, idx)}
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#00F5D4] bg-[#00F5D4]/10 px-2 py-0.5 rounded-full border border-[#00F5D4]/20">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#00F5D4] bg-[#00F5D4]/10 px-2 py-0.5 rounded-full border border-[#00F5D4]/20 whitespace-nowrap shrink-0">
                         Phần {idx + 1}
                       </span>
                       {isDone && (
-                        <span className="text-[10px] font-bold text-emerald-400 flex items-center gap-1">
-                          <CheckCircle2 className="w-3 h-3" /> Đã hoàn thành
+                        <span className="text-[10px] font-bold text-emerald-400 flex items-center gap-1 whitespace-nowrap shrink-0">
+                          <CheckCircle2 className="w-3 h-3 shrink-0" /> Đã hoàn thành
                         </span>
                       )}
                     </div>
@@ -399,14 +401,14 @@ export function LessonTheoryViewer({
                 {/* Mark as Done Toggle */}
                 <button
                   onClick={() => toggleSectionRead(section.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 shrink-0 border ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5 shrink-0 whitespace-nowrap border ${
                     isDone
                       ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30"
                       : "bg-slate-900 text-slate-400 border-slate-800 hover:text-white hover:border-slate-600"
                   }`}
                 >
                   <CheckCircle2
-                    className={`w-3.5 h-3.5 ${
+                    className={`w-3.5 h-3.5 shrink-0 ${
                       isDone ? "text-emerald-400" : "text-slate-500"
                     }`}
                   />

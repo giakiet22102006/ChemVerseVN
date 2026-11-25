@@ -262,7 +262,7 @@ function StudentLearnRoadmapContent() {
       : 0;
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pb-24 space-y-8">
       {/* 1. Header Banner */}
       <section className="relative overflow-hidden rounded-3xl lab-glass-card border border-[#00F5D4]/30 p-6 sm:p-8 bg-gradient-to-br from-slate-900/90 via-[#0A0F1D] to-slate-950">
         <div className="absolute -right-20 -top-20 w-80 h-80 bg-[#00F5D4]/10 rounded-full blur-3xl pointer-events-none" />
@@ -271,7 +271,7 @@ function StudentLearnRoadmapContent() {
         <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="space-y-2">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40">
-              <BookOpen className="w-3.5 h-3.5" />
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
               LỘ TRÌNH BÀI HỌC TƯƠNG TÁC 4-TRONG-1 • GDPT 2018
             </span>
             <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
@@ -350,13 +350,13 @@ function StudentLearnRoadmapContent() {
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
           {/* Search Input */}
           <div className="relative flex-1 min-w-0">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-slate-400 shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm tên chuyên đề, bài học, từ khóa (VD: Ester, Glucose, Điện phân...)"
-              className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-[#00F5D4] text-xs sm:text-sm text-white placeholder:text-slate-500 outline-none transition"
+              className="h-11 w-full pl-10 pr-9 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-[#00F5D4] text-xs sm:text-sm text-white placeholder:text-slate-500 outline-none transition"
             />
             {searchQuery && (
               <button
@@ -371,7 +371,7 @@ function StudentLearnRoadmapContent() {
           </div>
 
           {/* Textbook Series Pills */}
-          <div className="flex flex-wrap items-center gap-1.5 bg-slate-950/80 p-1 rounded-xl border border-slate-800">
+          <div className="flex items-center gap-1 h-11 bg-slate-950/80 p-1 rounded-xl border border-slate-800 overflow-x-auto scrollbar-none shrink-0">
             {(
               [
                 { id: "ALL", label: "Tất cả sách" },
@@ -388,7 +388,7 @@ function StudentLearnRoadmapContent() {
                   setSelectedSeries(s.id);
                   setSelectedTopicCode("ALL");
                 }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+                className={`h-9 px-3 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center justify-center ${
                   selectedSeries === s.id
                     ? "bg-[#00F5D4] text-slate-950 shadow-sm"
                     : "text-slate-400 hover:text-white"
@@ -400,13 +400,13 @@ function StudentLearnRoadmapContent() {
           </div>
 
           {/* Topic Dropdown */}
-          <div className="flex items-center gap-2 bg-slate-950/90 px-3 py-2 rounded-xl border border-slate-800 lg:w-72">
+          <div className="flex items-center gap-2 h-11 bg-slate-950/90 px-3 rounded-xl border border-slate-800 lg:w-72">
             <Filter className="w-4 h-4 text-[#00F5D4] shrink-0" />
             <select
               value={selectedTopicCode}
               onChange={(e) => setSelectedTopicCode(e.target.value)}
               aria-label="Lọc theo chuyên đề"
-              className="w-full min-w-0 bg-slate-950 text-xs sm:text-sm text-slate-200 font-semibold outline-none cursor-pointer"
+              className="h-full w-full min-w-0 bg-slate-950 text-xs sm:text-sm text-slate-200 font-semibold outline-none cursor-pointer"
             >
               <option value="ALL">Tất cả chuyên đề ({seriesTopics.length})</option>
               {seriesTopics.map((t) => (
@@ -519,9 +519,9 @@ function StudentLearnRoadmapContent() {
                       </span>
                     </div>
 
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 whitespace-nowrap shrink-0">
                           CHUYÊN ĐỀ #{topicIdx + 1}
                         </span>
                         <span className="text-xs text-slate-400">
@@ -546,7 +546,7 @@ function StudentLearnRoadmapContent() {
                       </div>
                     </div>
                     {/* Vòng tròn phần trăm */}
-                    <div className="w-10 h-10 rounded-full border-2 border-slate-800 flex items-center justify-center text-xs font-mono font-bold text-white">
+                    <div className="w-11 h-11 rounded-full border-2 border-slate-800 flex items-center justify-center text-[11px] font-mono font-bold text-white shrink-0">
                       {topicPercent}%
                     </div>
                   </div>
@@ -578,7 +578,7 @@ function StudentLearnRoadmapContent() {
                 {/* Danh sách các bài học thuộc Chuyên đề */}
                 <div className="space-y-3 pt-2">
                   <div className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                    <BookOpen className="w-3.5 h-3.5 text-[#00F5D4]" />
+                    <BookOpen className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
                     Các Bài Học Trong Chuyên Đề:
                   </div>
 
@@ -595,7 +595,7 @@ function StudentLearnRoadmapContent() {
                               : "bg-slate-950/80 border-slate-800/80 hover:border-slate-700 hover:bg-slate-900/50"
                           }`}
                         >
-                          <div className="flex items-start gap-3.5">
+                          <div className="flex items-start gap-3.5 min-w-0">
                             {/* Icon trạng thái */}
                             <div
                               className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
@@ -605,7 +605,7 @@ function StudentLearnRoadmapContent() {
                               }`}
                             >
                               {isCompleted ? (
-                                <CheckCircle2 className="w-5 h-5 text-emerald-400" />
+                                <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
                               ) : (
                                 <span className="font-mono text-xs font-bold">
                                   {lessonIdx + 1}
@@ -613,7 +613,7 @@ function StudentLearnRoadmapContent() {
                               )}
                             </div>
 
-                            <div className="space-y-1">
+                            <div className="space-y-1 min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
                                 <h3 className="text-sm font-bold text-white hover:text-[#00F5D4] transition">
                                   <Link href={`/student/learn/${lesson.slug}`}>
@@ -621,7 +621,7 @@ function StudentLearnRoadmapContent() {
                                   </Link>
                                 </h3>
                                 {isCompleted && (
-                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 whitespace-nowrap shrink-0">
                                     ĐÃ HOÀN THÀNH
                                   </span>
                                 )}
@@ -629,9 +629,9 @@ function StudentLearnRoadmapContent() {
                               <p className="text-xs text-slate-400 line-clamp-2">
                                 {formatChemicalProse(lesson.summary)}
                               </p>
-                              <div className="flex items-center gap-3 text-[11px] text-slate-500 font-mono pt-1">
-                                <span className="flex items-center gap-1 text-slate-400">
-                                  <Clock className="w-3 h-3" />
+                              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 font-mono pt-1">
+                                <span className="flex items-center gap-1 text-slate-400 whitespace-nowrap">
+                                  <Clock className="w-3 h-3 shrink-0" />
                                   {lesson.durationMinutes} phút học
                                 </span>
                                 <span>•</span>
@@ -645,14 +645,14 @@ function StudentLearnRoadmapContent() {
                           {/* Nút hành động */}
                           <Link
                             href={`/student/learn/${lesson.slug}`}
-                            className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-md shrink-0 cursor-pointer ${
+                            className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition shadow-md shrink-0 whitespace-nowrap cursor-pointer ${
                               isCompleted
                                 ? "bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700"
                                 : "bg-gradient-to-r from-[#00F5D4] to-cyan-400 text-slate-950 hover:brightness-110 shadow-[#00F5D4]/20"
                             }`}
                           >
                             <span>{isCompleted ? "Ôn lại bài học" : "Bắt đầu học ngay"}</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
+                            <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                           </Link>
                         </div>
                       );

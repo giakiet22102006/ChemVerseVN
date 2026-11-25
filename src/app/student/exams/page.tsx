@@ -120,13 +120,13 @@ export default function StudentExamsListPage() {
   };
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pb-24 space-y-8">
       {/* Header */}
       <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-amber-500/35 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1.5">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-amber-500/15 text-amber-400 border border-amber-500/40">
-              <FileCheck2 className="w-3.5 h-3.5" />
+              <FileCheck2 className="w-3.5 h-3.5 shrink-0" />
               BỘ ĐỀ THI TỐT NGHIỆP THPT CHUẨN 2025+
             </span>
             <h1 className="text-2xl sm:text-3xl font-black text-white">
@@ -171,9 +171,9 @@ export default function StudentExamsListPage() {
                 key={tab.id}
                 type="button"
                 onClick={() => setSelectedGrade(tab.id)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                className={`h-9 px-3 rounded-xl text-xs font-bold transition cursor-pointer inline-flex items-center justify-center whitespace-nowrap ${
                   selectedGrade === tab.id
-                    ? "bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20"
+                    ? "bg-amber-500 text-slate-950 border border-transparent shadow-md shadow-amber-500/20"
                     : "bg-slate-900 text-slate-400 hover:text-white border border-slate-800"
                 }`}
               >
@@ -183,14 +183,14 @@ export default function StudentExamsListPage() {
           </div>
 
           {/* Search Input */}
-          <div className="relative min-w-[240px]">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="relative w-full sm:w-auto sm:min-w-[240px]">
+            <Search className="w-4 h-4 text-slate-400 shrink-0 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm kiếm mã đề, chủ đề thi..."
-              className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder:text-slate-500 focus:border-amber-400 outline-none"
+              className="h-9 w-full pl-9 pr-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder:text-slate-500 focus:border-amber-400 outline-none"
             />
           </div>
         </div>
@@ -229,16 +229,16 @@ export default function StudentExamsListPage() {
               >
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="px-3 py-1 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-xs font-bold">
+                    <span className="px-3 py-1 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 font-mono text-xs font-bold whitespace-nowrap shrink-0">
                       {exam.code}
                     </span>
                     <div className="flex items-center gap-3 text-xs font-mono text-slate-400">
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-amber-400" />
+                      <span className="flex items-center gap-1 whitespace-nowrap">
+                        <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                         {exam.durationMinutes} phút
                       </span>
                       <span>•</span>
-                      <span>{exam._count?.questions || 28} câu hỏi</span>
+                      <span className="whitespace-nowrap">{exam._count?.questions || 28} câu hỏi</span>
                     </div>
                   </div>
 
@@ -254,27 +254,27 @@ export default function StudentExamsListPage() {
                   {/* Submission History badge */}
                   {bestSub ? (
                     <div className="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800 text-xs space-y-2">
-                      <div className="flex items-center justify-between font-mono">
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono">
                         <span className="text-slate-400 flex items-center gap-1.5">
-                          <Award className="w-4 h-4 text-emerald-400" />
+                          <Award className="w-4 h-4 text-emerald-400 shrink-0" />
                           Kết quả lần làm gần nhất:
                         </span>
-                        <span className="text-base font-bold text-emerald-400">
+                        <span className="text-base font-bold text-emerald-400 whitespace-nowrap shrink-0">
                           {bestSub.totalScore.toFixed(2)} / 10.0 đ
                         </span>
                       </div>
-                      <div className="flex items-center justify-between text-[11px] font-mono text-slate-400 border-t border-slate-800 pt-1.5">
-                        <span>P1: {bestSub.part1Score.toFixed(2)}đ</span>
-                        <span>P2: {bestSub.part2Score.toFixed(2)}đ</span>
-                        <span>P3: {bestSub.part3Score.toFixed(2)}đ</span>
-                        <span>
+                      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-mono text-slate-400 border-t border-slate-800 pt-1.5">
+                        <span className="whitespace-nowrap">P1: {bestSub.part1Score.toFixed(2)}đ</span>
+                        <span className="whitespace-nowrap">P2: {bestSub.part2Score.toFixed(2)}đ</span>
+                        <span className="whitespace-nowrap">P3: {bestSub.part3Score.toFixed(2)}đ</span>
+                        <span className="whitespace-nowrap">
                           Thời gian: {Math.floor(bestSub.timeSpentSeconds / 60)}p {bestSub.timeSpentSeconds % 60}s
                         </span>
                       </div>
                     </div>
                   ) : (
                     <div className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800/80 text-xs text-slate-400 flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 text-amber-400" />
+                      <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
                       <span>Bạn chưa làm đề thi này. Hãy thử sức ngay!</span>
                     </div>
                   )}
