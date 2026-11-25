@@ -626,7 +626,7 @@ export default function TeacherClassroomDetailPage({
   const misconceptions = detailData?.misconceptions || [];
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6 overflow-x-hidden">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-24 space-y-6 overflow-x-hidden">
       {/* Toast */}
       {toastMsg && (
         <div className="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center justify-between">
@@ -838,7 +838,7 @@ export default function TeacherClassroomDetailPage({
               </h3>
 
               <div className="space-y-1.5">
-                <label className="text-xs text-slate-300 font-semibold">
+                <label className="block text-xs text-slate-300 font-semibold">
                   Nội dung thông báo (hỗ trợ công thức Hóa học KaTeX) *
                 </label>
                 <textarea
@@ -852,7 +852,7 @@ export default function TeacherClassroomDetailPage({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs text-slate-300 font-semibold">
+                <label className="block text-xs text-slate-300 font-semibold">
                   Đính kèm liên kết học liệu / Thí nghiệm ảo
                 </label>
                 <input
@@ -860,14 +860,14 @@ export default function TeacherClassroomDetailPage({
                   value={announcementAttachment}
                   onChange={(e) => setAnnouncementAttachment(e.target.value)}
                   placeholder="VD: /student/virtual-lab hoặc /student/reaction-chains"
-                  className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
+                  className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={postingAnn}
-                className="w-full py-2.5 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs hover:brightness-110 transition cursor-pointer disabled:opacity-50"
+                className="w-full h-10 px-4 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs hover:brightness-110 transition cursor-pointer disabled:opacity-50 inline-flex items-center justify-center"
               >
                 {postingAnn ? "Đang gửi..." : "Đăng Lên Bảng Tin Lớp"}
               </button>
@@ -1022,11 +1022,13 @@ export default function TeacherClassroomDetailPage({
 
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs text-slate-400">
                       <span className="flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-[#00F5D4]" />
-                        Hạn chót:{" "}
-                        <strong className="text-slate-200">
-                          {new Date(asg.dueDate).toLocaleString("vi-VN")}
-                        </strong>
+                        <Calendar className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
+                        <span>
+                          Hạn chót:{" "}
+                          <strong className="text-slate-200">
+                            {new Date(asg.dueDate).toLocaleString("vi-VN")}
+                          </strong>
+                        </span>
                       </span>
 
                       <div className="flex items-center gap-2">
@@ -1038,19 +1040,19 @@ export default function TeacherClassroomDetailPage({
                             setEditMaxAttempts(asg.maxAttempts ?? 1);
                             setEditGradingMethod(asg.gradingMethod === "LATEST" ? "LATEST" : "HIGHEST");
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[#00F5D4] text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer border border-[#00F5D4]/30"
+                          className="h-7 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[#00F5D4] text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer border border-[#00F5D4]/30 whitespace-nowrap"
                           title="Gia hạn hoặc đổi số lần làm bài"
                         >
-                          <Clock className="w-3 h-3" />
+                          <Clock className="w-3 h-3 shrink-0" />
                           <span>Gia hạn / Thiết lập</span>
                         </button>
 
                         <Link
                           href={`/student/exam/${asg.examId}?classroomId=${detailData?.classroom?.id || id}`}
-                          className="text-xs font-bold text-slate-300 hover:text-white hover:underline inline-flex items-center gap-1"
+                          className="h-7 px-2.5 inline-flex items-center gap-1 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-200 hover:text-white transition whitespace-nowrap"
                         >
                           <span>Xem đề</span>
-                          <ExternalLink className="w-3 h-3" />
+                          <ExternalLink className="w-3 h-3 shrink-0" />
                         </Link>
                       </div>
                     </div>
@@ -1076,14 +1078,14 @@ export default function TeacherClassroomDetailPage({
                   value={studentEmail}
                   onChange={(e) => setStudentEmail(e.target.value)}
                   placeholder="Thêm học sinh qua địa chỉ @gmail.com..."
-                  className="flex-1 min-w-0 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
+                  className="flex-1 min-w-0 h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={addingStudent}
-                  className="px-4 py-2 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer shrink-0"
+                  className="h-10 px-4 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                 >
-                  <UserPlus className="w-3.5 h-3.5" />
+                  <UserPlus className="w-3.5 h-3.5 shrink-0" />
                   <span>{addingStudent ? "Đang thêm..." : "Thêm Vào Lớp"}</span>
                 </button>
               </form>
@@ -1092,9 +1094,9 @@ export default function TeacherClassroomDetailPage({
                 <button
                   type="button"
                   onClick={handleApproveAll}
-                  className="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer hover:brightness-110"
+                  className="h-10 px-4 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer hover:brightness-110 shrink-0 whitespace-nowrap"
                 >
-                  <UserCheck className="w-4 h-4" />
+                  <UserCheck className="w-4 h-4 shrink-0" />
                   <span>Duyệt Tất Cả ({gradebook.pendingMembersCount} học sinh chờ)</span>
                 </button>
               )}
@@ -1105,13 +1107,13 @@ export default function TeacherClassroomDetailPage({
               <table className="w-full min-w-[640px] text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-950/90 text-slate-400 border-b border-slate-800">
-                    <th className="py-3 px-4">Họ và Tên Học Sinh</th>
-                    <th className="py-3 px-4">Email Gmail</th>
-                    <th className="py-3 px-4">Khối / Sách</th>
-                    <th className="py-3 px-4">Trạng Thái</th>
-                    <th className="py-3 px-4">Tiến Độ Làm Bài</th>
-                    <th className="py-3 px-4">Điểm TB Lớp</th>
-                    <th className="py-3 px-4 text-right">Thao Tác</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Họ và Tên Học Sinh</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Email Gmail</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Khối / Sách</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Trạng Thái</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Tiến Độ Làm Bài</th>
+                    <th className="py-3 px-4 whitespace-nowrap">Điểm TB Lớp</th>
+                    <th className="py-3 px-4 text-right whitespace-nowrap">Thao Tác</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/70 bg-slate-900/60">
@@ -1123,37 +1125,37 @@ export default function TeacherClassroomDetailPage({
                     </tr>
                   ) : detailData.members.map((m: any) => (
                     <tr key={m.id} className="hover:bg-slate-800/40 transition">
-                      <td className="py-3.5 px-4 font-bold text-white">{m.student.fullName}</td>
-                      <td className="py-3.5 px-4 text-slate-300 font-mono">{m.student.email}</td>
-                      <td className="py-3.5 px-4 text-slate-300">
+                      <td className="py-3.5 px-4 font-bold text-white whitespace-nowrap">{m.student.fullName}</td>
+                      <td className="py-3.5 px-4 text-slate-300 font-mono whitespace-nowrap">{m.student.email}</td>
+                      <td className="py-3.5 px-4 text-slate-300 whitespace-nowrap">
                         Lớp {m.student.grade} • {m.student.textbookSeries}
                       </td>
-                      <td className="py-3.5 px-4">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
                         {m.status === "APPROVED" ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold">
-                            <CheckCircle2 className="w-3 h-3" /> Chính thức
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold whitespace-nowrap">
+                            <CheckCircle2 className="w-3 h-3 shrink-0" /> Chính thức
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[11px] font-bold">
-                            <Clock className="w-3 h-3" /> Chờ giáo viên duyệt
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[11px] font-bold whitespace-nowrap">
+                            <Clock className="w-3 h-3 shrink-0" /> Chờ giáo viên duyệt
                           </span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-slate-300">
+                      <td className="py-3.5 px-4 text-slate-300 whitespace-nowrap">
                         {m.stats
                           ? `${m.stats.completedAssignments}/${m.stats.totalAssignments} đề (${m.stats.completionRate}%)`
                           : "0 đề"}
                       </td>
-                      <td className="py-3.5 px-4 font-bold text-[#00F5D4]">
+                      <td className="py-3.5 px-4 font-bold text-[#00F5D4] whitespace-nowrap">
                         {m.stats ? `${m.stats.averageScore.toFixed(2)} đ` : "—"}
                       </td>
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-2">
                           {m.status === "PENDING" && (
                             <button
                               type="button"
                               onClick={() => handleApproveStudent(m.id)}
-                              className="px-3 py-1 rounded-lg bg-[#00F5D4] text-slate-950 font-bold text-[11px] hover:brightness-110 cursor-pointer"
+                              className="px-3 py-1 rounded-lg bg-[#00F5D4] text-slate-950 font-bold text-[11px] hover:brightness-110 cursor-pointer whitespace-nowrap"
                             >
                               Duyệt vào lớp
                             </button>
@@ -1161,7 +1163,7 @@ export default function TeacherClassroomDetailPage({
                           <button
                             type="button"
                             onClick={() => handleRemoveMember(m.id, m.student.fullName)}
-                            className="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 text-[11px] font-semibold cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
                           >
                             Xóa khỏi lớp
                           </button>
@@ -1237,25 +1239,25 @@ export default function TeacherClassroomDetailPage({
                         setClassroomAiMessages([]);
                         setClassroomAiError(null);
                       }}
-                      className="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-300 border border-slate-700 flex items-center gap-1 cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-300 border border-slate-700 flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                     >
-                      <RotateCcw className="w-3 h-3" />
+                      <RotateCcw className="w-3 h-3 shrink-0" />
                       <span>Cuộc trò chuyện mới</span>
                     </button>
                   )}
                   <button
                     type="button"
                     onClick={() => setClassroomAiOpen((v) => !v)}
-                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 border border-slate-700 flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 border border-slate-700 flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     {classroomAiOpen ? (
                       <>
-                        <ChevronUp className="w-3.5 h-3.5" />
+                        <ChevronUp className="w-3.5 h-3.5 shrink-0" />
                         <span>Thu gọn</span>
                       </>
                     ) : (
                       <>
-                        <ChevronDown className="w-3.5 h-3.5" />
+                        <ChevronDown className="w-3.5 h-3.5 shrink-0" />
                         <span>Mở cố vấn</span>
                       </>
                     )}
@@ -1380,14 +1382,14 @@ export default function TeacherClassroomDetailPage({
                       onChange={(e) => setClassroomAiInput(e.target.value)}
                       placeholder="Hỏi AI Cố Vấn về phổ điểm, học sinh cần kèm hoặc nháp thông báo..."
                       disabled={classroomAiLoading}
-                      className="flex-1 px-3.5 py-2 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-[#00F5D4] focus:outline-none text-xs text-white placeholder:text-slate-500"
+                      className="flex-1 min-w-0 h-9 px-3.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-[#00F5D4] focus:outline-none text-xs text-white placeholder:text-slate-500"
                     />
                     <button
                       type="submit"
                       disabled={classroomAiLoading || !classroomAiInput.trim()}
-                      className="px-4 py-2 rounded-xl bg-[#00F5D4] hover:bg-[#00e0c2] disabled:opacity-50 text-slate-950 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition shrink-0"
+                      className="h-9 px-4 rounded-xl bg-[#00F5D4] hover:bg-[#00e0c2] disabled:opacity-50 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition shrink-0 whitespace-nowrap"
                     >
-                      <Send className="w-3.5 h-3.5" />
+                      <Send className="w-3.5 h-3.5 shrink-0" />
                       <span>Hỏi AI</span>
                     </button>
                   </form>
@@ -1405,7 +1407,7 @@ export default function TeacherClassroomDetailPage({
                 <button
                   type="button"
                   onClick={handleDownloadCsv}
-                  className="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0"
+                  className="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   <Download className="w-3.5 h-3.5 shrink-0" />
                   <span>Xuất File CSV (Excel)</span>
@@ -1416,16 +1418,16 @@ export default function TeacherClassroomDetailPage({
                 <table className="w-full min-w-[640px] text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-950/90 text-slate-400 border-b border-slate-800">
-                      <th className="py-3 px-4">Hạng</th>
-                      <th className="py-3 px-4">Học Sinh</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Hạng</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Học Sinh</th>
                       {gradebook.assignments.map((a: any, idx: number) => (
-                        <th key={a.id} className="py-3 px-4">
+                        <th key={a.id} className="py-3 px-4 whitespace-nowrap">
                           <div className="font-bold text-slate-200">Đề {idx + 1}: {a.examCode}</div>
                           <div className="text-[10px] text-slate-400 truncate max-w-[150px]">{a.title}</div>
                         </th>
                       ))}
-                      <th className="py-3 px-4">Đã Nộp</th>
-                      <th className="py-3 px-4">Điểm TB</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Đã Nộp</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Điểm TB</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/70 bg-slate-900/60">
@@ -1440,36 +1442,36 @@ export default function TeacherClassroomDetailPage({
                       </tr>
                     ) : gradebook.students.map((st: any) => (
                       <tr key={st.studentId} className="hover:bg-slate-800/40 transition">
-                        <td className="py-3.5 px-4 font-black text-amber-400">#{st.rank}</td>
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-4 font-black text-amber-400 whitespace-nowrap">#{st.rank}</td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">
                           <div className="font-bold text-white">{st.fullName}</div>
                           <div className="text-[11px] text-slate-400 font-mono">{st.email}</div>
                         </td>
                         {st.assignmentGrades.map((ag: any) => (
-                          <td key={ag.assignmentId} className="py-3.5 px-4">
+                          <td key={ag.assignmentId} className="py-3.5 px-4 whitespace-nowrap">
                             {ag.submitted ? (
                               <div>
-                                <span className="font-black text-[#00F5D4] text-sm">
+                                <span className="font-black text-[#00F5D4] text-sm whitespace-nowrap">
                                   {ag.totalScore?.toFixed(2)} đ
                                 </span>
-                                <span className="block text-[10px] text-slate-400">
+                                <span className="block text-[10px] text-slate-400 whitespace-nowrap">
                                   P1: {ag.part1Score} | P2: {ag.part2Score} | P3: {ag.part3Score}
                                 </span>
                                 {ag.isLate && (
-                                  <span className="text-[10px] text-amber-400 font-semibold">
+                                  <span className="text-[10px] text-amber-400 font-semibold whitespace-nowrap">
                                     (Nộp muộn)
                                   </span>
                                 )}
                               </div>
                             ) : (
-                              <span className="text-slate-500 italic">Chưa nộp</span>
+                              <span className="text-slate-500 italic whitespace-nowrap">Chưa nộp</span>
                             )}
                           </td>
                         ))}
-                        <td className="py-3.5 px-4 text-slate-300 font-semibold">
+                        <td className="py-3.5 px-4 text-slate-300 font-semibold whitespace-nowrap">
                           {st.completedAssignments}/{st.totalAssignments} ({st.completionRate}%)
                         </td>
-                        <td className="py-3.5 px-4 font-black text-sm text-white">
+                        <td className="py-3.5 px-4 font-black text-sm text-white whitespace-nowrap">
                           {st.averageScore.toFixed(2)}
                         </td>
                       </tr>
@@ -1582,38 +1584,38 @@ export default function TeacherClassroomDetailPage({
               {/* Action toggles */}
               <div className="flex items-center gap-2 flex-wrap">
                 {/* Bộ lọc Đang thi / Lịch sử */}
-                <div className="flex items-center bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
+                <div className="h-9 inline-flex items-center gap-1 bg-slate-900 p-0.5 px-1 rounded-xl border border-slate-800 text-xs font-semibold">
                   <button
                     type="button"
                     onClick={() => setProctorFilter("ACTIVE")}
-                    className={`px-3 py-1.5 rounded-lg transition cursor-pointer flex items-center gap-1.5 ${
+                    className={`h-8 px-3 rounded-lg transition cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap ${
                       proctorFilter === "ACTIVE"
                         ? "bg-rose-500/20 text-rose-300 font-bold border border-rose-500/30"
                         : "text-slate-400 hover:text-white"
                     }`}
                   >
-                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
                     <span>Đang thi ({activeProctorSessions.length})</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setProctorFilter("ALL")}
-                    className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                    className={`h-8 px-3 rounded-lg transition cursor-pointer inline-flex items-center whitespace-nowrap ${
                       proctorFilter === "ALL"
                         ? "bg-slate-800 text-white font-bold"
                         : "text-slate-400 hover:text-white"
                     }`}
                   >
-                    Tất cả ({uniqueProctorSessions.length})
+                    <span>Tất cả ({uniqueProctorSessions.length})</span>
                   </button>
                 </div>
 
-                <label className="flex items-center gap-2 text-xs text-slate-300 font-semibold bg-slate-900 px-3 py-2 rounded-xl border border-slate-800 cursor-pointer">
+                <label className="h-9 px-3 rounded-xl bg-slate-900 border border-slate-800 inline-flex items-center gap-2 text-xs text-slate-300 font-semibold cursor-pointer whitespace-nowrap">
                   <input
                     type="checkbox"
                     checked={autoRefreshProctor}
                     onChange={(e) => setAutoRefreshProctor(e.target.checked)}
-                    className="rounded border-slate-700 text-rose-500 focus:ring-rose-500"
+                    className="rounded border-slate-700 text-rose-500 focus:ring-rose-500 shrink-0"
                   />
                   <span>Tự động (5s)</span>
                 </label>
@@ -1622,10 +1624,10 @@ export default function TeacherClassroomDetailPage({
                   type="button"
                   onClick={() => fetchProctorSessions(true)}
                   disabled={proctorLoading}
-                  className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50"
+                  className="h-9 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition disabled:opacity-50 whitespace-nowrap"
                   title="Tải lại ngay lập tức dữ liệu camera và phòng thi"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 text-[#00F5D4] ${proctorLoading ? "animate-spin" : ""}`} />
+                  <RefreshCw className={`w-3.5 h-3.5 text-[#00F5D4] shrink-0 ${proctorLoading ? "animate-spin" : ""}`} />
                   <span>Làm mới</span>
                 </button>
 
@@ -1633,10 +1635,10 @@ export default function TeacherClassroomDetailPage({
                   type="button"
                   onClick={handleClearProctorSessions}
                   disabled={proctorLoading || uniqueProctorSessions.length === 0}
-                  className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-rose-950/40 border border-slate-700 hover:border-rose-500/50 text-slate-300 hover:text-rose-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition disabled:opacity-40"
+                  className="h-9 px-3 rounded-xl bg-slate-900 hover:bg-rose-950/40 border border-slate-700 hover:border-rose-500/50 text-slate-300 hover:text-rose-300 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition disabled:opacity-40 whitespace-nowrap"
                   title="Dọn dẹp và xóa các camera/phiên giám sát cũ của lớp"
                 >
-                  <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+                  <Trash2 className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                   <span>Dọn dẹp</span>
                 </button>
               </div>
@@ -1785,7 +1787,7 @@ export default function TeacherClassroomDetailPage({
                           <div className="flex items-center gap-1">
                             <span className="text-slate-400 text-[10px]">Vi phạm:</span>
                             <span
-                              className={`px-1.5 py-0.2 rounded text-[11px] font-bold ${
+                              className={`px-1.5 py-0.5 whitespace-nowrap shrink-0 rounded text-[11px] font-bold ${
                                 session.violationsCount > 0
                                   ? "bg-rose-500/20 text-rose-400 border border-rose-500/30"
                                   : "text-slate-300"
@@ -1878,7 +1880,7 @@ export default function TeacherClassroomDetailPage({
 
             <form onSubmit={handleAssignExam} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-300">
+                <label className="block text-xs font-semibold text-slate-300">
                   Chọn đề kiểm tra từ Ngân hàng đề thi *
                 </label>
                 <select
@@ -1889,7 +1891,7 @@ export default function TeacherClassroomDetailPage({
                     const found = availableExams.find((x) => x.id === exId);
                     if (found) setAssignTitle(found.title);
                   }}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
+                  className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
                 >
                   {availableExams.map((ex) => {
                     const dateStr = ex.createdAt
@@ -1938,7 +1940,7 @@ export default function TeacherClassroomDetailPage({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-300">
+                <label className="block text-xs font-semibold text-slate-300">
                   Tiêu đề bài kiểm tra giao cho lớp *
                 </label>
                 <input
@@ -1947,14 +1949,14 @@ export default function TeacherClassroomDetailPage({
                   value={assignTitle}
                   onChange={(e) => setAssignTitle(e.target.value)}
                   placeholder="VD: Bài kiểm tra định kỳ lần 1 - Khối 12"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
+                  className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
                 />
               </div>
 
               <div className="space-y-2 p-3 rounded-2xl bg-slate-900/80 border border-slate-800">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-[#00F5D4]" />
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <label className="text-xs font-bold text-slate-200 flex flex-wrap items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
                     <span>Hạn chót nộp bài (Due Date) *</span>
                   </label>
                   <span className="text-[11px] font-mono text-[#00F5D4] font-bold">
@@ -2049,7 +2051,7 @@ export default function TeacherClassroomDetailPage({
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-300">
+                <label className="block text-xs font-semibold text-slate-300">
                   Dặn dò học sinh khi làm bài
                 </label>
                 <textarea
@@ -2062,8 +2064,8 @@ export default function TeacherClassroomDetailPage({
 
               {/* Số lần làm bài cho phép & Quy tắc tính điểm */}
               <div className="space-y-2 p-3.5 rounded-2xl bg-slate-950 border border-slate-800">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <label className="text-xs font-bold text-slate-200 flex flex-wrap items-center gap-1.5">
                     <span>Số lần làm bài cho phép *</span>
                   </label>
                   <span className="text-[11px] font-mono text-[#00F5D4] font-bold">
@@ -2168,9 +2170,9 @@ export default function TeacherClassroomDetailPage({
               </div>
 
               <div className="space-y-2 p-3 rounded-2xl bg-slate-950 border border-slate-800">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-[#00F5D4]" />
+                <div className="flex flex-wrap items-center justify-between gap-1">
+                  <label className="text-xs font-bold text-slate-200 flex flex-wrap items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
                     <span>Hạn nộp mới *</span>
                   </label>
                   <span className="text-[11px] font-mono text-[#00F5D4] font-bold">
@@ -2521,7 +2523,7 @@ export default function TeacherClassroomDetailPage({
             </div>
 
             <div className="space-y-1.5 pt-1">
-              <label className="text-xs font-semibold text-slate-300">
+              <label className="block text-xs font-semibold text-slate-300">
                 Nội dung thông điệp gửi học sinh:
               </label>
               <textarea

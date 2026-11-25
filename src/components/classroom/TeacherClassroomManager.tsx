@@ -500,39 +500,39 @@ export function TeacherClassroomManager() {
           onSubmit={handleCreateClassroom}
           className="p-6 rounded-2xl bg-slate-900/95 border border-[#00F5D4]/40 space-y-4 animate-in fade-in duration-150"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <Plus className="w-4 h-4 text-[#00F5D4]" />
+              <Plus className="w-4 h-4 text-[#00F5D4] shrink-0" />
               Khởi Tạo Lớp Học Trực Tuyến Mới (Tự động sinh mã lớp 6 ký tự)
             </h3>
             <button
               type="button"
               onClick={() => setShowCreateForm(false)}
-              className="text-xs text-slate-400 hover:text-white"
+              className="text-xs text-slate-400 hover:text-white whitespace-nowrap shrink-0 cursor-pointer"
             >
               Thu gọn
             </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
             <div className="md:col-span-1 space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300">Tên lớp học *</label>
+              <label className="block text-xs font-semibold text-slate-300">Tên lớp học *</label>
               <input
                 type="text"
                 required
                 value={newClassName}
                 onChange={(e) => setNewClassName(e.target.value)}
                 placeholder="VD: Hóa 12A2 - Luyện đề THPT 2025"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
+                className="w-full h-10 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300">Khối lớp (GDPT 2018)</label>
+              <label className="block text-xs font-semibold text-slate-300">Khối lớp (GDPT 2018)</label>
               <select
                 value={newClassGrade}
                 onChange={(e) => setNewClassGrade(Number(e.target.value))}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
+                className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
               >
                 <option value={12}>Khối 12 — Luyện thi Tốt nghiệp THPT</option>
                 <option value={11}>Khối 11 — Hóa học Hữu cơ &amp; Cân bằng</option>
@@ -541,11 +541,11 @@ export function TeacherClassroomManager() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300">Bộ sách giáo khoa</label>
+              <label className="block text-xs font-semibold text-slate-300">Bộ sách giáo khoa</label>
               <select
                 value={newClassSeries}
                 onChange={(e) => setNewClassSeries(e.target.value as any)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
+                className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
               >
                 <option value="KNTT">Kết nối tri thức với cuộc sống (KNTT)</option>
                 <option value="CTST">Chân trời sáng tạo (CTST)</option>
@@ -555,7 +555,7 @@ export function TeacherClassroomManager() {
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-300">Mô tả &amp; Mục tiêu lớp học</label>
+            <label className="block text-xs font-semibold text-slate-300">Mô tả &amp; Mục tiêu lớp học</label>
             <textarea
               rows={2}
               value={newClassDesc}
@@ -626,46 +626,48 @@ export function TeacherClassroomManager() {
             <div
               key={cls.id}
               onClick={() => setSelectedClassroomId(cls.id)}
-              className={`p-5 rounded-2xl border transition cursor-pointer space-y-3 ${
+              className={`p-5 rounded-2xl border transition cursor-pointer flex flex-col justify-between h-full gap-3 ${
                 isSelected
                   ? "bg-slate-900 border-[#00F5D4] shadow-lg shadow-[#00F5D4]/10"
                   : "bg-slate-900/60 border-slate-800 hover:border-slate-700"
               }`}
             >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <span className="inline-block px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[10px] font-bold mb-1">
-                    Lớp {cls.grade} • {cls.textbookSeries}
-                  </span>
-                  <h3 className="text-sm font-black text-white line-clamp-1">{cls.name}</h3>
+              <div className="space-y-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="inline-block px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[10px] font-bold mb-1 whitespace-nowrap">
+                      Lớp {cls.grade} • {cls.textbookSeries}
+                    </span>
+                    <h3 className="text-sm font-black text-white line-clamp-1">{cls.name}</h3>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleCopyCode(cls.classCode);
+                    }}
+                    className="px-2.5 py-1 rounded-lg bg-slate-950 border border-[#00F5D4]/40 text-[#00F5D4] font-mono text-xs font-black flex items-center gap-1.5 hover:bg-[#00F5D4]/10 shrink-0 whitespace-nowrap"
+                    title="Sao chép mã lớp 6 ký tự"
+                  >
+                    <span>{cls.classCode}</span>
+                    {copiedCode === cls.classCode ? (
+                      <Check className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                  </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleCopyCode(cls.classCode);
-                  }}
-                  className="px-2.5 py-1 rounded-lg bg-slate-950 border border-[#00F5D4]/40 text-[#00F5D4] font-mono text-xs font-black flex items-center gap-1.5 hover:bg-[#00F5D4]/10 shrink-0"
-                  title="Sao chép mã lớp 6 ký tự"
-                >
-                  <span>{cls.classCode}</span>
-                  {copiedCode === cls.classCode ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5" />
-                  )}
-                </button>
+                <p className="text-xs text-slate-400 line-clamp-2">{cls.description}</p>
               </div>
 
-              <p className="text-xs text-slate-400 line-clamp-2">{cls.description}</p>
-
-              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/80 text-[11px]">
+              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/80 text-[11px] mt-auto">
                 <div className="text-slate-300">
                   <span className="text-slate-400 block">Học sinh:</span>
                   <strong className="text-white">{cls.stats.approvedMembers}</strong> chính thức
                   {cls.stats.pendingMembers > 0 && (
-                    <span className="ml-1 px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">
+                    <span className="ml-1 px-1.5 py-0.5 whitespace-nowrap shrink-0 inline-block rounded bg-amber-500/20 text-amber-300 text-[10px] font-bold">
                       +{cls.stats.pendingMembers} chờ
                     </span>
                   )}
@@ -801,7 +803,7 @@ export function TeacherClassroomManager() {
                 </h4>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs text-slate-300 font-semibold">
+                  <label className="block text-xs text-slate-300 font-semibold">
                     Nội dung thông báo (hỗ trợ công thức Hóa học) *
                   </label>
                   <textarea
@@ -815,7 +817,7 @@ export function TeacherClassroomManager() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs text-slate-300 font-semibold">
+                  <label className="block text-xs text-slate-300 font-semibold">
                     Đường dẫn tài liệu / Phòng thí nghiệm đính kèm (tùy chọn)
                   </label>
                   <input
@@ -823,14 +825,14 @@ export function TeacherClassroomManager() {
                     value={announcementAttachment}
                     onChange={(e) => setAnnouncementAttachment(e.target.value)}
                     placeholder="VD: /student/virtual-lab hoặc link tài liệu PDF/Drive"
-                    className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
+                    className="w-full h-10 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={postingAnnouncement}
-                  className="w-full py-2.5 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs hover:brightness-110 transition cursor-pointer disabled:opacity-50"
+                  className="w-full h-10 px-4 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs hover:brightness-110 transition cursor-pointer disabled:opacity-50 inline-flex items-center justify-center"
                 >
                   {postingAnnouncement ? "Đang đăng..." : "Đăng Lên Bảng Tin Lớp"}
                 </button>
@@ -903,7 +905,7 @@ export function TeacherClassroomManager() {
                 </h4>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-300">Chọn Đề Kiểm Tra *</label>
+                  <label className="block text-xs font-semibold text-slate-300">Chọn Đề Kiểm Tra *</label>
                   <select
                     value={selectedExamId}
                     onChange={(e) => {
@@ -912,7 +914,7 @@ export function TeacherClassroomManager() {
                       const found = availableExams.find((x) => x.id === exId);
                       if (found) setAssignmentTitle(found.title);
                     }}
-                    className="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
+                    className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
                   >
                     {availableExams.map((ex) => (
                       <option key={ex.id} value={ex.id}>
@@ -923,21 +925,21 @@ export function TeacherClassroomManager() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-300">Tiêu đề bài giao *</label>
+                  <label className="block text-xs font-semibold text-slate-300">Tiêu đề bài giao *</label>
                   <input
                     type="text"
                     required
                     value={assignmentTitle}
                     onChange={(e) => setAssignmentTitle(e.target.value)}
                     placeholder="VD: Bài kiểm tra định kỳ Chuyên đề Ester - Lipid"
-                    className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
+                    className="w-full h-10 px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
                   />
                 </div>
 
                 <div className="space-y-2 p-3 rounded-2xl bg-slate-950 border border-slate-800">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                      <Calendar className="w-3.5 h-3.5 text-[#00F5D4]" />
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <label className="text-xs font-bold text-slate-200 flex flex-wrap items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
                       <span>Hạn chót nộp bài (Due Date) *</span>
                     </label>
                     <span className="text-[11px] font-mono text-[#00F5D4] font-bold">
@@ -1032,18 +1034,18 @@ export function TeacherClassroomManager() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-300">Hướng dẫn làm bài</label>
+                  <label className="block text-xs font-semibold text-slate-300">Hướng dẫn làm bài</label>
                   <textarea
                     rows={3}
                     value={assignmentInstructions}
                     onChange={(e) => setAssignmentInstructions(e.target.value)}
-                    className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
                   />
                 </div>
 
                 {/* Cấu hình số lần làm bài */}
                 <div className="space-y-1.5 p-3 rounded-2xl bg-slate-950 border border-slate-800">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
                     <label className="text-xs font-bold text-slate-200">Số lần làm bài cho phép *</label>
                     <span className="text-[11px] font-mono text-[#00F5D4] font-bold">
                       {assignmentMaxAttempts === 1
@@ -1056,7 +1058,7 @@ export function TeacherClassroomManager() {
                   <select
                     value={assignmentMaxAttempts}
                     onChange={(e) => setAssignmentMaxAttempts(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-[#00F5D4] focus:outline-none cursor-pointer"
+                    className="w-full h-10 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-[#00F5D4] focus:outline-none cursor-pointer"
                   >
                     <option value={1}>1 lần duy nhất (Thi chính thức — Khóa làm lại)</option>
                     <option value={2}>2 lần (Được làm lại 1 lần để cải thiện điểm)</option>
@@ -1186,21 +1188,21 @@ export function TeacherClassroomManager() {
               <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
                 <form
                   onSubmit={handleAddStudentByEmail}
-                  className="flex flex-wrap items-center gap-2 flex-1 min-w-[260px]"
+                  className="flex flex-wrap items-center gap-2 flex-1 min-w-0 w-full sm:w-auto"
                 >
                   <input
                     type="email"
                     value={addStudentEmail}
                     onChange={(e) => setAddStudentEmail(e.target.value)}
                     placeholder="Thêm học sinh bằng địa chỉ @gmail.com..."
-                    className="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
+                    className="flex-1 min-w-0 h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
                   />
                   <button
                     type="submit"
                     disabled={addingStudent}
-                    className="px-4 py-2 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                    className="h-10 px-4 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                   >
-                    <UserPlus className="w-3.5 h-3.5" />
+                    <UserPlus className="w-3.5 h-3.5 shrink-0" />
                     <span>Thêm Học Sinh</span>
                   </button>
                 </form>
@@ -1209,25 +1211,25 @@ export function TeacherClassroomManager() {
                   <button
                     type="button"
                     onClick={handleApproveAllPending}
-                    className="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
+                    className="h-10 px-4 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
                   >
-                    <UserCheck className="w-4 h-4" />
+                    <UserCheck className="w-4 h-4 shrink-0" />
                     <span>Duyệt Tất Cả ({detailData.gradebook.pendingMembersCount} học sinh chờ)</span>
                   </button>
                 )}
               </div>
 
               <div className="overflow-x-auto rounded-2xl border border-slate-800">
-                <table className="w-full text-left border-collapse text-xs">
+                <table className="w-full min-w-[640px] text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-950/90 text-slate-400 border-b border-slate-800">
-                      <th className="py-3 px-4">Họ và Tên Học Sinh</th>
-                      <th className="py-3 px-4">Tài Khoản Gmail</th>
-                      <th className="py-3 px-4">Khối / Bộ Sách</th>
-                      <th className="py-3 px-4">Trạng Thái</th>
-                      <th className="py-3 px-4">Tiến Độ Bài Tập</th>
-                      <th className="py-3 px-4">Điểm TB Lớp</th>
-                      <th className="py-3 px-4 text-right">Thao Tác</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Họ và Tên Học Sinh</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Tài Khoản Gmail</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Khối / Bộ Sách</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Trạng Thái</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Tiến Độ Bài Tập</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Điểm TB Lớp</th>
+                      <th className="py-3 px-4 text-right whitespace-nowrap">Thao Tác</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/70 bg-slate-900/60">
@@ -1239,37 +1241,37 @@ export function TeacherClassroomManager() {
                       </tr>
                     ) : detailData.members.map((m: any) => (
                       <tr key={m.id} className="hover:bg-slate-800/40 transition">
-                        <td className="py-3 px-4 font-bold text-white">{m.student.fullName}</td>
-                        <td className="py-3 px-4 text-slate-300 font-mono">{m.student.email}</td>
-                        <td className="py-3 px-4 text-slate-300">
+                        <td className="py-3 px-4 font-bold text-white whitespace-nowrap">{m.student.fullName}</td>
+                        <td className="py-3 px-4 text-slate-300 font-mono whitespace-nowrap">{m.student.email}</td>
+                        <td className="py-3 px-4 text-slate-300 whitespace-nowrap">
                           Lớp {m.student.grade} • {m.student.textbookSeries}
                         </td>
-                        <td className="py-3 px-4">
+                        <td className="py-3 px-4 whitespace-nowrap">
                           {m.status === "APPROVED" ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold">
-                              <CheckCircle2 className="w-3 h-3" /> Chính thức
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold whitespace-nowrap">
+                              <CheckCircle2 className="w-3 h-3 shrink-0" /> Chính thức
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[11px] font-bold">
-                              <Clock className="w-3 h-3" /> Chờ giáo viên duyệt
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[11px] font-bold whitespace-nowrap">
+                              <Clock className="w-3 h-3 shrink-0" /> Chờ giáo viên duyệt
                             </span>
                           )}
                         </td>
-                        <td className="py-3 px-4 text-slate-300">
+                        <td className="py-3 px-4 text-slate-300 whitespace-nowrap">
                           {m.stats
                             ? `${m.stats.completedAssignments}/${m.stats.totalAssignments} bài (${m.stats.completionRate}%)`
                             : "0 bài"}
                         </td>
-                        <td className="py-3 px-4 font-bold text-[#00F5D4]">
+                        <td className="py-3 px-4 font-bold text-[#00F5D4] whitespace-nowrap">
                           {m.stats ? `${m.stats.averageScore.toFixed(2)} đ` : "—"}
                         </td>
-                        <td className="py-3 px-4 text-right">
+                        <td className="py-3 px-4 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-2">
                             {m.status === "PENDING" && (
                               <button
                                 type="button"
                                 onClick={() => handleApproveMember(m.id)}
-                                className="px-3 py-1 rounded-lg bg-[#00F5D4] text-slate-950 font-bold text-[11px] hover:brightness-110 cursor-pointer"
+                                className="px-3 py-1 rounded-lg bg-[#00F5D4] text-slate-950 font-bold text-[11px] hover:brightness-110 cursor-pointer whitespace-nowrap"
                               >
                                 Duyệt vào lớp
                               </button>
@@ -1277,7 +1279,7 @@ export function TeacherClassroomManager() {
                             <button
                               type="button"
                               onClick={() => handleRemoveMember(m.id, m.student.fullName)}
-                              className="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 text-[11px] font-semibold cursor-pointer"
+                              className="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
                             >
                               Xóa khỏi lớp
                             </button>
@@ -1322,19 +1324,19 @@ export function TeacherClassroomManager() {
               </div>
 
               <div className="overflow-x-auto rounded-2xl border border-slate-800">
-                <table className="w-full text-left border-collapse text-xs">
+                <table className="w-full min-w-[640px] text-left border-collapse text-xs">
                   <thead>
                     <tr className="bg-slate-950/90 text-slate-400 border-b border-slate-800">
-                      <th className="py-3 px-4">Hạng</th>
-                      <th className="py-3 px-4">Học Sinh</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Hạng</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Học Sinh</th>
                       {detailData.gradebook.assignments.map((a: any, idx: number) => (
-                        <th key={a.id} className="py-3 px-4">
+                        <th key={a.id} className="py-3 px-4 whitespace-nowrap">
                           <div className="font-bold text-slate-200">Đề {idx + 1}: {a.examCode}</div>
                           <div className="text-[10px] text-slate-400 truncate max-w-[160px]">{a.title}</div>
                         </th>
                       ))}
-                      <th className="py-3 px-4">Hoàn Thành</th>
-                      <th className="py-3 px-4">Điểm TB</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Hoàn Thành</th>
+                      <th className="py-3 px-4 whitespace-nowrap">Điểm TB</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/70 bg-slate-900/60">
@@ -1349,36 +1351,36 @@ export function TeacherClassroomManager() {
                       </tr>
                     ) : detailData.gradebook.students.map((st: any) => (
                       <tr key={st.studentId} className="hover:bg-slate-800/40 transition">
-                        <td className="py-3 px-4 font-black text-amber-400">#{st.rank}</td>
-                        <td className="py-3 px-4">
+                        <td className="py-3 px-4 font-black text-amber-400 whitespace-nowrap">#{st.rank}</td>
+                        <td className="py-3 px-4 whitespace-nowrap">
                           <div className="font-bold text-white">{st.fullName}</div>
                           <div className="text-[11px] text-slate-400 font-mono">{st.email}</div>
                         </td>
                         {st.assignmentGrades.map((ag: any) => (
-                          <td key={ag.assignmentId} className="py-3 px-4">
+                          <td key={ag.assignmentId} className="py-3 px-4 whitespace-nowrap">
                             {ag.submitted ? (
                               <div>
-                                <span className="font-black text-[#00F5D4] text-sm">
+                                <span className="font-black text-[#00F5D4] text-sm whitespace-nowrap">
                                   {ag.totalScore?.toFixed(2)} đ
                                 </span>
-                                <span className="block text-[10px] text-slate-400">
+                                <span className="block text-[10px] text-slate-400 whitespace-nowrap">
                                   P1: {ag.part1Score} | P2: {ag.part2Score} | P3: {ag.part3Score}
                                 </span>
                                 {ag.isLate && (
-                                  <span className="text-[10px] text-amber-400 font-semibold">
+                                  <span className="text-[10px] text-amber-400 font-semibold whitespace-nowrap">
                                     (Nộp muộn)
                                   </span>
                                 )}
                               </div>
                             ) : (
-                              <span className="text-slate-500 italic">Chưa nộp</span>
+                              <span className="text-slate-500 italic whitespace-nowrap">Chưa nộp</span>
                             )}
                           </td>
                         ))}
-                        <td className="py-3 px-4 text-slate-300 font-semibold">
+                        <td className="py-3 px-4 text-slate-300 font-semibold whitespace-nowrap">
                           {st.completedAssignments}/{st.totalAssignments} ({st.completionRate}%)
                         </td>
-                        <td className="py-3 px-4 font-black text-base text-white">
+                        <td className="py-3 px-4 font-black text-base text-white whitespace-nowrap">
                           {st.averageScore.toFixed(2)}
                         </td>
                       </tr>

@@ -210,7 +210,7 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
         </div>
 
         {/* Export Configuration Controls (No Print) */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 no-print text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 no-print text-xs">
           <div>
             <label className="block text-[11px] font-bold text-slate-300 mb-1">
               Đơn vị phát hành / Trường:
@@ -219,7 +219,7 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
               type="text"
               value={schoolName}
               onChange={(e) => setSchoolName(e.target.value)}
-              className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-medium focus:border-cyan-400 outline-none text-xs"
+              className="w-full h-9 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-medium focus:border-cyan-400 outline-none text-xs"
               placeholder="VD: TRƯỜNG THPT CHUYÊN LÊ HỒNG PHONG"
             />
           </div>
@@ -232,7 +232,7 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
               type="text"
               value={examName}
               onChange={(e) => setExamName(e.target.value)}
-              className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-white font-medium focus:border-cyan-400 outline-none text-xs"
+              className="w-full h-9 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-medium focus:border-cyan-400 outline-none text-xs"
             />
           </div>
 
@@ -240,17 +240,17 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
             <span className="block text-[11px] font-bold text-slate-300 mb-1">
               Chế độ bản in:
             </span>
-            <div className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-700">
+            <div className="h-9 flex items-center gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-700">
               <button
                 type="button"
                 onClick={() => setIncludeAnswers(false)}
-                className={`flex-1 py-1 px-2 rounded-lg font-bold text-[11px] transition cursor-pointer flex items-center justify-center gap-1 ${
+                className={`flex-1 h-7 px-2 rounded-lg font-bold text-[11px] transition cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap ${
                   !effectiveIncludeAnswers
                     ? "bg-amber-500 text-slate-950 shadow-sm"
                     : "text-slate-400 hover:text-white"
                 }`}
               >
-                <GraduationCap className="w-3 h-3" />
+                <GraduationCap className="w-3 h-3 shrink-0" />
                 <span>Bản Học Sinh</span>
               </button>
               <button
@@ -264,7 +264,7 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
                     ? "Hiển thị đáp án & hướng dẫn giải chi tiết"
                     : "Đáp án đang được bảo mật (chưa mở khóa)"
                 }
-                className={`flex-1 py-1 px-2 rounded-lg font-bold text-[11px] transition flex items-center justify-center gap-1 ${
+                className={`flex-1 h-7 px-2 rounded-lg font-bold text-[11px] transition flex items-center justify-center gap-1 whitespace-nowrap ${
                   !hasAnswerKeys
                     ? "text-slate-600 cursor-not-allowed opacity-60"
                     : effectiveIncludeAnswers
@@ -273,9 +273,9 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
                 }`}
               >
                 {hasAnswerKeys ? (
-                  <Sparkles className="w-3 h-3" />
+                  <Sparkles className="w-3 h-3 shrink-0" />
                 ) : (
-                  <Lock className="w-3 h-3" />
+                  <Lock className="w-3 h-3 shrink-0" />
                 )}
                 <span>Bản Giáo Viên (Có Đáp Án)</span>
               </button>
@@ -341,7 +341,7 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
                       <div key={q.id} className="exam-question-item space-y-1.5 pl-1">
                         <div>
                           <strong className="font-bold">Câu {q.orderIndex}: </strong>
-                          <ChemFormula content={q.stem} className="inline-block" />
+                          <ChemFormula content={q.stem} />
                         </div>
 
                         {q.options && (
@@ -356,17 +356,19 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
                               return (
                                 <div
                                   key={optKey}
-                                  className={`flex items-start gap-1.5 ${
+                                  className={`flex items-baseline gap-1.5 ${
                                     isCorrect ? "font-bold text-emerald-800 underline" : ""
                                   }`}
                                 >
-                                  <strong className="font-bold">{optKey}.</strong>
-                                  <ChemFormula content={optText} className="inline-block" />
-                                  {isCorrect && (
-                                    <span className="text-[10px] font-bold text-emerald-600 no-underline ml-1">
-                                      ✓ (Đáp án)
-                                    </span>
-                                  )}
+                                  <strong className="font-bold shrink-0">{optKey}.</strong>
+                                  <div className="min-w-0 flex-1">
+                                    <ChemFormula content={optText} />
+                                    {isCorrect && (
+                                      <span className="text-[10px] font-bold text-emerald-600 no-underline ml-1 whitespace-nowrap">
+                                        ✓ (Đáp án)
+                                      </span>
+                                    )}
+                                  </div>
                                 </div>
                               );
                             })}
@@ -394,7 +396,7 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
                     <div key={q.id} className="exam-question-item space-y-2 pl-1">
                       <div>
                         <strong className="font-bold">Câu {q.orderIndex}: </strong>
-                        <ChemFormula content={q.stem} className="inline-block" />
+                        <ChemFormula content={q.stem} />
                       </div>
 
                       {q.statements && (
@@ -402,7 +404,7 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
                           {q.statements.map((stmt) => (
                             <div
                               key={stmt.key}
-                              className={`flex items-start justify-between gap-3 p-1.5 rounded ${
+                              className={`flex items-baseline justify-between gap-3 p-1.5 rounded ${
                                 effectiveIncludeAnswers && typeof stmt.isTrue === "boolean"
                                   ? stmt.isTrue
                                     ? "bg-emerald-50 text-emerald-950 font-medium"
@@ -410,9 +412,11 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
                                   : ""
                               }`}
                             >
-                              <div className="flex items-start gap-1.5">
-                                <strong className="font-bold">{stmt.key})</strong>
-                                <ChemFormula content={stmt.text} className="inline-block" />
+                              <div className="flex items-baseline gap-1.5 min-w-0 flex-1">
+                                <strong className="font-bold shrink-0">{stmt.key})</strong>
+                                <div className="min-w-0 flex-1">
+                                  <ChemFormula content={stmt.text} />
+                                </div>
                               </div>
 
                               <div className="shrink-0 text-right font-mono text-[11px]">
@@ -459,7 +463,7 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
                       <div key={q.id} className="exam-question-item space-y-2 pl-1">
                         <div>
                           <strong className="font-bold">Câu {q.orderIndex}: </strong>
-                          <ChemFormula content={q.stem} className="inline-block" />
+                          <ChemFormula content={q.stem} />
                         </div>
 
                         <div className="pl-4 flex items-center gap-3">
@@ -625,7 +629,7 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
 
                         {q.explanation && (
                           <div className="text-gray-800">
-                            <ChemFormula content={q.explanation} className="inline-block" />
+                            <ChemFormula content={q.explanation} />
                           </div>
                         )}
 
