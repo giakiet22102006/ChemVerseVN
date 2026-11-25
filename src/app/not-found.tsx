@@ -7,7 +7,7 @@ export default function NotFound() {
     <main className="min-h-[70vh] flex items-center justify-center px-4 sm:px-6 py-16">
       <div className="max-w-2xl w-full text-center space-y-8 lab-glass-card p-8 sm:p-12 rounded-3xl border border-white/10 shadow-2xl">
         <div className="w-16 h-16 rounded-2xl bg-[#00F5D4]/15 border border-[#00F5D4]/30 flex items-center justify-center text-[#00F5D4] mx-auto shadow-lg shadow-[#00F5D4]/10">
-          <Atom className="w-8 h-8 animate-spin-slow" />
+          <Atom className="w-8 h-8 animate-spin-slow shrink-0" />
         </div>
 
         <div className="space-y-3">
@@ -27,8 +27,8 @@ export default function NotFound() {
             href="/"
             className="flex items-center gap-3 p-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white transition group"
           >
-            <Home className="w-5 h-5 text-[#00F5D4] group-hover:scale-110 transition" />
-            <div>
+            <Home className="w-5 h-5 text-[#00F5D4] shrink-0 group-hover:scale-110 transition" />
+            <div className="min-w-0">
               <h2 className="text-sm font-bold">Trang Chủ ChemVerse VN</h2>
               <p className="text-xs text-slate-400">Về trung tâm hệ thống</p>
             </div>
@@ -38,8 +38,8 @@ export default function NotFound() {
             href="/student/learn"
             className="flex items-center gap-3 p-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white transition group"
           >
-            <BookOpen className="w-5 h-5 text-purple-400 group-hover:scale-110 transition" />
-            <div>
+            <BookOpen className="w-5 h-5 text-purple-400 shrink-0 group-hover:scale-110 transition" />
+            <div className="min-w-0">
               <h2 className="text-sm font-bold">Lộ Trình Học Hóa 10-12</h2>
               <p className="text-xs text-slate-400">Chuyên đề chuẩn GDPT 2018</p>
             </div>
@@ -49,8 +49,8 @@ export default function NotFound() {
             href="/tools/periodic-table"
             className="flex items-center gap-3 p-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white transition group"
           >
-            <Compass className="w-5 h-5 text-sky-400 group-hover:scale-110 transition" />
-            <div>
+            <Compass className="w-5 h-5 text-sky-400 shrink-0 group-hover:scale-110 transition" />
+            <div className="min-w-0">
               <h2 className="text-sm font-bold">Bảng Tuần Hoàn Tương Tác</h2>
               <p className="text-xs text-slate-400">Tra cứu 118 nguyên tố hóa học</p>
             </div>
@@ -60,15 +60,15 @@ export default function NotFound() {
             href="/docs"
             className="flex items-center gap-3 p-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white transition group"
           >
-            <Terminal className="w-5 h-5 text-amber-400 group-hover:scale-110 transition" />
-            <div>
+            <Terminal className="w-5 h-5 text-amber-400 shrink-0 group-hover:scale-110 transition" />
+            <div className="min-w-0">
               <h2 className="text-sm font-bold">Tài Liệu Kỹ Thuật &amp; MCP</h2>
               <p className="text-xs text-slate-400">Dành cho Nhà phát triển &amp; AI</p>
             </div>
           </Link>
         </div>
 
-        <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-center gap-4 text-xs text-slate-400">
+        <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-xs text-slate-400">
           <span>Tài nguyên cho AI Agents:</span>
           <a href="/llms.txt" className="text-[#00F5D4] hover:underline">/llms.txt</a>
           <span>•</span>

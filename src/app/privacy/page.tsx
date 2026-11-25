@@ -21,9 +21,9 @@ export default function PrivacyPage() {
   return (
     <main className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-12">
       {/* 1. Header Banner */}
-      <section className="lab-glass-card rounded-3xl p-8 sm:p-12 text-center space-y-4">
+      <section className="lab-glass-card rounded-3xl p-8 sm:p-12 text-center flex flex-col items-center gap-4">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#00F5D4]/10 text-[#00F5D4] border border-[#00F5D4]/20">
-          <ShieldCheck className="w-4 h-4" />
+          <ShieldCheck className="w-4 h-4 shrink-0" />
           <span>Cam Kết An Ninh &amp; Riêng Tư</span>
         </div>
         <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
@@ -45,7 +45,7 @@ export default function PrivacyPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
           <div className="bg-slate-900/60 border border-white/10 rounded-2xl p-5 space-y-2">
             <h3 className="font-bold text-white flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#00F5D4]" />
+              <CheckCircle2 className="w-4 h-4 text-[#00F5D4] shrink-0" />
               <span>Dữ Liệu Tài Khoản</span>
             </h3>
             <p className="text-xs text-slate-300 leading-relaxed">
@@ -54,7 +54,7 @@ export default function PrivacyPage() {
           </div>
           <div className="bg-slate-900/60 border border-white/10 rounded-2xl p-5 space-y-2">
             <h3 className="font-bold text-white flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-purple-400" />
+              <CheckCircle2 className="w-4 h-4 text-purple-400 shrink-0" />
               <span>Lịch Sử Tiến Trình Học Tập</span>
             </h3>
             <p className="text-xs text-slate-300 leading-relaxed">
@@ -98,7 +98,7 @@ export default function PrivacyPage() {
           <p className="text-sm text-slate-300 leading-relaxed">
             ChemVerse VN tuân thủ nghiêm ngặt các quy định về bảo vệ dữ liệu cá nhân theo Nghị định số 13/2023/NĐ-CP của Chính phủ Việt Nam. Chúng tôi cam kết:
           </p>
-          <ul className="list-disc list-inside space-y-1.5 text-xs text-slate-300">
+          <ul className="list-disc pl-5 list-outside space-y-1.5 text-xs text-slate-300">
             <li>Không bao giờ bán, cho thuê hoặc chia sẻ dữ liệu liên lạc của học sinh cho bên thứ ba vì mục đích tiếp thị hoặc quảng cáo.</li>
             <li>Học sinh và giáo viên có toàn quyền yêu cầu trích xuất toàn bộ dữ liệu học tập hoặc xóa vĩnh viễn tài khoản khỏi cơ sở dữ liệu bất cứ lúc nào.</li>
             <li>Dữ liệu thi cử của lớp học chỉ hiển thị đối với giáo viên phụ trách phòng thi được cấp quyền hợp lệ.</li>

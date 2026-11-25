@@ -151,7 +151,7 @@ export default function PeriodicTablePage() {
     <>
       {/* Background Glow */}
       <div
-        className="absolute -right-20 -top-20 w-80 h-80 rounded-full blur-3xl pointer-events-none opacity-20"
+        className="absolute right-0 top-0 w-64 h-64 rounded-full blur-3xl pointer-events-none opacity-20"
         style={{
           backgroundColor: CATEGORY_LABELS[element.category].color,
         }}
@@ -159,9 +159,9 @@ export default function PeriodicTablePage() {
 
       <div className="flex flex-col lg:flex-row items-start justify-between gap-8 relative z-10">
         {/* Cột 1: Thẻ nguyên tố phóng to & Phát âm chuẩn IUPAC */}
-        <div className="flex flex-col sm:flex-row items-center gap-6">
+        <div className="flex flex-col sm:flex-row items-center gap-6 flex-1 min-w-0">
           <div
-            className="w-36 h-44 rounded-2xl p-4 flex flex-col justify-between border-2 shadow-2xl relative"
+            className="w-36 h-44 shrink-0 rounded-2xl p-4 flex flex-col justify-between border-2 shadow-2xl relative"
             style={{
               backgroundColor: "rgba(10, 15, 29, 0.95)",
               borderColor: CATEGORY_LABELS[element.category].color,
@@ -191,14 +191,14 @@ export default function PeriodicTablePage() {
               <div className="text-xs font-bold text-white truncate">
                 {element.iupacName}
               </div>
-              <div className="text-[10px] text-slate-400 font-mono">
+              <div className="text-[10px] text-slate-400 font-mono truncate">
                 {element.vietnameseOldName}
               </div>
             </div>
           </div>
 
           {/* Thông tin tên IUPAC & Nút Web Speech API */}
-          <div className="space-y-3 text-center sm:text-left">
+          <div className="space-y-3 text-center sm:text-left min-w-0">
             <div className="flex flex-wrap items-center gap-2 justify-center sm:justify-start">
               <span
                 className="px-3 py-1 rounded-full text-xs font-mono font-bold border"
@@ -235,7 +235,7 @@ export default function PeriodicTablePage() {
                       : "bg-slate-900 hover:bg-slate-800 text-[#00F5D4] border border-[#00F5D4]/40"
                   }`}
                 >
-                  <Volume2 className="w-4 h-4" />
+                  <Volume2 className="w-4 h-4 shrink-0" />
                   <span>Phát âm</span>
                 </button>
               </div>
@@ -247,44 +247,44 @@ export default function PeriodicTablePage() {
         </div>
 
         {/* Cột 2: Bảng thông số Hóa Lý chuẩn */}
-        <div className="w-full lg:w-auto grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs font-mono">
+        <div className="w-full lg:w-auto shrink-0 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs font-mono">
           <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
-            <div className="text-slate-400 text-[10px]">Cấu hình electron</div>
+            <div className="text-slate-400 text-[10px] whitespace-nowrap">Cấu hình electron</div>
             <div className="text-sm font-bold text-[#00F5D4] mt-1">
               {element.electronConfig}
             </div>
           </div>
 
           <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
-            <div className="text-slate-400 text-[10px]">Độ âm điện (Pauling)</div>
+            <div className="text-slate-400 text-[10px] whitespace-nowrap">Độ âm điện (Pauling)</div>
             <div className="text-sm font-bold text-amber-400 mt-1">
               {element.electronegativity ?? "Không xác định"}
             </div>
           </div>
 
           <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
-            <div className="text-slate-400 text-[10px]">Số oxi hóa phổ biến</div>
+            <div className="text-slate-400 text-[10px] whitespace-nowrap">Số oxi hóa phổ biến</div>
             <div className="text-sm font-bold text-purple-300 mt-1">
               {element.oxidationStates || "0"}
             </div>
           </div>
 
           <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
-            <div className="text-slate-400 text-[10px]">Số proton / electron</div>
+            <div className="text-slate-400 text-[10px] whitespace-nowrap">Số proton / electron</div>
             <div className="text-sm font-bold text-white mt-1">
               {element.z} e⁻ / {element.z} p⁺
             </div>
           </div>
 
           <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
-            <div className="text-slate-400 text-[10px]">Khối lượng mol nguyên tử</div>
+            <div className="text-slate-400 text-[10px] whitespace-nowrap">Khối lượng mol nguyên tử</div>
             <div className="text-sm font-bold text-white mt-1">
               {element.atomicMass} g/mol
             </div>
           </div>
 
           <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800">
-            <div className="text-slate-400 text-[10px]">Phân loại chương trình</div>
+            <div className="text-slate-400 text-[10px] whitespace-nowrap">Phân loại chương trình</div>
             <div className="text-sm font-bold text-white mt-1 truncate">
               GDPT 2018
             </div>
@@ -296,7 +296,7 @@ export default function PeriodicTablePage() {
       {element.typicalReactions && element.typicalReactions.length > 0 && (
         <div className="mt-8 pt-6 border-t border-slate-800/80">
           <div className="flex items-center gap-2 mb-4">
-            <FlaskConical className="w-5 h-5 text-[#00F5D4]" />
+            <FlaskConical className="w-5 h-5 text-[#00F5D4] shrink-0" />
             <h3 className="text-base font-bold text-white">
               Các Phản Ứng Đặc Trưng Trong Chương Trình THPT (GDPT 2018)
             </h3>
@@ -309,7 +309,7 @@ export default function PeriodicTablePage() {
                 className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 hover:border-[#00F5D4]/40 transition space-y-2"
               >
                 <div className="text-xs font-mono font-bold text-[#00F5D4] flex items-center gap-1.5">
-                  <Zap className="w-3.5 h-3.5" />
+                  <Zap className="w-3.5 h-3.5 shrink-0" />
                   <span>{rx.title}</span>
                 </div>
                 <div className="text-sm py-1.5 px-3 rounded-xl bg-slate-900/90 border border-slate-800/80 overflow-x-auto text-white">
@@ -335,15 +335,15 @@ export default function PeriodicTablePage() {
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition"
+              className="p-2.5 shrink-0 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition"
               title="Quay lại trang chủ"
             >
-              <ChevronLeft className="w-5 h-5" />
+              <ChevronLeft className="w-5 h-5 shrink-0" />
             </Link>
             <div>
               <h1 className="text-xl sm:text-2xl font-black text-white flex flex-wrap items-center gap-2.5">
                 <span>Bảng Tuần Hoàn Các Nguyên Tố Hóa Học</span>
-                <span className="text-xs px-3 py-1 rounded-full bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40 font-bold tracking-wide">
+                <span className="text-xs px-3 py-1 rounded-full bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40 font-bold tracking-wide whitespace-nowrap">
                   GDPT 2018 • 118 NGUYÊN TỐ
                 </span>
               </h1>
@@ -357,7 +357,7 @@ export default function PeriodicTablePage() {
           <div className="flex items-center gap-2">
             <Link
               href="/tools/chem-reference"
-              className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 hover:text-[#00F5D4] transition"
+              className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 hover:text-[#00F5D4] transition whitespace-nowrap"
             >
               Xem Bảng Tính Tan & Dãy Điện Hóa →
             </Link>
@@ -368,7 +368,7 @@ export default function PeriodicTablePage() {
         <div className="max-w-7xl mx-auto px-4 pt-2 pb-3 flex flex-wrap items-center justify-between gap-3 text-xs">
           {/* Ô tìm kiếm tức thì */}
           <div className="relative flex-1 min-w-[260px] max-w-md">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
@@ -382,21 +382,21 @@ export default function PeriodicTablePage() {
                 onClick={() => setSearchQuery("")}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="w-4 h-4 shrink-0" />
               </button>
             )}
           </div>
 
           {/* Chọn thông số hiển thị */}
-          <div className="flex items-center gap-1.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 text-xs">
-            <span className="text-slate-400 px-2 font-medium">Hiển thị ô:</span>
+          <div className="flex flex-wrap items-center gap-1.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 text-xs">
+            <span className="text-slate-400 px-2 font-medium whitespace-nowrap">Hiển thị ô:</span>
             <button
               type="button"
               onClick={() => setDisplayProperty("mass")}
-              className={`px-3 py-1.5 rounded-lg transition font-semibold cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg transition font-semibold whitespace-nowrap cursor-pointer ${
                 displayProperty === "mass"
                   ? "bg-[#00F5D4]/20 text-[#00F5D4] border border-[#00F5D4]/40"
-                  : "text-slate-300 hover:text-white"
+                  : "border border-transparent text-slate-300 hover:text-white"
               }`}
             >
               Khối lượng (Ar)
@@ -404,10 +404,10 @@ export default function PeriodicTablePage() {
             <button
               type="button"
               onClick={() => setDisplayProperty("electronegativity")}
-              className={`px-3 py-1.5 rounded-lg transition font-semibold cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg transition font-semibold whitespace-nowrap cursor-pointer ${
                 displayProperty === "electronegativity"
                   ? "bg-[#00F5D4]/20 text-[#00F5D4] border border-[#00F5D4]/40"
-                  : "text-slate-300 hover:text-white"
+                  : "border border-transparent text-slate-300 hover:text-white"
               }`}
             >
               Độ âm điện (χ)
@@ -415,10 +415,10 @@ export default function PeriodicTablePage() {
             <button
               type="button"
               onClick={() => setDisplayProperty("config")}
-              className={`px-3 py-1.5 rounded-lg transition font-semibold cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg transition font-semibold whitespace-nowrap cursor-pointer ${
                 displayProperty === "config"
                   ? "bg-[#00F5D4]/20 text-[#00F5D4] border border-[#00F5D4]/40"
-                  : "text-slate-300 hover:text-white"
+                  : "border border-transparent text-slate-300 hover:text-white"
               }`}
             >
               Cấu hình e
@@ -426,12 +426,14 @@ export default function PeriodicTablePage() {
           </div>
 
           {/* Lọc Trạng thái */}
-          <div className="flex items-center gap-1.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 text-xs font-semibold">
+          <div className="flex flex-wrap items-center gap-1.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 text-xs font-semibold">
             <button
               type="button"
               onClick={() => setSelectedState("all")}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                selectedState === "all" ? "bg-slate-800 text-white border border-slate-700" : "text-slate-400 hover:text-slate-200"
+              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap cursor-pointer ${
+                selectedState === "all"
+                  ? "bg-slate-800 text-white border border-slate-700"
+                  : "border border-transparent text-slate-400 hover:text-slate-200"
               }`}
             >
               Tất cả thể
@@ -439,8 +441,10 @@ export default function PeriodicTablePage() {
             <button
               type="button"
               onClick={() => setSelectedState("solid")}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                selectedState === "solid" ? "bg-slate-800 text-white border border-slate-700" : "text-slate-400 hover:text-slate-200"
+              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap cursor-pointer ${
+                selectedState === "solid"
+                  ? "bg-slate-800 text-white border border-slate-700"
+                  : "border border-transparent text-slate-400 hover:text-slate-200"
               }`}
             >
               Rắn
@@ -448,8 +452,10 @@ export default function PeriodicTablePage() {
             <button
               type="button"
               onClick={() => setSelectedState("liquid")}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                selectedState === "liquid" ? "bg-cyan-500/20 text-[#00F5D4] border border-cyan-500/40" : "text-slate-400 hover:text-slate-200"
+              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap cursor-pointer ${
+                selectedState === "liquid"
+                  ? "bg-cyan-500/20 text-[#00F5D4] border border-cyan-500/40"
+                  : "border border-transparent text-slate-400 hover:text-slate-200"
               }`}
             >
               Lỏng (Br, Hg)
@@ -457,8 +463,10 @@ export default function PeriodicTablePage() {
             <button
               type="button"
               onClick={() => setSelectedState("gas")}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                selectedState === "gas" ? "bg-purple-500/20 text-purple-300 border border-purple-500/40" : "text-slate-400 hover:text-slate-200"
+              className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap cursor-pointer ${
+                selectedState === "gas"
+                  ? "bg-purple-500/20 text-purple-300 border border-purple-500/40"
+                  : "border border-transparent text-slate-400 hover:text-slate-200"
               }`}
             >
               Khí
@@ -467,7 +475,7 @@ export default function PeriodicTablePage() {
         </div>
 
         {/* Category Legend Bar */}
-        <div className="max-w-7xl mx-auto px-4 pb-2 flex items-center gap-2 overflow-x-auto text-xs font-medium no-scrollbar">
+        <div className="max-w-7xl mx-auto px-4 pb-2 flex lg:flex-wrap items-center gap-2 overflow-x-auto lg:overflow-x-visible text-xs font-medium scrollbar-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
             type="button"
             onClick={() => setSelectedCategory("all")}
@@ -535,7 +543,7 @@ export default function PeriodicTablePage() {
         <div className="overflow-x-auto pb-4">
           <div className="min-w-[1080px] space-y-2">
             {/* 18 Cột Header */}
-            <div className="grid grid-cols-18 gap-1 text-center font-mono text-[10px] text-slate-400 pb-1">
+            <div className="grid grid-cols-18 gap-1.5 text-center font-mono text-[10px] text-slate-400 pb-1">
               {Array.from({ length: 18 }, (_, idx) => (
                 <div key={`group-hdr-${idx}`} className="py-1">
                   Nhóm {idx + 1}
@@ -643,93 +651,89 @@ export default function PeriodicTablePage() {
             ))}
 
             {/* 2 Hàng Họ Lantan & Actini */}
-            <div className="pt-6 space-y-1.5 pl-28">
+            <div className="pt-6 space-y-1.5">
               {/* Họ Lantan */}
-              <div className="flex items-center gap-1.5">
-                <div className="w-24 text-[11px] font-mono font-bold text-indigo-400 shrink-0 text-right pr-2">
+              <div className="grid grid-cols-18 gap-1.5">
+                <div className="col-span-3 flex items-center justify-end pr-2 text-[11px] font-mono font-bold text-indigo-400 whitespace-nowrap">
                   Họ Lantan:
                 </div>
-                <div className="grid grid-cols-15 gap-1.5 flex-1">
-                  {lanthanides.map((cell) => {
-                    const isVisible = filteredElementsMap.get(cell.z);
-                    const isSelected = selectedElement?.z === cell.z;
-                    const catInfo = CATEGORY_LABELS[cell.category];
-                    return (
-                      <button
-                        key={`lan-${cell.z}`}
-                        type="button"
-                        onClick={() => handleSelectElement(cell)}
-                        className={`h-14 rounded-xl p-1 flex flex-col justify-between text-left transition relative cursor-pointer ${
-                          isSelected
-                            ? "ring-2 ring-white scale-105 z-20"
-                            : "hover:scale-105 hover:z-10"
-                        } ${!isVisible ? "opacity-20 grayscale" : "opacity-100"}`}
-                        style={{
-                          backgroundColor: isSelected
-                            ? `${catInfo.color}35`
-                            : "rgba(15, 23, 42, 0.75)",
-                          borderColor: `${catInfo.color}40`,
-                          borderWidth: "1px",
-                        }}
-                      >
-                        <div className="flex justify-between text-[9px] font-mono leading-none">
-                          <span className="text-slate-400">{cell.z}</span>
-                          <span className="text-slate-300">{cell.atomicMass.toFixed(0)}</span>
-                        </div>
-                        <div className="text-center font-black text-sm" style={{ color: catInfo.color }}>
-                          {cell.symbol}
-                        </div>
-                        <div className="text-[8px] text-slate-300 truncate text-center leading-none">
-                          {cell.iupacName}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                {lanthanides.map((cell) => {
+                  const isVisible = filteredElementsMap.get(cell.z);
+                  const isSelected = selectedElement?.z === cell.z;
+                  const catInfo = CATEGORY_LABELS[cell.category];
+                  return (
+                    <button
+                      key={`lan-${cell.z}`}
+                      type="button"
+                      onClick={() => handleSelectElement(cell)}
+                      className={`h-14 rounded-xl p-1 flex flex-col justify-between text-left transition relative cursor-pointer ${
+                        isSelected
+                          ? "ring-2 ring-white scale-105 z-20"
+                          : "hover:scale-105 hover:z-10"
+                      } ${!isVisible ? "opacity-20 grayscale" : "opacity-100"}`}
+                      style={{
+                        backgroundColor: isSelected
+                          ? `${catInfo.color}35`
+                          : "rgba(15, 23, 42, 0.75)",
+                        borderColor: `${catInfo.color}40`,
+                        borderWidth: "1px",
+                      }}
+                    >
+                      <div className="flex justify-between text-[9px] font-mono leading-none">
+                        <span className="text-slate-400">{cell.z}</span>
+                        <span className="text-slate-300">{cell.atomicMass.toFixed(0)}</span>
+                      </div>
+                      <div className="text-center font-black text-sm" style={{ color: catInfo.color }}>
+                        {cell.symbol}
+                      </div>
+                      <div className="text-[8px] text-slate-300 truncate text-center leading-none">
+                        {cell.iupacName}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
 
               {/* Họ Actini */}
-              <div className="flex items-center gap-1.5">
-                <div className="w-24 text-[11px] font-mono font-bold text-fuchsia-400 shrink-0 text-right pr-2">
+              <div className="grid grid-cols-18 gap-1.5">
+                <div className="col-span-3 flex items-center justify-end pr-2 text-[11px] font-mono font-bold text-fuchsia-400 whitespace-nowrap">
                   Họ Actini:
                 </div>
-                <div className="grid grid-cols-15 gap-1.5 flex-1">
-                  {actinides.map((cell) => {
-                    const isVisible = filteredElementsMap.get(cell.z);
-                    const isSelected = selectedElement?.z === cell.z;
-                    const catInfo = CATEGORY_LABELS[cell.category];
-                    return (
-                      <button
-                        key={`act-${cell.z}`}
-                        type="button"
-                        onClick={() => handleSelectElement(cell)}
-                        className={`h-14 rounded-xl p-1 flex flex-col justify-between text-left transition relative cursor-pointer ${
-                          isSelected
-                            ? "ring-2 ring-white scale-105 z-20"
-                            : "hover:scale-105 hover:z-10"
-                        } ${!isVisible ? "opacity-20 grayscale" : "opacity-100"}`}
-                        style={{
-                          backgroundColor: isSelected
-                            ? `${catInfo.color}35`
-                            : "rgba(15, 23, 42, 0.75)",
-                          borderColor: `${catInfo.color}40`,
-                          borderWidth: "1px",
-                        }}
-                      >
-                        <div className="flex justify-between text-[9px] font-mono leading-none">
-                          <span className="text-slate-400">{cell.z}</span>
-                          <span className="text-slate-300">{cell.atomicMass.toFixed(0)}</span>
-                        </div>
-                        <div className="text-center font-black text-sm" style={{ color: catInfo.color }}>
-                          {cell.symbol}
-                        </div>
-                        <div className="text-[8px] text-slate-300 truncate text-center leading-none">
-                          {cell.iupacName}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                {actinides.map((cell) => {
+                  const isVisible = filteredElementsMap.get(cell.z);
+                  const isSelected = selectedElement?.z === cell.z;
+                  const catInfo = CATEGORY_LABELS[cell.category];
+                  return (
+                    <button
+                      key={`act-${cell.z}`}
+                      type="button"
+                      onClick={() => handleSelectElement(cell)}
+                      className={`h-14 rounded-xl p-1 flex flex-col justify-between text-left transition relative cursor-pointer ${
+                        isSelected
+                          ? "ring-2 ring-white scale-105 z-20"
+                          : "hover:scale-105 hover:z-10"
+                      } ${!isVisible ? "opacity-20 grayscale" : "opacity-100"}`}
+                      style={{
+                        backgroundColor: isSelected
+                          ? `${catInfo.color}35`
+                          : "rgba(15, 23, 42, 0.75)",
+                        borderColor: `${catInfo.color}40`,
+                        borderWidth: "1px",
+                      }}
+                    >
+                      <div className="flex justify-between text-[9px] font-mono leading-none">
+                        <span className="text-slate-400">{cell.z}</span>
+                        <span className="text-slate-300">{cell.atomicMass.toFixed(0)}</span>
+                      </div>
+                      <div className="text-center font-black text-sm" style={{ color: catInfo.color }}>
+                        {cell.symbol}
+                      </div>
+                      <div className="text-[8px] text-slate-300 truncate text-center leading-none">
+                        {cell.iupacName}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -756,14 +760,16 @@ export default function PeriodicTablePage() {
               className="lab-glass-card w-full max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-[#00F5D4]/40 relative shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
-              <button
-                type="button"
-                onClick={() => setIsMobileDetailOpen(false)}
-                aria-label="Đóng chi tiết nguyên tố"
-                className="sticky top-0 float-right z-20 p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="sticky top-0 z-20 flex justify-end pb-2">
+                <button
+                  type="button"
+                  onClick={() => setIsMobileDetailOpen(false)}
+                  aria-label="Đóng chi tiết nguyên tố"
+                  className="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white cursor-pointer"
+                >
+                  <X className="w-5 h-5 shrink-0" />
+                </button>
+              </div>
               {renderElementDetailContent(selectedElement)}
             </div>
           </div>

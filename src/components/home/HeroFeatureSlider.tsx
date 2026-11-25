@@ -294,7 +294,7 @@ export function HeroFeatureSlider() {
     >
       {/* 1. Ambient Radial Morphing Glow (Tiết chế opacity tinh tế) */}
       <div
-        className={`absolute -top-24 -right-24 w-96 h-96 rounded-full blur-[80px] pointer-events-none opacity-40 transition-colors duration-1000 ${
+        className={`absolute top-0 right-0 w-56 h-56 sm:w-72 sm:h-72 rounded-full blur-[80px] pointer-events-none opacity-40 transition-colors duration-1000 ${
           currentIndex === 0
             ? "bg-emerald-500/15"
             : currentIndex === 1
@@ -319,7 +319,7 @@ export function HeroFeatureSlider() {
           return (
             <div
               key={slide.id}
-              className={`hero-morph-slide px-12 py-5 sm:px-14 sm:py-6 lg:py-7 ${isActive ? "active" : ""}`}
+              className={`hero-morph-slide px-13 py-5 sm:px-16 sm:py-6 lg:py-7 ${isActive ? "active" : ""}`}
               aria-hidden={!isActive}
               inert={!isActive || undefined}
             >
@@ -344,7 +344,7 @@ export function HeroFeatureSlider() {
                     className="min-w-[44px] min-h-[44px] p-2.5 flex items-center justify-center rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 hover:text-white transition cursor-pointer"
                     title={isPlaying ? "Tạm dừng tự động trượt" : "Tiếp tục trượt"}
                   >
-                    {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 text-[#00F5D4]" />}
+                    {isPlaying ? <Pause className="w-3.5 h-3.5 shrink-0" /> : <Play className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />}
                   </button>
                 </div>
               </div>
@@ -363,30 +363,30 @@ export function HeroFeatureSlider() {
               </div>
 
               {/* Interactive Preview Mockup Card - Solid Surface chống drop FPS */}
-              <div className="slide-morph-card bg-slate-900/95 border border-slate-800 rounded-2xl p-4 shadow-lg relative overflow-hidden mb-4">
+              <div className="slide-morph-card bg-slate-900/95 border border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-lg relative overflow-hidden mb-4">
                 {/* Subtle Accent Hue */}
                 <div
                   className={`absolute inset-0 bg-gradient-to-br ${slide.preview.accentGradient} pointer-events-none opacity-50`}
                 />
 
                 {/* Header Mockup */}
-                <div className="flex items-center justify-between pb-2.5 border-b border-slate-800 mb-3 relative z-10">
-                  <div className="flex items-center gap-2">
-                    <span className={`w-2 h-2 rounded-full ${slide.preview.statusDotColor} ring-4 ring-white/5`} />
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-800 mb-3 relative z-10">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span className={`w-2 h-2 rounded-full shrink-0 ${slide.preview.statusDotColor} ring-4 ring-white/5`} />
                     <span className="font-bold text-xs sm:text-sm text-white">
                       {slide.preview.statusTitle}
                     </span>
                   </div>
-                  <span className="text-[11px] font-medium text-slate-300 truncate max-w-[140px]">
+                  <span className="text-[11px] font-medium text-slate-300 whitespace-nowrap">
                     {slide.preview.statusSub}
                   </span>
                 </div>
 
                 {/* Metric & Progress */}
                 <div className="relative z-10 space-y-1.5 mb-3">
-                  <div className="flex items-center justify-between text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                     <span className="text-slate-300 font-medium">{slide.preview.metricLabel}</span>
-                    <span className="font-bold text-[#00F5D4] text-xs sm:text-sm">
+                    <span className="font-bold text-[#00F5D4] text-xs sm:text-sm shrink-0 whitespace-nowrap">
                       {slide.preview.metricValue}
                     </span>
                   </div>
@@ -421,18 +421,18 @@ export function HeroFeatureSlider() {
                 <Link
                   href={slide.ctaPrimary.href}
                   tabIndex={isActive ? undefined : -1}
-                  className="inline-flex items-center gap-2 bg-[#00F5D4] hover:bg-[#00e0c2] text-slate-950 font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 sm:gap-2 bg-[#00F5D4] hover:bg-[#00e0c2] text-slate-950 font-bold text-xs sm:text-sm px-3.5 sm:px-4 py-2.5 rounded-xl shadow-sm transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer whitespace-nowrap max-w-full"
                 >
-                  <PrimaryIcon className="w-4 h-4" />
+                  <PrimaryIcon className="w-4 h-4 shrink-0" />
                   <span>{slide.ctaPrimary.label}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                 </Link>
 
                 {slide.ctaSecondary && (
                   <Link
                     href={slide.ctaSecondary.href}
                     tabIndex={isActive ? undefined : -1}
-                    className="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-200 hover:text-white font-medium text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition-all"
+                    className="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-200 hover:text-white font-medium text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition-all whitespace-nowrap"
                   >
                     <span>{slide.ctaSecondary.label}</span>
                   </Link>
@@ -447,30 +447,30 @@ export function HeroFeatureSlider() {
       <button
         type="button"
         onClick={prevSlide}
-        className="absolute left-1.5 sm:left-3 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] rounded-full bg-black/50 hover:bg-black/75 active:scale-90 backdrop-blur-md text-white flex items-center justify-center border border-white/20 hover:border-white/50 transition-all duration-300 cursor-pointer shadow-lg z-20 group/nav"
+        className="absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] rounded-full bg-black/50 hover:bg-black/75 active:scale-90 backdrop-blur-md text-white flex items-center justify-center border border-white/20 hover:border-white/50 transition-all duration-300 cursor-pointer shadow-lg z-20 group/nav"
         aria-label="Slide trước"
       >
-        <ChevronLeft className="w-4 h-4 text-white transition-transform duration-200 group-hover/nav:-translate-x-0.5" />
+        <ChevronLeft className="w-4 h-4 shrink-0 text-white transition-transform duration-200 group-hover/nav:-translate-x-0.5" />
       </button>
 
       <button
         type="button"
         onClick={nextSlide}
-        className="absolute right-1.5 sm:right-3 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] rounded-full bg-black/50 hover:bg-black/75 active:scale-90 backdrop-blur-md text-white flex items-center justify-center border border-white/20 hover:border-white/50 transition-all duration-300 cursor-pointer shadow-lg z-20 group/nav"
+        className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] rounded-full bg-black/50 hover:bg-black/75 active:scale-90 backdrop-blur-md text-white flex items-center justify-center border border-white/20 hover:border-white/50 transition-all duration-300 cursor-pointer shadow-lg z-20 group/nav"
         aria-label="Slide kế tiếp"
       >
-        <ChevronRight className="w-4 h-4 text-white transition-transform duration-200 group-hover/nav:translate-x-0.5" />
+        <ChevronRight className="w-4 h-4 shrink-0 text-white transition-transform duration-200 group-hover/nav:translate-x-0.5" />
       </button>
 
       {/* 4. Chấm tròn chỉ báo (Dock Kính Mờ Cao Cấp như Tuyen-dung-IT) */}
-      <div className="flex items-center justify-center pb-3 pt-1 relative z-20">
-        <div className="flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-black/40 backdrop-blur-md border border-white/15 shadow-sm">
+      <div className="flex items-center justify-center pb-3.5 pt-1 relative z-20">
+        <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-black/40 backdrop-blur-md border border-white/15 shadow-sm">
           {FEATURE_SLIDES.map((slide, idx) => (
             <button
               key={slide.id}
               type="button"
               onClick={() => goToSlide(idx)}
-              className="min-w-[44px] min-h-[44px] flex items-center justify-center px-1 cursor-pointer group/dot"
+              className="min-w-[28px] min-h-[28px] flex items-center justify-center p-1 cursor-pointer group/dot"
               title={slide.title}
               aria-label={`Slide ${idx + 1}`}
             >

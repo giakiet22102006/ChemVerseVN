@@ -59,22 +59,21 @@ function EmergencyLockContent() {
   };
 
   return (
-    <main className="max-w-lg mx-auto px-4 py-16">
+    <main className="max-w-lg mx-auto px-4 pt-16 pb-24">
       <div className="lab-glass-card rounded-3xl p-8 border-2 border-[#FF2A85]/60 text-center space-y-5">
         <div className="w-16 h-16 mx-auto rounded-2xl bg-[#FF2A85]/20 border border-[#FF2A85] flex items-center justify-center text-[#FF2A85]">
-          {status === "CONFIRM" && <ShieldAlert className="w-8 h-8 text-[#FF2A85]" />}
-          {status === "PROCESSING" && <Loader2 className="w-8 h-8 animate-spin" />}
-          {status === "SUCCESS" && <CheckCircle2 className="w-8 h-8 text-emerald-400" />}
-          {status === "ERROR" && <AlertCircle className="w-8 h-8 text-[#FF2A85]" />}
+          {status === "CONFIRM" && <ShieldAlert className="w-8 h-8 text-[#FF2A85] shrink-0" />}
+          {status === "PROCESSING" && <Loader2 className="w-8 h-8 animate-spin shrink-0" />}
+          {status === "SUCCESS" && <CheckCircle2 className="w-8 h-8 text-emerald-400 shrink-0" />}
+          {status === "ERROR" && <AlertCircle className="w-8 h-8 text-[#FF2A85] shrink-0" />}
         </div>
 
-        <h1 className="text-2xl font-black text-white flex items-center justify-center gap-2">
-          <ShieldAlert className="w-6 h-6 text-[#FF2A85]" />
+        <h1 className="text-2xl font-black text-white">
           Khóa Tài Khoản &amp; Đổi Mật Khẩu Khẩn Cấp
         </h1>
 
         {email && status === "CONFIRM" && (
-          <div className="inline-block px-3.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-slate-300">
+          <div className="inline-block max-w-full break-all px-3.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-slate-300">
             Tài khoản mục tiêu: <strong className="text-[#00F5D4] font-mono">{email}</strong>
           </div>
         )}
@@ -96,7 +95,7 @@ function EmergencyLockContent() {
               onClick={handleConfirmEmergencyLock}
               className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#FF2A85] to-rose-600 hover:brightness-110 text-white font-black text-sm shadow-lg shadow-[#FF2A85]/30 transition cursor-pointer"
             >
-              <Lock className="w-4 h-4" />
+              <Lock className="w-4 h-4 shrink-0" />
               Xác Nhận Khóa Tài Khoản Khẩn Cấp
             </button>
 
