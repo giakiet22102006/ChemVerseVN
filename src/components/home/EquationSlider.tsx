@@ -272,12 +272,12 @@ export function EquationSlider() {
       {/* 2. Top Header: Status Reactor Badge & Category Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         {/* Status Badge */}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-900 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold tracking-wide">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
             <span>TRÌNH MÔ PHỎNG PHẢN ỨNG THPT</span>
           </div>
-          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/30">
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/30 whitespace-nowrap shrink-0">
             {currentSlide.gradeBadge}
           </span>
         </div>
@@ -348,7 +348,7 @@ export function EquationSlider() {
       </div>
 
       {/* 3. Phân loại nhanh (Quick Pill Switcher) */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 mb-3 scrollbar-none">
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 mb-3 scrollbar-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {EQUATION_SLIDES.map((slide, idx) => (
           <button
             key={slide.id}
@@ -368,7 +368,7 @@ export function EquationSlider() {
       {/* 4. Tên phản ứng & Danh pháp Quốc tế IUPAC */}
       <div className="mb-3">
         <div className="text-[11px] font-medium text-slate-400 flex items-center gap-1.5">
-          <FlaskConical className="w-3.5 h-3.5 text-[#00F5D4]" />
+          <FlaskConical className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
           <span>{currentSlide.topic}</span>
         </div>
         <h3 className="text-base sm:text-lg font-bold text-white tracking-tight mt-0.5 leading-snug">
@@ -380,43 +380,43 @@ export function EquationSlider() {
       </div>
 
       {/* 5. Chế độ Xem Đa Tầng (Multi-Tab Inspection): Phương trình | Bản chất e | Hiện tượng */}
-      <div className="flex items-center gap-2 mb-2 border-b border-slate-800/80 pb-2">
+      <div className="flex items-center gap-2 mb-2 border-b border-slate-800/80 pb-2 overflow-x-auto scrollbar-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <button
           type="button"
           onClick={() => setActiveTab("OVERALL")}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
             activeTab === "OVERALL"
               ? "bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40"
-              : "text-slate-400 hover:text-slate-200"
+              : "border border-transparent text-slate-400 hover:text-slate-200"
           }`}
         >
-          <Atom className="w-3.5 h-3.5" />
+          <Atom className="w-3.5 h-3.5 shrink-0" />
           <span>Phương Trình Tổng Quát</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("MECHANISM")}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
             activeTab === "MECHANISM"
               ? "bg-purple-500/15 text-purple-300 border border-purple-500/40"
-              : "text-slate-400 hover:text-slate-200"
+              : "border border-transparent text-slate-400 hover:text-slate-200"
           }`}
         >
-          <Zap className="w-3.5 h-3.5" />
+          <Zap className="w-3.5 h-3.5 shrink-0" />
           <span>Bản Chất Ion &amp; e</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("OBSERVATION")}
-          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition cursor-pointer ${
             activeTab === "OBSERVATION"
               ? "bg-amber-500/15 text-amber-300 border border-amber-500/40"
-              : "text-slate-400 hover:text-slate-200"
+              : "border border-transparent text-slate-400 hover:text-slate-200"
           }`}
         >
-          <Eye className="w-3.5 h-3.5" />
+          <Eye className="w-3.5 h-3.5 shrink-0" />
           <span>Hiện Tượng Thực Nghiệm</span>
         </button>
       </div>
@@ -468,7 +468,7 @@ export function EquationSlider() {
       </div>
 
       {/* 7. Bộ 4 Huy Hiệu Trực Quan Tương Thích Chuẩn Hóa */}
-      <div className="grid grid-cols-2 gap-2 text-xs text-slate-300 mt-3.5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-300 mt-3.5">
         <div
           className={`flex items-center gap-2 px-3 py-2 rounded-xl border transition-all duration-300 ${
             currentSlide.features.gas
@@ -476,11 +476,16 @@ export function EquationSlider() {
               : "bg-slate-900/50 border-slate-800/50 text-slate-500 opacity-60"
           }`}
         >
-          <span className={currentSlide.features.gas ? "text-cyan-400 font-bold" : "text-slate-600"}>✓</span>
+          <span className={`shrink-0 ${currentSlide.features.gas ? "text-cyan-400 font-bold" : "text-slate-600"}`}>✓</span>
           <span className="truncate">
             Chất khí:{" "}
             <strong className="text-cyan-300 font-semibold">
-              <ChemFormula content="$\uparrow$" /> {currentSlide.features.gasLabel || "Không"}
+              {currentSlide.features.gas && (
+                <>
+                  <ChemFormula content="$\uparrow$" />{" "}
+                </>
+              )}
+              {currentSlide.features.gasLabel || "Không"}
             </strong>
           </span>
         </div>
@@ -492,11 +497,16 @@ export function EquationSlider() {
               : "bg-slate-900/50 border-slate-800/50 text-slate-500 opacity-60"
           }`}
         >
-          <span className={currentSlide.features.precipitate ? "text-amber-400 font-bold" : "text-slate-600"}>✓</span>
+          <span className={`shrink-0 ${currentSlide.features.precipitate ? "text-amber-400 font-bold" : "text-slate-600"}`}>✓</span>
           <span className="truncate">
             Kết tủa:{" "}
             <strong className="text-amber-300 font-semibold">
-              <ChemFormula content="$\downarrow$" /> {currentSlide.features.precipitateLabel || "Không"}
+              {currentSlide.features.precipitate && (
+                <>
+                  <ChemFormula content="$\downarrow$" />{" "}
+                </>
+              )}
+              {currentSlide.features.precipitateLabel || "Không"}
             </strong>
           </span>
         </div>
@@ -508,11 +518,16 @@ export function EquationSlider() {
               : "bg-slate-900/50 border-slate-800/50 text-slate-500 opacity-60"
           }`}
         >
-          <span className={currentSlide.features.temperature ? "text-rose-400 font-bold" : "text-slate-600"}>✓</span>
+          <span className={`shrink-0 ${currentSlide.features.temperature ? "text-rose-400 font-bold" : "text-slate-600"}`}>✓</span>
           <span className="truncate">
             Đun nóng:{" "}
             <strong className="text-rose-400 font-semibold">
-              <ChemFormula content="$t^\circ$" /> {currentSlide.features.tempLabel || "Nhiệt độ phòng"}
+              {currentSlide.features.temperature && (
+                <>
+                  <ChemFormula content="$t^\circ$" />{" "}
+                </>
+              )}
+              {currentSlide.features.tempLabel || "Nhiệt độ phòng"}
             </strong>
           </span>
         </div>
@@ -524,7 +539,7 @@ export function EquationSlider() {
               : "bg-slate-900/50 border-slate-800/50 text-slate-500 opacity-60"
           }`}
         >
-          <span className={currentSlide.features.reversible ? "text-purple-400 font-bold" : "text-slate-600"}>✓</span>
+          <span className={`shrink-0 ${currentSlide.features.reversible ? "text-purple-400 font-bold" : "text-slate-600"}`}>✓</span>
           <span className="truncate">
             Chiều phản ứng:{" "}
             <strong className="text-purple-300 font-semibold">
@@ -547,7 +562,7 @@ export function EquationSlider() {
           className="inline-flex items-center gap-1.5 text-xs text-[#00F5D4] hover:underline font-semibold group/link"
         >
           <span>{currentSlide.relatedLabLabel}</span>
-          <ExternalLink className="w-3.5 h-3.5 group-hover/link:translate-x-0.5 transition-transform" />
+          <ExternalLink className="w-3.5 h-3.5 shrink-0 group-hover/link:translate-x-0.5 transition-transform" />
         </Link>
 
         {/* Dots chỉ báo hiện đại */}

@@ -23,9 +23,9 @@ export default function AboutPage() {
   return (
     <main className="max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-12">
       {/* 1. Header Banner */}
-      <section className="lab-glass-card rounded-3xl p-8 sm:p-12 text-center space-y-4">
+      <section className="lab-glass-card rounded-3xl p-8 sm:p-12 text-center flex flex-col items-center gap-4">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#00F5D4]/10 text-[#00F5D4] border border-[#00F5D4]/20">
-          <Atom className="w-4 h-4 animate-spin-slow" />
+          <Atom className="w-4 h-4 animate-spin-slow shrink-0" />
           <span>Về Chúng Tôi — ChemVerse VN</span>
         </div>
         <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight leading-tight">
@@ -43,8 +43,8 @@ export default function AboutPage() {
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="bg-slate-900/60 backdrop-blur-xl border border-white/10 rounded-2xl p-6 space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-[#00F5D4]/15 border border-[#00F5D4]/30 flex items-center justify-center text-[#00F5D4]">
-              <Sparkles className="w-5 h-5" />
+            <div className="w-10 h-10 shrink-0 rounded-xl bg-[#00F5D4]/15 border border-[#00F5D4]/30 flex items-center justify-center text-[#00F5D4]">
+              <Sparkles className="w-5 h-5 shrink-0" />
             </div>
             <h3 className="text-lg font-bold text-white">Trực Quan Hóa Thế Giới Vi Mô</h3>
             <p className="text-sm text-slate-300 leading-relaxed">
@@ -53,8 +53,8 @@ export default function AboutPage() {
           </div>
 
           <div className="bg-slate-900/60 backdrop-blur-xl border border-white/10 rounded-2xl p-6 space-y-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400">
-              <Award className="w-5 h-5" />
+            <div className="w-10 h-10 shrink-0 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400">
+              <Award className="w-5 h-5 shrink-0" />
             </div>
             <h3 className="text-lg font-bold text-white">Chuẩn Hóa Danh Pháp Quốc Tế IUPAC</h3>
             <p className="text-sm text-slate-300 leading-relaxed">
@@ -105,7 +105,7 @@ export default function AboutPage() {
             className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-[#00F5D4] to-cyan-400 text-slate-950 font-bold text-sm hover:brightness-110 shadow-lg shadow-[#00F5D4]/20 transition"
           >
             <span>Trải Nghiệm Lộ Trình Học</span>
-            <ArrowRight className="w-4 h-4" />
+            <ArrowRight className="w-4 h-4 shrink-0" />
           </Link>
           <Link
             href="/contact"

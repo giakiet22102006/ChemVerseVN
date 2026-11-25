@@ -69,11 +69,11 @@ function ForgotPasswordContent() {
   };
 
   return (
-    <main className="max-w-lg mx-auto px-4 py-12">
+    <main className="max-w-lg mx-auto px-4 pt-12 pb-24">
       <div className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-[#8B5CF6]/40 space-y-6">
         <div className="text-center space-y-2">
           <div className="w-14 h-14 mx-auto rounded-2xl bg-[#8B5CF6]/20 border border-[#8B5CF6]/50 flex items-center justify-center text-purple-300">
-            <KeyRound className="w-7 h-7" />
+            <KeyRound className="w-7 h-7 shrink-0" />
           </div>
           <span className="inline-block text-[11px] font-bold px-3 py-0.5 rounded-full bg-[#8B5CF6]/15 text-purple-300 border border-[#8B5CF6]/35">
             KHÔI PHỤC TÀI KHOẢN • XÁC THỰC GMAIL
@@ -106,7 +106,7 @@ function ForgotPasswordContent() {
               Địa chỉ Gmail cần khôi phục
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Mail className="w-4 h-4 text-slate-400 shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 id="forgot-email"
                 type="email"
@@ -127,19 +127,19 @@ function ForgotPasswordContent() {
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                 Đang kiểm tra tài khoản &amp; Gửi mã 6 số...
               </>
             ) : (
               <>
                 Gửi Mã Khôi Phục 6 Số Về Gmail
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 shrink-0" />
               </>
             )}
           </button>
         </form>
 
-        <div className="flex items-center justify-between text-xs text-slate-400 border-t border-slate-800 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-slate-400 border-t border-slate-800 pt-4">
           <Link href="/auth/login" className="hover:text-white font-semibold">
             ← Quay lại Đăng nhập
           </Link>

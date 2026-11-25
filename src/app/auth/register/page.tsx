@@ -109,13 +109,13 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
+    <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-10 pb-24">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Cột trái: Giới thiệu Quyền lợi Học tập */}
         <section className="lg:col-span-5 space-y-5 min-w-0">
-          <div className="lab-glass-card rounded-3xl p-6 space-y-4 border border-[#00F5D4]/30 min-w-0">
+          <div className="lab-glass-card rounded-3xl p-6 flex flex-col items-start gap-4 border border-[#00F5D4]/30 min-w-0">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-bold bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40">
-              <Sparkles className="w-3.5 h-3.5" />
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
               GIA NHẬP CHEMVERSE VN • THPT 2025
             </span>
 
@@ -148,12 +148,13 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs min-w-0 overflow-hidden">
+            <div className="w-full p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs min-w-0 overflow-hidden">
               <div className="text-slate-400 mb-1.5 font-medium">Phản ứng Ester hóa kinh điển:</div>
-              <div className="text-[#00F5D4] flex flex-wrap items-center gap-x-1.5 gap-y-1.5 max-w-full text-[11px] sm:text-xs leading-relaxed">
-                <ChemFormula content="$\ce{C2H5OH + CH3COOH}$" className="shrink-0" />
-                <ChemFormula content="$\ce{<=>[H2SO4, t^\circ]}$" className="shrink-0" />
-                <ChemFormula content="$\ce{CH3COOC2H5 + H2O}$" className="shrink-0" />
+              <div className="text-[#00F5D4] overflow-x-auto max-w-full text-[11px] sm:text-xs leading-relaxed py-0.5">
+                <ChemFormula
+                  content="$\ce{C2H5OH + CH3COOH <=>[H2SO4, t^\circ] CH3COOC2H5 + H2O}$"
+                  className="whitespace-nowrap"
+                />
               </div>
             </div>
           </div>
@@ -181,7 +182,7 @@ export default function RegisterPage() {
 
             {/* Chọn Vai trò: Học sinh / Giáo viên */}
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+              <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider">
                 Bạn là (Học sinh / Giáo viên)
               </label>
               <div className="grid grid-cols-2 gap-3">
@@ -195,8 +196,8 @@ export default function RegisterPage() {
                   }`}
                 >
                   <div className="flex items-center gap-2 font-bold text-sm">
-                    <GraduationCap className="w-4 h-4 text-[#00F5D4]" />
-                    Học sinh THPT
+                    <GraduationCap className="w-4 h-4 text-[#00F5D4] shrink-0" />
+                    <span>Học sinh THPT</span>
                   </div>
                   <div className="text-[11px] text-slate-400 mt-1">Lớp 10, 11, 12 • Luyện đề 2025</div>
                 </button>
@@ -211,8 +212,8 @@ export default function RegisterPage() {
                   }`}
                 >
                   <div className="flex items-center gap-2 font-bold text-sm">
-                    <BookOpen className="w-4 h-4 text-[#8B5CF6]" />
-                    Giáo viên Hóa
+                    <BookOpen className="w-4 h-4 text-[#8B5CF6] shrink-0" />
+                    <span>Giáo viên Hóa</span>
                   </div>
                   <div className="text-[11px] text-slate-400 mt-1">Soạn đề KaTeX • Quản lý lớp</div>
                 </button>
@@ -225,7 +226,7 @@ export default function RegisterPage() {
                 Họ và tên đầy đủ
               </label>
               <div className="relative">
-                <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <User className="w-4 h-4 text-slate-400 shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   id="register-fullname"
                   type="text"
@@ -234,30 +235,30 @@ export default function RegisterPage() {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="VD: Nguyễn Minh Quân"
-                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#00F5D4]"
+                  className="w-full h-11 pl-10 pr-4 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#00F5D4]"
                 />
               </div>
             </div>
 
             {/* Email bắt buộc @gmail.com */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                 <label htmlFor="register-email" className="block text-xs font-semibold text-slate-300">
                   Địa chỉ Gmail xác thực <span className="text-[#FF2A85]">*</span>
                 </label>
                 {gmailStatus === "VALID" && (
                   <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400 font-semibold">
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Đúng chuẩn @gmail.com
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> Đúng chuẩn @gmail.com
                   </span>
                 )}
                 {gmailStatus === "INVALID" && (
                   <span className="inline-flex items-center gap-1 text-[11px] text-[#FF2A85] font-semibold">
-                    <AlertCircle className="w-3.5 h-3.5" /> Chỉ chấp nhận đuôi @gmail.com
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" /> Chỉ chấp nhận đuôi @gmail.com
                   </span>
                 )}
               </div>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Mail className="w-4 h-4 text-slate-400 shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   id="register-email"
                   type="email"
@@ -266,7 +267,7 @@ export default function RegisterPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="tenban.chemverse@gmail.com"
-                  className={`w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/90 border text-sm text-white placeholder:text-slate-500 focus:outline-none ${
+                  className={`w-full h-11 pl-10 pr-4 rounded-xl bg-slate-900/90 border text-sm text-white placeholder:text-slate-500 focus:outline-none ${
                     gmailStatus === "INVALID"
                       ? "border-[#FF2A85]"
                       : gmailStatus === "VALID"
@@ -278,7 +279,7 @@ export default function RegisterPage() {
             </div>
 
             {/* Khối lớp & Bộ sách giáo khoa */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
               <div className="space-y-1.5">
                 <label htmlFor="register-grade" className="block text-xs font-semibold text-slate-300">
                   Khối lớp THPT
@@ -287,7 +288,7 @@ export default function RegisterPage() {
                   id="register-grade"
                   value={grade}
                   onChange={(e) => setGrade(Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-[#00F5D4]"
+                  className="w-full h-11 px-3.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-[#00F5D4]"
                 >
                   <option value={10}>Khối Lớp 10 (GDPT 2018)</option>
                   <option value={11}>Khối Lớp 11 (GDPT 2018)</option>
@@ -303,7 +304,7 @@ export default function RegisterPage() {
                   id="register-series"
                   value={textbookSeries}
                   onChange={(e) => setTextbookSeries(e.target.value as "KNTT" | "CTST" | "CD")}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-[#00F5D4]"
+                  className="w-full h-11 px-3.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-[#00F5D4]"
                 >
                   <option value="KNTT">Kết nối tri thức (KNTT)</option>
                   <option value="CTST">Chân trời sáng tạo (CTST)</option>
@@ -313,13 +314,13 @@ export default function RegisterPage() {
             </div>
 
             {/* Mật khẩu & Xác nhận mật khẩu */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
               <div className="space-y-1.5">
                 <label htmlFor="register-password" className="block text-xs font-semibold text-slate-300">
                   Mật khẩu (tối thiểu 8 ký tự)
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-slate-400 shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     id="register-password"
                     type={showPassword ? "text" : "password"}
@@ -329,7 +330,7 @@ export default function RegisterPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#00F5D4]"
+                    className="w-full h-11 pl-10 pr-10 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#00F5D4]"
                   />
                   <button
                     type="button"
@@ -337,7 +338,7 @@ export default function RegisterPage() {
                     aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showPassword ? <EyeOff className="w-4 h-4 shrink-0" /> : <Eye className="w-4 h-4 shrink-0" />}
                   </button>
                 </div>
               </div>
@@ -347,7 +348,7 @@ export default function RegisterPage() {
                   Nhập lại mật khẩu
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-slate-400 shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     id="register-confirm-password"
                     type={showPassword ? "text" : "password"}
@@ -357,7 +358,7 @@ export default function RegisterPage() {
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#00F5D4]"
+                    className="w-full h-11 pl-10 pr-4 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-[#00F5D4]"
                   />
                 </div>
               </div>
@@ -370,12 +371,12 @@ export default function RegisterPage() {
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                   Đang khởi tạo tài khoản &amp; Gửi mã OTP Gmail...
                 </>
               ) : (
                 <>
-                  <Mail className="w-4 h-4" />
+                  <Mail className="w-4 h-4 shrink-0" />
                   Đăng Ký &amp; Nhận Mã OTP 6 Số Qua Gmail
                 </>
               )}
@@ -397,7 +398,7 @@ export default function RegisterPage() {
 
             <p className="text-center text-xs text-slate-400 pt-1">
               Đã có tài khoản ChemVerse VN?{" "}
-              <Link href="/auth/login" className="text-[#00F5D4] font-bold hover:underline">
+              <Link href="/auth/login" className="ml-1 inline-block text-[#00F5D4] font-bold hover:underline">
                 Đăng nhập ngay
               </Link>
             </p>

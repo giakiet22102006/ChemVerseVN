@@ -113,14 +113,14 @@ function LoginContent() {
   };
 
   return (
-    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-12 lg:py-16">
+    <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-12 lg:pt-16 pb-24">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         {/* Cột trái trên desktop / xuống dưới trên mobile: Thông tin nền tảng giáo dục */}
         <section className="order-2 lg:order-1 lg:col-span-5 space-y-6 min-w-0">
           <div className="space-y-4">
             <Link href="/" className="inline-flex items-center gap-2.5 group">
-              <div className="w-10 h-10 rounded-2xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4] group-hover:scale-105 transition shadow-lg shadow-[#00F5D4]/15">
-                <Atom className="w-5 h-5 animate-spin-slow" />
+              <div className="w-10 h-10 shrink-0 rounded-2xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4] group-hover:scale-105 transition shadow-lg shadow-[#00F5D4]/15">
+                <Atom className="w-5 h-5 animate-spin-slow shrink-0" />
               </div>
               <div className="text-xl font-black text-white tracking-tight">
                 ChemVerse <span className="text-[#00F5D4]">VN</span>
@@ -214,7 +214,7 @@ function LoginContent() {
                       href={unverifiedEmailRedirect}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#00F5D4] text-slate-950 font-bold text-xs"
                     >
-                      <KeyRound className="w-3.5 h-3.5" />
+                      <KeyRound className="w-3.5 h-3.5 shrink-0" />
                       Nhập mã xác thực email ngay →
                     </Link>
                   </div>
@@ -228,7 +228,7 @@ function LoginContent() {
                 Địa chỉ Gmail
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Mail className="w-4 h-4 text-slate-400 shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   id="login-email"
                   type="email"
@@ -244,7 +244,7 @@ function LoginContent() {
 
             {/* Ô Mật khẩu */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <label htmlFor="login-password" className="block text-xs font-semibold text-slate-300">
                   Mật khẩu
                 </label>
@@ -256,7 +256,7 @@ function LoginContent() {
                 </Link>
               </div>
               <div className="relative">
-                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Lock className="w-4 h-4 text-slate-400 shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   id="login-password"
                   type={showPassword ? "text" : "password"}
@@ -273,7 +273,7 @@ function LoginContent() {
                   aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPassword ? <EyeOff className="w-4 h-4 shrink-0" /> : <Eye className="w-4 h-4 shrink-0" />}
                 </button>
               </div>
             </div>
@@ -286,12 +286,12 @@ function LoginContent() {
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin shrink-0" />
                   Đang đăng nhập...
                 </>
               ) : (
                 <>
-                  <LogIn className="w-4 h-4" />
+                  <LogIn className="w-4 h-4 shrink-0" />
                   Đăng Nhập
                 </>
               )}
@@ -313,7 +313,7 @@ function LoginContent() {
 
             <p className="text-center text-xs sm:text-sm text-slate-400 pt-2">
               Chưa có tài khoản học tập?{" "}
-              <Link href="/auth/register" className="text-[#00F5D4] font-bold hover:underline">
+              <Link href="/auth/register" className="ml-1 inline-block text-[#00F5D4] font-bold hover:underline">
                 Đăng ký tài khoản mới
               </Link>
             </p>
