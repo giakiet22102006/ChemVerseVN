@@ -1019,7 +1019,7 @@ export function MolecularViewer3D({
     searchQuery.trim() !== "" || selectedGrade !== "all" || selectedCategory !== "all";
 
   return (
-    <div className={`space-y-4 w-full max-w-full overflow-x-hidden ${className}`}>
+    <div className={`space-y-4 mb-4 w-full max-w-full overflow-x-hidden ${className}`}>
       {/* Tab Switcher: Thư Viện Chuẩn vs Xưởng Tự Lắp Ghép + Chế độ hiển thị */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 p-2 bg-slate-900/90 rounded-2xl border border-slate-800">
         <div className="flex items-center gap-1.5 flex-wrap">
@@ -1116,8 +1116,8 @@ export function MolecularViewer3D({
                     CATEGORY_LABELS[currentMolecule.category] || currentMolecule.category.toUpperCase()
                   }`}
             </div>
-            <h2 className="text-lg sm:text-2xl font-black text-white flex items-center gap-2 truncate">
-              <span>{currentMolecule.name}</span>
+            <h2 className="text-lg sm:text-2xl font-black text-white flex items-center gap-2 min-w-0">
+              <span className="truncate">{currentMolecule.name}</span>
             </h2>
             <div className="text-[11px] sm:text-xs font-mono text-slate-300 font-semibold truncate flex items-center gap-1.5">
               {currentMolecule.formula === "Trống" ? (
@@ -1221,7 +1221,7 @@ export function MolecularViewer3D({
 
               {/* Grade Filter Pills + Category */}
               <div className="flex flex-wrap items-center gap-1.5">
-                <div className="flex flex-wrap items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[11px]">
+                <div className="flex flex-wrap items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[11px] min-h-[36px]">
                   {(
                     [
                       { value: "all", label: "Tất cả" },
@@ -1234,10 +1234,10 @@ export function MolecularViewer3D({
                       key={String(g.value)}
                       type="button"
                       onClick={() => setSelectedGrade(g.value)}
-                      className={`px-2 py-1 rounded-lg font-bold transition cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
                         selectedGrade === g.value
                           ? "bg-[#00F5D4]/20 text-[#00F5D4] border border-[#00F5D4]/40"
-                          : "text-slate-400 hover:text-white"
+                          : "border border-transparent text-slate-400 hover:text-white"
                       }`}
                     >
                       {g.label}
@@ -1245,12 +1245,12 @@ export function MolecularViewer3D({
                   ))}
                 </div>
 
-                <div className="flex items-center gap-1.5 bg-slate-950 px-2.5 py-1.5 rounded-xl border border-slate-800 text-[11px] flex-1 min-w-[140px]">
+                <div className="flex items-center gap-1.5 h-9 min-h-[36px] bg-slate-950 px-2.5 rounded-xl border border-slate-800 text-[11px] flex-1 min-w-[140px]">
                   <Filter className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
                   <select
                     value={selectedCategory}
                     onChange={(e) => setSelectedCategory(e.target.value)}
-                    className="bg-slate-950 text-slate-200 font-semibold text-[11px] outline-none cursor-pointer w-full min-w-0"
+                    className="h-full bg-slate-950 text-slate-200 font-semibold text-[11px] outline-none cursor-pointer w-full min-w-0"
                   >
                     {CATEGORY_FILTER_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
@@ -1279,7 +1279,7 @@ export function MolecularViewer3D({
 
               {/* Molecule Selector List */}
               {filteredMolecules.length > 0 ? (
-                <div className="flex flex-wrap items-center gap-1.5 max-h-48 overflow-y-auto overflow-x-hidden pr-1 scrollbar-thin">
+                <div className="flex flex-wrap items-center gap-1.5 max-h-48 overflow-y-auto overflow-x-hidden pr-1 pb-1 scrollbar-thin">
                   {filteredMolecules.map((m) => {
                     const active = selectedMoleculeId === m.id;
                     return (
@@ -1290,14 +1290,14 @@ export function MolecularViewer3D({
                           setSelectedMoleculeId(m.id);
                           setSelectedAtomIndex(null);
                         }}
-                        className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer border max-w-full ${
+                        className={`min-h-[38px] inline-flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border max-w-full ${
                           active
                             ? "bg-[#00F5D4]/15 border-[#00F5D4] text-[#00F5D4] shadow-md shadow-[#00F5D4]/15"
                             : "bg-slate-950/90 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700"
                         }`}
                       >
                         <span className="truncate">{m.name}</span>
-                        <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300 shrink-0">
+                        <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300 shrink-0 inline-flex items-center">
                           <ChemFormula content={formatMoleculeFormulaTex(m.formula)} />
                         </span>
                       </button>
@@ -1324,25 +1324,34 @@ export function MolecularViewer3D({
             <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-amber-500/30 space-y-3 shadow-xl">
               <div className="space-y-2 pb-2.5 border-b border-slate-800">
                 <span className="text-xs text-amber-300 font-bold flex items-center gap-1.5">
-                  <Plus className="w-3.5 h-3.5" /> Thêm nguyên tử:
+                  <Plus className="w-3.5 h-3.5 shrink-0" /> Thêm nguyên tử:
                 </span>
                 <div className="flex flex-wrap items-center gap-1.5">
                   {(["C", "H", "O", "N", "Cl", "S"] as const).map((el) => {
                     const colorHex = `#${(ELEMENT_COLORS[el] ?? 0xffffff).toString(16).padStart(6, "0")}`;
+                    const isCarbon = el === "C";
                     return (
                       <button
                         key={el}
                         type="button"
                         onClick={() => handleAddAtom(el)}
-                        className="px-2.5 py-1.5 rounded-xl border text-xs font-black transition flex items-center gap-1 cursor-pointer hover:scale-105 shadow-sm"
-                        style={{
-                          backgroundColor: `${colorHex}20`,
-                          borderColor: colorHex,
-                          color: el === "H" ? "#e2e8f0" : colorHex,
-                        }}
+                        className={`px-2.5 py-1.5 rounded-xl border text-xs font-black transition flex items-center gap-1 cursor-pointer hover:scale-105 shadow-sm ${
+                          isCarbon
+                            ? "bg-slate-800 border-slate-600 text-slate-100 hover:border-cyan-400"
+                            : ""
+                        }`}
+                        style={
+                          isCarbon
+                            ? undefined
+                            : {
+                                backgroundColor: `${colorHex}20`,
+                                borderColor: colorHex,
+                                color: el === "H" ? "#e2e8f0" : colorHex,
+                              }
+                        }
                       >
                         <span>+{el}</span>
-                        <span className="text-[10px] opacity-75">({ELEMENT_PROPERTIES[el].name})</span>
+                        <span className="text-[10px] opacity-80">({ELEMENT_PROPERTIES[el].name})</span>
                       </button>
                     );
                   })}
@@ -1354,7 +1363,7 @@ export function MolecularViewer3D({
                     className="px-2.5 py-1.5 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/50 text-teal-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-sm"
                     title="Tự động gắn thêm Hydrogen vào các vị trí hóa trị chưa bão hòa"
                   >
-                    <Wand2 className="w-3.5 h-3.5" />
+                    <Wand2 className="w-3.5 h-3.5 shrink-0" />
                     <span>Bão Hòa Hydrogen</span>
                   </button>
                   <button
@@ -1367,7 +1376,7 @@ export function MolecularViewer3D({
                         : "bg-slate-800/40 text-slate-600 border border-slate-800 cursor-not-allowed"
                     }`}
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
                     <span>Xóa Nguyên Tử</span>
                   </button>
                 </div>
@@ -1377,12 +1386,12 @@ export function MolecularViewer3D({
               <div className="space-y-2 text-xs">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-slate-400 font-bold flex items-center gap-1 w-full">
-                    <LinkIcon className="w-3.5 h-3.5 text-indigo-400" /> Nối liên kết:
+                    <LinkIcon className="w-3.5 h-3.5 text-indigo-400 shrink-0" /> Nối liên kết:
                   </span>
                   <select
                     value={bondFromIndex !== null ? bondFromIndex : ""}
                     onChange={(e) => setBondFromIndex(Number(e.target.value))}
-                    className="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-white text-xs outline-none min-w-0 flex-1"
+                    className="h-8 bg-slate-950 border border-slate-700 rounded-lg px-2 text-white text-xs outline-none min-w-0 flex-1"
                   >
                     {builderAtoms.map((a, i) => (
                       <option key={i} value={i}>
@@ -1390,11 +1399,11 @@ export function MolecularViewer3D({
                       </option>
                     ))}
                   </select>
-                  <span className="text-slate-500">với</span>
+                  <span className="text-slate-500 shrink-0">với</span>
                   <select
                     value={bondToIndex !== null ? bondToIndex : ""}
                     onChange={(e) => setBondToIndex(Number(e.target.value))}
-                    className="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-white text-xs outline-none min-w-0 flex-1"
+                    className="h-8 bg-slate-950 border border-slate-700 rounded-lg px-2 text-white text-xs outline-none min-w-0 flex-1"
                   >
                     {builderAtoms.map((a, i) => (
                       <option key={i} value={i}>
@@ -1408,7 +1417,7 @@ export function MolecularViewer3D({
                   <select
                     value={bondOrderToAdd}
                     onChange={(e) => setBondOrderToAdd(Number(e.target.value) as 1 | 2 | 3)}
-                    className="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-white text-xs outline-none min-w-0 flex-1"
+                    className="h-8 bg-slate-950 border border-slate-700 rounded-lg px-2 text-white text-xs outline-none min-w-0 flex-1"
                   >
                     <option value={1}>Liên kết đơn (-)</option>
                     <option value={2}>Liên kết đôi (=)</option>
@@ -1417,7 +1426,7 @@ export function MolecularViewer3D({
                   <button
                     type="button"
                     onClick={handleCreateBond}
-                    className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition cursor-pointer"
+                    className="h-8 px-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 border border-indigo-500 text-white font-bold transition cursor-pointer inline-flex items-center justify-center shrink-0 whitespace-nowrap"
                   >
                     Nối
                   </button>
@@ -1428,28 +1437,28 @@ export function MolecularViewer3D({
                   <button
                     type="button"
                     onClick={() => handleLoadPreset("methane")}
-                    className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] transition cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-100 hover:border-cyan-400 text-[11px] transition cursor-pointer"
                   >
                     <ChemFormula content="\ce{CH4}" />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleLoadPreset("ethanol")}
-                    className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] transition cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-100 hover:border-cyan-400 text-[11px] transition cursor-pointer"
                   >
                     <ChemFormula content="\ce{C2H5OH}" />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleLoadPreset("water")}
-                    className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] transition cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-100 hover:border-cyan-400 text-[11px] transition cursor-pointer"
                   >
                     <ChemFormula content="\ce{H2O}" />
                   </button>
                   <button
                     type="button"
                     onClick={() => handleLoadPreset("clear")}
-                    className="px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-950/40 text-rose-400 text-[11px] transition cursor-pointer"
+                    className="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 hover:border-rose-500/50 hover:bg-rose-950/40 text-rose-400 text-[11px] transition cursor-pointer"
                   >
                     Xóa Hết
                   </button>
@@ -1462,7 +1471,7 @@ export function MolecularViewer3D({
           <div className="p-4 sm:p-5 rounded-3xl bg-slate-900/80 border border-slate-800 space-y-3">
             <h3 className="text-sm font-bold text-white flex flex-wrap items-center justify-between gap-2">
               <span className="flex items-center gap-2">
-                <Info className="w-4 h-4 text-[#00F5D4]" />
+                <Info className="w-4 h-4 text-[#00F5D4] shrink-0" />
                 Đặc Điểm Cấu Trúc
               </span>
               {activeTab === "builder" && (
@@ -1470,9 +1479,9 @@ export function MolecularViewer3D({
                   type="button"
                   onClick={handleAskAiAnalyze}
                   disabled={isAnalyzing || builderAtoms.length === 0}
-                  className="px-2.5 py-1 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-purple-300 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer disabled:opacity-60"
+                  className="px-2.5 py-1 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-purple-300 text-[11px] font-bold flex items-center gap-1 transition cursor-pointer disabled:opacity-60 whitespace-nowrap"
                 >
-                  <Bot className="w-3.5 h-3.5" />
+                  <Bot className="w-3.5 h-3.5 shrink-0" />
                   <span>{isAnalyzing ? "Đang hỏi AI..." : "Hỏi AI Định Danh"}</span>
                 </button>
               )}
@@ -1500,7 +1509,7 @@ export function MolecularViewer3D({
                 </strong>
               </div>
 
-              <div className="flex items-center justify-between p-2 rounded-xl bg-slate-950/70 border border-slate-800/70">
+              <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/70">
                 <span className="text-slate-400">Số nguyên tử / Liên kết:</span>
                 <strong className="text-slate-200">
                   {currentMolecule.atoms.length} nguyên tử • {currentMolecule.bonds.length} liên kết

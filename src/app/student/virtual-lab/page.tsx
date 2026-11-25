@@ -23,6 +23,7 @@ import {
   Bot,
   ArrowRight,
   RefreshCw,
+  Send,
 } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 import { completeQuest, setActiveGamificationUser } from "@/lib/gamification";
@@ -1823,7 +1824,7 @@ export default function VirtualLabPage() {
   const currentGraphY = toSvgY(state.precipitateMol);
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8 relative">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pb-24 space-y-8 relative">
       {labQuestToast && (
         <div className="fixed top-20 right-5 z-50 px-4 py-3 rounded-2xl bg-emerald-500/95 border border-emerald-300 text-slate-950 font-black text-xs shadow-2xl flex items-center gap-2 animate-in fade-in">
           <Sparkles className="w-4 h-4 shrink-0" />
@@ -1942,7 +1943,7 @@ export default function VirtualLabPage() {
             >
               <TestTube className="w-3.5 h-3.5 shrink-0" />
               <span>{exp.shortName}</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">
+              <span className="text-[10px] px-1.5 py-0.5 whitespace-nowrap shrink-0 rounded bg-slate-800 text-slate-400">
                 Lớp {exp.grade}
               </span>
             </button>
@@ -2177,17 +2178,15 @@ export default function VirtualLabPage() {
 
             {/* Reagent Dropper Slider Controls */}
             <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
-              <div className="flex flex-wrap items-center justify-between text-xs gap-2">
+              <div className="flex flex-wrap items-start justify-between text-xs gap-2">
                 <span className="font-bold text-slate-200 flex items-center gap-1.5">
-                  <Sliders className="w-3.5 h-3.5 text-[#00F5D4]" />
-                  {sliderLabel}
+                  <Sliders className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
+                  <span>{sliderLabel}</span>
                 </span>
-                <span className="font-mono text-sm font-bold text-[#00F5D4] flex items-center gap-1.5 flex-wrap justify-end">
-                  <span>
-                    {reagentMol.toFixed(2)} / {experiment.reagentMaxMol.toFixed(1)}{" "}
-                    {experiment.reagentUnit || "mol"}
-                  </span>
-                  <ChemFormula content={experiment.reagentFormula} className="inline-block text-white" />
+                <span className="font-mono text-sm font-bold text-[#00F5D4]">
+                  {reagentMol.toFixed(2)} / {experiment.reagentMaxMol.toFixed(1)}{" "}
+                  {experiment.reagentUnit || "mol"}{" "}
+                  <ChemFormula content={experiment.reagentFormula} className="inline text-white" />
                 </span>
               </div>
 
@@ -2203,17 +2202,17 @@ export default function VirtualLabPage() {
               />
 
               {/* Action Buttons */}
-              <div className="flex items-center gap-2 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
                 <button
                   type="button"
                   onClick={handleDripOneDrop}
                   disabled={isDripping || reagentMol >= experiment.reagentMaxMol}
-                  className="flex-1 py-2 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+                  className="sm:col-span-2 py-2 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
                 >
                   {isElectrolysis || isGalvanic ? (
-                    <Zap className="w-3.5 h-3.5" />
+                    <Zap className="w-3.5 h-3.5 shrink-0" />
                   ) : (
-                    <Droplets className="w-3.5 h-3.5" />
+                    <Droplets className="w-3.5 h-3.5 shrink-0" />
                   )}
                   <span>{actionButtonText}</span>
                 </button>
@@ -2221,7 +2220,7 @@ export default function VirtualLabPage() {
                 <button
                   type="button"
                   onClick={() => setReagentMol(experiment.reagentMaxMol)}
-                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition cursor-pointer"
+                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition cursor-pointer whitespace-nowrap"
                 >
                   {fullActionButtonText}
                 </button>
@@ -2233,19 +2232,22 @@ export default function VirtualLabPage() {
         {/* RIGHT: Dynamic Graph & Equations (6 Cols) */}
         <div className="lg:col-span-6 space-y-4">
           <div className="lab-glass-card rounded-3xl p-6 sm:p-7 border border-slate-800 space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
               <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-amber-400" />
+                <TrendingUp className="w-4 h-4 text-amber-400 shrink-0" />
                 Đồ Thị Biến Thiên Theo Thời Gian Thực
               </h3>
-              <span className="text-xs font-mono text-amber-400 font-bold">
+              <span className="text-xs font-mono text-amber-400 font-bold whitespace-nowrap">
                 {state.metricValue || `n(kết tủa) = ${state.precipitateMol.toFixed(2)} mol`}
               </span>
             </div>
 
             {/* SVG Dynamic Graph */}
             <div className="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 flex justify-center">
-              <svg width={graphWidth} height={graphHeight} className="overflow-visible select-none">
+              <svg
+                viewBox={`0 0 ${graphWidth} ${graphHeight}`}
+                className="w-full max-w-[380px] h-auto overflow-visible select-none"
+              >
                 {/* Axes */}
                 <line
                   x1={padding}
@@ -2286,11 +2288,11 @@ export default function VirtualLabPage() {
                   {experiment.xAxisLabel || "n(thuốc thử)"}
                 </text>
                 <text
-                  x={padding - 8}
-                  y={18}
+                  x={8}
+                  y={16}
                   fill="#94A3B8"
                   fontSize="10"
-                  textAnchor="end"
+                  textAnchor="start"
                   fontFamily="monospace"
                 >
                   {experiment.yAxisLabel || "n(kết tủa)"}
@@ -2342,10 +2344,12 @@ export default function VirtualLabPage() {
 
             {/* Current Stage Explanation */}
             <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
-              <div className="text-xs font-bold text-amber-300 flex items-center gap-1.5 flex-wrap">
-                <Info className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                <span>Hiện tượng quan sát ở {reagentMol.toFixed(2)} {experiment.reagentUnit || "mol"}</span>
-                <ChemFormula content={experiment.reagentFormula} className="inline-block text-white" />:
+              <div className="text-xs font-bold text-amber-300 flex items-start gap-1.5">
+                <Info className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                <span>
+                  Hiện tượng quan sát ở {reagentMol.toFixed(2)} {experiment.reagentUnit || "mol"}{" "}
+                  <ChemFormula content={experiment.reagentFormula} className="inline text-white" />:
+                </span>
               </div>
               <p className="text-xs text-slate-200 leading-relaxed">
                 {state.stageDescription}
@@ -2410,14 +2414,15 @@ export default function VirtualLabPage() {
                   onChange={(e) => setAiLabQuestion(e.target.value)}
                   placeholder="Hoặc nhập câu hỏi riêng về thí nghiệm đang chạy..."
                   disabled={aiLabLoading}
-                  className="flex-1 px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-800 text-white text-xs focus:outline-none focus:border-purple-500 transition disabled:opacity-50"
+                  className="flex-1 h-9 min-w-0 px-3 rounded-xl bg-slate-950/80 border border-slate-800 text-white text-xs focus:outline-none focus:border-purple-500 transition disabled:opacity-50"
                 />
                 <button
                   type="submit"
                   disabled={aiLabLoading || !aiLabQuestion.trim()}
-                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-purple-200 font-bold text-xs transition cursor-pointer"
+                  className="h-9 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-purple-200 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
                 >
-                  Hỏi
+                  <Send className="w-3.5 h-3.5 shrink-0" />
+                  <span>Hỏi</span>
                 </button>
               </form>
 

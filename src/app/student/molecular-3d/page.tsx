@@ -39,7 +39,7 @@ export default function Molecular3DPage() {
   }, [sessionLoading, user?.id]);
 
   return (
-    <div className="min-h-screen bg-[#070B14] text-slate-100 p-3 sm:p-5 space-y-4">
+    <main className="min-h-screen bg-[#070B14] text-slate-100 p-3 sm:p-5 pb-24 space-y-4">
       {/* Toast thông báo XP nhận được */}
       {rewardNotice && (
         <div className="fixed top-20 right-5 z-[60] max-w-sm bg-slate-900/95 border border-[#00F5D4] text-[#00F5D4] px-4 py-3 rounded-2xl shadow-2xl backdrop-blur-xl flex items-center gap-3 animate-in fade-in slide-in-from-top-4">
@@ -51,7 +51,7 @@ export default function Molecular3DPage() {
             aria-label="Đóng thông báo"
             className="p-1 rounded-lg hover:bg-[#00F5D4]/15 text-[#00F5D4] shrink-0 cursor-pointer transition"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4 shrink-0" />
           </button>
         </div>
       )}
@@ -61,7 +61,7 @@ export default function Molecular3DPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="hidden sm:flex w-9 h-9 rounded-xl bg-[#00F5D4]/15 border border-[#00F5D4]/30 items-center justify-center shrink-0">
-              <Atom className="w-5 h-5 text-[#00F5D4]" />
+              <Atom className="w-5 h-5 text-[#00F5D4] shrink-0" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
@@ -71,11 +71,11 @@ export default function Molecular3DPage() {
                     Phân Tử 3D
                   </span>
                 </h1>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#00F5D4]/10 border border-[#00F5D4]/30 text-[#00F5D4] text-[10px] font-semibold uppercase tracking-wider">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#00F5D4]/10 border border-[#00F5D4]/30 text-[#00F5D4] text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap shrink-0">
                   WebGL 3D
                 </span>
               </div>
-              <p className="text-xs text-slate-400 truncate">
+              <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">
                 Xoay 360°, soi góc VSEPR, lọc nhanh 58 chất THPT 2025 &amp; tự lắp ghép phân tử với AI
               </p>
             </div>
@@ -84,17 +84,17 @@ export default function Molecular3DPage() {
           <div className="flex items-center gap-2 shrink-0">
             <Link
               href="/student/chembattle"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-amber-300 border border-amber-500/30 font-semibold text-xs transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-amber-300 border border-amber-500/30 font-semibold text-xs transition whitespace-nowrap"
             >
-              <Swords className="w-3.5 h-3.5" />
+              <Swords className="w-3.5 h-3.5 shrink-0" />
               <span>ChemBattle</span>
             </Link>
 
             <Link
               href="/student/virtual-lab"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs transition whitespace-nowrap"
             >
-              <FlaskConical className="w-3.5 h-3.5 text-[#00F5D4]" />
+              <FlaskConical className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
               <span>Phòng Lab Ảo</span>
             </Link>
           </div>
@@ -108,7 +108,7 @@ export default function Molecular3DPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
         <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
           <div className="flex items-center gap-2.5 text-teal-400 font-bold text-base">
-            <Layers className="w-5 h-5" />
+            <Layers className="w-5 h-5 shrink-0" />
             <span>Quy Tắc Mô Hình VSEPR</span>
           </div>
           <p className="text-xs text-slate-300 leading-relaxed">
@@ -125,7 +125,7 @@ export default function Molecular3DPage() {
 
         <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
           <div className="flex items-center gap-2.5 text-cyan-400 font-bold text-base">
-            <Compass className="w-5 h-5" />
+            <Compass className="w-5 h-5 shrink-0" />
             <span>Lai Hóa Orbital Nguyên Tử</span>
           </div>
           <p className="text-xs text-slate-300 leading-relaxed">
@@ -141,7 +141,7 @@ export default function Molecular3DPage() {
 
         <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
           <div className="flex items-center gap-2.5 text-amber-400 font-bold text-base">
-            <Award className="w-5 h-5" />
+            <Award className="w-5 h-5 shrink-0" />
             <span>Bẫy Đề Thi Tốt Nghiệp 2025</span>
           </div>
           <p className="text-xs text-slate-300 leading-relaxed">
@@ -154,6 +154,6 @@ export default function Molecular3DPage() {
           </ul>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

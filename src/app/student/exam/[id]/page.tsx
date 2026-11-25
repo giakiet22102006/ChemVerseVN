@@ -24,7 +24,7 @@ import {
   Printer,
   Lock,
 } from "lucide-react";
-import { TitrationProgressBar } from "@/components/chem/TitrationProgressBar";
+import { TitrationBuretteProgressBar } from "@/components/chem/TitrationBuretteProgressBar";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 import { FullGradingResult } from "@/lib/exam-grading";
 import { ExamExportModal } from "@/components/exam/ExamExportModal";
@@ -718,7 +718,11 @@ export default function ExamTakingPage() {
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 pb-24 space-y-6">
       {/* Top Header & Sticky Control Bar */}
-      <section className="lab-glass-card rounded-2xl p-4 sm:p-5 border border-slate-800 flex flex-wrap items-center justify-between gap-4 relative sm:sticky sm:top-28 z-30 shadow-xl">
+      <section
+        className={`lab-glass-card rounded-2xl p-4 sm:p-5 border border-slate-800 flex flex-wrap items-center justify-between gap-4 relative sm:sticky ${
+          inActiveExam ? "sm:top-16" : "sm:top-28"
+        } z-30 shadow-xl`}
+      >
         <div className="flex items-center gap-3 min-w-0 max-w-full">
           <Link
             href="/student/exams"
@@ -861,7 +865,7 @@ export default function ExamTakingPage() {
       )}
 
       {/* Titration Burette Progress Bar */}
-      <TitrationProgressBar
+      <TitrationBuretteProgressBar
         answeredCount={answeredCount}
         totalQuestions={totalQuestions}
         title="Tiến độ chuẩn độ đề thi THPT 2025"
@@ -1009,11 +1013,11 @@ export default function ExamTakingPage() {
             <div className="lab-glass-card rounded-3xl p-6 sm:p-7 border border-slate-800 space-y-6">
               {/* Question Header */}
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
-                <div className="flex items-center gap-3">
-                  <span className="px-3 py-1 rounded-xl bg-slate-900 border border-slate-700 text-[#00F5D4] font-mono font-black text-sm">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="px-3 py-1 rounded-xl bg-slate-900 border border-slate-700 text-[#00F5D4] font-mono font-black text-sm whitespace-nowrap shrink-0">
                     CÂU {currentQuestion.orderIndex}
                   </span>
-                  <div className="text-xs">
+                  <div className="text-xs min-w-0">
                     <span className="font-bold text-white">
                       {currentQuestion.partNumber === 1 && "Phần I — Trắc nghiệm 4 phương án (0.25đ)"}
                       {currentQuestion.partNumber === 2 && "Phần II — Trắc nghiệm Đúng/Sai chùm 4 mệnh đề (1.00đ)"}
@@ -1254,7 +1258,7 @@ export default function ExamTakingPage() {
                       />
                     </div>
                     {currentQuestion.shortAnswerUnit && (
-                      <span className="text-sm font-mono text-slate-300 font-bold">
+                      <span className="text-sm font-mono text-slate-300 font-bold whitespace-nowrap shrink-0">
                         {currentQuestion.shortAnswerUnit}
                       </span>
                     )}
@@ -1317,7 +1321,7 @@ export default function ExamTakingPage() {
               )}
 
               {/* Pagination Controls */}
-              <div className="flex items-center justify-between pt-4 border-t border-slate-800">
+              <div className="flex items-center justify-between gap-2 pt-4 border-t border-slate-800">
                 <button
                   type="button"
                   disabled={currentQuestionIndex <= 0}
@@ -1325,12 +1329,12 @@ export default function ExamTakingPage() {
                     const prevQ = sortedQuestions[currentQuestionIndex - 1];
                     if (prevQ) setActiveQuestionNumber(prevQ.orderIndex);
                   }}
-                  className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-30 text-slate-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-30 text-slate-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <ChevronLeft className="w-4 h-4" /> Câu Trước
+                  <ChevronLeft className="w-4 h-4 shrink-0" /> Câu Trước
                 </button>
 
-                <span className="text-xs font-mono text-slate-400">
+                <span className="text-xs font-mono text-slate-400 text-center">
                   Câu {currentQuestion.orderIndex} ({currentQuestionIndex + 1} / {totalQuestions})
                 </span>
 
@@ -1341,9 +1345,9 @@ export default function ExamTakingPage() {
                     const nextQ = sortedQuestions[currentQuestionIndex + 1];
                     if (nextQ) setActiveQuestionNumber(nextQ.orderIndex);
                   }}
-                  className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-30 text-slate-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-30 text-slate-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  Câu Kế Tiếp <ChevronRight className="w-4 h-4" />
+                  Câu Kế Tiếp <ChevronRight className="w-4 h-4 shrink-0" />
                 </button>
               </div>
             </div>
@@ -1353,11 +1357,11 @@ export default function ExamTakingPage() {
         {/* RIGHT: Dynamic Question Navigator Matrix Grid */}
         <div className="lg:col-span-4 space-y-4">
           <div className="lab-glass-card rounded-3xl p-5 border border-slate-800 space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
                 Bảng Câu Hỏi ({totalQuestions} Câu)
               </h3>
-              <span className="text-xs font-mono text-[#00F5D4] font-bold">
+              <span className="text-xs font-mono text-[#00F5D4] font-bold whitespace-nowrap shrink-0">
                 {answeredCount}/{totalQuestions} đã làm
               </span>
             </div>
@@ -1365,11 +1369,11 @@ export default function ExamTakingPage() {
             {/* PHẦN I */}
             {part1Questions.length > 0 && (
               <div className="space-y-2">
-                <div className="text-[11px] font-mono text-[#00F5D4] font-bold flex items-center justify-between">
+                <div className="text-[11px] font-mono text-[#00F5D4] font-bold flex flex-wrap items-center justify-between gap-2">
                   <span>
                     PHẦN I (CÂU {part1Questions[0].orderIndex} - {part1Questions[part1Questions.length - 1].orderIndex}):
                   </span>
-                  <span className="text-slate-500 font-normal">0.25đ/câu</span>
+                  <span className="text-slate-500 font-normal whitespace-nowrap">0.25đ/câu</span>
                 </div>
                 <div className="grid grid-cols-6 gap-1.5">
                   {part1Questions.map((q) => {
@@ -1407,11 +1411,11 @@ export default function ExamTakingPage() {
             {/* PHẦN II */}
             {part2Questions.length > 0 && (
               <div className="space-y-2 pt-2 border-t border-slate-800">
-                <div className="text-[11px] font-mono text-[#FF2A85] font-bold flex items-center justify-between">
+                <div className="text-[11px] font-mono text-[#FF2A85] font-bold flex flex-wrap items-center justify-between gap-2">
                   <span>
                     PHẦN II: ĐÚNG / SAI ({part2Questions[0].orderIndex} - {part2Questions[part2Questions.length - 1].orderIndex}):
                   </span>
-                  <span className="text-slate-500 font-normal">Lũy tiến 1.0đ</span>
+                  <span className="text-slate-500 font-normal whitespace-nowrap">Lũy tiến 1.0đ</span>
                 </div>
                 <div className="grid grid-cols-4 gap-1.5">
                   {part2Questions.map((q) => {
@@ -1460,11 +1464,11 @@ export default function ExamTakingPage() {
             {/* PHẦN III */}
             {part3Questions.length > 0 && (
               <div className="space-y-2 pt-2 border-t border-slate-800">
-                <div className="text-[11px] font-mono text-[#F59E0B] font-bold flex items-center justify-between">
+                <div className="text-[11px] font-mono text-[#F59E0B] font-bold flex flex-wrap items-center justify-between gap-2">
                   <span>
                     PHẦN III: ĐIỀN SỐ ({part3Questions[0].orderIndex} - {part3Questions[part3Questions.length - 1].orderIndex}):
                   </span>
-                  <span className="text-slate-500 font-normal">0.25đ/câu</span>
+                  <span className="text-slate-500 font-normal whitespace-nowrap">0.25đ/câu</span>
                 </div>
                 <div className="grid grid-cols-6 gap-1.5">
                   {part3Questions.map((q) => {
