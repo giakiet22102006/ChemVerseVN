@@ -5,6 +5,8 @@
  * hoặc khóa tài khoản khẩn cấp.
  */
 
+import { recordDistributedSessionRevocation } from "@/lib/redis";
+
 export type SessionRevokeReason =
   | "REVOKED_BY_NEW_DEVICE"
   | "PASSWORD_RESET_GLOBAL_LOGOUT"
@@ -15,6 +17,7 @@ export interface SessionRevokedPayload {
   reason: SessionRevokeReason;
   userId: string;
   revokedSessionId?: string;
+  exceptSessionId?: string;
   deviceName: string;
   browser: string;
   os: string;
@@ -114,6 +117,14 @@ export function broadcastUserSessionRevocation(
   payload: SessionRevokedPayload,
   exceptSessionId?: string
 ): void {
+  if (!userId) return;
+
+  // Fire-and-forget lên Upstash Redis để các Vercel Serverless Lambda khác phát hiện thu hồi phiên qua SSE
+  void recordDistributedSessionRevocation(
+    userId,
+    exceptSessionId ? { ...payload, exceptSessionId } : payload
+  ).catch(() => {});
+
   const hub = getSessionHub();
   const userSessions = hub.byUserId.get(userId);
   if (!userSessions) return;

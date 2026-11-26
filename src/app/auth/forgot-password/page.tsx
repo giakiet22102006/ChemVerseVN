@@ -11,7 +11,7 @@ import {
   Mail,
   ShieldAlert,
 } from "lucide-react";
-import { GMAIL_ONLY_REGEX } from "@/lib/auth-shared";
+import { isValidStandardEmail } from "@/lib/auth-shared";
 import { notifySimulatedGmailRefresh } from "@/lib/client-device";
 
 function ForgotPasswordContent() {
@@ -35,8 +35,8 @@ function ForgotPasswordContent() {
     setErrorMsg(null);
 
     const normalized = email.trim().toLowerCase();
-    if (!GMAIL_ONLY_REGEX.test(normalized)) {
-      setErrorMsg("Vui lòng nhập đúng định dạng email đuôi @gmail.com đã đăng ký.");
+    if (!isValidStandardEmail(normalized)) {
+      setErrorMsg("Vui lòng nhập đúng định dạng địa chỉ email đã đăng ký.");
       return;
     }
 

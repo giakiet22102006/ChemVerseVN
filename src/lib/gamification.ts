@@ -368,7 +368,7 @@ export function getElementProgress(xp: number): {
   const nextElement = currentIdx < KEYSTONE_ELEMENTS.length - 1 ? KEYSTONE_ELEMENTS[currentIdx + 1] : null;
 
   let progressPercent = 100;
-  let xpInCurrentTier = xp - currentElement.minXp;
+  const xpInCurrentTier = xp - currentElement.minXp;
   let xpNeededForNextTier = 0;
 
   if (nextElement) {

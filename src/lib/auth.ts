@@ -1,5 +1,20 @@
 import { SignJWT, jwtVerify } from "jose";
 import crypto from "crypto";
+import {
+  GMAIL_ONLY_REGEX,
+  getAllowedEmailDomainsLabel,
+  isValidGmailAddress,
+  isValidStandardEmail,
+  normalizeGmail,
+} from "./auth-shared";
+
+export {
+  GMAIL_ONLY_REGEX,
+  getAllowedEmailDomainsLabel,
+  isValidGmailAddress,
+  isValidStandardEmail,
+  normalizeGmail,
+};
 
 function getJwtSecret(): string {
   const secret = process.env.JWT_SECRET;
@@ -17,9 +32,6 @@ const JWT_SECRET_KEY = new TextEncoder().encode(getJwtSecret());
 export const SESSION_COOKIE_NAME = "chemverse_session";
 export const OTP_EXPIRY_MINUTES = 5; // Thời hạn mã OTP đúng 5 phút theo chuẩn bảo mật
 export const MAX_OTP_ATTEMPTS = 5;   // Chống brute-force: tối đa 5 lần nhập sai
-
-// Chỉ chấp nhận định dạng địa chỉ @gmail.com hợp lệ
-export const GMAIL_ONLY_REGEX = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
 
 export type ChemUserRole = "STUDENT" | "TEACHER" | "ADMIN";
 
@@ -46,22 +58,6 @@ export interface ParsedDeviceMetadata {
   os: string;
   ipAddress: string;
   deviceFingerprint: string;
-}
-
-export function normalizeGmail(email: string): string {
-  return email.trim().toLowerCase();
-}
-
-export function isValidGmailAddress(email: string): boolean {
-  const normalized = normalizeGmail(email);
-  if (!GMAIL_ONLY_REGEX.test(normalized)) {
-    return false;
-  }
-  const [localPart] = normalized.split("@");
-  if (!localPart || localPart.startsWith(".") || localPart.endsWith(".") || localPart.includes("..")) {
-    return false;
-  }
-  return true;
 }
 
 export function generateSixDigitOtp(): string {

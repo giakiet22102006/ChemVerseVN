@@ -1,0 +1,15 @@
+node_modules
+.next
+out
+.git
+.gitignore
+.vercel
+.env
+.env.local
+.env.*.local
+*.tsbuildinfo
+npm-debug.log*
+.DS_Store
+tests
+coverage
+PROJECT_SPEC.md

@@ -9,6 +9,9 @@ export const OTP_EXPIRY_MINUTES = 5;
 export const MAX_OTP_ATTEMPTS = 5;
 
 export const GMAIL_ONLY_REGEX = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
+const EMAIL_LOCAL_PART_REGEX = /^[a-zA-Z0-9._%+-]+$/;
+const EMAIL_DOMAIN_LABEL_REGEX = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
+const EMAIL_TLD_REGEX = /^[a-z]{2,63}$/i;
 
 export type ChemUserRole = "STUDENT" | "TEACHER" | "ADMIN";
 
@@ -25,19 +28,123 @@ export interface ChemSessionPayload {
 }
 
 export function normalizeGmail(email: string): string {
-  return email.trim().toLowerCase();
+  return String(email || "").trim().toLowerCase();
 }
 
-export function isValidGmailAddress(email: string): boolean {
+function isValidEmailLocalAndDomainSyntax(normalizedEmail: string): {
+  ok: boolean;
+  localPart: string;
+  domainPart: string;
+} {
+  const parts = normalizedEmail.split("@");
+  if (parts.length !== 2) {
+    return { ok: false, localPart: "", domainPart: "" };
+  }
+  const [localPart, domainPart] = parts;
+
+  if (
+    !localPart ||
+    localPart.length > 64 ||
+    !EMAIL_LOCAL_PART_REGEX.test(localPart) ||
+    localPart.startsWith(".") ||
+    localPart.endsWith(".") ||
+    localPart.includes("..")
+  ) {
+    return { ok: false, localPart: "", domainPart: "" };
+  }
+
+  if (
+    !domainPart ||
+    domainPart.length < 3 ||
+    domainPart.length > 253 ||
+    domainPart.startsWith(".") ||
+    domainPart.endsWith(".") ||
+    domainPart.includes("..")
+  ) {
+    return { ok: false, localPart: "", domainPart: "" };
+  }
+
+  const labels = domainPart.split(".");
+  if (labels.length < 2) {
+    return { ok: false, localPart: "", domainPart: "" };
+  }
+  for (const label of labels) {
+    if (!EMAIL_DOMAIN_LABEL_REGEX.test(label)) {
+      return { ok: false, localPart: "", domainPart: "" };
+    }
+  }
+  if (!EMAIL_TLD_REGEX.test(labels[labels.length - 1])) {
+    return { ok: false, localPart: "", domainPart: "" };
+  }
+
+  return { ok: true, localPart, domainPart };
+}
+
+export function isValidStandardEmail(email: string): boolean {
   const normalized = normalizeGmail(email);
-  if (!GMAIL_ONLY_REGEX.test(normalized)) {
+  return isValidEmailLocalAndDomainSyntax(normalized).ok;
+}
+
+function parseConfiguredEmailDomains(rawAllowedDomains?: string): string[] {
+  const raw = (rawAllowedDomains ?? process.env.ALLOWED_EMAIL_DOMAINS ?? "").trim();
+  if (!raw) {
+    return [];
+  }
+  return raw
+    .split(",")
+    .map((entry) => entry.trim().toLowerCase().replace(/^@+/, ""))
+    .filter(Boolean);
+}
+
+export function getAllowedEmailDomainsLabel(rawAllowedDomains?: string): string {
+  const configured = parseConfiguredEmailDomains(rawAllowedDomains);
+  if (configured.length === 0) {
+    return "@gmail.com";
+  }
+  if (configured.includes("*")) {
+    return "mọi địa chỉ email hợp lệ";
+  }
+  return configured.map((entry) => `@${entry}`).join(", ");
+}
+
+export function isValidGmailAddress(email: string, rawAllowedDomains?: string): boolean {
+  const normalized = normalizeGmail(email);
+  const parsed = isValidEmailLocalAndDomainSyntax(normalized);
+  if (!parsed.ok) {
     return false;
   }
-  const [localPart] = normalized.split("@");
-  if (!localPart || localPart.startsWith(".") || localPart.endsWith(".") || localPart.includes("..")) {
-    return false;
+
+  const configured = parseConfiguredEmailDomains(rawAllowedDomains);
+  if (configured.length === 0) {
+    return GMAIL_ONLY_REGEX.test(normalized) && parsed.domainPart === "gmail.com";
   }
-  return true;
+
+  if (configured.includes("*")) {
+    return true;
+  }
+
+  const { domainPart } = parsed;
+  for (const rule of configured) {
+    if (rule.startsWith("*.")) {
+      const suffix = rule.slice(1); // ".edu.vn"
+      if (domainPart.endsWith(suffix) && domainPart.length > suffix.length) {
+        return true;
+      }
+      continue;
+    }
+    if (rule.startsWith(".")) {
+      if (domainPart.endsWith(rule) && domainPart.length > rule.length) {
+        return true;
+      }
+      continue;
+    }
+    // Exact domain match OR subdomain match when rule is a multi-tenant suffix like "edu.vn"
+    if (domainPart === rule || domainPart.endsWith(`.${rule}`)) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 export function getPortalHomeByRole(role: ChemUserRole): string {

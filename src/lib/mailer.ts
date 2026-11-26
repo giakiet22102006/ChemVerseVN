@@ -13,7 +13,16 @@ export const SIM_REG_COOKIE_NAME = "chemverse_sim_reg";
 const SIM_REG_TTL_MS = 10 * 60 * 1000;
 
 function getSimRegSecret(): string {
-  return process.env.JWT_SECRET || "chemverse-dev-secret";
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(
+        "FATAL SECURITY CONFIGURATION: JWT_SECRET environment variable is required in production!"
+      );
+    }
+    return "chemverse-dev-secret";
+  }
+  return secret;
 }
 
 /**
@@ -142,6 +151,52 @@ export function isSimulatedSmtp(): boolean {
 }
 
 /**
+ * Kiểm tra xem Hộp thư Giả lập In-App có được phép hiển thị và lưu OTP rõ hay không.
+ * Ở môi trường Production, mặc định khóa hoàn toàn trừ khi bật tường minh `ALLOW_SIMULATED_EMAIL="true"`.
+ */
+export function isSimulatedInboxAllowed(): boolean {
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_SIMULATED_EMAIL !== "true") {
+    return false;
+  }
+  return isSimulatedSmtp();
+}
+
+export function redactOtpForSimulatedStorage(params: {
+  subject: string;
+  htmlContent: string;
+  otpCodeDisplay?: string;
+  category: "REGISTER_OTP" | "RESET_PASSWORD_OTP" | "SECURITY_NEW_DEVICE_ALERT";
+}): {
+  otpCodeDisplay: null;
+  subject: string;
+  htmlContent: string;
+} {
+  let safeSubject = params.subject;
+  let safeHtml = params.htmlContent;
+
+  const rawOtp = params.otpCodeDisplay?.trim();
+  if (rawOtp) {
+    const escapedOtp = escapeHtml(rawOtp);
+    safeSubject = safeSubject.split(rawOtp).join("******");
+    safeHtml = safeHtml.split(rawOtp).join("******");
+    if (escapedOtp !== rawOtp) {
+      safeHtml = safeHtml.split(escapedOtp).join("******");
+    }
+  }
+
+  if (params.category === "REGISTER_OTP" || params.category === "RESET_PASSWORD_OTP") {
+    safeSubject = safeSubject.replace(/(?<!#)\b\d{6}\b/g, "******");
+    safeHtml = safeHtml.replace(/(?<!#)\b\d{6}\b/g, "******");
+  }
+
+  return {
+    otpCodeDisplay: null,
+    subject: safeSubject,
+    htmlContent: safeHtml,
+  };
+}
+
+/**
  * Gửi email qua Gmail SMTP thật nếu đã cấu hình mật khẩu ứng dụng.
  */
 export async function sendSmtpEmailIfConfigured(params: {
@@ -210,21 +265,31 @@ export async function dispatchChemVerseEmail(params: {
       }
     : undefined;
 
-  // 1. Lưu ngay vào Hộp thư Gmail Giả lập In-App để Tester/Học sinh xem tức thời trên UI
+  const allowSimulated = isSimulatedInboxAllowed();
+  const redactedStorage = allowSimulated
+    ? null
+    : redactOtpForSimulatedStorage({
+        subject: params.subject,
+        htmlContent: params.htmlContent,
+        otpCodeDisplay: params.otpCodeDisplay,
+        category: params.category,
+      });
+
+  // 1. Lưu vào bảng SimulatedEmail: nếu Production tắt hộp thư giả lập thì che toàn bộ mã OTP plaintext
   const simulatedMail = await prisma.simulatedEmail.create({
     data: {
       userId: params.userId ?? null,
       toEmail: normalizedToEmail,
-      subject: params.subject,
+      subject: redactedStorage ? redactedStorage.subject : params.subject,
       category: params.category,
-      otpCodeDisplay: params.otpCodeDisplay ?? null,
-      htmlContent: params.htmlContent,
+      otpCodeDisplay: redactedStorage ? null : (params.otpCodeDisplay ?? null),
+      htmlContent: redactedStorage ? redactedStorage.htmlContent : params.htmlContent,
       deviceMetaJson: normalizedDeviceMeta ? JSON.stringify(normalizedDeviceMeta) : null,
       isRead: false,
     },
   });
 
-  // 2. Gửi qua Gmail SMTP nếu môi trường có cấu hình App Password thật
+  // 2. Gửi email nội dung gốc (không che OTP) qua Gmail SMTP thực tế nếu đã cấu hình
   await sendSmtpEmailIfConfigured({
     to: normalizedToEmail,
     subject: params.subject,
