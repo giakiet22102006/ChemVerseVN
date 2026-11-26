@@ -121,7 +121,7 @@ export async function GET(req: NextRequest) {
       },
     });
 
-    let activeConversation = conversations[0] || null;
+    const activeConversation = conversations[0] || null;
     let messages: ReturnType<typeof formatMessageRecord>[] = [];
 
     if (activeConversation) {

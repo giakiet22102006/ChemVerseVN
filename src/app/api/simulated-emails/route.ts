@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { SESSION_COOKIE_NAME, verifyChemSessionToken } from "@/lib/auth";
 import {
-  isSimulatedSmtp,
+  isSimulatedInboxAllowed,
   SIM_REG_COOKIE_NAME,
   verifySimRegInboxCookie,
 } from "@/lib/mailer";
@@ -93,8 +93,8 @@ function buildScopeWhere(scope: Exclude<InboxCallerScope, null>): Prisma.Simulat
  */
 export async function GET(req: NextRequest) {
   try {
-    // Khi hệ thống đã cấu hình SMTP thật (Production), tuyệt đối không để lộ mã OTP qua API công khai
-    if (!isSimulatedSmtp()) {
+    // Khi ở Production (không bật ALLOW_SIMULATED_EMAIL) hoặc đã cấu hình SMTP thật, tuyệt đối không lộ mã OTP qua API
+    if (!isSimulatedInboxAllowed()) {
       return NextResponse.json({
         ok: true,
         isSimulated: false,
@@ -152,9 +152,9 @@ export async function GET(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    if (!isSimulatedSmtp()) {
+    if (!isSimulatedInboxAllowed()) {
       return NextResponse.json(
-        { ok: false, error: "Hộp thư Gmail Giả lập không hoạt động khi dùng SMTP thật." },
+        { ok: false, error: "Hộp thư Gmail Giả lập đã bị vô hiệu hóa trên môi trường Production hoặc khi dùng SMTP thật." },
         { status: 403 }
       );
     }

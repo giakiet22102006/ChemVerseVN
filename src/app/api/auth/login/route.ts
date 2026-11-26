@@ -11,6 +11,7 @@ import {
   getPortalHomeByRole,
   hashOtpCode,
   isValidGmailAddress,
+  isValidStandardEmail,
   normalizeGmail,
   OTP_EXPIRY_MINUTES,
   SESSION_COOKIE_NAME,
@@ -36,12 +37,12 @@ export async function POST(req: NextRequest) {
     const password = String(body.password || "");
     const clientDevice = body.deviceInfo || {};
 
-    if (!isValidGmailAddress(rawEmail)) {
+    if (!isValidGmailAddress(rawEmail) && !isValidStandardEmail(rawEmail)) {
       return NextResponse.json(
         {
           ok: false,
           code: "GMAIL_REQUIRED",
-          error: "Chỉ cho phép đăng nhập bằng địa chỉ email đuôi @gmail.com hợp lệ.",
+          error: "Vui lòng nhập địa chỉ email hợp lệ (VD: @gmail.com hoặc email trường học .edu.vn).",
         },
         { status: 400 }
       );

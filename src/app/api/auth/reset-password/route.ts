@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import {
   formatVietnamDateTime,
   isValidGmailAddress,
+  isValidStandardEmail,
   MAX_OTP_ATTEMPTS,
   normalizeGmail,
   SESSION_COOKIE_NAME,
@@ -19,9 +20,9 @@ export async function POST(req: NextRequest) {
     const otpCode = String(body.otpCode || "").trim();
     const newPassword = String(body.newPassword || "");
 
-    if (!isValidGmailAddress(rawEmail)) {
+    if (!isValidGmailAddress(rawEmail) && !isValidStandardEmail(rawEmail)) {
       return NextResponse.json(
-        { ok: false, code: "GMAIL_REQUIRED", error: "Địa chỉ email phải có đuôi @gmail.com hợp lệ." },
+        { ok: false, code: "GMAIL_REQUIRED", error: "Địa chỉ email không đúng định dạng hợp lệ." },
         { status: 400 }
       );
     }

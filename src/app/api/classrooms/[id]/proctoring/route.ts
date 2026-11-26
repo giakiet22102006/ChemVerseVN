@@ -2,8 +2,26 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 import { normalizeIntegrityScore } from "@/lib/exam-grading";
+import {
+  storeProctorSnapshot,
+  type ProctorSnapshotStorageKind,
+} from "@/lib/proctor-storage";
 
 export const dynamic = "force-dynamic";
+
+interface ProctorViolationEvent {
+  type?: string;
+  detail?: string;
+  details?: string;
+  timestamp?: string;
+  snapshot?: string | null;
+  hasSnapshot?: boolean;
+  [key: string]: unknown;
+}
+
+function getErrorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
 
 // 1. GET: Giáo viên lấy danh sách giám sát phòng thi thời gian thực
 export async function GET(
@@ -90,11 +108,11 @@ export async function GET(
     return NextResponse.json({
       ok: true,
       sessions: sessions.map((s) => {
-        let parsedEvents: any[] = [];
+        let parsedEvents: ProctorViolationEvent[] = [];
         try {
-          const rawEvents = JSON.parse(s.eventsLogJson || "[]");
+          const rawEvents: unknown = JSON.parse(s.eventsLogJson || "[]");
           if (Array.isArray(rawEvents)) {
-            parsedEvents = rawEvents.map((ev: any) => ({
+            parsedEvents = rawEvents.map((ev: ProctorViolationEvent) => ({
               ...ev,
               detail: ev.detail || ev.details || "Vi phạm quy chế phòng thi",
               details: ev.details || ev.detail || "Vi phạm quy chế phòng thi",
@@ -122,10 +140,10 @@ export async function GET(
         };
       }),
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Lỗi lấy danh sách proctoring:", err);
     return NextResponse.json(
-      { ok: false, error: "Lỗi tải dữ liệu phòng giám sát: " + err.message },
+      { ok: false, error: "Lỗi tải dữ liệu phòng giám sát: " + getErrorMessage(err) },
       { status: 500 }
     );
   }
@@ -186,7 +204,22 @@ export async function POST(
     }
 
     const rawText = await req.text();
-    let body: any = {};
+    let body: {
+      assignmentId?: string;
+      examId?: string;
+      currentQuestion?: number | string;
+      totalQuestions?: number | string;
+      timeLeftSeconds?: number | string;
+      violationsCount?: number | string;
+      integrityScore?: number | string;
+      cameraActive?: boolean;
+      snapshotBase64?: unknown;
+      violationType?: string;
+      violationDetail?: string;
+      violationDetails?: string;
+      eventType?: string;
+      status?: string;
+    } = {};
     try {
       body = rawText ? JSON.parse(rawText) : {};
     } catch {
@@ -233,6 +266,43 @@ export async function POST(
       return NextResponse.json({ ok: true, status: "OFFLINE" });
     }
 
+    let storedUrl: string | null = null;
+    let snapshotStorage: ProctorSnapshotStorageKind | null = null;
+
+    if (
+      snapshotBase64 !== undefined &&
+      snapshotBase64 !== null &&
+      snapshotBase64 !== ""
+    ) {
+      if (typeof snapshotBase64 !== "string") {
+        return NextResponse.json(
+          { ok: false, error: "Định dạng ảnh giám sát không hợp lệ." },
+          { status: 400 }
+        );
+      }
+
+      const snapshotResult = await storeProctorSnapshot({
+        snapshotBase64,
+        classroomId: targetClassroomId,
+        studentId,
+      });
+
+      if (!snapshotResult.ok) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: snapshotResult.reason,
+            error:
+              "Ảnh giám sát không hợp lệ hoặc vượt quá giới hạn dung lượng (tối đa 200KB).",
+          },
+          { status: 400 }
+        );
+      }
+
+      storedUrl = snapshotResult.url;
+      snapshotStorage = snapshotResult.storage;
+    }
+
     // Tìm các phiên giám sát hiện tại của học sinh trong lớp học này
     const existingSessions = await prisma.liveProctorSession.findMany({
       where: {
@@ -260,15 +330,15 @@ export async function POST(
         existing.status === "SUBMITTED" &&
         status === "ACTIVE");
 
-    let eventsLog: any[] = [];
+    let eventsLog: ProctorViolationEvent[] = [];
     if (existing && !(isSessionStart && existing.examId !== examId)) {
       try {
-        const parsed = JSON.parse(existing.eventsLogJson || "[]");
-        if (Array.isArray(parsed)) eventsLog = parsed;
+        const parsed: unknown = JSON.parse(existing.eventsLogJson || "[]");
+        if (Array.isArray(parsed)) eventsLog = parsed as ProctorViolationEvent[];
       } catch {}
     }
 
-    // Nếu có sự kiện vi phạm mới thì bổ sung vào nhật ký (lưu cả detail & details)
+    // Nếu có sự kiện vi phạm mới thì bổ sung vào nhật ký (lưu cả detail & details, KHÔNG lưu raw base64 cắt cụt)
     if (violationType) {
       const detailText =
         violationDetail || violationDetails || "Vi phạm quy chế phòng thi";
@@ -277,7 +347,8 @@ export async function POST(
         detail: detailText,
         details: detailText,
         timestamp: new Date().toISOString(),
-        snapshot: snapshotBase64 ? snapshotBase64.slice(0, 300) + "..." : null,
+        snapshot: snapshotStorage === "vercel-blob" ? storedUrl : null,
+        hasSnapshot: Boolean(storedUrl),
       });
       eventsLog = eventsLog.slice(0, 20);
     }
@@ -318,7 +389,7 @@ export async function POST(
           ...(isSessionStart
             ? { teacherAction: null, teacherMessage: null }
             : {}),
-          ...(snapshotBase64 ? { latestSnapshot: snapshotBase64 } : {}),
+          ...(storedUrl ? { latestSnapshot: storedUrl } : {}),
           eventsLogJson: JSON.stringify(eventsLog),
         },
       });
@@ -337,7 +408,7 @@ export async function POST(
           violationsCount: parsedViolations,
           integrityScore: parsedIntegrity,
           cameraActive: Boolean(cameraActive),
-          latestSnapshot: snapshotBase64 || null,
+          latestSnapshot: storedUrl,
           eventsLogJson: JSON.stringify(eventsLog),
           status,
           teacherAction: null,
@@ -352,10 +423,10 @@ export async function POST(
       teacherAction: session.teacherAction,
       teacherMessage: session.teacherMessage,
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Lỗi gửi proctoring heartbeat:", err);
     return NextResponse.json(
-      { ok: false, error: "Lỗi ghi nhận giám sát: " + err.message },
+      { ok: false, error: "Lỗi ghi nhận giám sát: " + getErrorMessage(err) },
       { status: 500 }
     );
   }
@@ -485,10 +556,10 @@ export async function PATCH(
       ok: true,
       session: updated,
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Lỗi gửi lệnh giáo viên:", err);
     return NextResponse.json(
-      { ok: false, error: "Lỗi phát lệnh giáo viên: " + err.message },
+      { ok: false, error: "Lỗi phát lệnh giáo viên: " + getErrorMessage(err) },
       { status: 500 }
     );
   }
@@ -536,10 +607,10 @@ export async function DELETE(
       ok: true,
       message: "Đã dọn dẹp sạch toàn bộ phiên giám sát của lớp học.",
     });
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Lỗi xóa proctoring:", err);
     return NextResponse.json(
-      { ok: false, error: "Lỗi xóa phiên giám sát: " + err.message },
+      { ok: false, error: "Lỗi xóa phiên giám sát: " + getErrorMessage(err) },
       { status: 500 }
     );
   }

@@ -351,7 +351,7 @@ export function parseChemicalSpecies(rawToken: string): ParsedSpecies | null {
   if (!cleaned) return null;
 
   // Strip optional leading stoichiometry coefficient (e.g., "3Fe3O4" -> "Fe3O4")
-  let token = cleaned.replace(/^\d+\s*(?=[A-Z(\[])/, "").trim();
+  const token = cleaned.replace(/^\d+\s*(?=[A-Z(\[])/, "").trim();
   if (!token) return null;
 
   let charge = 0;

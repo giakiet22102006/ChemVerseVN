@@ -5,6 +5,7 @@ import {
   generateSixDigitOtp,
   hashOtpCode,
   isValidGmailAddress,
+  isValidStandardEmail,
   normalizeGmail,
   OTP_EXPIRY_MINUTES,
 } from "@/lib/auth";
@@ -15,12 +16,12 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const rawEmail = String(body.email || "");
 
-    if (!isValidGmailAddress(rawEmail)) {
+    if (!isValidGmailAddress(rawEmail) && !isValidStandardEmail(rawEmail)) {
       return NextResponse.json(
         {
           ok: false,
           code: "GMAIL_REQUIRED",
-          error: "Vui lòng nhập đúng địa chỉ email đuôi @gmail.com đã đăng ký.",
+          error: "Vui lòng nhập đúng địa chỉ email hợp lệ đã đăng ký.",
         },
         { status: 400 }
       );

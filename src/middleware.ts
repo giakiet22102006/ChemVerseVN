@@ -5,6 +5,7 @@ import {
   SESSION_COOKIE_NAME,
   verifyChemSessionTokenEdge as verifyChemSessionToken,
 } from "@/lib/auth-shared";
+import { evaluateDistributedRateLimit, type RateLimitDecision } from "@/lib/redis";
 
 const PUBLIC_API_PREFIXES = [
   "/api/auth/google",
@@ -21,6 +22,7 @@ const PUBLIC_API_PREFIXES = [
   "/api/auth/session/stream",
   "/api/simulated-emails",
   "/api/contact",
+  "/api/health",
   "/api/mcp",
   "/api/v1",
 ];
@@ -87,18 +89,6 @@ const KNOWN_PREFIXES = [
   "/_next/",
 ];
 
-interface RateLimitBucket {
-  count: number;
-  resetAt: number;
-}
-
-interface RateLimitDecision {
-  allowed: boolean;
-  limit: number;
-  remaining: number;
-  resetSeconds: number;
-}
-
 const STRICT_POST_API_PREFIXES = [
   "/api/auth/login",
   "/api/auth/register",
@@ -109,16 +99,6 @@ const STRICT_POST_API_PREFIXES = [
   "/api/contact",
 ];
 
-const globalForRateLimit = globalThis as unknown as {
-  __chemverseRateLimitStore?: Map<string, RateLimitBucket>;
-};
-
-if (!globalForRateLimit.__chemverseRateLimitStore) {
-  globalForRateLimit.__chemverseRateLimitStore = new Map<string, RateLimitBucket>();
-}
-
-const rateLimitStore = globalForRateLimit.__chemverseRateLimitStore;
-
 function extractClientIp(req: NextRequest): string {
   const forwarded = req.headers.get("x-forwarded-for");
   if (forwarded) {
@@ -128,18 +108,7 @@ function extractClientIp(req: NextRequest): string {
   return req.headers.get("x-real-ip")?.trim() || "local-client";
 }
 
-function evaluateRateLimit(req: NextRequest, pathname: string): RateLimitDecision {
-  const now = Date.now();
-  const windowMs = 60_000;
-
-  if (rateLimitStore.size > 2000) {
-    for (const [key, bucket] of rateLimitStore.entries()) {
-      if (bucket.resetAt <= now) {
-        rateLimitStore.delete(key);
-      }
-    }
-  }
-
+async function evaluateRateLimit(req: NextRequest, pathname: string): Promise<RateLimitDecision> {
   const isStrictAuthPost =
     req.method === "POST" &&
     STRICT_POST_API_PREFIXES.some(
@@ -150,23 +119,11 @@ function evaluateRateLimit(req: NextRequest, pathname: string): RateLimitDecisio
   const ip = extractClientIp(req);
   const bucketKey = isStrictAuthPost ? `strict:${ip}:${pathname}` : `general:${ip}`;
 
-  let bucket = rateLimitStore.get(bucketKey);
-  if (!bucket || bucket.resetAt <= now) {
-    bucket = { count: 0, resetAt: now + windowMs };
-  }
-
-  bucket.count += 1;
-  rateLimitStore.set(bucketKey, bucket);
-
-  const remaining = Math.max(0, limit - bucket.count);
-  const resetSeconds = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
-
-  return {
-    allowed: bucket.count <= limit,
+  return evaluateDistributedRateLimit({
+    bucketKey,
     limit,
-    remaining,
-    resetSeconds,
-  };
+    windowSeconds: 60,
+  });
 }
 
 function isKnownRoute(pathname: string): boolean {
@@ -362,7 +319,7 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  const rateDecision = evaluateRateLimit(req, pathname);
+  const rateDecision = await evaluateRateLimit(req, pathname);
   if (!rateDecision.allowed) {
     const limitedRes = NextResponse.json(
       {
@@ -404,7 +361,8 @@ export async function middleware(req: NextRequest) {
             "Content-Type": "text/markdown; charset=utf-8",
             Vary: "Accept",
           },
-        })
+        }),
+        rateDecision
       );
     }
 
@@ -416,7 +374,8 @@ export async function middleware(req: NextRequest) {
             "Content-Type": "text/markdown; charset=utf-8",
             Vary: "Accept",
           },
-        })
+        }),
+        rateDecision
       );
     }
 
@@ -428,7 +387,8 @@ export async function middleware(req: NextRequest) {
             "Content-Type": "text/markdown; charset=utf-8",
             Vary: "Accept",
           },
-        })
+        }),
+        rateDecision
       );
     }
 
@@ -440,7 +400,8 @@ export async function middleware(req: NextRequest) {
             "Content-Type": "text/markdown; charset=utf-8",
             Vary: "Accept",
           },
-        })
+        }),
+        rateDecision
       );
     }
 
@@ -452,7 +413,8 @@ export async function middleware(req: NextRequest) {
             "Content-Type": "text/markdown; charset=utf-8",
             Vary: "Accept",
           },
-        })
+        }),
+        rateDecision
       );
     }
 
@@ -464,7 +426,8 @@ export async function middleware(req: NextRequest) {
             "Content-Type": "text/markdown; charset=utf-8",
             Vary: "Accept",
           },
-        })
+        }),
+        rateDecision
       );
     }
   }
