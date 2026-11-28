@@ -204,80 +204,64 @@ export async function resolveClassroomByIdOrCode(idOrCode: string) {
   });
 }
 
+export interface GradebookClassroomInput {
+  id: string;
+  name: string;
+  classCode: string;
+  grade: number;
+  textbookSeries: string;
+  members: Array<{
+    id: string;
+    studentId: string;
+    status: "PENDING" | "APPROVED";
+    joinedAt: Date;
+    student: {
+      id: string;
+      fullName: string;
+      email: string;
+      grade: number;
+      textbookSeries: string;
+    };
+  }>;
+  assignments: Array<{
+    id: string;
+    examId: string;
+    title: string;
+    dueDate: Date;
+    startTime: Date;
+    allowLateSubmission: boolean;
+    showAnswerAfterSubmit: boolean;
+    maxAttempts: number | null;
+    gradingMethod: string | null;
+    exam: {
+      id: string;
+      code: string;
+      title: string;
+      durationMinutes: number;
+      totalScore: number;
+    };
+  }>;
+}
+
+export interface GradebookSubmissionInput {
+  id: string;
+  userId: string;
+  examId: string;
+  part1Score: number;
+  part2Score: number;
+  part3Score: number;
+  totalScore: number;
+  timeSpentSeconds: number | null;
+  submittedAt: Date;
+}
+
 /**
- * Tính toán Bảng điểm chi tiết (Gradebook) & Bảng xếp hạng (Leaderboard) cho một lớp học
+ * Hàm thuần tính toán Gradebook & Bảng xếp hạng trong bộ nhớ từ dữ liệu lớp và Map bài nộp đã gom batch.
  */
-export async function computeClassroomGradebookAndRankings(
-  classroomId: string
-): Promise<ClassroomGradebookSummary | null> {
-  const classroom = await prisma.classroom.findUnique({
-    where: { id: classroomId },
-    include: {
-      members: {
-        include: {
-          student: {
-            select: {
-              id: true,
-              fullName: true,
-              email: true,
-              grade: true,
-              textbookSeries: true,
-            },
-          },
-        },
-        orderBy: { joinedAt: "asc" },
-      },
-      assignments: {
-        include: {
-          exam: {
-            select: {
-              id: true,
-              code: true,
-              title: true,
-              durationMinutes: true,
-              totalScore: true,
-            },
-          },
-        },
-        orderBy: { createdAt: "asc" },
-      },
-    },
-  });
-
-  if (!classroom) {
-    return null;
-  }
-
-  const studentIds = classroom.members.map((m) => m.studentId);
-  const examIds = Array.from(new Set(classroom.assignments.map((a) => a.examId)));
-
-  const submissions =
-    studentIds.length > 0 && examIds.length > 0
-      ? await prisma.examSubmission.findMany({
-          where: {
-            userId: { in: studentIds },
-            examId: { in: examIds },
-          },
-          orderBy: [
-            { totalScore: "desc" },
-            { timeSpentSeconds: "asc" },
-            { submittedAt: "desc" },
-          ],
-        })
-      : [];
-
-  // Gom danh sách bài nộp theo cặp (userId, examId) để chọn đúng theo gradingMethod ("HIGHEST" hoặc "LATEST")
-  const submissionsByKey = new Map<string, typeof submissions>();
-  for (const sub of submissions) {
-    const key = `${sub.userId}::${sub.examId}`;
-    const list = submissionsByKey.get(key);
-    if (list) {
-      list.push(sub);
-    } else {
-      submissionsByKey.set(key, [sub]);
-    }
-  }
-
+export function buildClassroomGradebookSummary(
+  classroom: GradebookClassroomInput,
+  submissionsByKey: Map<string, GradebookSubmissionInput[]>
+): ClassroomGradebookSummary {
   const totalAssignments = classroom.assignments.length;
 
   const rawRows: Omit<ClassroomStudentRow, "rank">[] = classroom.members.map((member) => {
@@ -374,7 +358,7 @@ export async function computeClassroomGradebookAndRankings(
 
   // Sort for ranking:
   // 1. Approved members before Pending members
-  // 2. Higher totalScoreSum (or averageScore)
+  // 2. Higher averageScore, then higher totalScoreSum
   // 3. More completedAssignments
   // 4. Less timeSpentSeconds
   rawRows.sort((a, b) => {
@@ -453,6 +437,133 @@ export async function computeClassroomGradebookAndRankings(
     })),
     students: rankedStudents,
   };
+}
+
+/**
+ * Tính toán Bảng điểm (Gradebook) & Bảng xếp hạng (Leaderboard) theo batch cho nhiều lớp học.
+ * Gom toàn bộ truy vấn về tối đa 2 query DB (O(1) thay vì O(N)) để loại bỏ lỗi N+1 Query.
+ */
+export async function computeClassroomGradebooksBatch(
+  classroomIds: string[]
+): Promise<Map<string, ClassroomGradebookSummary>> {
+  const uniqueIds = Array.from(new Set(classroomIds.filter(Boolean)));
+  const result = new Map<string, ClassroomGradebookSummary>();
+
+  if (uniqueIds.length === 0) {
+    return result;
+  }
+
+  // Query 1: Tải toàn bộ lớp học, thành viên và bài tập của tất cả classroomIds trong 1 batch
+  const classrooms = await prisma.classroom.findMany({
+    where: { id: { in: uniqueIds } },
+    include: {
+      members: {
+        include: {
+          student: {
+            select: {
+              id: true,
+              fullName: true,
+              email: true,
+              grade: true,
+              textbookSeries: true,
+            },
+          },
+        },
+        orderBy: { joinedAt: "asc" },
+      },
+      assignments: {
+        include: {
+          exam: {
+            select: {
+              id: true,
+              code: true,
+              title: true,
+              durationMinutes: true,
+              totalScore: true,
+            },
+          },
+        },
+        orderBy: { createdAt: "asc" },
+      },
+    },
+  });
+
+  if (classrooms.length === 0) {
+    return result;
+  }
+
+  // Thu thập tập studentId & examId duy nhất từ các lớp có cả thành viên lẫn bài tập
+  const studentIdSet = new Set<string>();
+  const examIdSet = new Set<string>();
+  for (const classroom of classrooms) {
+    if (classroom.members.length === 0 || classroom.assignments.length === 0) {
+      continue;
+    }
+    for (const member of classroom.members) {
+      studentIdSet.add(member.studentId);
+    }
+    for (const assignment of classroom.assignments) {
+      examIdSet.add(assignment.examId);
+    }
+  }
+
+  const studentIds = Array.from(studentIdSet);
+  const examIds = Array.from(examIdSet);
+
+  // Query 2: Tải 1 lần duy nhất toàn bộ bài nộp liên quan, chỉ select các cột điểm/thời gian (tránh tải answersJson)
+  const submissions: GradebookSubmissionInput[] =
+    studentIds.length > 0 && examIds.length > 0
+      ? await prisma.examSubmission.findMany({
+          where: {
+            userId: { in: studentIds },
+            examId: { in: examIds },
+          },
+          select: {
+            id: true,
+            userId: true,
+            examId: true,
+            part1Score: true,
+            part2Score: true,
+            part3Score: true,
+            totalScore: true,
+            timeSpentSeconds: true,
+            submittedAt: true,
+          },
+          orderBy: [
+            { totalScore: "desc" },
+            { timeSpentSeconds: "asc" },
+            { submittedAt: "desc" },
+          ],
+        })
+      : [];
+
+  // Gom danh sách bài nộp theo cặp (userId, examId) để chọn đúng theo gradingMethod ("HIGHEST" hoặc "LATEST")
+  const submissionsByKey = new Map<string, GradebookSubmissionInput[]>();
+  for (const sub of submissions) {
+    const key = `${sub.userId}::${sub.examId}`;
+    const list = submissionsByKey.get(key);
+    if (list) {
+      list.push(sub);
+    } else {
+      submissionsByKey.set(key, [sub]);
+    }
+  }
+
+  for (const classroom of classrooms) {
+    result.set(classroom.id, buildClassroomGradebookSummary(classroom, submissionsByKey));
+  }
+
+  return result;
+}
+
+/**
+ * Tính toán Bảng điểm chi tiết (Gradebook) & Bảng xếp hạng (Leaderboard) cho một lớp học
+ */
+export async function computeClassroomGradebookAndRankings(
+  classroomId: string
+): Promise<ClassroomGradebookSummary | null> {
+  const gradebooks = await computeClassroomGradebooksBatch([classroomId]);
+  return gradebooks.get(classroomId) ?? null;
 }
 
 /**
