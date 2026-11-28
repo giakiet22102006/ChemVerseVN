@@ -5,6 +5,8 @@ import {
   parseExamWithDeterministicRules,
 } from "../src/lib/exam-parser/smart-exam-parser";
 import {
+  buildClassroomGradebookSummary,
+  computeClassroomGradebooksBatch,
   selectSubmissionByGradingMethod,
   validateAnnouncementAttachmentUrl,
 } from "../src/lib/classroom-helpers";
@@ -172,4 +174,212 @@ test("validateAnnouncementAttachmentUrl rejects XSS schemes and accepts safe URL
 
   const emptyInput = validateAnnouncementAttachmentUrl("   ");
   assert.deepEqual(emptyInput, { ok: true, url: null });
+});
+
+test("computeClassroomGradebooksBatch short-circuits on empty input without DB queries", async () => {
+  const emptyMap = await computeClassroomGradebooksBatch([]);
+  assert.equal(emptyMap.size, 0);
+
+  const blankMap = await computeClassroomGradebooksBatch(["", ""]);
+  assert.equal(blankMap.size, 0);
+});
+
+test("buildClassroomGradebookSummary computes rankings accurately from a shared batched submission map", () => {
+  const dueDate = new Date("2026-11-25T10:00:00Z");
+  const startTime = new Date("2026-11-20T08:00:00Z");
+
+  const submissionsByKey = new Map([
+    [
+      "stu-a::exam-1",
+      [
+        {
+          id: "sub-a1",
+          userId: "stu-a",
+          examId: "exam-1",
+          part1Score: 4,
+          part2Score: 3,
+          part3Score: 2,
+          totalScore: 9.0,
+          timeSpentSeconds: 900,
+          submittedAt: new Date("2026-11-24T08:00:00Z"),
+        },
+        {
+          id: "sub-a2",
+          userId: "stu-a",
+          examId: "exam-1",
+          part1Score: 3,
+          part2Score: 2,
+          part3Score: 2,
+          totalScore: 7.0,
+          timeSpentSeconds: 600,
+          submittedAt: new Date("2026-11-26T08:00:00Z"), // late
+        },
+      ],
+    ],
+    [
+      "stu-b::exam-1",
+      [
+        {
+          id: "sub-b1",
+          userId: "stu-b",
+          examId: "exam-1",
+          part1Score: 4,
+          part2Score: 3,
+          part3Score: 2,
+          totalScore: 9.0,
+          timeSpentSeconds: 700,
+          submittedAt: new Date("2026-11-24T09:00:00Z"),
+        },
+      ],
+    ],
+    [
+      "stu-c::exam-1",
+      [
+        {
+          id: "sub-c1",
+          userId: "stu-c",
+          examId: "exam-1",
+          part1Score: 4,
+          part2Score: 4,
+          part3Score: 2,
+          totalScore: 10.0,
+          timeSpentSeconds: 500,
+          submittedAt: new Date("2026-11-24T07:00:00Z"),
+        },
+      ],
+    ],
+  ]);
+
+  const sharedMembers = [
+    {
+      id: "mem-a",
+      studentId: "stu-a",
+      status: "APPROVED" as const,
+      joinedAt: new Date("2026-11-01T00:00:00Z"),
+      student: {
+        id: "stu-a",
+        fullName: "Nguyen Van A",
+        email: "a@example.com",
+        grade: 12,
+        textbookSeries: "KNTT",
+      },
+    },
+    {
+      id: "mem-b",
+      studentId: "stu-b",
+      status: "APPROVED" as const,
+      joinedAt: new Date("2026-11-02T00:00:00Z"),
+      student: {
+        id: "stu-b",
+        fullName: "Tran Thi B",
+        email: "b@example.com",
+        grade: 12,
+        textbookSeries: "KNTT",
+      },
+    },
+    {
+      id: "mem-c",
+      studentId: "stu-c",
+      status: "PENDING" as const,
+      joinedAt: new Date("2026-11-03T00:00:00Z"),
+      student: {
+        id: "stu-c",
+        fullName: "Le Van C",
+        email: "c@example.com",
+        grade: 12,
+        textbookSeries: "KNTT",
+      },
+    },
+  ];
+
+  // Classroom 1 uses HIGHEST gradingMethod: stu-b (9.0 in 700s) beats stu-a (9.0 in 900s), both beat PENDING stu-c (10.0)
+  const highestSummary = buildClassroomGradebookSummary(
+    {
+      id: "cls-1",
+      name: "Hoa 12A1",
+      classCode: "HOA121",
+      grade: 12,
+      textbookSeries: "KNTT",
+      members: sharedMembers,
+      assignments: [
+        {
+          id: "asg-1",
+          examId: "exam-1",
+          title: "De 1",
+          dueDate,
+          startTime,
+          allowLateSubmission: true,
+          showAnswerAfterSubmit: true,
+          maxAttempts: 3,
+          gradingMethod: "HIGHEST",
+          exam: {
+            id: "exam-1",
+            code: "EX01",
+            title: "De thi 01",
+            durationMinutes: 50,
+            totalScore: 10,
+          },
+        },
+      ],
+    },
+    submissionsByKey
+  );
+
+  assert.deepEqual(
+    highestSummary.students.map((s) => ({ id: s.studentId, rank: s.rank, avg: s.averageScore })),
+    [
+      { id: "stu-b", rank: 1, avg: 9 },
+      { id: "stu-a", rank: 2, avg: 9 },
+      { id: "stu-c", rank: 3, avg: 10 },
+    ]
+  );
+  assert.equal(highestSummary.classAverageScore, 9);
+  assert.equal(highestSummary.approvedMembersCount, 2);
+  assert.equal(highestSummary.pendingMembersCount, 1);
+  assert.equal(highestSummary.students[1].assignmentGrades[0].attemptsCount, 2);
+  assert.equal(highestSummary.students[1].assignmentGrades[0].isLate, false);
+
+  // Classroom 2 shares the same submissionsByKey map but uses LATEST gradingMethod: stu-a gets late 7.0 attempt
+  const latestSummary = buildClassroomGradebookSummary(
+    {
+      id: "cls-2",
+      name: "Hoa 12A2",
+      classCode: "HOA122",
+      grade: 12,
+      textbookSeries: "KNTT",
+      members: sharedMembers,
+      assignments: [
+        {
+          id: "asg-2",
+          examId: "exam-1",
+          title: "De 1 (Latest)",
+          dueDate,
+          startTime,
+          allowLateSubmission: true,
+          showAnswerAfterSubmit: true,
+          maxAttempts: 3,
+          gradingMethod: "LATEST",
+          exam: {
+            id: "exam-1",
+            code: "EX01",
+            title: "De thi 01",
+            durationMinutes: 50,
+            totalScore: 10,
+          },
+        },
+      ],
+    },
+    submissionsByKey
+  );
+
+  assert.deepEqual(
+    latestSummary.students.map((s) => ({ id: s.studentId, rank: s.rank, avg: s.averageScore })),
+    [
+      { id: "stu-b", rank: 1, avg: 9 },
+      { id: "stu-a", rank: 2, avg: 7 },
+      { id: "stu-c", rank: 3, avg: 10 },
+    ]
+  );
+  assert.equal(latestSummary.classAverageScore, 8);
+  assert.equal(latestSummary.students[1].assignmentGrades[0].isLate, true);
 });

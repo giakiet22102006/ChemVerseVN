@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 import {
-  computeClassroomGradebookAndRankings,
+  computeClassroomGradebooksBatch,
   generateUniqueClassCode,
 } from "@/lib/classroom-helpers";
 import { TextbookSeries } from "@prisma/client";
@@ -125,42 +125,44 @@ export async function GET(req: NextRequest) {
       orderBy: { joinedAt: "desc" },
     });
 
-    const enrichedClassrooms = await Promise.all(
-      memberships.map(async (m) => {
-        const gradebook = await computeClassroomGradebookAndRankings(m.classroomId);
-        const myRow = gradebook?.students.find((s) => s.studentId === auth.user.id) || null;
-
-        return {
-          membershipId: m.id,
-          membershipStatus: m.status,
-          joinedAt: m.joinedAt.toISOString(),
-          id: m.classroom.id,
-          name: m.classroom.name,
-          classCode: m.classroom.classCode,
-          grade: m.classroom.grade,
-          textbookSeries: m.classroom.textbookSeries,
-          description: m.classroom.description,
-          isActive: m.classroom.isActive,
-          createdAt: m.classroom.createdAt.toISOString(),
-          teacher: m.classroom.teacher,
-          stats: {
-            totalMembers: m.classroom._count.members,
-            assignmentCount: m.classroom._count.assignments,
-            announcementCount: m.classroom._count.announcements,
-          },
-          myProgress: myRow
-            ? {
-                rank: myRow.rank,
-                totalStudents: gradebook?.students.length || 1,
-                completedAssignments: myRow.completedAssignments,
-                totalAssignments: myRow.totalAssignments,
-                completionRate: myRow.completionRate,
-                averageScore: myRow.averageScore,
-              }
-            : null,
-        };
-      })
+    const gradebooksByClassroomId = await computeClassroomGradebooksBatch(
+      memberships.map((m) => m.classroomId)
     );
+
+    const enrichedClassrooms = memberships.map((m) => {
+      const gradebook = gradebooksByClassroomId.get(m.classroomId) ?? null;
+      const myRow = gradebook?.students.find((s) => s.studentId === auth.user.id) || null;
+
+      return {
+        membershipId: m.id,
+        membershipStatus: m.status,
+        joinedAt: m.joinedAt.toISOString(),
+        id: m.classroom.id,
+        name: m.classroom.name,
+        classCode: m.classroom.classCode,
+        grade: m.classroom.grade,
+        textbookSeries: m.classroom.textbookSeries,
+        description: m.classroom.description,
+        isActive: m.classroom.isActive,
+        createdAt: m.classroom.createdAt.toISOString(),
+        teacher: m.classroom.teacher,
+        stats: {
+          totalMembers: m.classroom._count.members,
+          assignmentCount: m.classroom._count.assignments,
+          announcementCount: m.classroom._count.announcements,
+        },
+        myProgress: myRow
+          ? {
+              rank: myRow.rank,
+              totalStudents: gradebook?.students.length || 1,
+              completedAssignments: myRow.completedAssignments,
+              totalAssignments: myRow.totalAssignments,
+              completionRate: myRow.completionRate,
+              averageScore: myRow.averageScore,
+            }
+          : null,
+      };
+    });
 
     return NextResponse.json({
       ok: true,
