@@ -3,17 +3,10 @@
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import {
-  ArrowDownUp,
-  ArrowRight,
   BatteryCharging,
-  CheckCircle2,
   ChevronLeft,
   Droplets,
-  ExternalLink,
-  Flame,
   Info,
-  RefreshCw,
-  Search,
   Sparkles,
   Zap,
 } from "lucide-react";
@@ -51,7 +44,6 @@ export default function ChemReferencePage() {
     return null;
   });
   const [filterPrecipitatesOnly, setFilterPrecipitatesOnly] = useState(false);
-  const [solubilitySearch, setSolubilitySearch] = useState("");
 
   // State cho Quy tắc Alpha & Pin Galvani
   const [alphaCoupleA, setAlphaCoupleA] = useState<RedoxCouple>(
