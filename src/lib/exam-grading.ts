@@ -9,6 +9,8 @@
  * - Phần III (SHORT_ANSWER): 6 câu x 0.25đ = 1.5đ (hỗ trợ cả dấu "." và "," như 12.5 hoặc 12,5)
  */
 
+import { logStructuredEvent } from "./observability";
+
 export interface TrueFalseStatement {
   key: "a" | "b" | "c" | "d";
   text: string;
@@ -134,8 +136,8 @@ export interface FullGradingResult {
       isCorrect: boolean;
       score: number;
       maxScore: number;
-      userAnswer: any;
-      correctAnswer: any;
+      userAnswer: string | number | Record<string, boolean | null | undefined> | null;
+      correctAnswer: string | null;
       explanation: string;
       conservationMethod?: string | null;
       subResults?: Record<
@@ -251,7 +253,12 @@ export function gradeFullExam(
         try {
           const parsed = JSON.parse(q.statementsJson);
           if (Array.isArray(parsed)) statements = parsed;
-        } catch {}
+        } catch (err) {
+          logStructuredEvent("warn", "exam_grading_invalid_statements_json", {
+            questionId: q.id,
+            error: err instanceof Error ? err.message : String(err),
+          });
+        }
       }
       const userAnswersForQ = answers.part2?.[String(qNum)] ?? answers.part2?.[q.id] ?? {};
 
@@ -303,7 +310,7 @@ export function gradeFullExam(
         score,
         maxScore: 1.0,
         userAnswer: userAnswersForQ,
-        correctAnswer: statements.map((s) => ({ key: s.key, isTrue: s.isTrue })),
+        correctAnswer: statements.map((s) => `${s.key}:${s.isTrue ? "Đ" : "S"}`).join(", "),
         explanation: q.explanation,
         conservationMethod: q.conservationMethod,
         subResults,

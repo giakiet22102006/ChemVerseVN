@@ -6,6 +6,7 @@
  */
 
 import { recordDistributedSessionRevocation } from "@/lib/redis";
+import { logStructuredEvent } from "./observability";
 
 export type SessionRevokeReason =
   | "REVOKED_BY_NEW_DEVICE"
@@ -140,7 +141,11 @@ export function broadcastUserSessionRevocation(
           revokedSessionId: sid,
         });
       } catch (err) {
-        console.error("[ChemVerse SSE Hub] Error notifying session listener:", err);
+        logStructuredEvent("error", "sse_session_listener_notify_failed", {
+          userId,
+          sessionId: sid,
+          error: err instanceof Error ? err.message : String(err),
+        });
       }
     }
   }
