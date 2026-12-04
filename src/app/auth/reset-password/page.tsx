@@ -9,17 +9,13 @@ import {
   Clock,
   Eye,
   EyeOff,
-  Inbox,
   KeyRound,
   Loader2,
   Lock,
   RefreshCw,
   ShieldAlert,
 } from "lucide-react";
-import {
-  notifySimulatedGmailRefresh,
-  triggerOpenSimulatedGmail,
-} from "@/lib/client-device";
+import { notifySimulatedGmailRefresh } from "@/lib/client-device";
 
 function ResetPasswordContent() {
   const router = useRouter();

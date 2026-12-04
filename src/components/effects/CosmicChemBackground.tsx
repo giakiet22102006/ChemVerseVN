@@ -112,10 +112,7 @@ export function CosmicChemBackground() {
       });
     }
 
-    let time = 0;
-
     const render = () => {
-      time += 0.02;
       ctx.clearRect(0, 0, width, height);
 
       // 1. Interactive Cursor Nebula Glow

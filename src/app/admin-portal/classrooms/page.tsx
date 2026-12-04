@@ -3,19 +3,12 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  BookOpen,
-  Calendar,
   CheckCircle2,
   Copy,
   ExternalLink,
-  FileCheck2,
-  Filter,
   GraduationCap,
-  Megaphone,
   RefreshCw,
   Search,
-  Shield,
-  Users,
 } from "lucide-react";
 
 interface ClassroomAdminItem {
@@ -49,17 +42,21 @@ export default function AdminClassroomsPage() {
   const [filterGrade, setFilterGrade] = useState<string>("ALL");
   const [filterSeries, setFilterSeries] = useState<string>("ALL");
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchClassrooms = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const res = await fetch("/api/classrooms", { cache: "no-store" });
       const json = await res.json();
       if (json.ok) {
         setClassrooms(json.classrooms || []);
+      } else {
+        setLoadError(json.error || "Không thể tải danh sách lớp học.");
       }
-    } catch (e) {
-      console.error(e);
+    } catch {
+      setLoadError("Lỗi kết nối khi tải danh sách lớp học.");
     } finally {
       setLoading(false);
     }
@@ -227,7 +224,7 @@ export default function AdminClassroomsPage() {
             {filteredClassrooms.length === 0 ? (
               <tr>
                 <td colSpan={8} className="py-10 text-center text-slate-500">
-                  {loading ? "Đang tải dữ liệu lớp học..." : "Không tìm thấy lớp học nào phù hợp điều kiện lọc."}
+                  {loading ? "Đang tải dữ liệu lớp học..." : loadError || "Không tìm thấy lớp học nào phù hợp điều kiện lọc."}
                 </td>
               </tr>
             ) : (
@@ -242,7 +239,11 @@ export default function AdminClassroomsPage() {
                       title="Sao chép mã lớp"
                     >
                       <span>{cls.classCode}</span>
-                      <Copy className="w-3 h-3 text-slate-400 shrink-0" />
+                      {copiedCode === cls.classCode ? (
+                        <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
+                      ) : (
+                        <Copy className="w-3 h-3 text-slate-400 shrink-0" />
+                      )}
                     </button>
                   </td>
 

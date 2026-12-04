@@ -63,6 +63,7 @@ function SecurityLogsContent() {
   const [alertEmails, setAlertEmails] = useState<SimulatedEmailItem[]>([]);
   const [stats, setStats] = useState({ total: 0, revoked: 0, active: 0 });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Filters
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
@@ -85,9 +86,12 @@ function SecurityLogsContent() {
         setTokens(json.recentTokens || []);
         setAlertEmails(json.securityEmails || []);
         setStats(json.stats || { total: 0, revoked: 0, active: 0 });
+        setLoadError(null);
+      } else {
+        setLoadError(json.error || "Không thể tải nhật ký an ninh.");
       }
     } catch {
-      console.error("Lỗi tải nhật ký an ninh");
+      setLoadError("Lỗi kết nối khi tải nhật ký an ninh.");
     } finally {
       setLoading(false);
     }
@@ -101,6 +105,11 @@ function SecurityLogsContent() {
 
   return (
     <div className="space-y-6 min-w-0">
+      {loadError && (
+        <div className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/30 text-xs text-red-300">
+          {loadError}
+        </div>
+      )}
       {/* 1. HEADER CHÍNH */}
       <section className="p-6 rounded-3xl bg-[#0B1120]/90 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
