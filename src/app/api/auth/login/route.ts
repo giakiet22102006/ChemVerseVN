@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { SessionStatus, VerificationTokenType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { captureServerException } from "@/lib/observability";
 import {
   ChemUserRole,
   extractDeviceMetadata,
@@ -346,7 +347,7 @@ export async function POST(req: NextRequest) {
 
     return response;
   } catch (err) {
-    console.error("[POST /api/auth/login] Error:", err);
+    void captureServerException(err, { route: "POST /api/auth/login" });
     return NextResponse.json(
       { ok: false, code: "INTERNAL_ERROR", error: "Lỗi máy chủ khi xử lý đăng nhập." },
       { status: 500 }

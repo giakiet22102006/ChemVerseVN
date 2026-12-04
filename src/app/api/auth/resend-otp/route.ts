@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { VerificationTokenType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { captureServerException } from "@/lib/observability";
 import {
   generateSixDigitOtp,
   hashOtpCode,
@@ -141,7 +142,7 @@ export async function POST(req: NextRequest) {
 
     return response;
   } catch (err) {
-    console.error("[POST /api/auth/resend-otp] Error:", err);
+    void captureServerException(err, { route: "POST /api/auth/resend-otp" });
     return NextResponse.json(
       { ok: false, code: "INTERNAL_ERROR", error: "Lỗi máy chủ khi gửi lại mã OTP." },
       { status: 500 }

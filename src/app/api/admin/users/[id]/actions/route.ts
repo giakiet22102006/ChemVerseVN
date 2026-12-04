@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { SessionStatus, VerificationTokenType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { captureServerException } from "@/lib/observability";
 import {
   formatVietnamDateTime,
   generateSixDigitOtp,
@@ -302,7 +303,7 @@ export async function POST(
 
     return NextResponse.json({ ok: false, error: "Hành động không hợp lệ." }, { status: 400 });
   } catch (error) {
-    console.error("[POST /api/admin/users/[id]/actions] Error:", error);
+    void captureServerException(error, { route: "POST /api/admin/users/[id]/actions" });
     return NextResponse.json(
       { ok: false, error: "Lỗi máy chủ khi thực hiện hành động." },
       { status: 500 }

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { formatVietnamDateTime } from "@/lib/auth";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 import { broadcastUserSessionRevocation } from "@/lib/session-events";
+import { captureServerException } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 
@@ -185,7 +186,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: false, error: "Hành động không hợp lệ." }, { status: 400 });
   } catch (err) {
-    console.error("[POST /api/admin/security] Error:", err);
+    void captureServerException(err, { route: "POST /api/admin/security" });
     return NextResponse.json(
       { ok: false, error: "Lỗi máy chủ khi thực thi lệnh quản trị." },
       { status: 500 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 
@@ -117,10 +118,11 @@ export async function POST(req: NextRequest) {
       },
       message: `Đã đăng ký tham gia lớp "${classroom.name}" (Mã lớp: ${classroom.classCode}) thành công!`,
     });
-  } catch (error: any) {
-    console.error("[POST /api/classrooms/join] Error:", error);
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    void captureServerException(error, { route: "POST /api/classrooms/join" });
     return NextResponse.json(
-      { ok: false, error: "Không thể tham gia lớp học: " + error.message },
+      { ok: false, error: "Không thể tham gia lớp học: " + errMsg },
       { status: 500 }
     );
   }

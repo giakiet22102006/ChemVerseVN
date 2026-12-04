@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { SessionStatus, VerificationTokenType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { captureServerException } from "@/lib/observability";
 import {
   formatVietnamDateTime,
   isValidGmailAddress,
@@ -263,7 +264,7 @@ export async function POST(req: NextRequest) {
     response.cookies.delete(SESSION_COOKIE_NAME);
     return response;
   } catch (err) {
-    console.error("[POST /api/auth/reset-password] Error:", err);
+    void captureServerException(err, { route: "POST /api/auth/reset-password" });
     return NextResponse.json(
       { ok: false, code: "INTERNAL_ERROR", error: "Lỗi máy chủ khi đặt lại mật khẩu." },
       { status: 500 }

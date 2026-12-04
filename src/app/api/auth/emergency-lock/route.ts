@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { Prisma, SessionStatus, VerificationTokenType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { captureServerException } from "@/lib/observability";
 import {
   EmergencyLockPayload,
   formatVietnamDateTime,
@@ -248,7 +249,7 @@ export async function POST(req: NextRequest) {
     response.cookies.delete(SESSION_COOKIE_NAME);
     return response;
   } catch (err) {
-    console.error("[POST /api/auth/emergency-lock] Error:", err);
+    void captureServerException(err, { route: "POST /api/auth/emergency-lock" });
     return NextResponse.json(
       { ok: false, code: "INTERNAL_ERROR", error: "Lỗi máy chủ khi khóa khẩn cấp tài khoản." },
       { status: 500 }

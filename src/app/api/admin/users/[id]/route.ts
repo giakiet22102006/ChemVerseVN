@@ -3,6 +3,7 @@ import { Role, SessionStatus, TextbookSeries } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 import { broadcastUserSessionRevocation } from "@/lib/session-events";
+import { captureServerException } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 
@@ -85,7 +86,7 @@ export async function GET(
       recentSubmissions: user.examSubmissions,
     });
   } catch (error) {
-    console.error("[GET /api/admin/users/[id]] Error:", error);
+    void captureServerException(error, { route: "GET /api/admin/users/[id]" });
     return NextResponse.json(
       { ok: false, error: "Lỗi máy chủ khi lấy chi tiết người dùng." },
       { status: 500 }
@@ -215,7 +216,7 @@ export async function PUT(
       },
     });
   } catch (error) {
-    console.error("[PUT /api/admin/users/[id]] Error:", error);
+    void captureServerException(error, { route: "PUT /api/admin/users/[id]" });
     return NextResponse.json(
       { ok: false, error: "Lỗi máy chủ khi cập nhật thông tin người dùng." },
       { status: 500 }
@@ -275,7 +276,7 @@ export async function DELETE(
       message: `Đã xóa tài khoản ${user.fullName} (${user.email}) khỏi hệ thống.`,
     });
   } catch (error) {
-    console.error("[DELETE /api/admin/users/[id]] Error:", error);
+    void captureServerException(error, { route: "DELETE /api/admin/users/[id]" });
     return NextResponse.json(
       { ok: false, error: "Lỗi máy chủ khi xóa tài khoản." },
       { status: 500 }

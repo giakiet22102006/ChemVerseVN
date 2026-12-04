@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 
@@ -71,7 +73,7 @@ export async function GET(req: NextRequest) {
       recentSessions,
     });
   } catch (error) {
-    console.error("GET Teacher Profile Error:", error);
+    void captureServerException(error, { route: "GET /api/teacher/profile" });
     return NextResponse.json(
       { ok: false, error: "Lỗi tải hồ sơ giáo viên: " + (error as Error).message },
       { status: 500 }
@@ -87,7 +89,7 @@ export async function PATCH(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const updateData: Record<string, any> = {};
+    const updateData: Prisma.UserUpdateInput = {};
 
     if (body.fullName !== undefined) {
       if (typeof body.fullName !== "string" || body.fullName.trim().length < 2) {
@@ -152,7 +154,7 @@ export async function PATCH(req: NextRequest) {
       message: "Cập nhật hồ sơ giáo viên thành công!",
     });
   } catch (error) {
-    console.error("PATCH Teacher Profile Error:", error);
+    void captureServerException(error, { route: "PATCH /api/teacher/profile" });
     return NextResponse.json(
       { ok: false, error: "Lỗi cập nhật hồ sơ: " + (error as Error).message },
       { status: 400 }

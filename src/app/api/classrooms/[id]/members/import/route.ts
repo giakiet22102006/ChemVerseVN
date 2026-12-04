@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { ClassroomMemberStatus, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException } from "@/lib/observability";
 import { resolveClassroomByIdOrCode } from "@/lib/classroom-helpers";
 import {
   CsvImportRowIssue,
@@ -217,7 +218,7 @@ export async function POST(
       message: `Đã xử lý ${summary.totalRows} dòng: Tạo mới ${createdCount} tài khoản, ghép lớp ${linkedCount} học sinh có sẵn.`,
     });
   } catch (error: unknown) {
-    console.error("[POST /api/classrooms/[id]/members/import] Error:", error);
+    void captureServerException(error, { route: "POST /api/classrooms/[id]/members/import" });
     return NextResponse.json(
       { ok: false, error: "Lỗi máy chủ khi nhập danh sách học sinh từ CSV." },
       { status: 500 }

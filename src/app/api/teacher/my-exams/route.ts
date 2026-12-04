@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { TextbookSeries } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 
@@ -58,10 +59,11 @@ export async function GET(req: NextRequest) {
         createdAt: ex.createdAt.toISOString(),
       })),
     });
-  } catch (err: any) {
-    console.error("[GET /api/teacher/my-exams] Error:", err);
+  } catch (err: unknown) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    void captureServerException(err, { route: "GET /api/teacher/my-exams" });
     return NextResponse.json(
-      { ok: false, error: "Không thể tải danh sách đề thi: " + err.message },
+      { ok: false, error: "Không thể tải danh sách đề thi: " + errMsg },
       { status: 500 }
     );
   }
@@ -147,10 +149,11 @@ export async function POST(req: NextRequest) {
       },
       { status: 201 }
     );
-  } catch (err: any) {
-    console.error("[POST /api/teacher/my-exams] Error:", err);
+  } catch (err: unknown) {
+    const errMsg = err instanceof Error ? err.message : "Không xác định";
+    void captureServerException(err, { route: "POST /api/teacher/my-exams" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi khi khởi tạo đề thi mới: " + (err?.message || "Không xác định") },
+      { ok: false, error: "Lỗi khi khởi tạo đề thi mới: " + errMsg },
       { status: 500 }
     );
   }
@@ -203,10 +206,11 @@ export async function DELETE(req: NextRequest) {
       ok: true,
       message: "Đã xóa đề thi thành công.",
     });
-  } catch (err: any) {
-    console.error("[DELETE /api/teacher/my-exams] Error:", err);
+  } catch (err: unknown) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    void captureServerException(err, { route: "DELETE /api/teacher/my-exams" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi khi xóa đề thi: " + err.message },
+      { ok: false, error: "Lỗi khi xóa đề thi: " + errMsg },
       { status: 500 }
     );
   }
@@ -279,10 +283,11 @@ export async function PATCH(req: NextRequest) {
         durationMinutes: updatedExam.durationMinutes,
       },
     });
-  } catch (err: any) {
-    console.error("[PATCH /api/teacher/my-exams] Error:", err);
+  } catch (err: unknown) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    void captureServerException(err, { route: "PATCH /api/teacher/my-exams" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi cập nhật đề thi: " + err.message },
+      { ok: false, error: "Lỗi cập nhật đề thi: " + errMsg },
       { status: 500 }
     );
   }

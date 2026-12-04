@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException, logStructuredEvent } from "@/lib/observability";
 import {
   computeClassroomGradebookAndRankings,
   resolveClassroomByIdOrCode,
@@ -145,10 +147,11 @@ export async function GET(
         };
       }),
     });
-  } catch (error: any) {
-    console.error("[GET /api/classrooms/[id]/assignments] Error:", error);
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    void captureServerException(error, { route: "GET /api/classrooms/[id]/assignments" });
     return NextResponse.json(
-      { ok: false, error: "Không thể tải danh sách bài kiểm tra của lớp: " + error.message },
+      { ok: false, error: "Không thể tải danh sách bài kiểm tra của lớp: " + errMsg },
       { status: 500 }
     );
   }
@@ -285,10 +288,11 @@ export async function POST(
       },
       message: `Đã giao đề kiểm tra "${assignment.title}" cho lớp ${classroom.name}.`,
     });
-  } catch (error: any) {
-    console.error("[POST /api/classrooms/[id]/assignments] Error:", error);
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    void captureServerException(error, { route: "POST /api/classrooms/[id]/assignments" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi khi giao bài kiểm tra cho lớp: " + error.message },
+      { ok: false, error: "Lỗi khi giao bài kiểm tra cho lớp: " + errMsg },
       { status: 500 }
     );
   }
@@ -331,8 +335,11 @@ export async function DELETE(
       try {
         const body = await req.json();
         assignmentId = body.assignmentId || null;
-      } catch {
-        // Ignore
+      } catch (parseErr) {
+        logStructuredEvent("warn", "assignments_delete_body_parse_failed", {
+          route: "DELETE /api/classrooms/[id]/assignments",
+          error: parseErr instanceof Error ? parseErr.message : String(parseErr),
+        });
       }
     }
 
@@ -362,10 +369,11 @@ export async function DELETE(
       deletedId: assignmentId,
       message: "Đã xóa bài kiểm tra khỏi lớp học.",
     });
-  } catch (error: any) {
-    console.error("[DELETE /api/classrooms/[id]/assignments] Error:", error);
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    void captureServerException(error, { route: "DELETE /api/classrooms/[id]/assignments" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi khi xóa bài kiểm tra: " + error.message },
+      { ok: false, error: "Lỗi khi xóa bài kiểm tra: " + errMsg },
       { status: 500 }
     );
   }
@@ -431,7 +439,7 @@ export async function PATCH(
       );
     }
 
-    const updateData: any = {};
+    const updateData: Prisma.ClassroomAssignmentUpdateInput = {};
     if (dueDate) {
       const parsedDate = new Date(dueDate);
       if (isNaN(parsedDate.getTime())) {
@@ -471,10 +479,11 @@ export async function PATCH(
       assignment: updated,
       message: "Đã cập nhật hạn nộp và thông tin bài kiểm tra thành công.",
     });
-  } catch (error: any) {
-    console.error("[PATCH /api/classrooms/[id]/assignments] Error:", error);
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    void captureServerException(error, { route: "PATCH /api/classrooms/[id]/assignments" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi cập nhật bài kiểm tra: " + error.message },
+      { ok: false, error: "Lỗi cập nhật bài kiểm tra: " + errMsg },
       { status: 500 }
     );
   }

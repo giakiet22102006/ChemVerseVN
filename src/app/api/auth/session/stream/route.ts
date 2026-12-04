@@ -3,6 +3,7 @@ import { SESSION_COOKIE_NAME, verifyChemSessionToken } from "@/lib/auth";
 import { validateActiveChemSession } from "@/lib/session-guard";
 import { subscribeToSessionGuard } from "@/lib/session-events";
 import { checkDistributedSessionRevocation, isRedisConfigured } from "@/lib/redis";
+import { logStructuredEvent } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -61,8 +62,11 @@ export async function GET(req: NextRequest) {
         }
         try {
           controller.close();
-        } catch {
-          // ignore
+        } catch (err) {
+          logStructuredEvent("warn", "sse_controller_close_failed", {
+            route: "GET /api/auth/session/stream",
+            error: err instanceof Error ? err.message : String(err),
+          });
         }
       };
 
@@ -112,8 +116,12 @@ export async function GET(req: NextRequest) {
 
             sendEvent("session-revoked", distributedRevocation);
             closeCleanly();
-          } catch {
-            // fail-open: ignore transient Redis check error
+          } catch (err) {
+            // fail-open: log transient Redis check error
+            logStructuredEvent("warn", "sse_redis_revocation_check_failed", {
+              route: "GET /api/auth/session/stream",
+              error: err instanceof Error ? err.message : String(err),
+            });
           }
         }, 4000);
       }
@@ -131,8 +139,11 @@ export async function GET(req: NextRequest) {
             return;
           }
           sendEvent("heartbeat-ok", { ts: Date.now() });
-        } catch {
-          // ignore transient db read error
+        } catch (err) {
+          logStructuredEvent("warn", "sse_session_heartbeat_failed", {
+            route: "GET /api/auth/session/stream",
+            error: err instanceof Error ? err.message : String(err),
+          });
         }
       }, 3000);
 

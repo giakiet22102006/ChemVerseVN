@@ -6,6 +6,7 @@ import { formatVietnamDateTime, signEmergencyLockToken } from "@/lib/auth";
 import { buildNewDeviceAlertEmailHtml, dispatchChemVerseEmail } from "@/lib/mailer";
 import { broadcastUserSessionRevocation, buildConcurrentLoginAlertMessage } from "@/lib/session-events";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 
@@ -214,7 +215,9 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("[POST /api/admin/security/simulate-concurrent-login] Error:", error);
+    void captureServerException(error, {
+      route: "POST /api/admin/security/simulate-concurrent-login",
+    });
     return NextResponse.json(
       { ok: false, error: "Lỗi máy chủ khi thực hiện mô phỏng đăng nhập lạ." },
       { status: 500 }

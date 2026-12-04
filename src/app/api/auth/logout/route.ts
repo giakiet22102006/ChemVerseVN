@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { SessionStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { SESSION_COOKIE_NAME, verifyChemSessionToken } from "@/lib/auth";
+import { captureServerException } from "@/lib/observability";
 
 export async function POST(req: NextRequest) {
   try {
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
     response.cookies.delete(SESSION_COOKIE_NAME);
     return response;
   } catch (err) {
-    console.error("[POST /api/auth/logout] Error:", err);
+    void captureServerException(err, { route: "POST /api/auth/logout" });
     const response = NextResponse.json({ ok: true, message: "Đã xóa phiên cục bộ." });
     response.cookies.delete(SESSION_COOKIE_NAME);
     return response;

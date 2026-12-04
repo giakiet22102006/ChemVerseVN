@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { Prisma, Role, TextbookSeries, VerificationTokenType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { captureServerException } from "@/lib/observability";
 import {
   generateSixDigitOtp,
   hashOtpCode,
@@ -94,7 +95,7 @@ export async function GET(req: NextRequest) {
       total: users.length,
     });
   } catch (error) {
-    console.error("[GET /api/admin/users] Error:", error);
+    void captureServerException(error, { route: "GET /api/admin/users" });
     return NextResponse.json(
       { ok: false, error: "Lỗi máy chủ khi tải danh sách người dùng." },
       { status: 500 }
@@ -214,7 +215,7 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("[POST /api/admin/users] Error:", error);
+    void captureServerException(error, { route: "POST /api/admin/users" });
     return NextResponse.json(
       { ok: false, error: "Lỗi máy chủ khi tạo mới người dùng." },
       { status: 500 }

@@ -60,9 +60,10 @@ export async function GET(
       ok: true,
       lesson,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
     return NextResponse.json(
-      { ok: false, error: "Lỗi tải chi tiết bài học: " + error.message },
+      { ok: false, error: "Lỗi tải chi tiết bài học: " + errMsg },
       { status: 500 }
     );
   }

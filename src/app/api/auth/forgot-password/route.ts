@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { VerificationTokenType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { captureServerException } from "@/lib/observability";
 import {
   generateSixDigitOtp,
   hashOtpCode,
@@ -112,7 +113,7 @@ export async function POST(req: NextRequest) {
       redirectTo: `/auth/reset-password?email=${encodeURIComponent(user.email)}`,
     });
   } catch (err) {
-    console.error("[POST /api/auth/forgot-password] Error:", err);
+    void captureServerException(err, { route: "POST /api/auth/forgot-password" });
     return NextResponse.json(
       { ok: false, code: "INTERNAL_ERROR", error: "Lỗi máy chủ khi yêu cầu khôi phục mật khẩu." },
       { status: 500 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException, logStructuredEvent } from "@/lib/observability";
 import {
   gradeFullExam,
   normalizeIntegrityScore,
@@ -310,7 +311,11 @@ export async function POST(
           teacherMessage: null,
         },
       })
-      .catch((e) => console.error("Lỗi cập nhật LiveProctorSession khi nộp bài:", e));
+      .catch((e) =>
+        logStructuredEvent("error", "student_exam_submit_proctor_session_update_failed", {
+          error: e instanceof Error ? e.message : String(e),
+        })
+      );
 
     const canViewAnswers = isTeacherOrAdmin || showAnswerAfterSubmit;
     const responseGradingResult = canViewAnswers
@@ -343,7 +348,7 @@ export async function POST(
       remainingAttempts,
     });
   } catch (error) {
-    console.error("Lỗi nộp bài thi:", error);
+    void captureServerException(error, { route: "POST /api/student/exams/[id]/submit" });
     return NextResponse.json(
       { ok: false, error: "Lỗi xử lý bài nộp: " + (error as Error).message },
       { status: 500 }

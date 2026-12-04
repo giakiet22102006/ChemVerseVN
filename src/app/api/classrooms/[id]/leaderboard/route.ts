@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException } from "@/lib/observability";
 import {
   computeClassroomGradebookAndRankings,
   resolveClassroomByIdOrCode,
@@ -112,10 +113,11 @@ export async function GET(
       myRanking,
       leaderboard: leaderboardRows,
     });
-  } catch (error: any) {
-    console.error("[GET /api/classrooms/[id]/leaderboard] Error:", error);
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    void captureServerException(error, { route: "GET /api/classrooms/[id]/leaderboard" });
     return NextResponse.json(
-      { ok: false, error: "Không thể tải bảng xếp hạng lớp học: " + error.message },
+      { ok: false, error: "Không thể tải bảng xếp hạng lớp học: " + errMsg },
       { status: 500 }
     );
   }

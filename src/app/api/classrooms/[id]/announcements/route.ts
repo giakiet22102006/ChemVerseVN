@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException, logStructuredEvent } from "@/lib/observability";
 import {
   resolveClassroomByIdOrCode,
   validateAnnouncementAttachmentUrl,
@@ -107,10 +108,11 @@ export async function GET(
         };
       }),
     });
-  } catch (error: any) {
-    console.error("[GET /api/classrooms/[id]/announcements] Error:", error);
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    void captureServerException(error, { route: "GET /api/classrooms/[id]/announcements" });
     return NextResponse.json(
-      { ok: false, error: "Không thể tải bảng tin lớp học: " + error.message },
+      { ok: false, error: "Không thể tải bảng tin lớp học: " + errMsg },
       { status: 500 }
     );
   }
@@ -193,10 +195,11 @@ export async function POST(
       },
       message: "Đã đăng thông báo mới lên bảng tin lớp học.",
     });
-  } catch (error: any) {
-    console.error("[POST /api/classrooms/[id]/announcements] Error:", error);
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    void captureServerException(error, { route: "POST /api/classrooms/[id]/announcements" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi khi đăng thông báo: " + error.message },
+      { ok: false, error: "Lỗi khi đăng thông báo: " + errMsg },
       { status: 500 }
     );
   }
@@ -239,8 +242,11 @@ export async function DELETE(
       try {
         const body = await req.json();
         announcementId = body.announcementId || null;
-      } catch {
-        // Ignore
+      } catch (parseErr) {
+        logStructuredEvent("warn", "announcements_delete_body_parse_failed", {
+          route: "DELETE /api/classrooms/[id]/announcements",
+          error: parseErr instanceof Error ? parseErr.message : String(parseErr),
+        });
       }
     }
 
@@ -263,10 +269,11 @@ export async function DELETE(
       deletedId: announcementId,
       message: "Đã xóa thông báo khỏi bảng tin lớp học.",
     });
-  } catch (error: any) {
-    console.error("[DELETE /api/classrooms/[id]/announcements] Error:", error);
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    void captureServerException(error, { route: "DELETE /api/classrooms/[id]/announcements" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi khi xóa thông báo: " + error.message },
+      { ok: false, error: "Lỗi khi xóa thông báo: " + errMsg },
       { status: 500 }
     );
   }

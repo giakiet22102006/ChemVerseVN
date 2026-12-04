@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException, logStructuredEvent } from "@/lib/observability";
 import { gradeFullExam } from "@/lib/exam-grading";
 import {
   computeClassroomGradebookAndRankings,
@@ -90,21 +91,36 @@ export async function GET(
       let statements = null;
 
       if (q.optionsJson) {
-        try { options = JSON.parse(q.optionsJson); } catch {}
+        try {
+          options = JSON.parse(q.optionsJson);
+        } catch (parseErr) {
+          logStructuredEvent("warn", "assignment_question_options_parse_failed", {
+            questionId: q.id,
+            error: parseErr instanceof Error ? parseErr.message : String(parseErr),
+          });
+        }
       }
 
       if (q.statementsJson) {
         try {
-          const rawStatements = JSON.parse(q.statementsJson);
+          const rawStatements: unknown = JSON.parse(q.statementsJson);
           if (canViewAnswers) {
             statements = rawStatements;
-          } else {
-            statements = rawStatements.map((s: any) => ({
-              key: s.key,
-              text: s.text,
-            }));
+          } else if (Array.isArray(rawStatements)) {
+            statements = rawStatements.map((s) => {
+              const item = s as { key?: unknown; text?: unknown };
+              return {
+                key: item.key,
+                text: item.text,
+              };
+            });
           }
-        } catch {}
+        } catch (parseErr) {
+          logStructuredEvent("warn", "assignment_question_statements_parse_failed", {
+            questionId: q.id,
+            error: parseErr instanceof Error ? parseErr.message : String(parseErr),
+          });
+        }
       }
 
       if (canViewAnswers) {
@@ -155,10 +171,13 @@ export async function GET(
         },
       },
     });
-  } catch (error: any) {
-    console.error("[GET /api/classrooms/[id]/assignments/[assignmentId]] Error:", error);
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    void captureServerException(error, {
+      route: "GET /api/classrooms/[id]/assignments/[assignmentId]",
+    });
     return NextResponse.json(
-      { ok: false, error: "Không thể tải đề kiểm tra của lớp: " + error.message },
+      { ok: false, error: "Không thể tải đề kiểm tra của lớp: " + errMsg },
       { status: 500 }
     );
   }
@@ -321,10 +340,13 @@ export async function POST(
       myRanking,
       submittedAt: submission.submittedAt.toISOString(),
     });
-  } catch (error: any) {
-    console.error("[POST /api/classrooms/[id]/assignments/[assignmentId]] Error:", error);
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    void captureServerException(error, {
+      route: "POST /api/classrooms/[id]/assignments/[assignmentId]",
+    });
     return NextResponse.json(
-      { ok: false, error: "Lỗi khi nộp bài kiểm tra lớp học: " + error.message },
+      { ok: false, error: "Lỗi khi nộp bài kiểm tra lớp học: " + errMsg },
       { status: 500 }
     );
   }

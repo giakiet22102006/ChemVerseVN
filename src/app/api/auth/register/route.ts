@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { Role, TextbookSeries, VerificationTokenType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { captureServerException } from "@/lib/observability";
 import {
   generateSixDigitOtp,
   hashOtpCode,
@@ -197,7 +198,7 @@ export async function POST(req: NextRequest) {
 
     return response;
   } catch (err) {
-    console.error("[POST /api/auth/register] Error:", err);
+    void captureServerException(err, { route: "POST /api/auth/register" });
     return NextResponse.json(
       { ok: false, code: "INTERNAL_ERROR", error: "Lỗi máy chủ khi khởi tạo tài khoản." },
       { status: 500 }

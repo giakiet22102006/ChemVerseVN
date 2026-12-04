@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma, TextbookSeries } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 
@@ -113,7 +114,7 @@ export async function GET(req: NextRequest) {
       total: formattedExams.length,
     });
   } catch (error) {
-    console.error("[GET /api/admin/exams] Error:", error);
+    void captureServerException(error, { route: "GET /api/admin/exams" });
     return NextResponse.json(
       { ok: false, error: "Lỗi máy chủ khi lấy danh sách đề thi." },
       { status: 500 }
@@ -178,7 +179,7 @@ export async function POST(req: NextRequest) {
       editQuestionsUrl: `/teacher/questions?examId=${exam.id}`,
     });
   } catch (error) {
-    console.error("[POST /api/admin/exams] Error:", error);
+    void captureServerException(error, { route: "POST /api/admin/exams" });
     return NextResponse.json(
       { ok: false, error: "Lỗi máy chủ khi tạo đề thi." },
       { status: 500 }

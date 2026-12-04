@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { VerificationTokenType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { captureServerException } from "@/lib/observability";
 import {
   isValidGmailAddress,
   MAX_OTP_ATTEMPTS,
@@ -189,7 +190,7 @@ export async function POST(req: NextRequest) {
     response.cookies.delete(SIM_REG_COOKIE_NAME);
     return response;
   } catch (err) {
-    console.error("[POST /api/auth/verify-email] Error:", err);
+    void captureServerException(err, { route: "POST /api/auth/verify-email" });
     return NextResponse.json(
       { ok: false, code: "INTERNAL_ERROR", error: "Lỗi máy chủ khi xác thực mã OTP." },
       { status: 500 }
