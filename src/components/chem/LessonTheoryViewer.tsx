@@ -15,9 +15,7 @@ import {
   Eye,
   CheckCircle2,
   Bookmark,
-  Layers,
   ArrowRight,
-  Maximize2,
 } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 
@@ -37,8 +35,8 @@ interface SectionData {
 
 export function LessonTheoryViewer({
   contentMarkdown,
-  topicTitle,
-  durationMinutes = 45,
+  topicTitle: _topicTitle,
+  durationMinutes: _durationMinutes = 45,
   onNavigateToSimulation,
   onNavigateToQuiz,
 }: LessonTheoryViewerProps) {
@@ -104,7 +102,7 @@ export function LessonTheoryViewer({
   };
 
   // Determine section icon by keywords
-  const getSectionIcon = (title: string, index: number) => {
+  const getSectionIcon = (title: string) => {
     const t = title.toLowerCase();
     if (t.includes("cấu tạo") || t.includes("nguyên tử") || t.includes("phân tử") || t.includes("đồng phân")) {
       return <Atom className="w-5 h-5 text-cyan-400" />;
@@ -379,7 +377,7 @@ export function LessonTheoryViewer({
               <div className="p-5 sm:p-6 border-b border-slate-800/80 flex items-center justify-between gap-4 bg-slate-950/40">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700/80 flex items-center justify-center shrink-0 shadow-inner">
-                    {getSectionIcon(section.title, idx)}
+                    {getSectionIcon(section.title)}
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">

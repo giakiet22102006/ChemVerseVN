@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useId, useState } from "react";
-import { Droplet, FlaskConical, Gauge, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 
 export interface TitrationProgressBarProps {
   answeredCount: number;
