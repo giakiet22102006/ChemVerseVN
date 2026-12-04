@@ -1,87 +1,69 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import Link from "next/link";
-import {
-  Award,
-  BookOpen,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  ExternalLink,
-  Eye,
-  FileCheck2,
-  GraduationCap,
-  KeyRound,
-  Megaphone,
-  Play,
-  RefreshCw,
-  Trophy,
-  Users,
-} from "lucide-react";
-import { ChemFormula } from "@/components/chem/ChemFormula";
+import React, { useCallback, useEffect, useState } from "react";
+import { GraduationCap, KeyRound, RefreshCw, Trophy, Users } from "lucide-react";
+import { ClassroomTabsPanel } from "./_components/ClassroomTabsPanel";
+import type {
+  ClassroomDetailResponse,
+  ClassroomSummary,
+  ClassroomTab,
+} from "./_components/types";
 
 export default function StudentClassroomsPage() {
-  const [classrooms, setClassrooms] = useState<any[]>([]);
+  const [classrooms, setClassrooms] = useState<ClassroomSummary[]>([]);
   const [selectedClassroomId, setSelectedClassroomId] = useState<string | null>(null);
-  const [detailData, setDetailData] = useState<any | null>(null);
+  const [detailData, setDetailData] = useState<ClassroomDetailResponse | null>(null);
   const [loadingList, setLoadingList] = useState(true);
-  const [loadingDetail, setLoadingDetail] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<"ASSIGNMENTS" | "ANNOUNCEMENTS" | "LEADERBOARD">(
-    "ASSIGNMENTS"
-  );
-
-  // Join classroom form state
+  const [activeTab, setActiveTab] = useState<ClassroomTab>("ASSIGNMENTS");
   const [joinCode, setJoinCode] = useState("");
   const [joining, setJoining] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
     null
   );
 
-  const fetchMyClassrooms = async (keepSelection = true) => {
+  const fetchMyClassrooms = useCallback(async (keepSelection = true) => {
     setLoadingList(true);
     try {
       const res = await fetch("/api/classrooms", { cache: "no-store" });
-      const json = await res.json();
+      const json: { ok?: boolean; classrooms?: ClassroomSummary[] } = await res.json();
       if (json.ok) {
         const list = json.classrooms || [];
         setClassrooms(list);
-        if (list.length > 0 && (!keepSelection || !selectedClassroomId)) {
-          setSelectedClassroomId(list[0].id);
-        }
+        setSelectedClassroomId((prev) => {
+          if (list.length === 0) return null;
+          if (keepSelection && prev) return prev;
+          return list[0].id;
+        });
       }
-    } catch (e) {
-      console.error(e);
+    } catch {
+      setFeedback({ type: "error", text: "Không thể đồng bộ danh sách lớp học lúc này." });
     } finally {
       setLoadingList(false);
     }
-  };
+  }, []);
 
-  const fetchClassroomDetail = async (id: string) => {
-    setLoadingDetail(true);
+  const fetchClassroomDetail = useCallback(async (id: string) => {
     try {
       const res = await fetch(`/api/classrooms/${id}`, { cache: "no-store" });
-      const json = await res.json();
+      const json: ClassroomDetailResponse = await res.json();
       if (json.ok) {
         setDetailData(json);
       }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoadingDetail(false);
+    } catch {
+      setFeedback({ type: "error", text: "Không thể tải chi tiết lớp học đã chọn." });
     }
-  };
-
-  useEffect(() => {
-    fetchMyClassrooms(false);
   }, []);
 
   useEffect(() => {
+    void fetchMyClassrooms(false);
+  }, [fetchMyClassrooms]);
+
+  useEffect(() => {
     if (selectedClassroomId) {
-      fetchClassroomDetail(selectedClassroomId);
+      void fetchClassroomDetail(selectedClassroomId);
     }
-  }, [selectedClassroomId]);
+  }, [selectedClassroomId, fetchClassroomDetail]);
 
   const handleJoinClassroom = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,7 +84,12 @@ export default function StudentClassroomsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ classCode: cleaned }),
       });
-      const json = await res.json();
+      const json: {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+        classroom?: { id?: string };
+      } = await res.json();
       if (json.ok) {
         setFeedback({
           type: "success",
@@ -119,10 +106,11 @@ export default function StudentClassroomsPage() {
           text: json.error || "Không thể tham gia lớp học.",
         });
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Lỗi không xác định";
       setFeedback({
         type: "error",
-        text: "Lỗi kết nối máy chủ: " + err.message,
+        text: "Lỗi kết nối máy chủ: " + message,
       });
     } finally {
       setJoining(false);
@@ -138,7 +126,6 @@ export default function StudentClassroomsPage() {
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pb-24 space-y-8">
-      {/* HEADER & FORM NHẬP MÃ LỚP 6 KÝ TỰ */}
       <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-[#00F5D4]/35 space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
@@ -154,7 +141,6 @@ export default function StudentClassroomsPage() {
             </p>
           </div>
 
-          {/* Form nhập mã lớp (classCode) */}
           <form
             onSubmit={handleJoinClassroom}
             className="w-full sm:w-auto sm:min-w-[320px] p-4 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-3"
@@ -195,7 +181,6 @@ export default function StudentClassroomsPage() {
         </div>
       </section>
 
-      {/* DANH SÁCH LỚP ĐANG THEO HỌC */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
@@ -205,8 +190,8 @@ export default function StudentClassroomsPage() {
           <button
             type="button"
             onClick={() => {
-              fetchMyClassrooms(true);
-              if (selectedClassroomId) fetchClassroomDetail(selectedClassroomId);
+              void fetchMyClassrooms(true);
+              if (selectedClassroomId) void fetchClassroomDetail(selectedClassroomId);
             }}
             className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs text-slate-300 flex items-center gap-1.5 cursor-pointer"
           >
@@ -256,7 +241,9 @@ export default function StudentClassroomsPage() {
 
                     {cls.myProgress && (
                       <div className="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-right shrink-0">
-                        <div className="text-[10px] text-amber-300 font-semibold whitespace-nowrap">Thứ hạng lớp</div>
+                        <div className="text-[10px] text-amber-300 font-semibold whitespace-nowrap">
+                          Thứ hạng lớp
+                        </div>
                         <div className="text-sm font-black text-amber-400 whitespace-nowrap">
                           Hạng #{cls.myProgress.rank}/{cls.myProgress.totalStudents}
                         </div>
@@ -295,10 +282,8 @@ export default function StudentClassroomsPage() {
         )}
       </section>
 
-      {/* CHI TIẾT LỚP HỌC ĐANG CHỌN */}
       {selectedClassroomId && detailData?.classroom && (
         <section className="lab-glass-card rounded-3xl p-6 border border-slate-800 space-y-6">
-          {/* Header chi tiết lớp + Thẻ thứ hạng cá nhân */}
           <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-slate-800">
             <div className="space-y-1">
               <div className="flex items-center gap-2 flex-wrap">
@@ -306,7 +291,11 @@ export default function StudentClassroomsPage() {
                   {detailData.classroom.classCode}
                 </span>
                 <span className="text-xs text-slate-400">
-                  Giáo viên: <strong className="text-purple-300">{detailData.classroom.teacher?.fullName}</strong> ({detailData.classroom.teacher?.email})
+                  Giáo viên:{" "}
+                  <strong className="text-purple-300">
+                    {detailData.classroom.teacher?.fullName}
+                  </strong>{" "}
+                  ({detailData.classroom.teacher?.email})
                 </span>
               </div>
               <h2 className="text-xl font-black text-white">{detailData.classroom.name}</h2>
@@ -333,278 +322,17 @@ export default function StudentClassroomsPage() {
             )}
           </div>
 
-          {/* TABS TRONG LỚP HỌC CỦA HỌC SINH */}
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab("ASSIGNMENTS")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
-                activeTab === "ASSIGNMENTS"
-                  ? "bg-[#00F5D4] text-slate-950"
-                  : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800"
-              }`}
-            >
-              <FileCheck2 className="w-4 h-4" />
-              <span>Bài Tập &amp; Đề Kiểm Tra Được Giao ({detailData.assignments?.length || 0})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("ANNOUNCEMENTS")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
-                activeTab === "ANNOUNCEMENTS"
-                  ? "bg-[#00F5D4] text-slate-950"
-                  : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800"
-              }`}
-            >
-              <Megaphone className="w-4 h-4" />
-              <span>Bảng Tin &amp; Thông Báo Giáo Viên ({detailData.announcements?.length || 0})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("LEADERBOARD")}
-              className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
-                activeTab === "LEADERBOARD"
-                  ? "bg-[#00F5D4] text-slate-950"
-                  : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800"
-              }`}
-            >
-              <Trophy className="w-4 h-4" />
-              <span>Bảng Xếp Hạng Lớp Học ({detailData.leaderboard?.length || 0})</span>
-            </button>
-          </div>
-
-          {/* 1. TAB BÀI TẬP / ĐỀ KIỂM TRA ĐƯỢC GIAO */}
-          {activeTab === "ASSIGNMENTS" && (
-            <div className="space-y-4">
-              {detailData.assignments?.length === 0 ? (
-                <div className="p-8 rounded-2xl bg-slate-900/50 border border-slate-800 text-center text-xs text-slate-400">
-                  Giáo viên chưa giao bài kiểm tra nào cho lớp học này.
-                </div>
-              ) : (
-                detailData.assignments?.map((asg: any) => {
-                  const sub = asg.mySubmission;
-                  const isSubmitted = sub?.submitted;
-                  const maxAttempts = asg.maxAttempts ?? 1;
-                  const attemptsCount = asg.myAttemptsCount ?? (isSubmitted ? 1 : 0);
-                  const canRetake = asg.canRetake ?? (maxAttempts === 0 || attemptsCount < maxAttempts);
-                  const remainingAttempts = asg.remainingAttempts ?? (maxAttempts === 0 ? null : Math.max(0, maxAttempts - attemptsCount));
-
-                  return (
-                    <div
-                      key={asg.id}
-                      className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition space-y-4"
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-mono font-bold">
-                              {asg.exam?.code}
-                            </span>
-                            <span className="text-xs text-slate-400">
-                              {asg.exam?.questionCount} câu • Thời gian: {asg.exam?.durationMinutes} phút
-                            </span>
-                            {isSubmitted ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold">
-                                <CheckCircle2 className="w-3 h-3" /> Điểm cao nhất: {sub.totalScore?.toFixed(2)}/10 đ
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 text-[11px] font-bold">
-                                <Clock className="w-3 h-3" /> Chưa làm bài
-                              </span>
-                            )}
-
-                            {maxAttempts === 1 ? (
-                              <span className="px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[10px] font-bold">
-                                Chỉ làm 1 lần {isSubmitted ? "(Đã hoàn thành)" : ""}
-                              </span>
-                            ) : maxAttempts === 0 ? (
-                              <span className="px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 border border-blue-500/30 text-[10px] font-bold">
-                                Làm lại tự do {attemptsCount > 0 ? `(Đã làm ${attemptsCount} lần)` : ""}
-                              </span>
-                            ) : (
-                              <span className="px-2 py-0.5 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30 text-[10px] font-bold">
-                                Đã làm {attemptsCount}/{maxAttempts} lần {canRetake ? `(Còn ${remainingAttempts} lượt)` : "(Hết lượt)"}
-                              </span>
-                            )}
-                          </div>
-                          <h3 className="text-base font-bold text-white">{asg.title}</h3>
-                          <p className="text-xs text-slate-300">{asg.instructions}</p>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <Link
-                            href={`/student/exam/${asg.examId}?classroomId=${detailData?.classroom?.id || selectedClassroomId}`}
-                            className={`px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition ${
-                              !canRetake && isSubmitted
-                                ? "bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-700"
-                                : "bg-gradient-to-r from-[#00F5D4] to-cyan-400 text-slate-950 shadow-md shadow-[#00F5D4]/15 hover:brightness-110"
-                            }`}
-                          >
-                            {!canRetake && isSubmitted ? (
-                              <>
-                                <Eye className="w-3.5 h-3.5" />
-                                <span>Xem Lại Bài &amp; Lời Giải</span>
-                              </>
-                            ) : isSubmitted ? (
-                              <>
-                                <Play className="w-3.5 h-3.5 fill-current" />
-                                <span>Làm Lại Lần {attemptsCount + 1} {remainingAttempts !== null ? `(Còn ${remainingAttempts} lượt)` : ""}</span>
-                              </>
-                            ) : (
-                              <>
-                                <Play className="w-3.5 h-3.5 fill-current" />
-                                <span>Vào Làm Bài Kiểm Tra</span>
-                              </>
-                            )}
-                          </Link>
-                        </div>
-                      </div>
-
-                      {isSubmitted && (
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-slate-950/80 border border-slate-800/80 text-xs">
-                          <div>
-                            <span className="text-slate-400 block">Tổng điểm đạt được:</span>
-                            <strong className="text-base font-black text-[#00F5D4]">
-                              {sub.totalScore?.toFixed(2)} / 10
-                            </strong>
-                          </div>
-                          <div>
-                            <span className="text-slate-400 block">Phần I (Trắc nghiệm):</span>
-                            <strong className="text-white">{sub.part1Score?.toFixed(2)} / 4.5 đ</strong>
-                          </div>
-                          <div>
-                            <span className="text-slate-400 block">Phần II (Đúng/Sai):</span>
-                            <strong className="text-white">{sub.part2Score?.toFixed(2)} / 4.0 đ</strong>
-                          </div>
-                          <div>
-                            <span className="text-slate-400 block">Phần III (Trả lời ngắn):</span>
-                            <strong className="text-white">{sub.part3Score?.toFixed(2)} / 1.5 đ</strong>
-                          </div>
-                        </div>
-                      )}
-
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs text-slate-400">
-                        <span className="flex items-center gap-1.5">
-                          <Calendar className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
-                          <span>
-                            Hạn nộp bài:{" "}
-                            <strong className="text-slate-200">
-                              {new Date(asg.dueDate).toLocaleString("vi-VN")}
-                            </strong>
-                          </span>
-                        </span>
-                        <span>
-                          Số học sinh trong lớp đã nộp:{" "}
-                          <strong className="text-white">
-                            {asg.submittedStudentsCount}/{asg.totalStudentsCount}
-                          </strong>
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          )}
-
-          {/* 2. TAB BẢNG TIN & THÔNG BÁO CỦA GIÁO VIÊN */}
-          {activeTab === "ANNOUNCEMENTS" && (
-            <div className="space-y-4">
-              {detailData.announcements?.length === 0 ? (
-                <div className="p-8 rounded-2xl bg-slate-900/50 border border-slate-800 text-center text-xs text-slate-400">
-                  Chưa có thông báo nào từ giáo viên.
-                </div>
-              ) : (
-                detailData.announcements?.map((ann: any) => (
-                  <div
-                    key={ann.id}
-                    className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="text-xs font-bold text-purple-300">
-                        {ann.author?.fullName || detailData.classroom.teacher?.fullName}
-                      </div>
-                      <div className="text-[11px] text-slate-400">
-                        {new Date(ann.createdAt).toLocaleString("vi-VN")}
-                      </div>
-                    </div>
-
-                    <div className="text-xs sm:text-sm text-slate-200 leading-relaxed whitespace-pre-line">
-                      <ChemFormula content={ann.content} />
-                    </div>
-
-                    {ann.attachmentUrl && (
-                      <div className="pt-2">
-                        <Link
-                          href={ann.attachmentUrl}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#00F5D4]/10 border border-[#00F5D4]/30 text-[#00F5D4] text-xs font-semibold hover:bg-[#00F5D4]/20 transition"
-                        >
-                          <BookOpen className="w-3.5 h-3.5" />
-                          <span>Xem Tài Liệu / Công Cụ Học Tập Đính Kèm</span>
-                          <ExternalLink className="w-3 h-3" />
-                        </Link>
-                      </div>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-
-          {/* 3. TAB BẢNG XẾP HẠNG LỚP HỌC */}
-          {activeTab === "LEADERBOARD" && (
-            <div className="overflow-x-auto rounded-2xl border border-slate-800">
-              <table className="w-full min-w-[580px] text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-slate-950/90 text-slate-400 border-b border-slate-800">
-                    <th className="py-3 px-4 whitespace-nowrap">Thứ Hạng</th>
-                    <th className="py-3 px-4">Học Sinh</th>
-                    <th className="py-3 px-4 whitespace-nowrap">Số Bài Đã Hoàn Thành</th>
-                    <th className="py-3 px-4 whitespace-nowrap">Điểm Cao Nhất</th>
-                    <th className="py-3 px-4 whitespace-nowrap">Điểm Trung Bình Lớp</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/70 bg-slate-900/60">
-                  {detailData.leaderboard?.map((row: any) => {
-                    const isMe = detailData.myRanking?.studentId === row.studentId;
-                    return (
-                      <tr
-                        key={row.studentId}
-                        className={`transition ${
-                          isMe ? "bg-[#00F5D4]/10 border-l-2 border-l-[#00F5D4]" : "hover:bg-slate-800/40"
-                        }`}
-                      >
-                        <td className="py-3 px-4 font-black text-amber-400 text-sm whitespace-nowrap">
-                          #{row.rank}
-                        </td>
-                        <td className="py-3 px-4">
-                          <div className="font-bold text-white flex items-center gap-2">
-                            <span>{row.fullName}</span>
-                            {isMe && (
-                              <span className="px-2 py-0.5 rounded bg-[#00F5D4] text-slate-950 text-[10px] font-black shrink-0 whitespace-nowrap">
-                                Bạn
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-3 px-4 text-slate-300 font-semibold whitespace-nowrap">
-                          {row.completedAssignments}/{row.totalAssignments} bài ({row.completionRate}%)
-                        </td>
-                        <td className="py-3 px-4 text-slate-200 font-bold whitespace-nowrap">
-                          {row.highestScore.toFixed(2)} đ
-                        </td>
-                        <td className="py-3 px-4 font-black text-base text-[#00F5D4] whitespace-nowrap">
-                          {row.averageScore.toFixed(2)} đ
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <ClassroomTabsPanel
+            classroomId={detailData.classroom.id || selectedClassroomId}
+            teacherFullName={detailData.classroom.teacher?.fullName}
+            myStudentId={detailData.myRanking?.studentId}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+            assignments={detailData.assignments || []}
+            announcements={detailData.announcements || []}
+            leaderboard={detailData.leaderboard || []}
+            variant="overview"
+          />
         </section>
       )}
     </main>

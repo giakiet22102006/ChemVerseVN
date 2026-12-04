@@ -7,17 +7,12 @@ import {
   Clock,
   Award,
   ArrowRight,
-  Sparkles,
-  BookOpen,
-  Calendar,
   AlertCircle,
   FlaskConical,
   Printer,
   Share2,
   Search,
   Check,
-  Filter,
-  GraduationCap,
 } from "lucide-react";
 import { ExamExportModal, ExamForExport } from "@/components/exam/ExamExportModal";
 

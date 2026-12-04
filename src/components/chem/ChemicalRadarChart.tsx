@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Sparkles, Award, TrendingUp, AlertTriangle } from "lucide-react";
+import { Sparkles, Award } from "lucide-react";
 
 export interface ChemicalCompetencies {
   iupacTheory: number;       // Lý thuyết Danh pháp IUPAC (0 - 100)
