@@ -1,7 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Terminal, Code, Cpu, BookOpen, Layers, ArrowRight, ExternalLink, Sparkles, ShieldCheck, Box } from "lucide-react";
+import { Terminal, Code, Cpu, BookOpen, ExternalLink, ShieldCheck, Box } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Tài Liệu Nhà Phát Triển, REST API v1, CLI Tool & MCP Server",

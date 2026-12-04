@@ -16,9 +16,40 @@ import {
 import { collectClientDeviceInfo } from "@/lib/client-device";
 import { useSessionGuard } from "@/components/security/SessionGuardProvider";
 
+interface GoogleTokenResponse {
+  access_token?: string;
+  error?: string;
+  error_description?: string;
+}
+
+interface GoogleOAuth2Client {
+  requestAccessToken: (overrideConfig?: { prompt?: string }) => void;
+}
+
+interface GoogleIdentityNamespace {
+  accounts?: {
+    oauth2?: {
+      initTokenClient: (config: {
+        client_id: string;
+        scope: string;
+        callback: (tokenResponse: GoogleTokenResponse) => void | Promise<void>;
+      }) => GoogleOAuth2Client;
+    };
+  };
+}
+
+interface GoogleAuthApiResponse {
+  ok?: boolean;
+  error?: string;
+  redirectTo?: string;
+  user?: {
+    role?: string;
+  };
+}
+
 declare global {
   interface Window {
-    google?: any;
+    google?: GoogleIdentityNamespace;
   }
 }
 
@@ -107,7 +138,7 @@ export function GoogleAuthModal({
   }, [isOpen, googleClientId]);
 
   // Xử lý khi đăng nhập thành công
-  const handleAuthSuccess = async (data: any) => {
+  const handleAuthSuccess = async (data: GoogleAuthApiResponse) => {
     await refreshSession();
     const targetUrl =
       callbackUrl &&
@@ -144,7 +175,7 @@ export function GoogleAuthModal({
         const client = window.google.accounts.oauth2.initTokenClient({
           client_id: googleClientId,
           scope: "email profile openid",
-          callback: async (tokenResponse: any) => {
+          callback: async (tokenResponse: GoogleTokenResponse) => {
             if (tokenResponse?.error) {
               setErrorMsg(`Lỗi Google OAuth: ${tokenResponse.error_description || tokenResponse.error}`);
               return;

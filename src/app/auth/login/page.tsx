@@ -15,7 +15,6 @@ import {
   LogIn,
   Mail,
   ShieldCheck,
-  BookOpen,
   GraduationCap,
   Sparkles,
 } from "lucide-react";
