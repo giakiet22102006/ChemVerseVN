@@ -101,18 +101,41 @@ describe("Agent Readiness & Ora Audit Fixes", () => {
       assert.ok(body.includes("/student/learn"), "Markdown body must include navigation links");
     });
 
-    it("passes through to HTML with Vary: Accept when Accept: text/html is sent to /", async () => {
-      const req = new NextRequest("https://chem-verse-vn.vercel.app/", {
+    it("passes through to HTML with Vary: Accept and unique per-request nonce CSP when Accept: text/html is sent to /", async () => {
+      const req1 = new NextRequest("https://chem-verse-vn.vercel.app/", {
+        headers: {
+          accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        },
+      });
+      const req2 = new NextRequest("https://chem-verse-vn.vercel.app/", {
         headers: {
           accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         },
       });
 
-      const res = await middleware(req);
-      assert.equal(res.status, 200);
+      const res1 = await middleware(req1);
+      const res2 = await middleware(req2);
+      assert.equal(res1.status, 200);
       assert.ok(
-        res.headers.get("vary")?.includes("Accept"),
+        res1.headers.get("vary")?.includes("Accept"),
         "Vary header must include Accept for HTML requests"
+      );
+
+      const csp1 = res1.headers.get("content-security-policy") ?? "";
+      const csp2 = res2.headers.get("content-security-policy") ?? "";
+      assert.ok(csp1.includes("default-src 'none'"), "CSP must lock down default-src to 'none'");
+      assert.ok(csp1.includes("'strict-dynamic'"), "CSP script-src must include 'strict-dynamic'");
+      const scriptSrc = csp1.split(";").find((d) => d.trim().startsWith("script-src")) ?? "";
+      assert.ok(!scriptSrc.includes("'unsafe-inline'"), "CSP script-src must NOT contain 'unsafe-inline'");
+
+      const nonce1 = csp1.match(/'nonce-([^']+)'/)?.[1];
+      const nonce2 = csp2.match(/'nonce-([^']+)'/)?.[1];
+      assert.ok(nonce1 && nonce1.length >= 16, "CSP must contain a cryptographic nonce");
+      assert.notEqual(nonce1, nonce2, "Each request must receive a fresh unique CSP nonce");
+      assert.equal(
+        res1.headers.get("cross-origin-opener-policy"),
+        "same-origin-allow-popups",
+        "COOP must be set to same-origin-allow-popups for OAuth compatibility"
       );
     });
   });
@@ -233,7 +256,14 @@ describe("Agent Readiness & Ora Audit Fixes", () => {
       const layoutContent = fs.readFileSync(path.join(process.cwd(), "src/app/layout.tsx"), "utf-8");
       assert.ok(layoutContent.includes('canonical: "https://chem-verse-vn.vercel.app"'), "Canonical URL must be configured");
       assert.ok(layoutContent.includes('type: "website"'), "og:type must be set to 'website'");
-      assert.ok(layoutContent.includes('og-image.png'), "og:image must be configured");
+      assert.ok(
+        fs.existsSync(path.join(process.cwd(), "src/app/opengraph-image.tsx")),
+        "Dynamic opengraph-image.tsx must exist"
+      );
+      assert.ok(
+        fs.existsSync(path.join(process.cwd(), "src/app/twitter-image.tsx")),
+        "Dynamic twitter-image.tsx must exist"
+      );
       assert.ok(layoutContent.includes('<html lang="vi"'), "html lang attribute must be 'vi'");
     });
   });

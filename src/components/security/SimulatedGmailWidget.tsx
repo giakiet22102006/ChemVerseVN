@@ -141,9 +141,13 @@ export function SimulatedGmailWidget() {
   useEffect(() => {
     if (isSuppressed) return;
 
-    const timer = window.setInterval(() => {
-      fetchInbox(false);
-    }, 3500);
+    // Chỉ bật vòng lặp polling 3.5s khi môi trường thật sự bật hộp thư giả lập;
+    // tránh spam /api/simulated-emails liên tục trên production.
+    const timer = isSimulated
+      ? window.setInterval(() => {
+          fetchInbox(false);
+        }, 3500)
+      : null;
 
     const handleMailDispatched = (e: Event) => {
       const custom = e as CustomEvent<{ email?: string }>;
@@ -166,11 +170,11 @@ export function SimulatedGmailWidget() {
     window.addEventListener("chemverse:open-gmail", handleOpenDrawer);
 
     return () => {
-      window.clearInterval(timer);
+      if (timer !== null) window.clearInterval(timer);
       window.removeEventListener("chemverse:mail-dispatched", handleMailDispatched);
       window.removeEventListener("chemverse:open-gmail", handleOpenDrawer);
     };
-  }, [fetchInbox, isSuppressed]);
+  }, [fetchInbox, isSuppressed, isSimulated]);
 
   // Tự ẩn toast thông báo thư mới sau 7 giây
   useEffect(() => {

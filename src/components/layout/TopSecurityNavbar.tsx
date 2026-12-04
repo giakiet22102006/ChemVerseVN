@@ -125,7 +125,7 @@ export function TopSecurityNavbar() {
             <div className="text-base sm:text-lg font-black tracking-tight text-white flex items-center gap-1.5">
               ChemVerse <span className="text-[#00F5D4]">VN</span>
             </div>
-            <div className="text-[10px] font-medium tracking-wide text-slate-400 hidden sm:block">
+            <div className="text-[11px] font-medium tracking-wide text-slate-400 hidden sm:block">
               HÓA HỌC THPT 2025
             </div>
           </div>

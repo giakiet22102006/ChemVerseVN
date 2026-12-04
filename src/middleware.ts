@@ -72,6 +72,8 @@ const KNOWN_STATIC_ROUTES = new Set([
   "/llms-full.txt",
   "/openapi.json",
   "/og-image.png",
+  "/opengraph-image",
+  "/twitter-image",
   "/icon",
   "/apple-icon",
   "/favicon.ico",
@@ -137,6 +139,74 @@ function isPublicApiRoute(pathname: string): boolean {
   );
 }
 
+const API_STATIC_CSP =
+  "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+
+/**
+ * Sinh chuỗi nonce ngẫu nhiên 128-bit (base64) chuẩn mật mã Web Crypto cho từng request HTML.
+ * Dùng trong Content-Security-Policy (`'nonce-...' 'strict-dynamic'`) để loại bỏ `'unsafe-inline'`
+ * khỏi `script-src` mà vẫn tương thích Next.js 15 App Router + Google Identity Services.
+ */
+function generateCspNonce(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function buildPageContentSecurityPolicy(nonce: string, isHttps: boolean): string {
+  const isDev = process.env.NODE_ENV !== "production";
+  const scriptSrc = [
+    "'self'",
+    `'nonce-${nonce}'`,
+    "'strict-dynamic'",
+    "https://accounts.google.com/gsi/client",
+    ...(isDev ? ["'unsafe-eval'"] : []),
+  ].join(" ");
+
+  return [
+    "default-src 'none'",
+    `script-src ${scriptSrc}`,
+    "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
+    "img-src 'self' data: blob: https://*.blob.vercel-storage.com https://lh3.googleusercontent.com",
+    "font-src 'self' data:",
+    "connect-src 'self' https://accounts.google.com/gsi/",
+    "media-src 'self'",
+    "manifest-src 'self'",
+    "worker-src 'self' blob:",
+    "frame-src 'self' https://accounts.google.com/gsi/",
+    "frame-ancestors 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    ...(!isDev && isHttps ? ["upgrade-insecure-requests"] : []),
+  ].join("; ");
+}
+
+function createNoncePageResponse(
+  req: NextRequest,
+  decision?: RateLimitDecision
+): NextResponse {
+  const nonce = generateCspNonce();
+  const isHttps =
+    req.nextUrl.protocol === "https:" ||
+    req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() === "https";
+  const csp = buildPageContentSecurityPolicy(nonce, isHttps);
+
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", csp);
+
+  const res = NextResponse.next({
+    request: { headers: requestHeaders },
+  });
+  res.headers.set("Content-Security-Policy", csp);
+  return applyRateLimitHeaders(res, decision);
+}
+
 function applyRateLimitHeaders(
   res: NextResponse,
   decision?: RateLimitDecision
@@ -154,6 +224,12 @@ function applyRateLimitHeaders(
   res.headers.set("X-RateLimit-Reset", String(reset));
   res.headers.set("X-API-Version", "1.0");
   res.headers.set("Vary", "Accept");
+  if (!res.headers.has("Content-Security-Policy")) {
+    res.headers.set("Content-Security-Policy", API_STATIC_CSP);
+  }
+  if (!res.headers.has("Cross-Origin-Opener-Policy")) {
+    res.headers.set("Cross-Origin-Opener-Policy", "same-origin-allow-popups");
+  }
   return res;
 }
 
@@ -511,15 +587,14 @@ export async function middleware(req: NextRequest) {
   // ==========================================================================
   if (pathname === "/auth/login" || pathname === "/auth/register") {
     if (!cookieToken) {
-      const res = NextResponse.next();
-      return applyRateLimitHeaders(res, rateDecision);
+      return createNoncePageResponse(req, rateDecision);
     }
 
     const decoded = await verifyChemSessionToken(cookieToken);
     if (!decoded) {
-      const cleanRes = NextResponse.next();
+      const cleanRes = createNoncePageResponse(req, rateDecision);
       cleanRes.cookies.delete(SESSION_COOKIE_NAME);
-      return applyRateLimitHeaders(cleanRes, rateDecision);
+      return cleanRes;
     }
 
     return NextResponse.redirect(new URL(getPortalHomeByRole(decoded.role), req.url));
@@ -558,16 +633,14 @@ export async function middleware(req: NextRequest) {
       return NextResponse.redirect(correctHome);
     }
 
-    const res = NextResponse.next();
-    return applyRateLimitHeaders(res, rateDecision);
+    return createNoncePageResponse(req, rateDecision);
   }
 
-  const res = NextResponse.next();
-  return applyRateLimitHeaders(res, rateDecision);
+  return createNoncePageResponse(req, rateDecision);
 }
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon|apple-icon|og-image.png|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|woff|woff2)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icon|apple-icon|opengraph-image|twitter-image|og-image.png|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|css|js|woff|woff2)$).*)",
   ],
 };

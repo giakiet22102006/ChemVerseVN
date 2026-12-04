@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -20,6 +20,56 @@ declare global {
   interface Window {
     google?: any;
   }
+}
+
+const GOOGLE_GSI_SRC = "https://accounts.google.com/gsi/client";
+let googleGsiLoadPromise: Promise<void> | null = null;
+
+/**
+ * Tải Google Identity Services SDK theo nhu cầu (on-demand) khi người dùng mở modal Google Auth.
+ * Tránh tải 102 KiB script bên thứ ba trên trang chủ landing page và các route không cần đăng nhập.
+ */
+function loadGoogleGsiScript(): Promise<void> {
+  if (typeof window === "undefined") {
+    return Promise.reject(new Error("Window unavailable"));
+  }
+  if (window.google?.accounts?.oauth2) {
+    return Promise.resolve();
+  }
+  if (googleGsiLoadPromise) {
+    return googleGsiLoadPromise;
+  }
+
+  googleGsiLoadPromise = new Promise<void>((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      `script[src="${GOOGLE_GSI_SRC}"]`
+    );
+    if (existing) {
+      if (window.google?.accounts?.oauth2) {
+        resolve();
+        return;
+      }
+      existing.addEventListener("load", () => resolve(), { once: true });
+      existing.addEventListener("error", () => {
+        googleGsiLoadPromise = null;
+        reject(new Error("Failed to load Google SDK"));
+      }, { once: true });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = GOOGLE_GSI_SRC;
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      googleGsiLoadPromise = null;
+      reject(new Error("Failed to load Google SDK"));
+    };
+    document.head.appendChild(script);
+  });
+
+  return googleGsiLoadPromise;
 }
 
 interface GoogleAuthModalProps {
@@ -48,6 +98,14 @@ export function GoogleAuthModal({
 
   const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
+  // Nạp trước Google GSI ngay khi hộp thoại mở để bấm nút phản hồi tức thì
+  useEffect(() => {
+    if (!isOpen || !googleClientId) return;
+    loadGoogleGsiScript().catch(() => {
+      // Sẽ thông báo lỗi cụ thể nếu người dùng bấm nút đăng nhập
+    });
+  }, [isOpen, googleClientId]);
+
   // Xử lý khi đăng nhập thành công
   const handleAuthSuccess = async (data: any) => {
     await refreshSession();
@@ -65,9 +123,21 @@ export function GoogleAuthModal({
   };
 
   // Mở popup chính thức của Google Cloud (OAuth 2.0 Account Picker)
-  const triggerGoogleCloudPopup = () => {
+  const triggerGoogleCloudPopup = async () => {
     setErrorMsg(null);
     if (!googleClientId) return;
+
+    if (typeof window !== "undefined" && !window.google?.accounts?.oauth2) {
+      setIsSubmitting(true);
+      try {
+        await loadGoogleGsiScript();
+      } catch {
+        setErrorMsg("Không thể tải Google SDK. Vui lòng kiểm tra kết nối mạng và thử lại.");
+        setIsSubmitting(false);
+        return;
+      }
+      setIsSubmitting(false);
+    }
 
     if (typeof window !== "undefined" && window.google?.accounts?.oauth2) {
       try {

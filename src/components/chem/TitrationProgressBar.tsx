@@ -155,7 +155,7 @@ export function TitrationProgressBar({
               {Array.from({ length: 11 }).map((_, idx) => (
                 <div key={idx} className="flex flex-col items-center">
                   <div className={`w-[1px] bg-slate-200 ${idx % 2 === 0 ? "h-3" : "h-1.5"}`} />
-                  <span className="text-[9px] leading-none font-mono text-slate-400 select-none">
+                  <span className="text-[11px] leading-none font-mono text-slate-400 select-none">
                     {idx * 5}
                   </span>
                 </div>
@@ -252,7 +252,7 @@ export function TitrationProgressBar({
             </svg>
           </div>
 
-          <div className="text-[10px] font-mono text-center text-slate-300 mt-1">
+          <div className="text-[11px] font-mono text-center text-slate-300 mt-1">
             Bình Erlenmeyer
           </div>
         </div>
