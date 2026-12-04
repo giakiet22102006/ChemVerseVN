@@ -31,6 +31,16 @@ const eslintConfig = [
       ],
       "react/no-unescaped-entities": "off",
       "@next/next/no-img-element": "warn",
+      "no-empty": ["warn", { allowEmptyCatch: false }],
+      "max-depth": ["warn", 4],
+      "no-console": ["warn", { allow: ["warn", "error"] }],
+      complexity: ["warn", 20],
+    },
+  },
+  {
+    files: ["src/lib/observability.ts", "tests/**"],
+    rules: {
+      "no-console": "off",
     },
   },
 ];

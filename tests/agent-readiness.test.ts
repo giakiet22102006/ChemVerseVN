@@ -281,10 +281,10 @@ describe("Agent Readiness & Ora Audit Fixes", () => {
       assert.equal(data.name, "chemverse-mcp");
       assert.equal(data.protocolVersion, "2024-11-05");
       assert.ok(Array.isArray(data.tools), "Must expose tools array");
-      assert.ok(data.tools.some((t: any) => t.name === "search_chemical_element"));
-      assert.ok(data.tools.some((t: any) => t.name === "check_solubility"));
-      assert.ok(data.tools.some((t: any) => t.name === "get_exam_structure_2025"));
-      assert.ok(data.tools.some((t: any) => t.name === "balance_redox_reaction"));
+      assert.ok(data.tools.some((t: { name: string }) => t.name === "search_chemical_element"));
+      assert.ok(data.tools.some((t: { name: string }) => t.name === "check_solubility"));
+      assert.ok(data.tools.some((t: { name: string }) => t.name === "get_exam_structure_2025"));
+      assert.ok(data.tools.some((t: { name: string }) => t.name === "balance_redox_reaction"));
     });
 
     it("performs live protocol handshake (initialize) via POST JSON-RPC 2.0", async () => {
@@ -459,7 +459,9 @@ describe("Agent Readiness & Ora Audit Fixes", () => {
       let totalOps = 0;
 
       for (const [pathKey, pathItem] of Object.entries(openapi.paths)) {
-        for (const [method, op] of Object.entries(pathItem as Record<string, any>)) {
+        for (const [method, op] of Object.entries(
+          pathItem as Record<string, { operationId?: string; description?: string; responses?: Record<string, unknown> }>
+        )) {
           if (["get", "post", "put", "delete", "patch"].includes(method.toLowerCase())) {
             totalOps++;
             assert.ok(
