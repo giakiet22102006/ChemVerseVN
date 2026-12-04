@@ -8,14 +8,8 @@ import {
   Layers,
   Compass,
   Award,
-  Zap,
-  ArrowRight,
-  Flame,
   Swords,
   FlaskConical,
-  CheckCircle2,
-  HelpCircle,
-  BookOpen,
   X,
 } from "lucide-react";
 import { MolecularViewer3D } from "@/components/chem/MolecularViewer3D";
