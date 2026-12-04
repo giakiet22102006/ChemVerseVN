@@ -64,15 +64,16 @@ export default async function TeacherLessonsPage({
   const selectedGrade = ["10", "11", "12"].includes(sp.grade || "")
     ? Number(sp.grade)
     : 0;
-  const selectedSeries = ["KNTT", "CTST", "CD"].includes(sp.series || "")
-    ? sp.series!
-    : "ALL";
+  const selectedSeries: "KNTT" | "CTST" | "CD" | "ALL" =
+    sp.series === "KNTT" || sp.series === "CTST" || sp.series === "CD"
+      ? sp.series
+      : "ALL";
   const editMode = sp.edit === "1";
 
   const topics = await prisma.topic.findMany({
     where: {
       ...(selectedGrade ? { grade: selectedGrade } : {}),
-      ...(selectedSeries !== "ALL" ? { textbookSeries: selectedSeries as any } : {}),
+      ...(selectedSeries !== "ALL" ? { textbookSeries: selectedSeries } : {}),
     },
     include: {
       lessons: {

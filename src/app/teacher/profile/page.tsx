@@ -9,17 +9,12 @@ import {
   BookOpen,
   ShieldCheck,
   KeyRound,
-  LogOut,
   Save,
   CheckCircle2,
   AlertCircle,
   Clock,
   Laptop,
-  Globe,
-  Award,
   Sparkles,
-  ArrowRight,
-  School,
   IdCard,
   RefreshCw,
   Phone,
@@ -29,7 +24,6 @@ import {
   FileCheck2,
   Users,
 } from "lucide-react";
-import { useSessionGuard } from "@/components/security/SessionGuardProvider";
 import { VIETNAM_PROVINCES } from "@/lib/provinces";
 
 interface SessionLogItem {
@@ -68,8 +62,6 @@ interface TeacherProfileData {
 }
 
 export default function TeacherProfilePage() {
-  const { logout } = useSessionGuard();
-
   const [data, setData] = useState<TeacherProfileData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -100,8 +92,8 @@ export default function TeacherProfilePage() {
       } else {
         setError(json.error || "Không thể tải hồ sơ giáo viên.");
       }
-    } catch (err: any) {
-      setError(err?.message || "Lỗi kết nối máy chủ.");
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Lỗi kết nối máy chủ.");
     } finally {
       setLoading(false);
     }
