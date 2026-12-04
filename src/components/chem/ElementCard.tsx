@@ -3,7 +3,41 @@
 import React from "react";
 import Link from "next/link";
 import { Volume2, BookOpen } from "lucide-react";
-import { ChemFormula } from "./ChemFormula";
+
+/**
+ * Định dạng nhanh công thức hóa học ngắn (H2O, H2SO4, (C6H10O5)n, ΔrH°298...) bằng thẻ <sub> ngữ nghĩa.
+ * Tránh phải kéo cả engine KaTeX + 10 font .woff2 và hàng nghìn thẻ <span> lồng nhau xuống trang chủ.
+ */
+function renderSimpleChemSymbol(sym: string): React.ReactNode {
+  if (!/[A-Za-z)\]°](?:\d+|n\b)/.test(sym) || /\s/.test(sym)) {
+    return sym;
+  }
+
+  const parts: React.ReactNode[] = [];
+  const tokenRegex = /([A-Za-z)\]°])(\d+)|(\))(n)(?=$|-)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = tokenRegex.exec(sym)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(sym.slice(lastIndex, match.index));
+    }
+    if (match[1] && match[2]) {
+      parts.push(match[1]);
+      parts.push(<sub key={match.index} className="text-[0.8em]">{match[2]}</sub>);
+    } else if (match[3] && match[4]) {
+      parts.push(match[3]);
+      parts.push(<sub key={match.index} className="text-[0.8em]">{match[4]}</sub>);
+    }
+    lastIndex = tokenRegex.lastIndex;
+  }
+
+  if (lastIndex < sym.length) {
+    parts.push(sym.slice(lastIndex));
+  }
+
+  return parts.length > 0 ? parts : sym;
+}
 
 export interface ElementCardProps {
   // Thông tin cốt lõi ô nguyên tố
@@ -59,13 +93,7 @@ export function ElementCard({
   const isLarge = size === "lg";
   const isTopicMode = grade !== undefined;
 
-  const renderTermSymbol = (sym: string) => {
-    if (/[A-Za-z)\]]\d+/.test(sym) && !/\s/.test(sym)) {
-      const normalized = sym.replace(/\)(n)$/, ")_$1");
-      return <ChemFormula content={`\\ce{${normalized}}`} />;
-    }
-    return sym;
-  };
+  const renderTermSymbol = (sym: string) => renderSimpleChemSymbol(sym);
 
   const cardContent = (
     <div
@@ -96,7 +124,7 @@ export function ElementCard({
         </span>
 
         {isTopicMode ? (
-          <span className="text-[10px] font-mono text-slate-300 font-semibold px-2 py-0.5 rounded-md bg-slate-900/90 border border-slate-800 truncate">
+          <span className="text-[11px] font-mono text-slate-300 font-semibold px-2 py-0.5 rounded-md bg-slate-900/90 border border-slate-800 truncate">
             {topicCode || "GDPT 2018"}
           </span>
         ) : (
@@ -182,14 +210,14 @@ export function ElementCard({
             {name}
           </span>
           {textbookSeries && (
-            <span className="text-[10px] uppercase font-mono px-1.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-800 shrink-0 whitespace-nowrap">
+            <span className="text-[11px] uppercase font-mono px-1.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-800 shrink-0 whitespace-nowrap">
               {textbookSeries}
             </span>
           )}
         </div>
 
         {categoryName && (
-          <div className="text-[10px] font-medium text-slate-400 truncate mt-0.5">
+          <div className="text-[11px] font-medium text-slate-400 truncate mt-0.5">
             {categoryName}
           </div>
         )}
@@ -200,7 +228,7 @@ export function ElementCard({
             {iupacTerms.slice(0, 3).map((term, i) => (
               <span
                 key={i}
-                className="text-[10px] px-2 py-0.5 rounded-full bg-slate-900/90 text-slate-300 border border-slate-800 max-w-full truncate"
+                className="text-[11px] px-2 py-0.5 rounded-full bg-slate-900/90 text-slate-300 border border-slate-800 max-w-full truncate"
               >
                 <strong style={{ color: colorAccent }}>{renderTermSymbol(term.symbol)}:</strong> {term.iupacName}
               </span>

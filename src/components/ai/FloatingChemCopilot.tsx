@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -15,8 +16,13 @@ import {
   X,
 } from "lucide-react";
 import { useSessionGuard } from "@/components/security/SessionGuardProvider";
-import { ChemFormula } from "@/components/chem/ChemFormula";
 import type { AiActionChip, AiPageContext } from "@/lib/ai-tools";
+
+// Code-split KaTeX + mhchem để không kéo ~100KB JS/CSS xuống trang chủ khi chưa mở Copilot
+const ChemFormula = dynamic(
+  () => import("@/components/chem/ChemFormula").then((m) => m.ChemFormula),
+  { ssr: false }
+);
 
 interface CopilotMessage {
   id: string;

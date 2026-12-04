@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import katex from "katex";
-import { renderChemFormulaHtml } from "../src/components/chem/ChemFormula";
+import { renderChemFormulaHtml } from "../src/lib/chem-formula";
 import {
   SIM_REG_COOKIE_NAME,
   appendEmailToEmergencyLockUrl,

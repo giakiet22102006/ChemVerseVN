@@ -100,8 +100,8 @@ const FEATURE_SLIDES: FeatureSlide[] = [
       icon: Box,
     },
     ctaSecondary: {
-      label: "Xem Thư Viện 3D",
-      href: "/student/molecular-3d",
+      label: "Bảng Tuần Hoàn 118",
+      href: "/tools/periodic-table",
     },
     preview: {
       statusDotColor: "bg-cyan-400",
@@ -166,8 +166,8 @@ const FEATURE_SLIDES: FeatureSlide[] = [
       icon: FileCheck2,
     },
     ctaSecondary: {
-      label: "Xem Ma Trận Đề",
-      href: "/student/exams",
+      label: "Lộ Trình Ôn Thi 12",
+      href: "/student/learn?grade=12",
     },
     preview: {
       statusDotColor: "bg-amber-400",

@@ -186,11 +186,23 @@ export function Footer() {
             <Link href="/docs" className="inline-flex items-center py-1 px-1 hover:text-[#00F5D4] transition whitespace-nowrap">
               Tài liệu &amp; MCP
             </Link>
-            <a href="/sitemap.xml" className="inline-flex items-center py-1 px-1 hover:text-slate-300 transition whitespace-nowrap" target="_blank" rel="noopener noreferrer">
-              Sitemap
+            <a
+              href="/sitemap.xml"
+              title="Sơ đồ trang web (sitemap.xml)"
+              className="inline-flex items-center py-1 px-1 hover:text-slate-300 transition whitespace-nowrap"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Sơ đồ trang (Sitemap)
             </a>
-            <a href="/llms.txt" className="inline-flex items-center py-1 px-1 hover:text-slate-300 transition whitespace-nowrap" target="_blank" rel="noopener noreferrer">
-              llms.txt
+            <a
+              href="/llms.txt"
+              title="Tài liệu hướng dẫn dành cho AI Agents (llms.txt)"
+              className="inline-flex items-center py-1 px-1 hover:text-slate-300 transition whitespace-nowrap"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Hướng dẫn AI Agents
             </a>
           </div>
         </div>
