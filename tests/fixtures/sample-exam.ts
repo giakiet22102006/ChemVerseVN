@@ -1,5 +1,3 @@
-import { QuestionType } from "@prisma/client";
-
 export const SAMPLE_USER_EXAM = `| SỞ GD&ĐT QUẢNG NGÃITRƯỜNG THPT PHẠM VĂN ĐỒNG   | ĐỀ KIỂM TRA GIỮA HỌC KÌ I – NĂM HỌC 2026 – 2027MÔN: HÓA HỌC 12 – KẾT NỐI TRI THỨC   |
 | ĐỀ CHÍNH THỨC   | Thời gian làm bài: 45 phút (không kể thời gian phát đề)   |
 PHẦN I. Câu trắc nghiệm nhiều phương án lựa chọn (4,5 điểm)

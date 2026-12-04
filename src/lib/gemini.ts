@@ -1,4 +1,5 @@
 import { Content, GoogleGenAI, Part } from "@google/genai";
+import { logStructuredEvent } from "./observability";
 import {
   AiActionChip,
   AiPageContext,
@@ -245,7 +246,7 @@ Yêu cầu nghiêm ngặt:
       }
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : String(error);
-      console.warn(`⚠️ [Gemini Predict Redox] Model ${model} lỗi:`, msg);
+      logStructuredEvent("warn", "gemini_predict_redox_model_failed", { model, error: msg });
     }
   }
   return null;
@@ -436,7 +437,7 @@ export async function askSocraticChemistryTutor(
       }
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : String(error);
-      console.warn(`⚠️ [Gemini API] Model ${model} gặp lỗi hoặc timeout:`, msg);
+      logStructuredEvent("warn", "gemini_tutor_model_failed", { model, error: msg });
     }
   }
 
