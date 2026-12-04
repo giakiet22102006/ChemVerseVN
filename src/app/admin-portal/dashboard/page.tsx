@@ -4,23 +4,17 @@ import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
-  AlertTriangle,
   ArrowUpRight,
   Atom,
-  Ban,
   BookOpen,
   CheckCircle2,
   FileCheck2,
   GraduationCap,
-  KeyRound,
-  Lock,
-  Mail,
   Radio,
   RefreshCw,
   Shield,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   UserCheck,
   Users,
 } from "lucide-react";
@@ -94,6 +88,7 @@ function AdminDashboardContent() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     try {
@@ -101,9 +96,12 @@ function AdminDashboardContent() {
       const json = await res.json();
       if (json.ok) {
         setData(json);
+        setLoadError(null);
+      } else {
+        setLoadError(json.error || "Không thể tải dữ liệu bảng điều khiển.");
       }
-    } catch (err) {
-      console.error("Lỗi tải dashboard:", err);
+    } catch {
+      setLoadError("Không thể kết nối máy chủ để cập nhật bảng điều khiển.");
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -137,6 +135,12 @@ function AdminDashboardContent() {
 
   return (
     <div className="space-y-8 min-w-0 overflow-x-hidden">
+      {loadError && (
+        <div className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/30 text-xs text-red-300 flex items-center gap-2">
+          <ShieldAlert className="w-4 h-4 shrink-0" />
+          <span>{loadError}</span>
+        </div>
+      )}
       {/* 1. HERO BANNER CHỦ ĐẠO */}
       <section className="relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-[#0E1626] via-[#0A0F1D] to-[#160B1F] border border-slate-800 shadow-2xl">
         <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-[#8B5CF6]/10 via-[#00F5D4]/5 to-transparent rounded-full blur-3xl pointer-events-none" />

@@ -1,7 +1,7 @@
 import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Atom, BookOpen, CheckCircle2, Award, Users, ShieldCheck, ArrowRight, Sparkles } from "lucide-react";
+import { Atom, Award, ArrowRight, Sparkles } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Giới Thiệu Dự Án & Sứ Mệnh Giáo Dục",

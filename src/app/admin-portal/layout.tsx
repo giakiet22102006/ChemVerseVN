@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   Activity,
   BookOpen,
@@ -24,7 +24,6 @@ interface AdminPortalLayoutProps {
 
 export default function AdminPortalLayout({ children }: AdminPortalLayoutProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const { user, logout } = useSessionGuard();
 
   const navItems = [
