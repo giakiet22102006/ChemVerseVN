@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException, logStructuredEvent } from "@/lib/observability";
 import { normalizeIntegrityScore } from "@/lib/exam-grading";
 import {
   storeProctorSnapshot,
@@ -71,7 +72,11 @@ export async function GET(
           cameraActive: false,
         },
       })
-      .catch((e) => console.error("Lỗi cập nhật OFFLINE session:", e));
+      .catch((e) =>
+        logStructuredEvent("error", "proctoring_offline_session_update_failed", {
+          error: getErrorMessage(e),
+        })
+      );
 
     // 2. Lấy các phiên giám sát trong vòng 2 giờ gần nhất
     const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
@@ -100,7 +105,11 @@ export async function GET(
     if (redundantIds.length > 0) {
       prisma.liveProctorSession
         .deleteMany({ where: { id: { in: redundantIds } } })
-        .catch((e) => console.error("Lỗi dọn dẹp phiên trùng lặp:", e));
+        .catch((e) =>
+          logStructuredEvent("error", "proctoring_redundant_session_cleanup_failed", {
+            error: getErrorMessage(e),
+          })
+        );
     }
 
     const sessions = Array.from(studentMap.values());
@@ -118,7 +127,12 @@ export async function GET(
               details: ev.details || ev.detail || "Vi phạm quy chế phòng thi",
             }));
           }
-        } catch {}
+        } catch (parseErr) {
+          logStructuredEvent("warn", "proctoring_events_log_parse_failed", {
+            sessionId: s.id,
+            error: getErrorMessage(parseErr),
+          });
+        }
 
         return {
           id: s.id,
@@ -141,7 +155,7 @@ export async function GET(
       }),
     });
   } catch (err: unknown) {
-    console.error("Lỗi lấy danh sách proctoring:", err);
+    void captureServerException(err, { route: "GET /api/classrooms/[id]/proctoring" });
     return NextResponse.json(
       { ok: false, error: "Lỗi tải dữ liệu phòng giám sát: " + getErrorMessage(err) },
       { status: 500 }
@@ -321,7 +335,11 @@ export async function POST(
         .deleteMany({
           where: { id: { in: extraIds } },
         })
-        .catch((e) => console.error("Lỗi xóa session trùng lặp:", e));
+        .catch((e) =>
+          logStructuredEvent("error", "proctoring_duplicate_session_delete_failed", {
+            error: getErrorMessage(e),
+          })
+        );
     }
 
     const isSessionStart =
@@ -335,7 +353,12 @@ export async function POST(
       try {
         const parsed: unknown = JSON.parse(existing.eventsLogJson || "[]");
         if (Array.isArray(parsed)) eventsLog = parsed as ProctorViolationEvent[];
-      } catch {}
+      } catch (parseErr) {
+        logStructuredEvent("warn", "proctoring_existing_events_parse_failed", {
+          sessionId: existing.id,
+          error: getErrorMessage(parseErr),
+        });
+      }
     }
 
     // Nếu có sự kiện vi phạm mới thì bổ sung vào nhật ký (lưu cả detail & details, KHÔNG lưu raw base64 cắt cụt)
@@ -424,7 +447,7 @@ export async function POST(
       teacherMessage: session.teacherMessage,
     });
   } catch (err: unknown) {
-    console.error("Lỗi gửi proctoring heartbeat:", err);
+    void captureServerException(err, { route: "POST /api/classrooms/[id]/proctoring" });
     return NextResponse.json(
       { ok: false, error: "Lỗi ghi nhận giám sát: " + getErrorMessage(err) },
       { status: 500 }
@@ -557,7 +580,7 @@ export async function PATCH(
       session: updated,
     });
   } catch (err: unknown) {
-    console.error("Lỗi gửi lệnh giáo viên:", err);
+    void captureServerException(err, { route: "PATCH /api/classrooms/[id]/proctoring" });
     return NextResponse.json(
       { ok: false, error: "Lỗi phát lệnh giáo viên: " + getErrorMessage(err) },
       { status: 500 }
@@ -608,7 +631,7 @@ export async function DELETE(
       message: "Đã dọn dẹp sạch toàn bộ phiên giám sát của lớp học.",
     });
   } catch (err: unknown) {
-    console.error("Lỗi xóa proctoring:", err);
+    void captureServerException(err, { route: "DELETE /api/classrooms/[id]/proctoring" });
     return NextResponse.json(
       { ok: false, error: "Lỗi xóa phiên giám sát: " + getErrorMessage(err) },
       { status: 500 }

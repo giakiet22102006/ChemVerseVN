@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException, logStructuredEvent } from "@/lib/observability";
 import { resolveClassroomByIdOrCode } from "@/lib/classroom-helpers";
 import { ClassroomMemberStatus } from "@prisma/client";
 
@@ -92,10 +93,11 @@ export async function GET(
           : m.student,
       })),
     });
-  } catch (error: any) {
-    console.error("[GET /api/classrooms/[id]/members] Error:", error);
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    void captureServerException(error, { route: "GET /api/classrooms/[id]/members" });
     return NextResponse.json(
-      { ok: false, error: "Không thể tải danh sách thành viên lớp: " + error.message },
+      { ok: false, error: "Không thể tải danh sách thành viên lớp: " + errMsg },
       { status: 500 }
     );
   }
@@ -204,10 +206,11 @@ export async function PATCH(
           ? `Đã duyệt học sinh "${updatedMember.student.fullName}" vào lớp.`
           : `Đã chuyển trạng thái học sinh "${updatedMember.student.fullName}" sang chờ duyệt.`,
     });
-  } catch (error: any) {
-    console.error("[PATCH /api/classrooms/[id]/members] Error:", error);
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    void captureServerException(error, { route: "PATCH /api/classrooms/[id]/members" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi khi duyệt học sinh: " + error.message },
+      { ok: false, error: "Lỗi khi duyệt học sinh: " + errMsg },
       { status: 500 }
     );
   }
@@ -311,10 +314,11 @@ export async function POST(
       },
       message: `Đã thêm và duyệt học sinh "${student.fullName}" vào lớp ${classroom.name}.`,
     });
-  } catch (error: any) {
-    console.error("[POST /api/classrooms/[id]/members] Error:", error);
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    void captureServerException(error, { route: "POST /api/classrooms/[id]/members" });
     return NextResponse.json(
-      { ok: false, error: "Không thể thêm học sinh vào lớp: " + error.message },
+      { ok: false, error: "Không thể thêm học sinh vào lớp: " + errMsg },
       { status: 500 }
     );
   }
@@ -375,8 +379,11 @@ export async function DELETE(
         const body = await req.json();
         memberId = body.memberId || null;
         studentId = body.studentId || null;
-      } catch {
-        // Ignore empty body
+      } catch (parseErr) {
+        logStructuredEvent("warn", "members_delete_body_parse_failed", {
+          route: "DELETE /api/classrooms/[id]/members",
+          error: parseErr instanceof Error ? parseErr.message : String(parseErr),
+        });
       }
     }
 
@@ -425,10 +432,11 @@ export async function DELETE(
           ? `Đã hủy yêu cầu tham gia lớp ${classroom.name}.`
           : `Đã xóa học sinh "${targetMember.student.fullName}" khỏi lớp ${classroom.name}.`,
     });
-  } catch (error: any) {
-    console.error("[DELETE /api/classrooms/[id]/members] Error:", error);
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    void captureServerException(error, { route: "DELETE /api/classrooms/[id]/members" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi khi xóa học sinh khỏi lớp: " + error.message },
+      { ok: false, error: "Lỗi khi xóa học sinh khỏi lớp: " + errMsg },
       { status: 500 }
     );
   }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma, SessionStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 
@@ -100,7 +101,7 @@ export async function GET(req: NextRequest) {
       securityEmails,
     });
   } catch (error) {
-    console.error("[GET /api/admin/security-logs] Error:", error);
+    void captureServerException(error, { route: "GET /api/admin/security-logs" });
     return NextResponse.json(
       { ok: false, error: "Lỗi máy chủ khi lấy nhật ký an ninh." },
       { status: 500 }

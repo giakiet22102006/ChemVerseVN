@@ -44,9 +44,10 @@ export async function GET(req: NextRequest) {
       grade,
       topics,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
     return NextResponse.json(
-      { ok: false, error: "Lỗi tải danh sách bài học: " + error.message },
+      { ok: false, error: "Lỗi tải danh sách bài học: " + errMsg },
       { status: 500 }
     );
   }

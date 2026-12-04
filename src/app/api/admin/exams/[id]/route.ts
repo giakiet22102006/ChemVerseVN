@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 
@@ -71,7 +72,7 @@ export async function GET(
       exam,
     });
   } catch (error) {
-    console.error("[GET /api/admin/exams/[id]] Error:", error);
+    void captureServerException(error, { route: "GET /api/admin/exams/[id]" });
     return NextResponse.json(
       { ok: false, error: "Lỗi máy chủ khi lấy chi tiết đề thi." },
       { status: 500 }
@@ -140,7 +141,7 @@ export async function PATCH(
       exam: updated,
     });
   } catch (error) {
-    console.error("[PATCH /api/admin/exams/[id]] Error:", error);
+    void captureServerException(error, { route: "PATCH /api/admin/exams/[id]" });
     return NextResponse.json(
       { ok: false, error: "Lỗi máy chủ khi cập nhật đề thi." },
       { status: 500 }
@@ -179,7 +180,7 @@ export async function DELETE(
       message: `Đã xóa đề thi "${exam.title}" (${exam.code}) thành công.`,
     });
   } catch (error) {
-    console.error("[DELETE /api/admin/exams/[id]] Error:", error);
+    void captureServerException(error, { route: "DELETE /api/admin/exams/[id]" });
     return NextResponse.json(
       { ok: false, error: "Lỗi máy chủ khi xóa đề thi." },
       { status: 500 }

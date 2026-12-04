@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { captureServerException } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,7 @@ export async function GET() {
       }
     );
   } catch (error) {
-    console.error("[GET /api/health] Database check failed:", error);
+    void captureServerException(error, { route: "GET /api/health", check: "database" });
     return NextResponse.json(
       {
         status: "degraded",

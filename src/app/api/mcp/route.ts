@@ -66,7 +66,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { jsonrpc, id, method, params } = body;
+    const { id, method, params } = body;
 
     // Handle MCP protocol handshake
     if (method === "initialize") {
@@ -206,7 +206,7 @@ export async function POST(req: NextRequest) {
       },
       { status: 400, headers: getStandardApiHeaders() }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     return NextResponse.json(
       {
         jsonrpc: "2.0",
@@ -214,7 +214,7 @@ export async function POST(req: NextRequest) {
         error: {
           code: -32700,
           message: "Parse error: Invalid JSON payload received.",
-          details: error?.message,
+          details: error instanceof Error ? error.message : String(error),
         },
       },
       { status: 400, headers: getStandardApiHeaders() }

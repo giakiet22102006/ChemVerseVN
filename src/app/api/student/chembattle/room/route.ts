@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException } from "@/lib/observability";
 
 export interface BattlePlayer {
   id: string;
@@ -25,7 +26,6 @@ export interface BattleRoom {
 
 // In-memory global rooms store
 declare global {
-  // eslint-disable-next-line no-var
   var __chembattle_rooms__: Map<string, BattleRoom> | undefined;
 }
 
@@ -286,7 +286,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: false, error: "Hành động không hợp lệ" }, { status: 400 });
   } catch (error) {
-    console.error("ChemBattle Room API error:", error);
+    void captureServerException(error, { route: "POST /api/student/chembattle/room" });
     return NextResponse.json({ ok: false, error: "Lỗi xử lý phòng đấu" }, { status: 500 });
   }
 }

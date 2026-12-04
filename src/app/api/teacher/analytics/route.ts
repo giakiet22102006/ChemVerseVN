@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 import { generateClassroomAnalytics } from "@/lib/teacher-analytics";
+import { captureServerException } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 
@@ -36,12 +37,14 @@ export async function GET(req: NextRequest) {
         role: auth.user.role,
       },
     });
-  } catch (error: any) {
-    console.error("❌ Lỗi API Teacher Analytics:", error);
+  } catch (error: unknown) {
+    void captureServerException(error, { route: "GET /api/teacher/analytics" });
     return NextResponse.json(
       {
         ok: false,
-        error: "Lỗi phân tích bản đồ nhiệt lớp học: " + (error?.message || "Không xác định"),
+        error:
+          "Lỗi phân tích bản đồ nhiệt lớp học: " +
+          (error instanceof Error ? error.message : "Không xác định"),
       },
       { status: 500 }
     );
@@ -79,12 +82,14 @@ export async function POST(req: NextRequest) {
         role: auth.user.role,
       },
     });
-  } catch (error: any) {
-    console.error("❌ Lỗi API Teacher Analytics (POST):", error);
+  } catch (error: unknown) {
+    void captureServerException(error, { route: "POST /api/teacher/analytics" });
     return NextResponse.json(
       {
         ok: false,
-        error: "Lỗi phân tích bản đồ nhiệt lớp học: " + (error?.message || "Không xác định"),
+        error:
+          "Lỗi phân tích bản đồ nhiệt lớp học: " +
+          (error instanceof Error ? error.message : "Không xác định"),
       },
       { status: 500 }
     );

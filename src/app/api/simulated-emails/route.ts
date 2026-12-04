@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { SESSION_COOKIE_NAME, verifyChemSessionToken } from "@/lib/auth";
+import { captureServerException } from "@/lib/observability";
 import {
   isSimulatedInboxAllowed,
   SIM_REG_COOKIE_NAME,
@@ -142,7 +143,7 @@ export async function GET(req: NextRequest) {
       emails,
     });
   } catch (err) {
-    console.error("[GET /api/simulated-emails] Error:", err);
+    void captureServerException(err, { route: "GET /api/simulated-emails" });
     return NextResponse.json(
       { ok: false, error: "Không thể tải Hộp thư Gmail Giả lập." },
       { status: 500 }
@@ -220,7 +221,7 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json({ ok: false, error: "Thiếu emailId hoặc markAllRead." }, { status: 400 });
   } catch (err) {
-    console.error("[PATCH /api/simulated-emails] Error:", err);
+    void captureServerException(err, { route: "PATCH /api/simulated-emails" });
     return NextResponse.json({ ok: false }, { status: 500 });
   }
 }

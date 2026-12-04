@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { SessionStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { captureServerException } from "@/lib/observability";
 import {
   formatVietnamDateTime,
   signEmergencyLockToken,
@@ -242,7 +243,9 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error) {
-    console.error("[POST /api/auth/session/simulate-concurrent-login] Error:", error);
+    void captureServerException(error, {
+      route: "POST /api/auth/session/simulate-concurrent-login",
+    });
     return NextResponse.json(
       { ok: false, error: "Lỗi máy chủ khi thực hiện mô phỏng đăng nhập lạ." },
       { status: 500 }

@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { Role, SessionStatus, TextbookSeries } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { captureServerException, logStructuredEvent } from "@/lib/observability";
 import {
   ChemUserRole,
   extractDeviceMetadata,
@@ -94,7 +95,9 @@ export async function POST(req: NextRequest) {
           }
         }
       } catch (e) {
-        console.warn("[Google UserInfo Warning]:", e);
+        logStructuredEvent("warn", "google_userinfo_warning", {
+          error: e instanceof Error ? e.message : String(e),
+        });
       }
     }
 
@@ -123,7 +126,9 @@ export async function POST(req: NextRequest) {
           }
         }
       } catch (e) {
-        console.warn("[Google OAuth Token Verification Warning]:", e);
+        logStructuredEvent("warn", "google_oauth_token_verification_warning", {
+          error: e instanceof Error ? e.message : String(e),
+        });
       }
     }
 
@@ -390,7 +395,7 @@ export async function POST(req: NextRequest) {
 
     return response;
   } catch (err) {
-    console.error("[POST /api/auth/google] Error:", err);
+    void captureServerException(err, { route: "POST /api/auth/google" });
     return NextResponse.json(
       { ok: false, code: "INTERNAL_ERROR", error: "Lỗi máy chủ khi xử lý đăng nhập Google." },
       { status: 500 }

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException } from "@/lib/observability";
 import {
   computeClassroomGradebookAndRankings,
   computeClassroomMisconceptions,
@@ -319,10 +321,11 @@ export async function GET(
       myRanking: myRankRow,
       misconceptions,
     });
-  } catch (error: any) {
-    console.error("[GET /api/classrooms/[id]] Error:", error);
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    void captureServerException(error, { route: "GET /api/classrooms/[id]" });
     return NextResponse.json(
-      { ok: false, error: "Không thể tải thông tin lớp học: " + error.message },
+      { ok: false, error: "Không thể tải thông tin lớp học: " + errMsg },
       { status: 500 }
     );
   }
@@ -360,7 +363,7 @@ export async function PATCH(
     }
 
     const body = await req.json();
-    const updateData: any = {};
+    const updateData: Prisma.ClassroomUpdateInput = {};
 
     if (typeof body.name === "string" && body.name.trim()) {
       updateData.name = body.name.trim();
@@ -392,10 +395,11 @@ export async function PATCH(
       classroom: updated,
       message: "Cập nhật thông tin lớp học thành công.",
     });
-  } catch (error: any) {
-    console.error("[PATCH /api/classrooms/[id]] Error:", error);
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    void captureServerException(error, { route: "PATCH /api/classrooms/[id]" });
     return NextResponse.json(
-      { ok: false, error: "Không thể cập nhật lớp học: " + error.message },
+      { ok: false, error: "Không thể cập nhật lớp học: " + errMsg },
       { status: 500 }
     );
   }
@@ -440,10 +444,11 @@ export async function DELETE(
       ok: true,
       message: "Đã xóa lớp học thành công.",
     });
-  } catch (error: any) {
-    console.error("[DELETE /api/classrooms/[id]] Error:", error);
+  } catch (error: unknown) {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    void captureServerException(error, { route: "DELETE /api/classrooms/[id]" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi khi xóa lớp học: " + error.message },
+      { ok: false, error: "Lỗi khi xóa lớp học: " + errMsg },
       { status: 500 }
     );
   }

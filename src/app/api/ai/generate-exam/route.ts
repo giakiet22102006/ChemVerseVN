@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 import { generateExamWithAI, ExamGenerationOptions } from "@/lib/ai-exam-generator";
 import { prisma } from "@/lib/prisma";
+import { captureServerException } from "@/lib/observability";
 import { TextbookSeries } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -140,12 +141,14 @@ export async function POST(req: NextRequest) {
     const result = await generateExamWithAI(options);
 
     return NextResponse.json(result);
-  } catch (error: any) {
-    console.error("❌ Lỗi API Sinh đề thi AI:", error);
+  } catch (error: unknown) {
+    void captureServerException(error, { route: "POST /api/ai/generate-exam" });
     return NextResponse.json(
       {
         ok: false,
-        error: "Lỗi trong quá trình sinh đề thi: " + (error?.message || "Không xác định"),
+        error:
+          "Lỗi trong quá trình sinh đề thi: " +
+          (error instanceof Error ? error.message : "Không xác định"),
       },
       { status: 500 }
     );

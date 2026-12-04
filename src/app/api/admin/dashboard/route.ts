@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Role, SessionStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 
@@ -141,7 +142,7 @@ export async function GET(req: NextRequest) {
       recentUsers,
     });
   } catch (error) {
-    console.error("[GET /api/admin/dashboard] Error:", error);
+    void captureServerException(error, { route: "GET /api/admin/dashboard" });
     return NextResponse.json(
       { ok: false, error: "Không thể tải số liệu thống kê Dashboard." },
       { status: 500 }

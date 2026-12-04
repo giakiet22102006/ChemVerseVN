@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { logStructuredEvent } from "@/lib/observability";
 import {
   gradeFullExam,
   sanitizeGradingResultForHiddenAnswers,
@@ -267,23 +268,36 @@ export async function GET(
     if (q.optionsJson) {
       try {
         options = JSON.parse(q.optionsJson);
-      } catch {}
+      } catch (parseErr) {
+        logStructuredEvent("warn", "student_exam_question_options_parse_failed", {
+          questionId: q.id,
+          error: parseErr instanceof Error ? parseErr.message : String(parseErr),
+        });
+      }
     }
 
     if (q.statementsJson) {
       try {
-        const rawStatements = JSON.parse(q.statementsJson);
+        const rawStatements: unknown = JSON.parse(q.statementsJson);
         if (Array.isArray(rawStatements)) {
           if (canViewAnswers) {
             statements = rawStatements;
           } else {
-            statements = rawStatements.map((s: any) => ({
-              key: s.key,
-              text: s.text,
-            }));
+            statements = rawStatements.map((s) => {
+              const item = s as { key?: unknown; text?: unknown };
+              return {
+                key: item.key,
+                text: item.text,
+              };
+            });
           }
         }
-      } catch {}
+      } catch (parseErr) {
+        logStructuredEvent("warn", "student_exam_question_statements_parse_failed", {
+          questionId: q.id,
+          error: parseErr instanceof Error ? parseErr.message : String(parseErr),
+        });
+      }
     }
 
     if (canViewAnswers) {
@@ -317,7 +331,7 @@ export async function GET(
   });
 
   // Re-hydrate chế độ xem lại bài khi không ở chế độ retake và đã có bài nộp gần nhất
-  let latestSubmission: any = null;
+  let latestSubmission: Record<string, unknown> | null = null;
   if (!isRetakeMode && latestSubmissionRaw) {
     let parsedAnswers: {
       part1?: Record<string, string>;
@@ -329,7 +343,12 @@ export async function GET(
       if (rawAns && typeof rawAns === "object") {
         parsedAnswers = rawAns;
       }
-    } catch {}
+    } catch (parseErr) {
+      logStructuredEvent("warn", "student_exam_latest_submission_answers_parse_failed", {
+        submissionId: latestSubmissionRaw.id,
+        error: parseErr instanceof Error ? parseErr.message : String(parseErr),
+      });
+    }
 
     const rawGrading = gradeFullExam(exam.questions, parsedAnswers);
     const hydratedGrading = canViewAnswers

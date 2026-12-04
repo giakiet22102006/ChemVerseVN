@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { QuestionType, TextbookSeries } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException, logStructuredEvent } from "@/lib/observability";
 import {
   extractTextFromFile,
   parseExamWithGemini,
@@ -67,10 +68,14 @@ export async function POST(req: NextRequest) {
         warnings: meta.warnings,
         missingAnswerCount: meta.missingAnswerCount,
       });
-    } catch (extractErr: any) {
-      console.error("[POST /api/teacher/upload-exam] File extraction error:", extractErr);
+    } catch (extractErr: unknown) {
+      const errMsg = extractErr instanceof Error ? extractErr.message : "Định dạng file không hợp lệ";
+      void captureServerException(extractErr, {
+        route: "POST /api/teacher/upload-exam",
+        stage: "file_extraction",
+      });
       return NextResponse.json(
-        { ok: false, error: "Lỗi trích xuất file: " + (extractErr?.message || "Định dạng file không hợp lệ") },
+        { ok: false, error: "Lỗi trích xuất file: " + errMsg },
         { status: 400 }
       );
     }
@@ -118,8 +123,11 @@ export async function POST(req: NextRequest) {
               missingAnswerCount: missingCount,
             });
           }
-        } catch {
-          // Bỏ qua nếu không phải JSON hợp lệ
+        } catch (parseErr) {
+          logStructuredEvent("warn", "upload_exam_json_parse_skipped", {
+            route: "POST /api/teacher/upload-exam",
+            error: parseErr instanceof Error ? parseErr.message : String(parseErr),
+          });
         }
       }
 
@@ -129,8 +137,11 @@ export async function POST(req: NextRequest) {
         if (aiResult && aiResult.questions.length >= 5) {
           return NextResponse.json(aiResult);
         }
-      } catch (aiErr: any) {
-        console.warn("[UploadExam] AI parsing warning, chuyển sang Smart Parser:", aiErr.message);
+      } catch (aiErr: unknown) {
+        logStructuredEvent("warn", "upload_exam_ai_parse_fallback", {
+          route: "POST /api/teacher/upload-exam",
+          error: aiErr instanceof Error ? aiErr.message : String(aiErr),
+        });
       }
 
       // C. Bộ phân tích dự phòng thông minh (Deterministic Smart Parser)
@@ -188,10 +199,13 @@ export async function POST(req: NextRequest) {
           isPublished: true,
           createdById: auth.user.id,
           questions: {
-            create: questions.map((q: any, idx: number) => {
+            create: questions.map((q: Record<string, unknown>, idx: number) => {
               const partNumber = Number(q.partNumber || 1);
               const orderIndex = Number(q.orderIndex || idx + 1);
-              const cognitiveLevel = q.cognitiveLevel || "THONG_HIEU";
+              const cognitiveLevel =
+                typeof q.cognitiveLevel === "string" && q.cognitiveLevel
+                  ? q.cognitiveLevel
+                  : "THONG_HIEU";
               const stem = String(q.stem || `Câu ${orderIndex}`).trim();
               const explanation = String(q.explanation || "").trim();
 
@@ -276,10 +290,11 @@ export async function POST(req: NextRequest) {
       { ok: false, error: "Hành động không hợp lệ (hỗ trợ 'parse' hoặc 'publish')." },
       { status: 400 }
     );
-  } catch (err: any) {
-    console.error("[POST /api/teacher/upload-exam] Error:", err);
+  } catch (err: unknown) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    void captureServerException(err, { route: "POST /api/teacher/upload-exam" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi xử lý file đề thi: " + err.message },
+      { ok: false, error: "Lỗi xử lý file đề thi: " + errMsg },
       { status: 500 }
     );
   }
