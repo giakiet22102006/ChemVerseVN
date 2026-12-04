@@ -5,16 +5,13 @@ import Link from "next/link";
 import {
   AlertCircle,
   BookOpen,
-  Calendar,
   Check,
   CheckCircle2,
   Copy,
   FileCheck2,
   GraduationCap,
-  Megaphone,
   Plus,
   RefreshCw,
-  Sparkles,
   Users,
   ArrowRight,
   Atom,
@@ -65,13 +62,8 @@ export default function TeacherClassroomsPage() {
         credentials: "include",
       });
       if (!res.ok) {
-        let errMsg = `Không thể tải danh sách lớp học (HTTP ${res.status}).`;
-        try {
-          const errJson = await res.json();
-          if (errJson?.error) errMsg = errJson.error;
-        } catch {
-          // ignore parse error
-        }
+        const errJson = (await res.json().catch(() => null)) as { error?: string } | null;
+        const errMsg = errJson?.error || `Không thể tải danh sách lớp học (HTTP ${res.status}).`;
         throw new Error(errMsg);
       }
       const json = await res.json();
@@ -91,9 +83,10 @@ export default function TeacherClassroomsPage() {
       }
       setClassrooms(json.classrooms || []);
       setLoadError(null);
-    } catch (e: any) {
-      console.error(e);
-      setLoadError(e?.message || "Không thể tải danh sách lớp học. Vui lòng thử lại.");
+    } catch (e: unknown) {
+      setLoadError(
+        e instanceof Error ? e.message : "Không thể tải danh sách lớp học. Vui lòng thử lại."
+      );
     } finally {
       setLoading(false);
     }
@@ -140,17 +133,13 @@ export default function TeacherClassroomsPage() {
         setTimeout(() => setToastMsg(null), 4000);
         fetchClassrooms();
       } else {
-        alert(json.error || "Không thể tạo lớp học.");
+        setLoadError(json.error || "Không thể tạo lớp học.");
       }
+    } catch (err: unknown) {
+      setLoadError(err instanceof Error ? err.message : "Không thể tạo lớp học.");
     } finally {
       setCreating(false);
     }
-  };
-
-  const seriesLabels: Record<string, string> = {
-    KNTT: "Kết nối tri thức",
-    CTST: "Chân trời sáng tạo",
-    CD: "Cánh diều",
   };
 
   return (
@@ -450,7 +439,7 @@ export default function TeacherClassroomsPage() {
                   </label>
                   <select
                     value={textbookSeries}
-                    onChange={(e) => setTextbookSeries(e.target.value as any)}
+                    onChange={(e) => setTextbookSeries(e.target.value as "KNTT" | "CTST" | "CD")}
                     className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
                   >
                     <option value="KNTT">Kết nối tri thức (KNTT)</option>
