@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
-import { captureServerException } from "@/lib/observability";
+import { apiErrorResponse } from "@/lib/api-error";
 
 export const dynamic = "force-dynamic";
 
@@ -44,10 +44,10 @@ export async function GET(req: NextRequest) {
       total: topics.length,
     });
   } catch (error) {
-    void captureServerException(error, { route: "GET /api/admin/topics" });
-    return NextResponse.json(
-      { ok: false, error: "Lỗi máy chủ khi lấy danh mục chuyên đề." },
-      { status: 500 }
+    return apiErrorResponse(
+      error,
+      { route: "GET /api/admin/topics" },
+      "Lỗi máy chủ khi lấy danh mục chuyên đề."
     );
   }
 }

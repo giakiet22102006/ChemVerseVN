@@ -3,13 +3,14 @@ import { Role, SessionStatus, TextbookSeries } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 import { broadcastUserSessionRevocation } from "@/lib/session-events";
-import { captureServerException } from "@/lib/observability";
+import { apiErrorResponse } from "@/lib/api-error";
 
 export const dynamic = "force-dynamic";
 
 /**
  * GET /api/admin/users/[id]
  * Lấy chi tiết thông tin tài khoản, thiết bị phiên hiện tại và lịch sử SessionLog
+ * (tuyệt đối không trả về otpCodeHash hay passwordHash).
  */
 export async function GET(
   req: NextRequest,
@@ -25,7 +26,20 @@ export async function GET(
   try {
     const user = await prisma.user.findUnique({
       where: { id },
-      include: {
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        role: true,
+        grade: true,
+        textbookSeries: true,
+        isEmailVerified: true,
+        isLocked: true,
+        lockedByAdmin: true,
+        activeSessionId: true,
+        activeDeviceFingerprint: true,
+        createdAt: true,
+        updatedAt: true,
         sessionLogs: {
           orderBy: { loginAt: "desc" },
           take: 10,
@@ -33,11 +47,26 @@ export async function GET(
         verificationTokens: {
           orderBy: { createdAt: "desc" },
           take: 5,
+          select: {
+            id: true,
+            userId: true,
+            email: true,
+            type: true,
+            expiresAt: true,
+            attempts: true,
+            createdAt: true,
+          },
         },
         examSubmissions: {
           orderBy: { submittedAt: "desc" },
           take: 5,
-          include: {
+          select: {
+            id: true,
+            examId: true,
+            totalScore: true,
+            submittedAt: true,
+            violationsCount: true,
+            integrityScore: true,
             exam: {
               select: { title: true, code: true },
             },
@@ -53,7 +82,6 @@ export async function GET(
       );
     }
 
-    // Lấy thông tin phiên ACTIVE hiện tại nếu có
     const activeSessionLog = user.activeSessionId
       ? await prisma.sessionLog.findFirst({
           where: {
@@ -75,6 +103,7 @@ export async function GET(
         textbookSeries: user.textbookSeries,
         isEmailVerified: user.isEmailVerified,
         isLocked: user.isLocked,
+        lockedByAdmin: user.lockedByAdmin,
         activeSessionId: user.activeSessionId,
         activeDeviceFingerprint: user.activeDeviceFingerprint,
         createdAt: user.createdAt,
@@ -86,12 +115,33 @@ export async function GET(
       recentSubmissions: user.examSubmissions,
     });
   } catch (error) {
-    void captureServerException(error, { route: "GET /api/admin/users/[id]" });
-    return NextResponse.json(
-      { ok: false, error: "Lỗi máy chủ khi lấy chi tiết người dùng." },
-      { status: 500 }
+    return apiErrorResponse(
+      error,
+      { route: "GET /api/admin/users/[id]" },
+      "Lỗi máy chủ khi lấy chi tiết người dùng."
     );
   }
+}
+
+interface AdminUserUpdateFields {
+  fullName?: string;
+  role?: Role;
+  grade?: number;
+  textbookSeries?: TextbookSeries;
+  isEmailVerified?: boolean;
+  isLocked?: boolean;
+}
+
+function parseAdminUserUpdateBody(body: Record<string, unknown>): AdminUserUpdateFields {
+  return {
+    fullName: body.fullName !== undefined ? String(body.fullName).trim() : undefined,
+    role: body.role as Role | undefined,
+    grade: body.grade !== undefined ? Number(body.grade) : undefined,
+    textbookSeries: body.textbookSeries as TextbookSeries | undefined,
+    isEmailVerified:
+      body.isEmailVerified !== undefined ? Boolean(body.isEmailVerified) : undefined,
+    isLocked: body.isLocked !== undefined ? Boolean(body.isLocked) : undefined,
+  };
 }
 
 /**
@@ -110,13 +160,9 @@ export async function PUT(
   const { id } = await params;
 
   try {
-    const body = await req.json();
-    const fullName = body.fullName !== undefined ? String(body.fullName).trim() : undefined;
-    const role = body.role as Role | undefined;
-    const grade = body.grade !== undefined ? Number(body.grade) : undefined;
-    const textbookSeries = body.textbookSeries as TextbookSeries | undefined;
-    const isEmailVerified = body.isEmailVerified !== undefined ? Boolean(body.isEmailVerified) : undefined;
-    const isLocked = body.isLocked !== undefined ? Boolean(body.isLocked) : undefined;
+    const body = (await req.json()) as Record<string, unknown>;
+    const { fullName, role, grade, textbookSeries, isEmailVerified, isLocked } =
+      parseAdminUserUpdateBody(body);
 
     if (role !== undefined && !Object.values(Role).includes(role)) {
       return NextResponse.json(
@@ -133,7 +179,6 @@ export async function PUT(
       );
     }
 
-    // Không cho phép tự hạ quyền hoặc tự khóa Admin đang vận hành
     if (existing.id === auth.user.id && role && role !== Role.ADMIN) {
       return NextResponse.json(
         { ok: false, error: "Không thể tự giáng quyền tài khoản Admin đang vận hành." },
@@ -161,7 +206,7 @@ export async function PUT(
           ...(grade !== undefined && { grade }),
           ...(textbookSeries !== undefined && { textbookSeries }),
           ...(isEmailVerified !== undefined && { isEmailVerified }),
-          ...(isLocked !== undefined && { isLocked }),
+          ...(isLocked !== undefined && { isLocked, lockedByAdmin: isLocked }),
           ...(shouldRevokeSession && {
             activeSessionId: null,
             activeDeviceFingerprint: null,
@@ -212,14 +257,15 @@ export async function PUT(
         textbookSeries: updated.textbookSeries,
         isEmailVerified: updated.isEmailVerified,
         isLocked: updated.isLocked,
+        lockedByAdmin: updated.lockedByAdmin,
         activeSessionId: updated.activeSessionId,
       },
     });
   } catch (error) {
-    void captureServerException(error, { route: "PUT /api/admin/users/[id]" });
-    return NextResponse.json(
-      { ok: false, error: "Lỗi máy chủ khi cập nhật thông tin người dùng." },
-      { status: 500 }
+    return apiErrorResponse(
+      error,
+      { route: "PUT /api/admin/users/[id]" },
+      "Lỗi máy chủ khi cập nhật thông tin người dùng."
     );
   }
 }
@@ -255,7 +301,6 @@ export async function DELETE(
       );
     }
 
-    // Kick out any active session before deleting
     if (user.activeSessionId) {
       broadcastUserSessionRevocation(user.id, {
         reason: "ADMIN_FORCE_REVOKE",
@@ -276,10 +321,10 @@ export async function DELETE(
       message: `Đã xóa tài khoản ${user.fullName} (${user.email}) khỏi hệ thống.`,
     });
   } catch (error) {
-    void captureServerException(error, { route: "DELETE /api/admin/users/[id]" });
-    return NextResponse.json(
-      { ok: false, error: "Lỗi máy chủ khi xóa tài khoản." },
-      { status: 500 }
+    return apiErrorResponse(
+      error,
+      { route: "DELETE /api/admin/users/[id]" },
+      "Lỗi máy chủ khi xóa tài khoản."
     );
   }
 }

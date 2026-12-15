@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { Prisma, SessionStatus, VerificationTokenType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { captureServerException } from "@/lib/observability";
+import { apiErrorResponse } from "@/lib/api-error";
 import {
   EmergencyLockPayload,
   formatVietnamDateTime,
@@ -17,10 +17,102 @@ import { broadcastUserSessionRevocation } from "@/lib/session-events";
 
 const EMERGENCY_LOCK_USED_MARKER = "[EMERGENCY_LOCK_USED]";
 
+function getSafeRequestIp(req: NextRequest): string {
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp.slice(0, 64);
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const parts = forwarded
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
+    const rightmost = parts[parts.length - 1];
+    if (rightmost) return rightmost.slice(0, 64);
+  }
+  return "127.0.0.1";
+}
+
+async function validateEmergencyLockPreconditions(
+  userId: string,
+  triggeredBySessionId: string | undefined,
+  fallbackSentinelSessionId: string,
+  tokenIatSec: number | undefined
+): Promise<
+  | {
+      ok: true;
+      triggeredSessionLog: { id: string; userId: string; loginAt: Date; logoutAt: Date | null } | null;
+    }
+  | { ok: false; response: NextResponse }
+> {
+  const [triggeredSessionLog, existingSentinelLog, pwResetAuditLog] = await Promise.all([
+    triggeredBySessionId
+      ? prisma.sessionLog.findUnique({
+          where: { sessionId: triggeredBySessionId },
+        })
+      : Promise.resolve(null),
+    prisma.sessionLog.findUnique({
+      where: { sessionId: fallbackSentinelSessionId },
+    }),
+    prisma.sessionLog.findUnique({
+      where: { sessionId: `pwreset-${userId}` },
+    }),
+  ]);
+
+  if (triggeredSessionLog && triggeredSessionLog.userId !== userId) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          ok: false,
+          code: "INVALID_EMERGENCY_TOKEN",
+          error: "Liên kết khóa khẩn cấp không khớp tài khoản.",
+        },
+        { status: 401 }
+      ),
+    };
+  }
+
+  if (
+    existingSentinelLog ||
+    triggeredSessionLog?.revokedByDevice?.includes(EMERGENCY_LOCK_USED_MARKER)
+  ) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          ok: false,
+          code: "EMERGENCY_TOKEN_ALREADY_USED",
+          error: "Liên kết khóa khẩn cấp này đã được sử dụng trước đó và không thể kích hoạt lại.",
+        },
+        { status: 401 }
+      ),
+    };
+  }
+
+  const issuedAtMs = triggeredSessionLog
+    ? triggeredSessionLog.loginAt.getTime()
+    : (tokenIatSec ?? 0) * 1000;
+  if (pwResetAuditLog?.logoutAt && pwResetAuditLog.logoutAt.getTime() > issuedAtMs) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          ok: false,
+          code: "EMERGENCY_TOKEN_INVALIDATED",
+          error: "Liên kết khóa khẩn cấp đã hết hiệu lực do tài khoản vừa được đặt lại mật khẩu.",
+        },
+        { status: 401 }
+      ),
+    };
+  }
+
+  return { ok: true, triggeredSessionLog };
+}
+
 /**
  * Xử lý nút "Khóa tài khoản & Đổi mật khẩu khẩn cấp" từ Email Cảnh báo Thiết bị Lạ:
  * 1. Xác thực chữ ký số của emergencyLockToken và chống phát lại (single-use + vô hiệu hóa sau khi đổi mật khẩu)
- * 2. Lập tức xóa activeSessionId, đánh dấu isLocked = true, ngắt kết nối thiết bị lạ qua SSE
+ * 2. Lập tức xóa activeSessionId, đánh dấu isLocked = true, lockedByAdmin = false, ngắt kết nối thiết bị lạ qua SSE
  * 3. Sinh mã OTP 6 số PASSWORD_RESET gửi về Gmail chính chủ để đổi mật khẩu mở khóa ngay
  */
 export async function POST(req: NextRequest) {
@@ -59,56 +151,16 @@ export async function POST(req: NextRequest) {
     const fallbackSentinelSessionId = `emlock-used-${tokenDigest.slice(0, 32)}`;
     const tokenIatSec = (verified as EmergencyLockPayload & { iat?: number }).iat;
 
-    const [triggeredSessionLog, existingSentinelLog, pwResetAuditLog] = await Promise.all([
-      verified.triggeredBySessionId
-        ? prisma.sessionLog.findUnique({
-            where: { sessionId: verified.triggeredBySessionId },
-          })
-        : Promise.resolve(null),
-      prisma.sessionLog.findUnique({
-        where: { sessionId: fallbackSentinelSessionId },
-      }),
-      prisma.sessionLog.findUnique({
-        where: { sessionId: `pwreset-${user.id}` },
-      }),
-    ]);
-
-    if (triggeredSessionLog && triggeredSessionLog.userId !== user.id) {
-      return NextResponse.json(
-        { ok: false, code: "INVALID_EMERGENCY_TOKEN", error: "Liên kết khóa khẩn cấp không khớp tài khoản." },
-        { status: 401 }
-      );
+    const precondition = await validateEmergencyLockPreconditions(
+      user.id,
+      verified.triggeredBySessionId,
+      fallbackSentinelSessionId,
+      tokenIatSec
+    );
+    if (!precondition.ok) {
+      return precondition.response;
     }
-
-    // Chặn phát lại nếu token này đã dùng 1 lần trước đó
-    if (
-      existingSentinelLog ||
-      triggeredSessionLog?.revokedByDevice?.includes(EMERGENCY_LOCK_USED_MARKER)
-    ) {
-      return NextResponse.json(
-        {
-          ok: false,
-          code: "EMERGENCY_TOKEN_ALREADY_USED",
-          error: "Liên kết khóa khẩn cấp này đã được sử dụng trước đó và không thể kích hoạt lại.",
-        },
-        { status: 401 }
-      );
-    }
-
-    // Chặn phát lại token cũ sinh trước lần đổi mật khẩu gần nhất
-    const issuedAtMs = triggeredSessionLog
-      ? triggeredSessionLog.loginAt.getTime()
-      : (tokenIatSec ?? 0) * 1000;
-    if (pwResetAuditLog?.logoutAt && pwResetAuditLog.logoutAt.getTime() > issuedAtMs) {
-      return NextResponse.json(
-        {
-          ok: false,
-          code: "EMERGENCY_TOKEN_INVALIDATED",
-          error: "Liên kết khóa khẩn cấp đã hết hiệu lực do tài khoản vừa được đặt lại mật khẩu.",
-        },
-        { status: 401 }
-      );
-    }
+    const { triggeredSessionLog } = precondition;
 
     const now = new Date();
     const lockTimeStr = formatVietnamDateTime(now);
@@ -116,6 +168,7 @@ export async function POST(req: NextRequest) {
     const otpCodeHash = hashOtpCode(otpCode);
     const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
     const lockReasonText = `CHỦ TÀI KHOẢN KÍCH HOẠT KHÓA KHẨN CẤP TỪ GMAIL ${EMERGENCY_LOCK_USED_MARKER}`;
+    const clientIp = getSafeRequestIp(req);
 
     try {
       await prisma.$transaction(async (tx) => {
@@ -146,7 +199,7 @@ export async function POST(req: NextRequest) {
               deviceName: "Emergency Lock Audit",
               browser: "Security Lock Engine",
               os: "ChemVerse Shield",
-              ipAddress: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1",
+              ipAddress: clientIp,
               loginAt: now,
               logoutAt: now,
               status: SessionStatus.LOGGED_OUT,
@@ -160,6 +213,7 @@ export async function POST(req: NextRequest) {
           where: { id: user.id },
           data: {
             isLocked: true,
+            lockedByAdmin: false,
             activeSessionId: null,
             activeDeviceFingerprint: null,
           },
@@ -198,12 +252,16 @@ export async function POST(req: NextRequest) {
     } catch (txErr) {
       const isDuplicateSentinel =
         txErr instanceof Prisma.PrismaClientKnownRequestError && txErr.code === "P2002";
-      if (isDuplicateSentinel || (txErr instanceof Error && txErr.message === "EMERGENCY_TOKEN_ALREADY_USED")) {
+      if (
+        isDuplicateSentinel ||
+        (txErr instanceof Error && txErr.message === "EMERGENCY_TOKEN_ALREADY_USED")
+      ) {
         return NextResponse.json(
           {
             ok: false,
             code: "EMERGENCY_TOKEN_ALREADY_USED",
-            error: "Liên kết khóa khẩn cấp này đã được sử dụng trước đó và không thể kích hoạt lại.",
+            error:
+              "Liên kết khóa khẩn cấp này đã được sử dụng trước đó và không thể kích hoạt lại.",
           },
           { status: 401 }
         );
@@ -211,14 +269,13 @@ export async function POST(req: NextRequest) {
       throw txErr;
     }
 
-    // Ngắt tức thời phiên của thiết bị lạ đang chiếm quyền trên trình duyệt
     broadcastUserSessionRevocation(user.id, {
       reason: "EMERGENCY_ACCOUNT_LOCK",
       userId: user.id,
       deviceName: "Khóa Tài Khoản Khẩn Cấp từ Gmail",
       browser: "Gmail Security Action",
       os: "ChemVerse Shield",
-      ipAddress: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1",
+      ipAddress: clientIp,
       loginTime: lockTimeStr,
       alertMessage: `CẢNH BÁO BẢO MẬT: Chủ sở hữu Gmail vừa kích hoạt KHÓA TÀI KHOẢN KHẨN CẤP lúc ${lockTimeStr}. Mọi phiên đăng nhập hiện tại lập tức bị vô hiệu hóa!`,
     });
@@ -249,10 +306,10 @@ export async function POST(req: NextRequest) {
     response.cookies.delete(SESSION_COOKIE_NAME);
     return response;
   } catch (err) {
-    void captureServerException(err, { route: "POST /api/auth/emergency-lock" });
-    return NextResponse.json(
-      { ok: false, code: "INTERNAL_ERROR", error: "Lỗi máy chủ khi khóa khẩn cấp tài khoản." },
-      { status: 500 }
+    return apiErrorResponse(
+      err,
+      { route: "POST /api/auth/emergency-lock" },
+      "Lỗi máy chủ khi khóa khẩn cấp tài khoản."
     );
   }
 }

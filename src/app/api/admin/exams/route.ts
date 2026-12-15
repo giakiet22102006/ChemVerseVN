@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma, TextbookSeries } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
-import { captureServerException } from "@/lib/observability";
+import { apiErrorResponse } from "@/lib/api-error";
 
 export const dynamic = "force-dynamic";
 
@@ -37,15 +37,16 @@ export async function GET(req: NextRequest) {
 
     if (search) {
       where.OR = [
-        { title: { contains: search } },
-        { code: { contains: search.toUpperCase() } },
-        { description: { contains: search } },
+        { title: { contains: search, mode: "insensitive" } },
+        { code: { contains: search, mode: "insensitive" } },
+        { description: { contains: search, mode: "insensitive" } },
       ];
     }
 
     const exams = await prisma.exam.findMany({
       where,
       orderBy: { createdAt: "desc" },
+      take: 200,
       include: {
         createdBy: {
           select: {
@@ -114,10 +115,10 @@ export async function GET(req: NextRequest) {
       total: formattedExams.length,
     });
   } catch (error) {
-    void captureServerException(error, { route: "GET /api/admin/exams" });
-    return NextResponse.json(
-      { ok: false, error: "Lỗi máy chủ khi lấy danh sách đề thi." },
-      { status: 500 }
+    return apiErrorResponse(
+      error,
+      { route: "GET /api/admin/exams" },
+      "Lỗi máy chủ khi lấy danh sách đề thi."
     );
   }
 }
@@ -179,10 +180,10 @@ export async function POST(req: NextRequest) {
       editQuestionsUrl: `/teacher/questions?examId=${exam.id}`,
     });
   } catch (error) {
-    void captureServerException(error, { route: "POST /api/admin/exams" });
-    return NextResponse.json(
-      { ok: false, error: "Lỗi máy chủ khi tạo đề thi." },
-      { status: 500 }
+    return apiErrorResponse(
+      error,
+      { route: "POST /api/admin/exams" },
+      "Lỗi máy chủ khi tạo đề thi."
     );
   }
 }

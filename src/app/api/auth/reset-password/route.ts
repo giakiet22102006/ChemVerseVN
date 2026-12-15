@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { SessionStatus, VerificationTokenType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { captureServerException } from "@/lib/observability";
+import { apiErrorResponse } from "@/lib/api-error";
 import {
   formatVietnamDateTime,
   isValidGmailAddress,
@@ -13,6 +13,85 @@ import {
   verifyOtpHashTimingSafe,
 } from "@/lib/auth";
 import { broadcastUserSessionRevocation } from "@/lib/session-events";
+
+const GENERIC_INVALID_OTP_RESPONSE = () =>
+  NextResponse.json(
+    {
+      ok: false,
+      code: "INVALID_OTP",
+      error: "Mã khôi phục không hợp lệ hoặc đã hết hạn. Vui lòng kiểm tra lại hoặc yêu cầu mã mới.",
+    },
+    { status: 400 }
+  );
+
+function getSafeClientIp(req: NextRequest): string {
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp.slice(0, 64);
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const parts = forwarded
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
+    const rightmost = parts[parts.length - 1];
+    if (rightmost) return rightmost.slice(0, 64);
+  }
+  return "127.0.0.1";
+}
+
+async function handleFailedResetOtpAttempt(tokenId: string): Promise<NextResponse> {
+  const attemptUpdate = await prisma.verificationToken.updateMany({
+    where: {
+      id: tokenId,
+      attempts: { lt: MAX_OTP_ATTEMPTS },
+    },
+    data: { attempts: { increment: 1 } },
+  });
+
+  if (attemptUpdate.count === 0) {
+    await prisma.verificationToken.deleteMany({ where: { id: tokenId } });
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "OTP_MAX_ATTEMPTS",
+        error:
+          "Bạn đã nhập sai quá 5 lần! Mã khôi phục đã bị hủy để chống dò mã brute-force. Vui lòng yêu cầu mã mới.",
+        remainingAttempts: 0,
+      },
+      { status: 429 }
+    );
+  }
+
+  const refreshed = await prisma.verificationToken.findUnique({
+    where: { id: tokenId },
+    select: { attempts: true },
+  });
+  const currentAttempts = refreshed?.attempts ?? MAX_OTP_ATTEMPTS;
+  const remaining = Math.max(0, MAX_OTP_ATTEMPTS - currentAttempts);
+  if (remaining === 0) {
+    await prisma.verificationToken.deleteMany({ where: { id: tokenId } });
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "OTP_MAX_ATTEMPTS",
+        error:
+          "Nhập sai 5/5 lần! Hệ thống đã khóa mã khôi phục này để chống tấn công brute-force. Vui lòng yêu cầu mã mới.",
+        remainingAttempts: 0,
+      },
+      { status: 429 }
+    );
+  }
+
+  return NextResponse.json(
+    {
+      ok: false,
+      code: "INVALID_OTP",
+      error: `Mã khôi phục 6 số không đúng. Bạn còn ${remaining}/${MAX_OTP_ATTEMPTS} lần thử.`,
+      remainingAttempts: remaining,
+    },
+    { status: 400 }
+  );
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -37,11 +116,7 @@ export async function POST(req: NextRequest) {
 
     if (newPassword.length < 8) {
       return NextResponse.json(
-        {
-          ok: false,
-          code: "WEAK_PASSWORD",
-          error: "Mật khẩu mới phải có tối thiểu 8 ký tự.",
-        },
+        { ok: false, code: "WEAK_PASSWORD", error: "Mật khẩu mới phải có tối thiểu 8 ký tự." },
         { status: 400 }
       );
     }
@@ -49,11 +124,9 @@ export async function POST(req: NextRequest) {
     const email = normalizeGmail(rawEmail);
     const user = await prisma.user.findUnique({ where: { email } });
 
+    // Chống Account Enumeration: không trả về 404 ACCOUNT_NOT_FOUND
     if (!user) {
-      return NextResponse.json(
-        { ok: false, code: "ACCOUNT_NOT_FOUND", error: "Không tìm thấy tài khoản tương ứng." },
-        { status: 404 }
-      );
+      return GENERIC_INVALID_OTP_RESPONSE();
     }
 
     const tokenRecord = await prisma.verificationToken.findFirst({
@@ -65,24 +138,17 @@ export async function POST(req: NextRequest) {
     });
 
     if (!tokenRecord) {
-      return NextResponse.json(
-        {
-          ok: false,
-          code: "TOKEN_NOT_FOUND",
-          error: "Không tìm thấy mã khôi phục hợp lệ hoặc mã đã bị hủy do nhập sai quá số lần quy định.",
-        },
-        { status: 400 }
-      );
+      return GENERIC_INVALID_OTP_RESPONSE();
     }
 
-    // Giới hạn nhập sai tối đa 5 lần (Chống Brute-Force)
     if (tokenRecord.attempts >= MAX_OTP_ATTEMPTS) {
       await prisma.verificationToken.deleteMany({ where: { id: tokenRecord.id } });
       return NextResponse.json(
         {
           ok: false,
           code: "OTP_MAX_ATTEMPTS",
-          error: "Bạn đã nhập sai quá 5 lần! Mã khôi phục đã bị hủy để chống dò mã brute-force. Vui lòng yêu cầu mã mới.",
+          error:
+            "Bạn đã nhập sai quá 5 lần! Mã khôi phục đã bị hủy để chống dò mã brute-force. Vui lòng yêu cầu mã mới.",
           remainingAttempts: 0,
         },
         { status: 429 }
@@ -91,74 +157,30 @@ export async function POST(req: NextRequest) {
 
     if (tokenRecord.expiresAt.getTime() < Date.now()) {
       await prisma.verificationToken.deleteMany({ where: { id: tokenRecord.id } });
+      return GENERIC_INVALID_OTP_RESPONSE();
+    }
+
+    if (!verifyOtpHashTimingSafe(otpCode, tokenRecord.otpCodeHash)) {
+      return handleFailedResetOtpAttempt(tokenRecord.id);
+    }
+
+    // Không cho phép mở khóa tài khoản bị Quản trị viên khóa thông qua luồng Quên mật khẩu
+    if (user.lockedByAdmin) {
       return NextResponse.json(
         {
           ok: false,
-          code: "OTP_EXPIRED",
-          error: "Mã khôi phục đã hết hạn (quá 5 phút). Vui lòng yêu cầu gửi lại mã mới.",
+          code: "ADMIN_LOCKED",
+          error:
+            "Tài khoản này đang bị Quản trị viên khóa và không thể tự mở khóa qua Quên mật khẩu. Vui lòng liên hệ Quản trị viên.",
         },
-        { status: 400 }
+        { status: 403 }
       );
     }
 
-    const isOtpValid = verifyOtpHashTimingSafe(otpCode, tokenRecord.otpCodeHash);
-    if (!isOtpValid) {
-      const attemptUpdate = await prisma.verificationToken.updateMany({
-        where: {
-          id: tokenRecord.id,
-          attempts: { lt: MAX_OTP_ATTEMPTS },
-        },
-        data: { attempts: { increment: 1 } },
-      });
-
-      if (attemptUpdate.count === 0) {
-        await prisma.verificationToken.deleteMany({ where: { id: tokenRecord.id } });
-        return NextResponse.json(
-          {
-            ok: false,
-            code: "OTP_MAX_ATTEMPTS",
-            error: "Bạn đã nhập sai quá 5 lần! Mã khôi phục đã bị hủy để chống dò mã brute-force. Vui lòng yêu cầu mã mới.",
-            remainingAttempts: 0,
-          },
-          { status: 429 }
-        );
-      }
-
-      const refreshed = await prisma.verificationToken.findUnique({
-        where: { id: tokenRecord.id },
-        select: { attempts: true },
-      });
-      const currentAttempts = refreshed?.attempts ?? MAX_OTP_ATTEMPTS;
-      const remaining = Math.max(0, MAX_OTP_ATTEMPTS - currentAttempts);
-      if (remaining === 0) {
-        await prisma.verificationToken.deleteMany({ where: { id: tokenRecord.id } });
-        return NextResponse.json(
-          {
-            ok: false,
-            code: "OTP_MAX_ATTEMPTS",
-            error: "Nhập sai 5/5 lần! Hệ thống đã khóa mã khôi phục này để chống tấn công brute-force. Vui lòng yêu cầu mã mới.",
-            remainingAttempts: 0,
-          },
-          { status: 429 }
-        );
-      }
-
-      return NextResponse.json(
-        {
-          ok: false,
-          code: "INVALID_OTP",
-          error: `Mã khôi phục 6 số không đúng. Bạn còn ${remaining}/${MAX_OTP_ATTEMPTS} lần thử.`,
-          remainingAttempts: remaining,
-        },
-        { status: 400 }
-      );
-    }
-
-    // Đổi mật khẩu thành công -> Tiêu thụ OTP nguyên tử + Xóa activeSessionId để đăng xuất MỌI thiết bị
     const newPasswordHash = await bcrypt.hash(newPassword, 10);
     const now = new Date();
     const timeStr = formatVietnamDateTime(now);
-    const clientIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+    const clientIp = getSafeClientIp(req);
 
     try {
       await prisma.$transaction(async (tx) => {
@@ -180,6 +202,7 @@ export async function POST(req: NextRequest) {
             activeSessionId: null,
             activeDeviceFingerprint: null,
             isLocked: false,
+            lockedByAdmin: false,
             isEmailVerified: true,
           },
         });
@@ -196,7 +219,6 @@ export async function POST(req: NextRequest) {
           },
         });
 
-        // Lưu mốc thời gian đổi mật khẩu để vô hiệu hóa toàn bộ link khóa khẩn cấp phát hành trước thời điểm này
         await tx.sessionLog.upsert({
           where: { sessionId: `pwreset-${user.id}` },
           update: {
@@ -242,14 +264,13 @@ export async function POST(req: NextRequest) {
       throw txErr;
     }
 
-    // Phát tín hiệu Realtime SSE ngắt ngay mọi trình duyệt đang mở của tài khoản này
     broadcastUserSessionRevocation(user.id, {
       reason: "PASSWORD_RESET_GLOBAL_LOGOUT",
       userId: user.id,
       deviceName: "Trung tâm Khôi phục Mật khẩu Gmail",
       browser: "Security Reset Protocol",
       os: "ChemVerse Core",
-      ipAddress: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1",
+      ipAddress: clientIp,
       loginTime: timeStr,
       alertMessage: `CẢNH BÁO BẢO MẬT: Mật khẩu tài khoản vừa được thay đổi lúc ${timeStr}. Toàn bộ phiên đăng nhập trên mọi thiết bị đã bị đăng xuất tự động.`,
     });
@@ -264,10 +285,10 @@ export async function POST(req: NextRequest) {
     response.cookies.delete(SESSION_COOKIE_NAME);
     return response;
   } catch (err) {
-    void captureServerException(err, { route: "POST /api/auth/reset-password" });
-    return NextResponse.json(
-      { ok: false, code: "INTERNAL_ERROR", error: "Lỗi máy chủ khi đặt lại mật khẩu." },
-      { status: 500 }
+    return apiErrorResponse(
+      err,
+      { route: "POST /api/auth/reset-password" },
+      "Lỗi máy chủ khi đặt lại mật khẩu."
     );
   }
 }

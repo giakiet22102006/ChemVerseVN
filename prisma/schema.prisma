@@ -71,6 +71,7 @@ model User {
   activeSessionId         String?        // Khóa phiên 1 thiết bị duy nhất (Single-Device Active Session Lock)
   activeDeviceFingerprint String?        // Dấu vân tay thiết bị đang giữ phiên hợp lệ
   isLocked                Boolean        @default(false)
+  lockedByAdmin           Boolean        @default(false)
   createdAt               DateTime       @default(now())
   updatedAt               DateTime       @updatedAt
 
@@ -86,7 +87,6 @@ model User {
   liveProctorSessions    LiveProctorSession[]
   aiConversations        AiConversation[]
 
-  @@index([email])
   @@index([role, grade])
 }
 
@@ -131,7 +131,7 @@ model SessionLog {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, status])
-  @@index([sessionId])
+  @@index([status, loginAt])
 }
 
 // ----------------------------------------------------------------------------
@@ -202,6 +202,7 @@ model Exam {
   classroomAssignments ClassroomAssignment[]
 
   @@index([grade, isPublished])
+  @@index([createdById])
 }
 
 model Question {
@@ -238,6 +239,7 @@ model Question {
 
   @@index([examId, partNumber, orderIndex])
   @@index([type, cognitiveLevel])
+  @@index([topicId])
 }
 
 // ----------------------------------------------------------------------------
@@ -268,6 +270,8 @@ model ExamSubmission {
 
   @@index([userId, submittedAt])
   @@index([examId, totalScore])
+  @@index([examId, userId, submittedAt])
+  @@index([submittedAt])
 }
 
 // ----------------------------------------------------------------------------
@@ -289,6 +293,8 @@ model SimulatedEmail {
   user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([toEmail, createdAt])
+  @@index([userId])
+  @@index([category, createdAt])
 }
 
 // ----------------------------------------------------------------------------
@@ -312,7 +318,6 @@ model Classroom {
   announcements ClassroomAnnouncement[]
 
   @@index([teacherId, isActive])
-  @@index([classCode])
 }
 
 model ClassroomMember {
@@ -363,6 +368,7 @@ model ClassroomAnnouncement {
   author    User      @relation("UserClassroomAnnouncements", fields: [authorId], references: [id], onDelete: Cascade)
 
   @@index([classroomId, createdAt])
+  @@index([authorId])
 }
 
 // ----------------------------------------------------------------------------
@@ -395,6 +401,8 @@ model LiveProctorSession {
 
   @@index([classroomId, examId])
   @@index([studentId, status])
+  @@index([classroomId, status, updatedAt])
+  @@index([classroomId, studentId])
 }
 
 // ----------------------------------------------------------------------------

@@ -3,31 +3,272 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { Role, SessionStatus, TextbookSeries } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { captureServerException, logStructuredEvent } from "@/lib/observability";
+import { logStructuredEvent } from "@/lib/observability";
+import { apiErrorResponse } from "@/lib/api-error";
 import {
   ChemUserRole,
   extractDeviceMetadata,
-  formatVietnamDateTime,
   getPortalHomeByRole,
   isValidGmailAddress,
   normalizeGmail,
   SESSION_COOKIE_NAME,
   signChemSessionToken,
-  signEmergencyLockToken,
+  verifyTeacherInviteCode,
 } from "@/lib/auth";
-import {
-  buildNewDeviceAlertEmailHtml,
-  dispatchChemVerseEmail,
-} from "@/lib/mailer";
-import {
-  broadcastUserSessionRevocation,
-  buildConcurrentLoginAlertMessage,
-} from "@/lib/session-events";
+import { rotateSingleDeviceSession } from "@/lib/auth-session-rotation";
+
+const GOOGLE_FETCH_TIMEOUT_MS = 10_000;
+
+interface GoogleVerifiedIdentity {
+  email: string | null;
+  name: string;
+}
+
+function isMatchingGoogleAudience(
+  payload: Record<string, unknown>,
+  expectedClientId: string
+): boolean {
+  return payload?.aud === expectedClientId || payload?.azp === expectedClientId;
+}
+
+function isGoogleEmailVerified(value: unknown): boolean {
+  return value === true || value === "true";
+}
+
+function extractVerifiedUserInfo(
+  tokenInfo: Record<string, unknown>,
+  info: Record<string, unknown>,
+  fallbackName: string
+): GoogleVerifiedIdentity {
+  const tokenEmail =
+    typeof tokenInfo?.email === "string" ? tokenInfo.email.toLowerCase() : null;
+  const infoEmail = typeof info?.email === "string" ? info.email.toLowerCase() : null;
+  const emailMatchesToken = !tokenEmail || !infoEmail || tokenEmail === infoEmail;
+  const verified = emailMatchesToken && Boolean(infoEmail) && isGoogleEmailVerified(info.email_verified);
+
+  return {
+    email: verified ? infoEmail : null,
+    name: !fallbackName && info.name ? String(info.name) : fallbackName,
+  };
+}
+
+async function verifyGoogleAccessToken(
+  accessToken: string,
+  expectedClientId: string,
+  fallbackName: string
+): Promise<GoogleVerifiedIdentity> {
+  try {
+    const tokenInfoRes = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`,
+      { signal: AbortSignal.timeout(GOOGLE_FETCH_TIMEOUT_MS) }
+    );
+    if (!tokenInfoRes.ok) {
+      return { email: null, name: fallbackName };
+    }
+
+    const tokenInfo = (await tokenInfoRes.json()) as Record<string, unknown>;
+    const expiresIn = Number(tokenInfo?.expires_in ?? 0);
+    if (
+      !isMatchingGoogleAudience(tokenInfo, expectedClientId) ||
+      !Number.isFinite(expiresIn) ||
+      expiresIn <= 0
+    ) {
+      return { email: null, name: fallbackName };
+    }
+
+    const userInfoRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(GOOGLE_FETCH_TIMEOUT_MS),
+    });
+    if (!userInfoRes.ok) {
+      return { email: null, name: fallbackName };
+    }
+
+    const info = (await userInfoRes.json()) as Record<string, unknown>;
+    return extractVerifiedUserInfo(tokenInfo, info, fallbackName);
+  } catch (e) {
+    logStructuredEvent("warn", "google_userinfo_warning", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return { email: null, name: fallbackName };
+  }
+}
+
+async function verifyGoogleIdToken(
+  credential: string,
+  expectedClientId: string,
+  fallbackName: string
+): Promise<GoogleVerifiedIdentity> {
+  try {
+    const verifyRes = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`,
+      { signal: AbortSignal.timeout(GOOGLE_FETCH_TIMEOUT_MS) }
+    );
+    if (!verifyRes.ok) {
+      return { email: null, name: fallbackName };
+    }
+
+    const payload = await verifyRes.json();
+    const audMatch =
+      payload?.aud === expectedClientId || payload?.azp === expectedClientId;
+    const notExpired = !payload?.exp || Number(payload.exp) * 1000 > Date.now();
+    const isVerified = payload.email_verified === "true" || payload.email_verified === true;
+
+    if (!audMatch || !notExpired) {
+      return { email: null, name: fallbackName };
+    }
+
+    return {
+      email: payload.email && isVerified ? String(payload.email).toLowerCase() : null,
+      name: !fallbackName && payload.name ? String(payload.name) : fallbackName,
+    };
+  } catch (e) {
+    logStructuredEvent("warn", "google_oauth_token_verification_warning", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return { email: null, name: fallbackName };
+  }
+}
+
+function resolveTextbookSeries(rawSeries: string): TextbookSeries {
+  if (rawSeries === "CTST") return TextbookSeries.CTST;
+  if (rawSeries === "CD") return TextbookSeries.CD;
+  return TextbookSeries.KNTT;
+}
+
+function resolveRegistrationRole(
+  requestedRole: string,
+  teacherInviteCode: string
+): { ok: true; role: Role } | { ok: false; response: NextResponse } {
+  if (requestedRole === "ADMIN") {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          ok: false,
+          code: "FORBIDDEN_ROLE",
+          error: "Không thể tự đăng ký vai trò Quản trị viên qua Google OAuth.",
+        },
+        { status: 403 }
+      ),
+    };
+  }
+
+  if (requestedRole === "TEACHER") {
+    if (!verifyTeacherInviteCode(teacherInviteCode)) {
+      return {
+        ok: false,
+        response: NextResponse.json(
+          {
+            ok: false,
+            code: "INVALID_TEACHER_INVITE_CODE",
+            error:
+              "Mã mời Giáo viên không hợp lệ hoặc tính năng tự đăng ký Giáo viên đang đóng. Vui lòng liên hệ Quản trị viên.",
+          },
+          { status: 403 }
+        ),
+      };
+    }
+    return { ok: true, role: Role.TEACHER };
+  }
+
+  return { ok: true, role: Role.STUDENT };
+}
+
+async function resolveGoogleIdentity(params: {
+  accessToken: string | null;
+  credential: string | null;
+  expectedClientId: string;
+  providedName: string;
+}): Promise<GoogleVerifiedIdentity> {
+  let identity: GoogleVerifiedIdentity = { email: null, name: params.providedName };
+  if (params.accessToken) {
+    identity = await verifyGoogleAccessToken(
+      params.accessToken,
+      params.expectedClientId,
+      identity.name
+    );
+  }
+  if (!identity.email && params.credential) {
+    identity = await verifyGoogleIdToken(
+      params.credential,
+      params.expectedClientId,
+      identity.name
+    );
+  }
+  return identity;
+}
+
+async function createGoogleUserWithInitialSession(params: {
+  email: string;
+  defaultName: string;
+  role: Role;
+  grade: number;
+  textbookSeries: TextbookSeries;
+  newSessionId: string;
+  now: Date;
+  deviceMeta: ReturnType<typeof extractDeviceMetadata>;
+}) {
+  const randomSecret = crypto.randomBytes(32).toString("hex");
+  const passwordHash = await bcrypt.hash(randomSecret, 10);
+
+  return prisma.$transaction(async (tx) => {
+    const created = await tx.user.create({
+      data: {
+        email: params.email,
+        fullName: params.defaultName,
+        passwordHash,
+        role: params.role,
+        grade: params.grade,
+        textbookSeries: params.textbookSeries,
+        isEmailVerified: true,
+        isLocked: false,
+        lockedByAdmin: false,
+        activeSessionId: params.newSessionId,
+        activeDeviceFingerprint: params.deviceMeta.deviceFingerprint,
+      },
+    });
+
+    await tx.sessionLog.create({
+      data: {
+        userId: created.id,
+        sessionId: params.newSessionId,
+        deviceName: params.deviceMeta.deviceName,
+        browser: params.deviceMeta.browser,
+        os: params.deviceMeta.os,
+        ipAddress: params.deviceMeta.ipAddress,
+        loginAt: params.now,
+        status: SessionStatus.ACTIVE,
+        alertSent: false,
+      },
+    });
+
+    return created;
+  });
+}
+
+function parseGoogleAuthBody(body: Record<string, unknown>) {
+  const clientDevice =
+    body.deviceInfo && typeof body.deviceInfo === "object"
+      ? (body.deviceInfo as Record<string, string | undefined>)
+      : {};
+  const requestedGrade = Number(body.grade || 12);
+  return {
+    providedName: String(body.fullName || body.name || "").trim(),
+    requestedRole: String(body.role || "STUDENT").toUpperCase(),
+    teacherInviteCode: typeof body.teacherInviteCode === "string" ? body.teacherInviteCode : "",
+    safeGrade: [10, 11, 12].includes(requestedGrade) ? requestedGrade : 12,
+    safeSeries: resolveTextbookSeries(String(body.textbookSeries || "KNTT").toUpperCase()),
+    clientDevice,
+    credential: typeof body.credential === "string" ? body.credential : null,
+    accessToken: typeof body.accessToken === "string" ? body.accessToken : null,
+  };
+}
 
 /**
  * Xử lý Đăng Nhập / Đăng Ký bằng Google (Google OAuth & Google One-Tap)
- * Phân luồng: Học sinh (Khối 10, 11, 12, Bộ sách KNTT/CTST/CD) hoặc Giáo viên THPT
- * Đảm bảo: Chỉ chấp nhận @gmail.com & cơ chế khóa phiên 1 thiết bị (Single-Device Session Lock)
+ * Đảm bảo: Chỉ chấp nhận @gmail.com, bảo vệ vai trò Giáo viên bằng mã mời,
+ * và cơ chế khóa phiên 1 thiết bị (Single-Device Session Lock).
  */
 export async function POST(req: NextRequest) {
   try {
@@ -44,96 +285,26 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.json();
-    const providedName = String(body.fullName || body.name || "").trim();
-    const requestedRole = String(body.role || "STUDENT").toUpperCase();
-    const requestedGrade = Number(body.grade || 12);
-    const requestedSeries = String(body.textbookSeries || "KNTT").toUpperCase();
-    const clientDevice = body.deviceInfo || {};
-    const credential = body.credential; // Google ID Token nếu có
-    const accessToken = body.accessToken; // Google OAuth2 Access Token nếu có
+    const body = (await req.json()) as Record<string, unknown>;
+    const {
+      providedName,
+      requestedRole,
+      teacherInviteCode,
+      safeGrade,
+      safeSeries,
+      clientDevice,
+      credential,
+      accessToken,
+    } = parseGoogleAuthBody(body);
 
-    let verifiedEmail: string | null = null;
-    let verifiedName = providedName;
+    const identity = await resolveGoogleIdentity({
+      accessToken,
+      credential,
+      expectedClientId,
+      providedName,
+    });
 
-    // 1. Xác thực qua Google OAuth2 Access Token (Google Account Picker Popup)
-    // Bắt buộc kiểm tra `aud` / `azp` qua tokeninfo để tránh nhận token từ ứng dụng Google OAuth khác
-    if (accessToken && typeof accessToken === "string") {
-      try {
-        const tokenInfoRes = await fetch(
-          `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`
-        );
-        if (tokenInfoRes.ok) {
-          const tokenInfo = await tokenInfoRes.json();
-          const audMatch =
-            tokenInfo?.aud === expectedClientId || tokenInfo?.azp === expectedClientId;
-          const expiresIn = Number(tokenInfo?.expires_in ?? 0);
-
-          if (audMatch && Number.isFinite(expiresIn) && expiresIn > 0) {
-            const userInfoRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
-              headers: { Authorization: `Bearer ${accessToken}` },
-            });
-            if (userInfoRes.ok) {
-              const info = await userInfoRes.json();
-              const tokenEmail =
-                typeof tokenInfo?.email === "string" ? tokenInfo.email.toLowerCase() : null;
-              const infoEmail =
-                typeof info?.email === "string" ? info.email.toLowerCase() : null;
-              const emailMatchesToken = !tokenEmail || !infoEmail || tokenEmail === infoEmail;
-
-              if (
-                emailMatchesToken &&
-                infoEmail &&
-                (info.email_verified === true || info.email_verified === "true")
-              ) {
-                verifiedEmail = infoEmail;
-              }
-              if (info.name && !verifiedName) {
-                verifiedName = String(info.name);
-              }
-            }
-          }
-        }
-      } catch (e) {
-        logStructuredEvent("warn", "google_userinfo_warning", {
-          error: e instanceof Error ? e.message : String(e),
-        });
-      }
-    }
-
-    // 2. Nếu có Google OAuth ID Token (từ Google One-Tap)
-    if (!verifiedEmail && credential && typeof credential === "string") {
-      try {
-        const verifyRes = await fetch(
-          `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
-        );
-        if (verifyRes.ok) {
-          const payload = await verifyRes.json();
-          const audMatch =
-            payload?.aud === expectedClientId || payload?.azp === expectedClientId;
-          const notExpired = !payload?.exp || Number(payload.exp) * 1000 > Date.now();
-
-          if (
-            audMatch &&
-            notExpired &&
-            payload.email &&
-            (payload.email_verified === "true" || payload.email_verified === true)
-          ) {
-            verifiedEmail = String(payload.email).toLowerCase();
-          }
-          if (audMatch && notExpired && payload.name && !verifiedName) {
-            verifiedName = String(payload.name);
-          }
-        }
-      } catch (e) {
-        logStructuredEvent("warn", "google_oauth_token_verification_warning", {
-          error: e instanceof Error ? e.message : String(e),
-        });
-      }
-    }
-
-    // BẮT BUỘC: Phải có mã token Google hợp lệ đúng Client ID và được Google chứng thực
-    if (!verifiedEmail) {
+    if (!identity.email) {
       return NextResponse.json(
         {
           ok: false,
@@ -144,7 +315,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!isValidGmailAddress(verifiedEmail)) {
+    if (!isValidGmailAddress(identity.email)) {
       return NextResponse.json(
         {
           ok: false,
@@ -155,15 +326,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const email = normalizeGmail(verifiedEmail);
-    const safeRole: Role = requestedRole === "TEACHER" ? Role.TEACHER : Role.STUDENT;
-    const safeGrade = [10, 11, 12].includes(requestedGrade) ? requestedGrade : 12;
-    const safeSeries: TextbookSeries =
-      requestedSeries === "CTST"
-        ? TextbookSeries.CTST
-        : requestedSeries === "CD"
-        ? TextbookSeries.CD
-        : TextbookSeries.KNTT;
+    const email = normalizeGmail(identity.email);
 
     const deviceMeta = extractDeviceMetadata({
       userAgent: req.headers.get("user-agent"),
@@ -175,50 +338,29 @@ export async function POST(req: NextRequest) {
       clientOs: clientDevice.os,
     });
     const now = new Date();
-    const loginTimeStr = formatVietnamDateTime(now);
     const newSessionId = crypto.randomUUID();
 
     let user = await prisma.user.findUnique({ where: { email } });
     let isNewUser = false;
 
     if (!user) {
-      // Đăng ký mới bằng Google
+      const roleCheck = resolveRegistrationRole(requestedRole, teacherInviteCode);
+      if (!roleCheck.ok) {
+        return roleCheck.response;
+      }
+
       isNewUser = true;
-      const defaultName = verifiedName || email.split("@")[0] || "Người dùng Google";
-      const randomSecret = crypto.randomBytes(32).toString("hex");
-      const passwordHash = await bcrypt.hash(randomSecret, 10);
-
-      user = await prisma.user.create({
-        data: {
-          email,
-          fullName: defaultName,
-          passwordHash,
-          role: safeRole,
-          grade: safeGrade,
-          textbookSeries: safeSeries,
-          isEmailVerified: true, // Google đã xác thực email
-          isLocked: false,
-          activeSessionId: newSessionId,
-          activeDeviceFingerprint: deviceMeta.deviceFingerprint,
-        },
-      });
-
-      // Tạo SessionLog ban đầu
-      await prisma.sessionLog.create({
-        data: {
-          userId: user.id,
-          sessionId: newSessionId,
-          deviceName: deviceMeta.deviceName,
-          browser: deviceMeta.browser,
-          os: deviceMeta.os,
-          ipAddress: deviceMeta.ipAddress,
-          loginAt: now,
-          status: SessionStatus.ACTIVE,
-          alertSent: false,
-        },
+      user = await createGoogleUserWithInitialSession({
+        email,
+        defaultName: identity.name || email.split("@")[0] || "Người dùng Google",
+        role: roleCheck.role,
+        grade: safeGrade,
+        textbookSeries: safeSeries,
+        newSessionId,
+        now,
+        deviceMeta,
       });
     } else {
-      // Đã có tài khoản: Kiểm tra khóa bảo mật
       if (user.isLocked) {
         return NextResponse.json(
           {
@@ -231,124 +373,14 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      // Kích hoạt email nếu trước đó chưa xác thực
-      const hadPreviousActiveSession = Boolean(
-        user.activeSessionId && user.activeSessionId !== newSessionId
-      );
-
-      let revokedDeviceDescription = "Thiết bị phiên trước";
-      if (hadPreviousActiveSession && user.activeSessionId) {
-        const prevSession = await prisma.sessionLog.findFirst({
-          where: { sessionId: user.activeSessionId },
-          orderBy: { loginAt: "desc" },
-        });
-        if (prevSession) {
-          revokedDeviceDescription = `${prevSession.browser} trên ${prevSession.os} (IP: ${prevSession.ipAddress})`;
-        }
-      }
-
-      const newDeviceSummary = `${deviceMeta.browser} - ${deviceMeta.os} (${deviceMeta.ipAddress})`;
-
-      await prisma.$transaction([
-        prisma.sessionLog.updateMany({
-          where: {
-            userId: user.id,
-            status: SessionStatus.ACTIVE,
-          },
-          data: {
-            status: SessionStatus.REVOKED_BY_NEW_DEVICE,
-            logoutAt: now,
-            alertSent: true,
-            revokedByDevice: newDeviceSummary,
-          },
-        }),
-        prisma.sessionLog.create({
-          data: {
-            userId: user.id,
-            sessionId: newSessionId,
-            deviceName: deviceMeta.deviceName,
-            browser: deviceMeta.browser,
-            os: deviceMeta.os,
-            ipAddress: deviceMeta.ipAddress,
-            loginAt: now,
-            status: SessionStatus.ACTIVE,
-            alertSent: hadPreviousActiveSession,
-          },
-        }),
-        prisma.user.update({
-          where: { id: user.id },
-          data: {
-            isEmailVerified: true,
-            activeSessionId: newSessionId,
-            activeDeviceFingerprint: deviceMeta.deviceFingerprint,
-          },
-        }),
-      ]);
-
-      // Nếu đá phiên thiết bị cũ, thông báo SSE và gửi cảnh báo bảo mật
-      if (hadPreviousActiveSession) {
-        const alertMessage = buildConcurrentLoginAlertMessage({
-          deviceName: deviceMeta.deviceName,
-          browser: deviceMeta.browser,
-          ipAddress: deviceMeta.ipAddress,
-          loginTime: loginTimeStr,
-        });
-
-        broadcastUserSessionRevocation(
-          user.id,
-          {
-            reason: "REVOKED_BY_NEW_DEVICE",
-            userId: user.id,
-            deviceName: deviceMeta.deviceName,
-            browser: deviceMeta.browser,
-            os: deviceMeta.os,
-            ipAddress: deviceMeta.ipAddress,
-            loginTime: loginTimeStr,
-            alertMessage,
-          },
-          newSessionId
-        );
-
-        const emergencyToken = await signEmergencyLockToken({
-          userId: user.id,
-          email: user.email,
-          triggeredBySessionId: newSessionId,
-        });
-
-        const origin = req.nextUrl.origin || "https://chem-verse-vn.vercel.app";
-        const emergencyLockUrl = `${origin}/auth/emergency-lock?token=${encodeURIComponent(
-          emergencyToken
-        )}&email=${encodeURIComponent(user.email)}`;
-
-        const alertHtml = buildNewDeviceAlertEmailHtml({
-          fullName: user.fullName,
-          email: user.email,
-          newDevice: deviceMeta.deviceName,
-          browser: deviceMeta.browser,
-          os: deviceMeta.os,
-          ipAddress: deviceMeta.ipAddress,
-          revokedDevice: revokedDeviceDescription,
-          loginTime: loginTimeStr,
-          emergencyLockUrl,
-        });
-
-        await dispatchChemVerseEmail({
-          userId: user.id,
-          toEmail: user.email,
-          subject: `🚨 [CẢNH BÁO BẢO MẬT] Đăng nhập Google từ thiết bị mới (${deviceMeta.browser} - ${deviceMeta.ipAddress})`,
-          category: "SECURITY_NEW_DEVICE_ALERT",
-          htmlContent: alertHtml,
-          deviceMeta: {
-            newDevice: deviceMeta.deviceName,
-            browser: deviceMeta.browser,
-            os: deviceMeta.os,
-            ipAddress: deviceMeta.ipAddress,
-            revokedDevice: revokedDeviceDescription,
-            loginTime: loginTimeStr,
-            emergencyLockUrl,
-          },
-        });
-      }
+      await rotateSingleDeviceSession({
+        user,
+        deviceMeta,
+        newSessionId,
+        now,
+        isGoogleLogin: true,
+        markEmailVerified: true,
+      });
     }
 
     const role = user.role as ChemUserRole;
@@ -390,15 +422,15 @@ export async function POST(req: NextRequest) {
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
       path: "/",
-      maxAge: 60 * 60 * 24, // 24 giờ
+      maxAge: 60 * 60 * 24,
     });
 
     return response;
   } catch (err) {
-    void captureServerException(err, { route: "POST /api/auth/google" });
-    return NextResponse.json(
-      { ok: false, code: "INTERNAL_ERROR", error: "Lỗi máy chủ khi xử lý đăng nhập Google." },
-      { status: 500 }
+    return apiErrorResponse(
+      err,
+      { route: "POST /api/auth/google" },
+      "Lỗi máy chủ khi xử lý đăng nhập Google."
     );
   }
 }

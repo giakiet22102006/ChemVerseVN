@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
-import { SessionStatus, VerificationTokenType } from "@prisma/client";
+import { VerificationTokenType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { captureServerException } from "@/lib/observability";
+import { apiErrorResponse } from "@/lib/api-error";
 import {
   ChemUserRole,
   extractDeviceMetadata,
-  formatVietnamDateTime,
   generateSixDigitOtp,
   getPortalHomeByRole,
   hashOtpCode,
@@ -17,19 +16,90 @@ import {
   OTP_EXPIRY_MINUTES,
   SESSION_COOKIE_NAME,
   signChemSessionToken,
-  signEmergencyLockToken,
 } from "@/lib/auth";
 import {
-  buildNewDeviceAlertEmailHtml,
   buildRegisterOtpEmailHtml,
   dispatchChemVerseEmail,
   signSimRegInboxCookie,
   SIM_REG_COOKIE_NAME,
 } from "@/lib/mailer";
-import {
-  broadcastUserSessionRevocation,
-  buildConcurrentLoginAlertMessage,
-} from "@/lib/session-events";
+import { rotateSingleDeviceSession } from "@/lib/auth-session-rotation";
+
+async function handleUnverifiedLoginResponse(user: {
+  id: string;
+  email: string;
+  fullName: string;
+  role: string;
+  grade: number;
+}): Promise<NextResponse> {
+  const existingToken = await prisma.verificationToken.findFirst({
+    where: {
+      userId: user.id,
+      type: VerificationTokenType.REGISTER_VERIFY,
+      expiresAt: { gt: new Date() },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  if (!existingToken) {
+    const otpCode = generateSixDigitOtp();
+    const otpCodeHash = hashOtpCode(otpCode);
+    const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
+
+    await prisma.$transaction([
+      prisma.verificationToken.deleteMany({
+        where: { userId: user.id, type: VerificationTokenType.REGISTER_VERIFY },
+      }),
+      prisma.verificationToken.create({
+        data: {
+          userId: user.id,
+          email: user.email,
+          otpCodeHash,
+          type: VerificationTokenType.REGISTER_VERIFY,
+          expiresAt,
+          attempts: 0,
+        },
+      }),
+    ]);
+
+    await dispatchChemVerseEmail({
+      userId: user.id,
+      toEmail: user.email,
+      subject: `[ChemVerse VN] Mã OTP Kích Hoạt Tài Khoản Gmail (${otpCode})`,
+      category: "REGISTER_OTP",
+      otpCodeDisplay: otpCode,
+      htmlContent: buildRegisterOtpEmailHtml({
+        fullName: user.fullName,
+        email: user.email,
+        otpCode,
+        expiresInMinutes: OTP_EXPIRY_MINUTES,
+        roleLabel: user.role === "TEACHER" ? "Giáo viên" : `Học sinh Khối ${user.grade}`,
+      }),
+    });
+  }
+
+  const unverifiedResponse = NextResponse.json(
+    {
+      ok: false,
+      code: "EMAIL_NOT_VERIFIED",
+      error:
+        "Tài khoản Gmail chưa xác thực mã OTP. Hệ thống đã gửi mã OTP 6 số, vui lòng xác thực để đăng nhập.",
+      email: user.email,
+      redirectTo: `/auth/verify-email?email=${encodeURIComponent(user.email)}`,
+    },
+    { status: 403 }
+  );
+
+  unverifiedResponse.cookies.set(SIM_REG_COOKIE_NAME, signSimRegInboxCookie(user.email), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: 600,
+  });
+
+  return unverifiedResponse;
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -82,91 +152,24 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Kiểm tra trạng thái Khóa tài khoản bảo mật
     if (user.isLocked) {
       return NextResponse.json(
         {
           ok: false,
           code: "ACCOUNT_LOCKED",
-          error:
-            "Tài khoản đang ở trạng thái KHÓA BẢO MẬT KHẨN CẤP. Vui lòng sử dụng chức năng 'Quên mật khẩu' để xác thực OTP Gmail và mở khóa tài khoản.",
+          error: user.lockedByAdmin
+            ? "Tài khoản đã bị Quản trị viên tạm khóa. Vui lòng liên hệ Quản trị viên để được mở khóa."
+            : "Tài khoản đang ở trạng thái KHÓA BẢO MẬT KHẨN CẤP. Vui lòng sử dụng chức năng 'Quên mật khẩu' để xác thực OTP Gmail và mở khóa tài khoản.",
           email: user.email,
         },
         { status: 403 }
       );
     }
 
-    // Bắt buộc isEmailVerified === true mới cho phép đăng nhập
     if (!user.isEmailVerified) {
-      const existingToken = await prisma.verificationToken.findFirst({
-        where: {
-          userId: user.id,
-          type: VerificationTokenType.REGISTER_VERIFY,
-          expiresAt: { gt: new Date() },
-        },
-        orderBy: { createdAt: "desc" },
-      });
-
-      if (!existingToken) {
-        const otpCode = generateSixDigitOtp();
-        const otpCodeHash = hashOtpCode(otpCode);
-        const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
-
-        await prisma.$transaction([
-          prisma.verificationToken.deleteMany({
-            where: { userId: user.id, type: VerificationTokenType.REGISTER_VERIFY },
-          }),
-          prisma.verificationToken.create({
-            data: {
-              userId: user.id,
-              email: user.email,
-              otpCodeHash,
-              type: VerificationTokenType.REGISTER_VERIFY,
-              expiresAt,
-              attempts: 0,
-            },
-          }),
-        ]);
-
-        await dispatchChemVerseEmail({
-          userId: user.id,
-          toEmail: user.email,
-          subject: `[ChemVerse VN] Mã OTP Kích Hoạt Tài Khoản Gmail (${otpCode})`,
-          category: "REGISTER_OTP",
-          otpCodeDisplay: otpCode,
-          htmlContent: buildRegisterOtpEmailHtml({
-            fullName: user.fullName,
-            email: user.email,
-            otpCode,
-            expiresInMinutes: OTP_EXPIRY_MINUTES,
-            roleLabel: user.role === "TEACHER" ? "Giáo viên" : `Học sinh Khối ${user.grade}`,
-          }),
-        });
-      }
-
-      const unverifiedResponse = NextResponse.json(
-        {
-          ok: false,
-          code: "EMAIL_NOT_VERIFIED",
-          error: "Tài khoản Gmail chưa xác thực mã OTP. Hệ thống đã gửi mã OTP 6 số, vui lòng xác thực để đăng nhập.",
-          email: user.email,
-          redirectTo: `/auth/verify-email?email=${encodeURIComponent(user.email)}`,
-        },
-        { status: 403 }
-      );
-
-      unverifiedResponse.cookies.set(SIM_REG_COOKIE_NAME, signSimRegInboxCookie(user.email), {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
-        path: "/",
-        maxAge: 600,
-      });
-
-      return unverifiedResponse;
+      return handleUnverifiedLoginResponse(user);
     }
 
-    // Thu thập thông tin thiết bị đăng nhập mới (Fingerprint, Browser, OS, IP)
     const deviceMeta = extractDeviceMetadata({
       userAgent: req.headers.get("user-agent"),
       forwardedFor: req.headers.get("x-forwarded-for"),
@@ -177,133 +180,13 @@ export async function POST(req: NextRequest) {
       clientOs: clientDevice.os,
     });
 
-    const now = new Date();
-    const loginTimeStr = formatVietnamDateTime(now);
     const newSessionId = crypto.randomUUID();
-    const hadPreviousActiveSession = Boolean(user.activeSessionId);
-
-    // Lấy thông tin phiên ACTIVE cũ (nếu có) để ghi nhật ký và đưa vào email cảnh báo
-    const previousActiveSessionLog = user.activeSessionId
-      ? await prisma.sessionLog.findFirst({
-          where: {
-            userId: user.id,
-            status: SessionStatus.ACTIVE,
-          },
-          orderBy: { loginAt: "desc" },
-        })
-      : null;
-
-    const revokedDeviceDescription =
-      previousActiveSessionLog
-        ? `${previousActiveSessionLog.deviceName} (${previousActiveSessionLog.os} • IP: ${previousActiveSessionLog.ipAddress})`
-        : user.activeDeviceFingerprint || undefined;
-
-    const newDeviceSummary = `${deviceMeta.deviceName} | ${deviceMeta.browser} | IP: ${deviceMeta.ipAddress}`;
-
-    // Giao dịch nguyên tử (Atomic Transaction):
-    // 1. Đánh dấu mọi phiên ACTIVE trước đó thành REVOKED_BY_NEW_DEVICE
-    // 2. Tạo bản ghi SessionLog mới cho phiên vừa đăng nhập
-    // 3. Ghi đè user.activeSessionId = newSessionId (Single-Device Lock)
-    await prisma.$transaction([
-      prisma.sessionLog.updateMany({
-        where: {
-          userId: user.id,
-          status: SessionStatus.ACTIVE,
-        },
-        data: {
-          status: SessionStatus.REVOKED_BY_NEW_DEVICE,
-          logoutAt: now,
-          alertSent: true,
-          revokedByDevice: newDeviceSummary,
-        },
-      }),
-      prisma.sessionLog.create({
-        data: {
-          userId: user.id,
-          sessionId: newSessionId,
-          deviceName: deviceMeta.deviceName,
-          browser: deviceMeta.browser,
-          os: deviceMeta.os,
-          ipAddress: deviceMeta.ipAddress,
-          loginAt: now,
-          status: SessionStatus.ACTIVE,
-          alertSent: hadPreviousActiveSession,
-        },
-      }),
-      prisma.user.update({
-        where: { id: user.id },
-        data: {
-          activeSessionId: newSessionId,
-          activeDeviceFingerprint: deviceMeta.deviceFingerprint,
-        },
-      }),
-    ]);
-
-    // Nếu trước đó đang có thiết bị khác giữ phiên hoạt động:
-    // -> Phát tín hiệu Realtime SSE đá văng thiết bị cũ + Gửi Email Cảnh báo Bảo mật kèm nút Khóa khẩn cấp
-    if (hadPreviousActiveSession) {
-      const alertMessage = buildConcurrentLoginAlertMessage({
-        deviceName: deviceMeta.deviceName,
-        browser: deviceMeta.browser,
-        ipAddress: deviceMeta.ipAddress,
-        loginTime: loginTimeStr,
-      });
-
-      broadcastUserSessionRevocation(
-        user.id,
-        {
-          reason: "REVOKED_BY_NEW_DEVICE",
-          userId: user.id,
-          deviceName: deviceMeta.deviceName,
-          browser: deviceMeta.browser,
-          os: deviceMeta.os,
-          ipAddress: deviceMeta.ipAddress,
-          loginTime: loginTimeStr,
-          alertMessage,
-        },
-        newSessionId
-      );
-
-      const emergencyToken = await signEmergencyLockToken({
-        userId: user.id,
-        email: user.email,
-        triggeredBySessionId: newSessionId,
-      });
-
-      const origin = req.nextUrl.origin || "http://localhost:3000";
-      const emergencyLockUrl = `${origin}/auth/emergency-lock?token=${encodeURIComponent(
-        emergencyToken
-      )}&email=${encodeURIComponent(user.email)}`;
-
-      const alertHtml = buildNewDeviceAlertEmailHtml({
-        fullName: user.fullName,
-        email: user.email,
-        newDevice: deviceMeta.deviceName,
-        browser: deviceMeta.browser,
-        os: deviceMeta.os,
-        ipAddress: deviceMeta.ipAddress,
-        revokedDevice: revokedDeviceDescription,
-        loginTime: loginTimeStr,
-        emergencyLockUrl,
-      });
-
-      await dispatchChemVerseEmail({
-        userId: user.id,
-        toEmail: user.email,
-        subject: `🚨 [CẢNH BÁO BẢO MẬT] Đăng nhập từ thiết bị mới (${deviceMeta.browser} - ${deviceMeta.ipAddress})`,
-        category: "SECURITY_NEW_DEVICE_ALERT",
-        htmlContent: alertHtml,
-        deviceMeta: {
-          newDevice: deviceMeta.deviceName,
-          browser: deviceMeta.browser,
-          os: deviceMeta.os,
-          ipAddress: deviceMeta.ipAddress,
-          revokedDevice: revokedDeviceDescription,
-          loginTime: loginTimeStr,
-          emergencyLockUrl,
-        },
-      });
-    }
+    const { hadPreviousActiveSession } = await rotateSingleDeviceSession({
+      user,
+      deviceMeta,
+      newSessionId,
+      isGoogleLogin: false,
+    });
 
     const role = user.role as ChemUserRole;
     const jwtToken = await signChemSessionToken({
@@ -342,15 +225,15 @@ export async function POST(req: NextRequest) {
       sameSite: "lax",
       secure: process.env.NODE_ENV === "production",
       path: "/",
-      maxAge: 60 * 60 * 24, // 24 giờ
+      maxAge: 60 * 60 * 24,
     });
 
     return response;
   } catch (err) {
-    void captureServerException(err, { route: "POST /api/auth/login" });
-    return NextResponse.json(
-      { ok: false, code: "INTERNAL_ERROR", error: "Lỗi máy chủ khi xử lý đăng nhập." },
-      { status: 500 }
+    return apiErrorResponse(
+      err,
+      { route: "POST /api/auth/login" },
+      "Lỗi máy chủ khi xử lý đăng nhập."
     );
   }
 }

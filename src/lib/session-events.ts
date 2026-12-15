@@ -124,7 +124,12 @@ export function broadcastUserSessionRevocation(
   void recordDistributedSessionRevocation(
     userId,
     exceptSessionId ? { ...payload, exceptSessionId } : payload
-  ).catch(() => {});
+  ).catch((err) => {
+    logStructuredEvent("warn", "redis_session_revocation_broadcast_failed", {
+      userId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+  });
 
   const hub = getSessionHub();
   const userSessions = hub.byUserId.get(userId);

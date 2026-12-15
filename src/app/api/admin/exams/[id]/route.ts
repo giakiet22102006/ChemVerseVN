@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
-import { captureServerException } from "@/lib/observability";
+import { apiErrorResponse } from "@/lib/api-error";
 
 export const dynamic = "force-dynamic";
 
@@ -72,10 +72,10 @@ export async function GET(
       exam,
     });
   } catch (error) {
-    void captureServerException(error, { route: "GET /api/admin/exams/[id]" });
-    return NextResponse.json(
-      { ok: false, error: "Lỗi máy chủ khi lấy chi tiết đề thi." },
-      { status: 500 }
+    return apiErrorResponse(
+      error,
+      { route: "GET /api/admin/exams/[id]" },
+      "Lỗi máy chủ khi lấy chi tiết đề thi."
     );
   }
 }
@@ -141,10 +141,10 @@ export async function PATCH(
       exam: updated,
     });
   } catch (error) {
-    void captureServerException(error, { route: "PATCH /api/admin/exams/[id]" });
-    return NextResponse.json(
-      { ok: false, error: "Lỗi máy chủ khi cập nhật đề thi." },
-      { status: 500 }
+    return apiErrorResponse(
+      error,
+      { route: "PATCH /api/admin/exams/[id]" },
+      "Lỗi máy chủ khi cập nhật đề thi."
     );
   }
 }
@@ -180,10 +180,10 @@ export async function DELETE(
       message: `Đã xóa đề thi "${exam.title}" (${exam.code}) thành công.`,
     });
   } catch (error) {
-    void captureServerException(error, { route: "DELETE /api/admin/exams/[id]" });
-    return NextResponse.json(
-      { ok: false, error: "Lỗi máy chủ khi xóa đề thi." },
-      { status: 500 }
+    return apiErrorResponse(
+      error,
+      { route: "DELETE /api/admin/exams/[id]" },
+      "Lỗi máy chủ khi xóa đề thi."
     );
   }
 }

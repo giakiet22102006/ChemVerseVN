@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { VerificationTokenType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { captureServerException } from "@/lib/observability";
+import { apiErrorResponse } from "@/lib/api-error";
 import {
   generateSixDigitOtp,
   hashOtpCode,
@@ -29,17 +29,19 @@ export async function POST(req: NextRequest) {
     }
 
     const email = normalizeGmail(rawEmail);
+    const neutralSuccessPayload = {
+      ok: true,
+      message: `Nếu địa chỉ email ${email} đã được đăng ký, mã khôi phục 6 chữ số đã được gửi tới hộp thư của bạn. Mã có hiệu lực trong ${OTP_EXPIRY_MINUTES} phút.`,
+      email,
+      expiresInSeconds: OTP_EXPIRY_MINUTES * 60,
+      redirectTo: `/auth/reset-password?email=${encodeURIComponent(email)}`,
+    };
+
     const user = await prisma.user.findUnique({ where: { email } });
 
+    // Chống Account Enumeration: luôn trả về 200 trung tính nếu email chưa đăng ký
     if (!user) {
-      return NextResponse.json(
-        {
-          ok: false,
-          code: "ACCOUNT_NOT_FOUND",
-          error: "Không tìm thấy tài khoản nào được đăng ký với địa chỉ @gmail.com này.",
-        },
-        { status: 404 }
-      );
+      return NextResponse.json(neutralSuccessPayload);
     }
 
     // Chống spam gửi mã khôi phục liên tục (tối thiểu 60 giây giữa các lần yêu cầu)
@@ -105,18 +107,12 @@ export async function POST(req: NextRequest) {
       htmlContent,
     });
 
-    return NextResponse.json({
-      ok: true,
-      message: `Mã khôi phục 6 chữ số đã được gửi tới hộp thư Gmail ${user.email}. Mã có hiệu lực trong ${OTP_EXPIRY_MINUTES} phút.`,
-      email: user.email,
-      expiresInSeconds: OTP_EXPIRY_MINUTES * 60,
-      redirectTo: `/auth/reset-password?email=${encodeURIComponent(user.email)}`,
-    });
+    return NextResponse.json(neutralSuccessPayload);
   } catch (err) {
-    void captureServerException(err, { route: "POST /api/auth/forgot-password" });
-    return NextResponse.json(
-      { ok: false, code: "INTERNAL_ERROR", error: "Lỗi máy chủ khi yêu cầu khôi phục mật khẩu." },
-      { status: 500 }
+    return apiErrorResponse(
+      err,
+      { route: "POST /api/auth/forgot-password" },
+      "Lỗi máy chủ khi yêu cầu khôi phục mật khẩu."
     );
   }
 }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { VerificationTokenType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { captureServerException } from "@/lib/observability";
+import { apiErrorResponse } from "@/lib/api-error";
 import {
   generateSixDigitOtp,
   hashOtpCode,
@@ -25,7 +25,11 @@ export async function POST(req: NextRequest) {
 
     if (!isValidGmailAddress(rawEmail)) {
       return NextResponse.json(
-        { ok: false, code: "GMAIL_REQUIRED", error: "Địa chỉ email phải có đuôi @gmail.com hợp lệ." },
+        {
+          ok: false,
+          code: "GMAIL_REQUIRED",
+          error: "Địa chỉ email phải có đuôi @gmail.com hợp lệ.",
+        },
         { status: 400 }
       );
     }
@@ -36,19 +40,16 @@ export async function POST(req: NextRequest) {
         ? VerificationTokenType.PASSWORD_RESET
         : VerificationTokenType.REGISTER_VERIFY;
 
-    const user = await prisma.user.findUnique({ where: { email } });
-    if (!user) {
-      return NextResponse.json(
-        { ok: false, code: "USER_NOT_FOUND", error: "Không tìm thấy tài khoản với địa chỉ @gmail.com này." },
-        { status: 404 }
-      );
-    }
+    const neutralPayload = {
+      ok: true,
+      message: `Nếu địa chỉ Gmail ${email} hợp lệ và đủ điều kiện, mã OTP 6 chữ số mới đã được gửi tới hộp thư của bạn (hiệu lực trong ${OTP_EXPIRY_MINUTES} phút).`,
+      expiresInSeconds: OTP_EXPIRY_MINUTES * 60,
+    };
 
-    if (tokenType === VerificationTokenType.REGISTER_VERIFY && user.isEmailVerified) {
-      return NextResponse.json(
-        { ok: false, code: "ALREADY_VERIFIED", error: "Tài khoản Gmail này đã được xác thực." },
-        { status: 400 }
-      );
+    const user = await prisma.user.findUnique({ where: { email } });
+    // Chống Account Enumeration: không tiết lộ email chưa tồn tại hoặc đã xác thực
+    if (!user || (tokenType === VerificationTokenType.REGISTER_VERIFY && user.isEmailVerified)) {
+      return NextResponse.json(neutralPayload);
     }
 
     // Chống spam gửi lại liên tục (cách nhau tối thiểu 15 giây)
@@ -95,7 +96,8 @@ export async function POST(req: NextRequest) {
         email: user.email,
         otpCode,
         expiresInMinutes: OTP_EXPIRY_MINUTES,
-        roleLabel: user.role === "TEACHER" ? "Giáo viên Hóa THPT" : `Học sinh Khối ${user.grade}`,
+        roleLabel:
+          user.role === "TEACHER" ? "Giáo viên Hóa THPT" : `Học sinh Khối ${user.grade}`,
       });
 
       await dispatchChemVerseEmail({
@@ -124,11 +126,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const response = NextResponse.json({
-      ok: true,
-      message: `Đã gửi mã OTP 6 chữ số mới tới ${user.email} (hiệu lực trong ${OTP_EXPIRY_MINUTES} phút).`,
-      expiresInSeconds: OTP_EXPIRY_MINUTES * 60,
-    });
+    const response = NextResponse.json(neutralPayload);
 
     if (!user.isEmailVerified && tokenType === VerificationTokenType.REGISTER_VERIFY) {
       response.cookies.set(SIM_REG_COOKIE_NAME, signSimRegInboxCookie(user.email), {
@@ -142,10 +140,10 @@ export async function POST(req: NextRequest) {
 
     return response;
   } catch (err) {
-    void captureServerException(err, { route: "POST /api/auth/resend-otp" });
-    return NextResponse.json(
-      { ok: false, code: "INTERNAL_ERROR", error: "Lỗi máy chủ khi gửi lại mã OTP." },
-      { status: 500 }
+    return apiErrorResponse(
+      err,
+      { route: "POST /api/auth/resend-otp" },
+      "Lỗi máy chủ khi gửi lại mã OTP."
     );
   }
 }

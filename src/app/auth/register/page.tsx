@@ -35,6 +35,7 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [role, setRole] = useState<"STUDENT" | "TEACHER">("STUDENT");
+  const [teacherInviteCode, setTeacherInviteCode] = useState("");
   const [grade, setGrade] = useState<number>(12);
   const [textbookSeries, setTextbookSeries] = useState<"KNTT" | "CTST" | "CD">("KNTT");
   const [showPassword, setShowPassword] = useState(false);
@@ -88,6 +89,9 @@ export default function RegisterPage() {
           email: email.trim().toLowerCase(),
           password,
           role,
+          ...(role === "TEACHER" && teacherInviteCode.trim()
+            ? { teacherInviteCode: teacherInviteCode.trim() }
+            : {}),
           grade,
           textbookSeries,
         }),
@@ -235,6 +239,35 @@ export default function RegisterPage() {
                 </button>
               </div>
             </div>
+
+            {role === "TEACHER" && (
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="register-teacher-invite"
+                  className="block text-sm font-medium text-ink"
+                >
+                  Mã mời Giáo viên
+                </label>
+                <div className="relative">
+                  <ShieldCheck
+                    className="w-4 h-4 text-ink-muted shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2"
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="register-teacher-invite"
+                    type="text"
+                    autoComplete="off"
+                    value={teacherInviteCode}
+                    onChange={(e) => setTeacherInviteCode(e.target.value)}
+                    placeholder="Nhập mã mời Giáo viên do Quản trị viên cấp"
+                    className={`${INPUT_CLASS} pl-10`}
+                  />
+                </div>
+                <p className="text-xs text-ink-muted">
+                  Tài khoản Giáo viên cần mã mời hợp lệ để xác thực quyền tạo lớp và biên soạn đề thi.
+                </p>
+              </div>
+            )}
 
             {/* Họ và tên */}
             <div className="space-y-1.5">

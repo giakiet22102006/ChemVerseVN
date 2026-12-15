@@ -170,16 +170,40 @@ function base64UrlToUint8Array(base64Url: string): Uint8Array {
   return bytes;
 }
 
+const PLACEHOLDER_JWT_SECRET_PATTERN =
+  /^(replace[_-]?with|change[_-]?me|placeholder|your[_-]?secret|dev[_-]?secret|test[_-]?secret|secret|example)/i;
+
+export function isPlaceholderJwtSecret(secret: string): boolean {
+  const trimmed = secret.trim();
+  if (trimmed.length < 16) return true;
+  if (PLACEHOLDER_JWT_SECRET_PATTERN.test(trimmed)) return true;
+  const lower = trimmed.toLowerCase();
+  return (
+    lower.includes("replace_with") ||
+    lower.includes("change-me") ||
+    lower.includes("dev-fallback") ||
+    lower.includes("placeholder")
+  );
+}
+
 /**
- * Xác thực chữ ký số HS256 JWT bằng chuẩn WebCrypto (`crypto.subtle`) tương thích 100% Edge Runtime.
+ * Single source of truth for JWT signing/verification secret (Edge + Node safe).
+ * Fails hard in production if JWT_SECRET is missing, too short, or a placeholder.
  */
-function getJwtSecret(): string {
-  const secret = process.env.JWT_SECRET;
+export function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET?.trim();
   if (!secret) {
     if (process.env.NODE_ENV === "production") {
-      throw new Error("FATAL SECURITY CONFIGURATION: JWT_SECRET environment variable is required in production!");
+      throw new Error(
+        "FATAL SECURITY CONFIGURATION: JWT_SECRET environment variable is required in production!"
+      );
     }
     return "chemverse-vn-molecular-lab-dev-fallback-key-2025-only-for-local-testing";
+  }
+  if (process.env.NODE_ENV === "production" && isPlaceholderJwtSecret(secret)) {
+    throw new Error(
+      "FATAL SECURITY CONFIGURATION: JWT_SECRET must not use a placeholder or weak value in production!"
+    );
   }
   return secret;
 }

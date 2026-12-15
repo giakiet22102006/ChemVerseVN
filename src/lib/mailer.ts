@@ -2,6 +2,7 @@ import crypto from "crypto";
 import nodemailer from "nodemailer";
 import { prisma } from "./prisma";
 import { logStructuredEvent } from "./observability";
+import { getJwtSecret } from "./auth-shared";
 import {
   appendEmailToEmergencyLockUrl,
   buildNewDeviceAlertEmailHtml,
@@ -28,19 +29,6 @@ export {
 export const SIM_REG_COOKIE_NAME = "chemverse_sim_reg";
 const SIM_REG_TTL_MS = 10 * 60 * 1000;
 
-function getSimRegSecret(): string {
-  const secret = process.env.JWT_SECRET;
-  if (!secret) {
-    if (process.env.NODE_ENV === "production") {
-      throw new Error(
-        "FATAL SECURITY CONFIGURATION: JWT_SECRET environment variable is required in production!"
-      );
-    }
-    return "chemverse-dev-secret";
-  }
-  return secret;
-}
-
 /**
  * Ký cookie HMAC-SHA256 phạm vi hẹp (10 phút) cho luồng đăng ký chưa đăng nhập
  * để người dùng chỉ đọc được REGISTER_OTP của chính email vừa đăng ký.
@@ -53,7 +41,7 @@ export function signSimRegInboxCookie(email: string): string {
   };
   const payloadB64 = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
   const sigB64 = crypto
-    .createHmac("sha256", getSimRegSecret())
+    .createHmac("sha256", getJwtSecret())
     .update(payloadB64)
     .digest("base64url");
   return `${payloadB64}.${sigB64}`;
@@ -79,7 +67,7 @@ export function verifySimRegInboxCookie(token: string): { email: string } | null
 
   try {
     const expectedSigB64 = crypto
-      .createHmac("sha256", getSimRegSecret())
+      .createHmac("sha256", getJwtSecret())
       .update(payloadB64)
       .digest("base64url");
 
@@ -117,6 +105,9 @@ const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || "smtp.gmail.com",
   port: Number(process.env.SMTP_PORT || 587),
   secure: false,
+  connectionTimeout: 10_000,
+  greetingTimeout: 10_000,
+  socketTimeout: 15_000,
   auth: {
     user: process.env.SMTP_USER || "chemverse.vn.lab@gmail.com",
     pass: process.env.SMTP_PASS || "",
@@ -212,6 +203,31 @@ export async function sendSmtpEmailIfConfigured(params: {
   }
 }
 
+const EMERGENCY_LOCK_TOKEN_PARAM_PATTERN =
+  /(\/auth\/emergency-lock\?[^"'\s<>]*?(?:^|[?&])token=)[^&"'\s<>]+/gi;
+
+/**
+ * Che toàn bộ plaintext `emergencyLockToken` trước khi lưu vào bảng `SimulatedEmail`
+ * để tránh rò rỉ token khóa tài khoản khẩn cấp qua CSDL hoặc giao diện đọc log.
+ */
+export function redactEmergencyLockTokenInUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    if (parsed.searchParams.has("token")) {
+      parsed.searchParams.set("token", "[REDACTED]");
+    }
+    return parsed.toString();
+  } catch {
+    return url.replace(/([?&]token=)[^&#\s]+/gi, "$1[REDACTED]");
+  }
+}
+
+export function redactEmergencyLockTokensInHtml(html: string): string {
+  return html
+    .replace(EMERGENCY_LOCK_TOKEN_PARAM_PATTERN, "$1[REDACTED]")
+    .replace(/(emergency-lock\?[^"'\s<>]*?token=)[^&"'\s<>]+/gi, "$1[REDACTED]");
+}
+
 export async function dispatchChemVerseEmail(params: {
   userId?: string;
   toEmail: string;
@@ -235,9 +251,11 @@ export async function dispatchChemVerseEmail(params: {
         ...params.deviceMeta,
         ...(params.deviceMeta.emergencyLockUrl
           ? {
-              emergencyLockUrl: appendEmailToEmergencyLockUrl(
-                params.deviceMeta.emergencyLockUrl,
-                normalizedToEmail
+              emergencyLockUrl: redactEmergencyLockTokenInUrl(
+                appendEmailToEmergencyLockUrl(
+                  params.deviceMeta.emergencyLockUrl,
+                  normalizedToEmail
+                )
               ),
             }
           : {}),
@@ -254,7 +272,11 @@ export async function dispatchChemVerseEmail(params: {
         category: params.category,
       });
 
-  // 1. Lưu vào bảng SimulatedEmail: nếu Production tắt hộp thư giả lập thì che toàn bộ mã OTP plaintext
+  const storedHtmlContent = redactEmergencyLockTokensInHtml(
+    redactedStorage ? redactedStorage.htmlContent : params.htmlContent
+  );
+
+  // 1. Lưu vào bảng SimulatedEmail: luôn che plaintext emergencyLockToken, và che OTP khi Production tắt hộp thư giả lập
   const simulatedMail = await prisma.simulatedEmail.create({
     data: {
       userId: params.userId ?? null,
@@ -262,13 +284,13 @@ export async function dispatchChemVerseEmail(params: {
       subject: redactedStorage ? redactedStorage.subject : params.subject,
       category: params.category,
       otpCodeDisplay: redactedStorage ? null : (params.otpCodeDisplay ?? null),
-      htmlContent: redactedStorage ? redactedStorage.htmlContent : params.htmlContent,
+      htmlContent: storedHtmlContent,
       deviceMetaJson: normalizedDeviceMeta ? JSON.stringify(normalizedDeviceMeta) : null,
       isRead: false,
     },
   });
 
-  // 2. Gửi email nội dung gốc (không che OTP) qua Gmail SMTP thực tế nếu đã cấu hình
+  // 2. Gửi email nội dung gốc (không che OTP / emergencyLockToken) qua Gmail SMTP thực tế nếu đã cấu hình
   await sendSmtpEmailIfConfigured({
     to: normalizedToEmail,
     subject: params.subject,

@@ -59,6 +59,7 @@ type ConservationTipItem = string | { title?: string; tip?: string; text?: strin
 
 function LessonDetailPanel({
   selectedLesson,
+  canEdit,
   editMode,
   selectedGrade,
   selectedSeries,
@@ -69,6 +70,7 @@ function LessonDetailPanel({
   updateLessonAction,
 }: {
   selectedLesson: LessonDetailItem;
+  canEdit: boolean;
   editMode: boolean;
   selectedGrade: number;
   selectedSeries: string;
@@ -93,17 +95,19 @@ function LessonDetailPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={editToggleHref}
-            className={`h-10 px-3.5 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 border transition-colors ${
-              editMode
-                ? "bg-subtle text-ink-secondary border-line-strong hover:text-ink"
-                : "bg-accent-soft text-accent-ink border-accent/30 hover:bg-accent/15"
-            }`}
-          >
-            <Pencil className="w-4 h-4 shrink-0" />
-            <span>{editMode ? "Đóng trình sửa" : "Chỉnh sửa bài giảng"}</span>
-          </Link>
+          {canEdit && (
+            <Link
+              href={editToggleHref}
+              className={`h-10 px-3.5 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 border transition-colors ${
+                editMode
+                  ? "bg-subtle text-ink-secondary border-line-strong hover:text-ink"
+                  : "bg-accent-soft text-accent-ink border-accent/30 hover:bg-accent/15"
+              }`}
+            >
+              <Pencil className="w-4 h-4 shrink-0" />
+              <span>{editMode ? "Đóng trình sửa" : "Chỉnh sửa bài giảng"}</span>
+            </Link>
+          )}
           <Link
             href={`/student/learn/${selectedLesson.slug}`}
             target="_blank"
@@ -115,7 +119,7 @@ function LessonDetailPanel({
         </div>
       </div>
 
-      {editMode && (
+      {canEdit && editMode && (
         <form
           action={updateLessonAction}
           className="p-5 rounded-2xl bg-subtle border border-line space-y-4 text-sm"
@@ -314,7 +318,9 @@ export default async function TeacherLessonsPage({
   }
 
   const sp = await searchParams;
-  const { selectedGrade, selectedSeries, editMode } = parseLessonFilters(sp);
+  const canEditLessons = sessionCheck.user.role === "ADMIN";
+  const { selectedGrade, selectedSeries, editMode: requestedEditMode } = parseLessonFilters(sp);
+  const editMode = canEditLessons && requestedEditMode;
 
   const topics = await prisma.topic.findMany({
     where: {
@@ -344,8 +350,12 @@ export default async function TeacherLessonsPage({
   async function updateLessonAction(formData: FormData) {
     "use server";
     const auth = await getServerActiveSession();
-    if (!auth.valid || (auth.user.role !== "TEACHER" && auth.user.role !== "ADMIN")) {
+    if (!auth.valid) {
       redirect("/auth/login");
+    }
+    // Bảo vệ học liệu toàn cục: chỉ ADMIN mới được sửa nội dung bài giảng chuẩn GDPT 2018
+    if (auth.user.role !== "ADMIN") {
+      redirect(getPortalHomeByRole(auth.user.role));
     }
 
     const lessonId = String(formData.get("lessonId") || "").trim();
@@ -626,6 +636,7 @@ export default async function TeacherLessonsPage({
           ) : (
             <LessonDetailPanel
               selectedLesson={selectedLesson}
+              canEdit={canEditLessons}
               editMode={editMode}
               selectedGrade={selectedGrade}
               selectedSeries={selectedSeries}

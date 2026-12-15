@@ -2,18 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { Role, SessionStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
-import { captureServerException } from "@/lib/observability";
+import { apiErrorResponse } from "@/lib/api-error";
 
 export const dynamic = "force-dynamic";
 
 /**
  * GET /api/admin/dashboard
- * Thống kê toàn diện cho Admin Command Center:
- * - Học sinh (Khối 10, 11, 12), Giáo viên, Quản trị viên
- * - Tài khoản đã xác thực Gmail, đang bị khóa
- * - Phiên đang hoạt động (Active Single-Sessions)
- * - Cảnh báo đá thiết bị trong 24h qua (REVOKED_BY_NEW_DEVICE)
- * - Thống kê Đề thi, Lượt nộp bài, Chuyên đề học liệu
+ * Thống kê toàn diện cho Admin Command Center (tối ưu gộp groupBy + slim select + bounded take).
  */
 export async function GET(req: NextRequest) {
   const auth = await requireAuthenticatedApi(req, ["ADMIN"]);
@@ -25,36 +20,25 @@ export async function GET(req: NextRequest) {
     const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
     const [
-      totalUsers,
-      totalStudents,
-      studentsGrade10,
-      studentsGrade11,
-      studentsGrade12,
-      totalTeachers,
-      totalAdmins,
-      verifiedEmails,
-      lockedUsers,
+      userRoleGradeGroups,
+      userFlagGroups,
       activeSessions,
       revokedLast24h,
-      totalExams,
-      publishedExams,
-      aiExams,
-      totalSubmissions,
-      submissionsScores,
+      examGroups,
+      submissionStats,
       totalTopics,
       totalLessons,
       recentLogs,
       recentUsers,
     ] = await Promise.all([
-      prisma.user.count(),
-      prisma.user.count({ where: { role: Role.STUDENT } }),
-      prisma.user.count({ where: { role: Role.STUDENT, grade: 10 } }),
-      prisma.user.count({ where: { role: Role.STUDENT, grade: 11 } }),
-      prisma.user.count({ where: { role: Role.STUDENT, grade: 12 } }),
-      prisma.user.count({ where: { role: Role.TEACHER } }),
-      prisma.user.count({ where: { role: Role.ADMIN } }),
-      prisma.user.count({ where: { isEmailVerified: true } }),
-      prisma.user.count({ where: { isLocked: true } }),
+      prisma.user.groupBy({
+        by: ["role", "grade"],
+        _count: { _all: true },
+      }),
+      prisma.user.groupBy({
+        by: ["isEmailVerified", "isLocked"],
+        _count: { _all: true },
+      }),
       prisma.user.count({ where: { activeSessionId: { not: null } } }),
       prisma.sessionLog.count({
         where: {
@@ -62,11 +46,12 @@ export async function GET(req: NextRequest) {
           loginAt: { gte: oneDayAgo },
         },
       }),
-      prisma.exam.count(),
-      prisma.exam.count({ where: { isPublished: true } }),
-      prisma.exam.count({ where: { isAiGenerated: true } }),
-      prisma.examSubmission.count(),
+      prisma.exam.groupBy({
+        by: ["isPublished", "isAiGenerated"],
+        _count: { _all: true },
+      }),
       prisma.examSubmission.aggregate({
+        _count: { _all: true },
         _avg: { totalScore: true },
       }),
       prisma.topic.count(),
@@ -74,7 +59,19 @@ export async function GET(req: NextRequest) {
       prisma.sessionLog.findMany({
         orderBy: { loginAt: "desc" },
         take: 8,
-        include: {
+        select: {
+          id: true,
+          userId: true,
+          sessionId: true,
+          deviceName: true,
+          browser: true,
+          os: true,
+          ipAddress: true,
+          loginAt: true,
+          logoutAt: true,
+          status: true,
+          alertSent: true,
+          revokedByDevice: true,
           user: {
             select: {
               fullName: true,
@@ -95,11 +92,51 @@ export async function GET(req: NextRequest) {
           grade: true,
           isEmailVerified: true,
           isLocked: true,
+          lockedByAdmin: true,
           activeSessionId: true,
           createdAt: true,
         },
       }),
     ]);
+
+    let totalUsers = 0;
+    let totalStudents = 0;
+    let studentsGrade10 = 0;
+    let studentsGrade11 = 0;
+    let studentsGrade12 = 0;
+    let totalTeachers = 0;
+    let totalAdmins = 0;
+
+    for (const row of userRoleGradeGroups) {
+      const count = row._count._all;
+      totalUsers += count;
+      if (row.role === Role.STUDENT) {
+        totalStudents += count;
+        if (row.grade === 10) studentsGrade10 += count;
+        else if (row.grade === 11) studentsGrade11 += count;
+        else if (row.grade === 12) studentsGrade12 += count;
+      } else if (row.role === Role.TEACHER) {
+        totalTeachers += count;
+      } else if (row.role === Role.ADMIN) {
+        totalAdmins += count;
+      }
+    }
+
+    let verifiedEmails = 0;
+    let lockedUsers = 0;
+    for (const row of userFlagGroups) {
+      if (row.isEmailVerified) verifiedEmails += row._count._all;
+      if (row.isLocked) lockedUsers += row._count._all;
+    }
+
+    let totalExams = 0;
+    let publishedExams = 0;
+    let aiExams = 0;
+    for (const row of examGroups) {
+      totalExams += row._count._all;
+      if (row.isPublished) publishedExams += row._count._all;
+      if (row.isAiGenerated) aiExams += row._count._all;
+    }
 
     return NextResponse.json({
       ok: true,
@@ -128,9 +165,9 @@ export async function GET(req: NextRequest) {
           published: publishedExams,
           draft: totalExams - publishedExams,
           aiGenerated: aiExams,
-          submissions: totalSubmissions,
-          avgScore: submissionsScores._avg.totalScore
-            ? Number(submissionsScores._avg.totalScore.toFixed(2))
+          submissions: submissionStats._count._all,
+          avgScore: submissionStats._avg.totalScore
+            ? Number(submissionStats._avg.totalScore.toFixed(2))
             : 0,
         },
         curriculum: {
@@ -142,10 +179,10 @@ export async function GET(req: NextRequest) {
       recentUsers,
     });
   } catch (error) {
-    void captureServerException(error, { route: "GET /api/admin/dashboard" });
-    return NextResponse.json(
-      { ok: false, error: "Không thể tải số liệu thống kê Dashboard." },
-      { status: 500 }
+    return apiErrorResponse(
+      error,
+      { route: "GET /api/admin/dashboard" },
+      "Không thể tải số liệu thống kê Dashboard."
     );
   }
 }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { Prisma, Role, TextbookSeries, VerificationTokenType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { captureServerException } from "@/lib/observability";
+import { apiErrorResponse } from "@/lib/api-error";
 import {
   generateSixDigitOtp,
   hashOtpCode,
@@ -18,7 +18,6 @@ export const dynamic = "force-dynamic";
 /**
  * GET /api/admin/users
  * Lấy danh sách tài khoản Học sinh, Giáo viên & Quản trị viên
- * Hỗ trợ tìm kiếm, lọc theo vai trò, khối lớp, trạng thái xác thực và khóa tài khoản
  */
 export async function GET(req: NextRequest) {
   const auth = await requireAuthenticatedApi(req, ["ADMIN"]);
@@ -30,15 +29,16 @@ export async function GET(req: NextRequest) {
   const search = searchParams.get("search")?.trim() || "";
   const role = searchParams.get("role") || "ALL";
   const grade = searchParams.get("grade") || "ALL";
-  const status = searchParams.get("status") || "ALL"; // ALL, VERIFIED, UNVERIFIED, LOCKED, ACTIVE
+  const status = searchParams.get("status") || "ALL";
+  const limit = Math.min(Math.max(Number(searchParams.get("limit") || 200) || 200, 1), 500);
 
   try {
     const where: Prisma.UserWhereInput = {};
 
     if (search) {
       where.OR = [
-        { fullName: { contains: search } },
-        { email: { contains: search.toLowerCase() } },
+        { fullName: { contains: search, mode: "insensitive" } },
+        { email: { contains: search, mode: "insensitive" } },
       ];
     }
 
@@ -63,49 +63,79 @@ export async function GET(req: NextRequest) {
       where.activeSessionId = { not: null };
     }
 
-    const users = await prisma.user.findMany({
-      where,
-      orderBy: { createdAt: "desc" },
-      select: {
-        id: true,
-        fullName: true,
-        email: true,
-        role: true,
-        grade: true,
-        textbookSeries: true,
-        isEmailVerified: true,
-        isLocked: true,
-        activeSessionId: true,
-        activeDeviceFingerprint: true,
-        createdAt: true,
-        updatedAt: true,
-        _count: {
-          select: {
-            sessionLogs: true,
-            examSubmissions: true,
-            createdExams: true,
+    const [users, total] = await Promise.all([
+      prisma.user.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        take: limit,
+        select: {
+          id: true,
+          fullName: true,
+          email: true,
+          role: true,
+          grade: true,
+          textbookSeries: true,
+          isEmailVerified: true,
+          isLocked: true,
+          lockedByAdmin: true,
+          activeSessionId: true,
+          activeDeviceFingerprint: true,
+          createdAt: true,
+          updatedAt: true,
+          _count: {
+            select: {
+              sessionLogs: true,
+              examSubmissions: true,
+              createdExams: true,
+            },
           },
         },
-      },
-    });
+      }),
+      prisma.user.count({ where }),
+    ]);
 
     return NextResponse.json({
       ok: true,
       users,
-      total: users.length,
+      total,
     });
   } catch (error) {
-    void captureServerException(error, { route: "GET /api/admin/users" });
-    return NextResponse.json(
-      { ok: false, error: "Lỗi máy chủ khi tải danh sách người dùng." },
-      { status: 500 }
+    return apiErrorResponse(
+      error,
+      { route: "GET /api/admin/users" },
+      "Lỗi máy chủ khi tải danh sách người dùng."
     );
   }
 }
 
+function parseCreateAdminUserBody(body: Record<string, unknown>) {
+  const fullName = String(body.fullName || "").trim();
+  const rawEmail = String(body.email || "").trim();
+  const rawPassword = String(body.password || "").trim();
+  const role = Object.values(Role).includes(body.role as Role)
+    ? (body.role as Role)
+    : Role.STUDENT;
+  const grade = Number(body.grade || 12);
+  const textbookSeries = Object.values(TextbookSeries).includes(
+    body.textbookSeries as TextbookSeries
+  )
+    ? (body.textbookSeries as TextbookSeries)
+    : TextbookSeries.KNTT;
+  return {
+    fullName,
+    rawEmail,
+    rawPassword,
+    role,
+    grade,
+    textbookSeries,
+    isEmailVerified: Boolean(body.isEmailVerified),
+    sendOtp: Boolean(body.sendOtp),
+  };
+}
+
 /**
  * POST /api/admin/users
- * Tạo mới tài khoản Học sinh / Giáo viên bởi Quản trị viên
+ * Tạo mới tài khoản Học sinh / Giáo viên bởi Quản trị viên (bọc trong $transaction)
  */
 export async function POST(req: NextRequest) {
   const auth = await requireAuthenticatedApi(req, ["ADMIN"]);
@@ -114,15 +144,17 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
-    const fullName = String(body.fullName || "").trim();
-    const rawEmail = String(body.email || "").trim();
-    const rawPassword = String(body.password || "").trim();
-    const role = (body.role as Role) || Role.STUDENT;
-    const grade = Number(body.grade || 12);
-    const textbookSeries = (body.textbookSeries as TextbookSeries) || TextbookSeries.KNTT;
-    const isEmailVerified = Boolean(body.isEmailVerified);
-    const sendOtp = Boolean(body.sendOtp);
+    const body = (await req.json()) as Record<string, unknown>;
+    const {
+      fullName,
+      rawEmail,
+      rawPassword,
+      role,
+      grade,
+      textbookSeries,
+      isEmailVerified,
+      sendOtp,
+    } = parseCreateAdminUserBody(body);
 
     if (!fullName) {
       return NextResponse.json(
@@ -138,9 +170,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!rawPassword || rawPassword.length < 6) {
+    if (!rawPassword || rawPassword.length < 8) {
       return NextResponse.json(
-        { ok: false, error: "Mật khẩu ban đầu phải có ít nhất 6 ký tự." },
+        { ok: false, error: "Mật khẩu ban đầu phải có ít nhất 8 ký tự." },
         { status: 400 }
       );
     }
@@ -155,37 +187,45 @@ export async function POST(req: NextRequest) {
     }
 
     const passwordHash = await bcrypt.hash(rawPassword, 10);
+    const shouldCreateOtp = !isEmailVerified && sendOtp;
+    const otpCode = shouldCreateOtp ? generateSixDigitOtp() : null;
+    const otpCodeHash = otpCode ? hashOtpCode(otpCode) : null;
+    const expiresAt = shouldCreateOtp
+      ? new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000)
+      : null;
 
-    const newUser = await prisma.user.create({
-      data: {
-        fullName,
-        email,
-        passwordHash,
-        role,
-        grade,
-        textbookSeries,
-        isEmailVerified,
-        isLocked: false,
-      },
-    });
-
-    // Nếu chưa kích hoạt và được yêu cầu gửi OTP
-    if (!isEmailVerified && sendOtp) {
-      const otpCode = generateSixDigitOtp();
-      const otpCodeHash = hashOtpCode(otpCode);
-      const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
-
-      await prisma.verificationToken.create({
+    const newUser = await prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({
         data: {
-          userId: newUser.id,
-          email: newUser.email,
-          otpCodeHash,
-          type: VerificationTokenType.REGISTER_VERIFY,
-          expiresAt,
-          attempts: 0,
+          fullName,
+          email,
+          passwordHash,
+          role,
+          grade,
+          textbookSeries,
+          isEmailVerified,
+          isLocked: false,
+          lockedByAdmin: false,
         },
       });
 
+      if (shouldCreateOtp && otpCodeHash && expiresAt) {
+        await tx.verificationToken.create({
+          data: {
+            userId: created.id,
+            email: created.email,
+            otpCodeHash,
+            type: VerificationTokenType.REGISTER_VERIFY,
+            expiresAt,
+            attempts: 0,
+          },
+        });
+      }
+
+      return created;
+    });
+
+    if (shouldCreateOtp && otpCode) {
       await dispatchChemVerseEmail({
         userId: newUser.id,
         toEmail: newUser.email,
@@ -197,7 +237,10 @@ export async function POST(req: NextRequest) {
           email: newUser.email,
           otpCode,
           expiresInMinutes: OTP_EXPIRY_MINUTES,
-          roleLabel: newUser.role === Role.TEACHER ? "Giáo viên Hóa học" : `Học sinh Khối ${newUser.grade}`,
+          roleLabel:
+            newUser.role === Role.TEACHER
+              ? "Giáo viên Hóa học"
+              : `Học sinh Khối ${newUser.grade}`,
         }),
       });
     }
@@ -215,10 +258,10 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error) {
-    void captureServerException(error, { route: "POST /api/admin/users" });
-    return NextResponse.json(
-      { ok: false, error: "Lỗi máy chủ khi tạo mới người dùng." },
-      { status: 500 }
+    return apiErrorResponse(
+      error,
+      { route: "POST /api/admin/users" },
+      "Lỗi máy chủ khi tạo mới người dùng."
     );
   }
 }

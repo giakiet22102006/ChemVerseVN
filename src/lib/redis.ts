@@ -8,6 +8,7 @@
  */
 
 import type { SessionRevokedPayload } from "./session-events";
+import { logStructuredEvent } from "./observability";
 
 const REDIS_TIMEOUT_MS = 2500;
 const MAX_MEMORY_RATE_LIMIT_BUCKETS = 2000;
@@ -128,7 +129,11 @@ export async function executeRedisPipeline(
     }
 
     return items;
-  } catch {
+  } catch (err) {
+    logStructuredEvent("warn", "redis_pipeline_request_failed", {
+      commandCount: commands.length,
+      error: err instanceof Error ? err.message : String(err),
+    });
     return null;
   }
 }
@@ -287,7 +292,10 @@ function parseStoredRevocation(raw: unknown): StoredRevocationRecord | null {
     }
 
     return null;
-  } catch {
+  } catch (err) {
+    logStructuredEvent("warn", "redis_revocation_parse_failed", {
+      error: err instanceof Error ? err.message : String(err),
+    });
     return null;
   }
 }

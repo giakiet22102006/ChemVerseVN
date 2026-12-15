@@ -2,13 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { Role, TextbookSeries, VerificationTokenType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { captureServerException } from "@/lib/observability";
+import { apiErrorResponse } from "@/lib/api-error";
 import {
   generateSixDigitOtp,
   hashOtpCode,
   isValidGmailAddress,
   normalizeGmail,
   OTP_EXPIRY_MINUTES,
+  verifyTeacherInviteCode,
 } from "@/lib/auth";
 import {
   buildRegisterOtpEmailHtml,
@@ -17,6 +18,12 @@ import {
   SIM_REG_COOKIE_NAME,
 } from "@/lib/mailer";
 
+function resolveSafeSeries(rawSeries: string): TextbookSeries {
+  if (rawSeries === "CTST") return TextbookSeries.CTST;
+  if (rawSeries === "CD") return TextbookSeries.CD;
+  return TextbookSeries.KNTT;
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -24,12 +31,18 @@ export async function POST(req: NextRequest) {
     const rawEmail = String(body.email || "");
     const password = String(body.password || "");
     const requestedRole = String(body.role || "STUDENT").toUpperCase();
+    const teacherInviteCode =
+      typeof body.teacherInviteCode === "string" ? body.teacherInviteCode : "";
     const requestedGrade = Number(body.grade || 12);
     const requestedSeries = String(body.textbookSeries || "KNTT").toUpperCase();
 
     if (fullName.length < 2) {
       return NextResponse.json(
-        { ok: false, code: "INVALID_NAME", error: "Vui lòng nhập họ và tên đầy đủ (tối thiểu 2 ký tự)." },
+        {
+          ok: false,
+          code: "INVALID_NAME",
+          error: "Vui lòng nhập họ và tên đầy đủ (tối thiểu 2 ký tự).",
+        },
         { status: 400 }
       );
     }
@@ -56,98 +69,83 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Chặn leo thang đặc quyền: Không cho phép tự đăng ký quyền ADMIN qua luồng public
-    const safeRole: Role = requestedRole === "TEACHER" ? Role.TEACHER : Role.STUDENT;
-    const safeGrade = [10, 11, 12].includes(requestedGrade) ? requestedGrade : 12;
-    const safeSeries: TextbookSeries =
-      requestedSeries === "CTST"
-        ? TextbookSeries.CTST
-        : requestedSeries === "CD"
-        ? TextbookSeries.CD
-        : TextbookSeries.KNTT;
-
-    const email = normalizeGmail(rawEmail);
-    const existingUser = await prisma.user.findUnique({ where: { email } });
-
-    if (existingUser && existingUser.isEmailVerified) {
+    // Chặn leo thang đặc quyền: không bao giờ cho tự đăng ký ADMIN;
+    // TEACHER bắt buộc có mã mời hợp lệ đối chiếu bằng timingSafeEqual (fail-closed 403).
+    if (requestedRole === "ADMIN") {
       return NextResponse.json(
         {
           ok: false,
-          code: "EMAIL_ALREADY_EXISTS",
-          error: "Địa chỉ @gmail.com này đã được đăng ký và kích hoạt. Vui lòng chuyển sang Đăng nhập.",
+          code: "FORBIDDEN_ROLE",
+          error: "Không thể tự đăng ký vai trò Quản trị viên qua cổng công khai.",
         },
-        { status: 409 }
+        { status: 403 }
       );
     }
 
-    if (existingUser && !existingUser.isEmailVerified) {
-      const freshVerifyToken = await prisma.verificationToken.findFirst({
-        where: {
-          userId: existingUser.id,
-          type: VerificationTokenType.REGISTER_VERIFY,
-        },
-        orderBy: { createdAt: "desc" },
-      });
-
-      if (freshVerifyToken && Date.now() - freshVerifyToken.createdAt.getTime() < 60_000) {
-        const waitSec = Math.ceil(
-          (60_000 - (Date.now() - freshVerifyToken.createdAt.getTime())) / 1000
-        );
+    let safeRole: Role = Role.STUDENT;
+    if (requestedRole === "TEACHER") {
+      if (!verifyTeacherInviteCode(teacherInviteCode)) {
         return NextResponse.json(
           {
             ok: false,
-            code: "REGISTER_OTP_PENDING",
-            error: `Tài khoản Gmail này vừa gửi mã OTP kích hoạt. Vui lòng kiểm tra hộp thư và nhập mã xác thực (hoặc thử lại sau ${waitSec} giây).`,
-            email: existingUser.email,
-            retryAfterSeconds: waitSec,
-            redirectTo: `/auth/verify-email?email=${encodeURIComponent(existingUser.email)}`,
+            code: "INVALID_TEACHER_INVITE_CODE",
+            error:
+              "Mã mời Giáo viên không hợp lệ hoặc tính năng tự đăng ký Giáo viên đang đóng. Vui lòng liên hệ Quản trị viên.",
           },
-          { status: 429 }
+          { status: 403 }
         );
       }
+      safeRole = Role.TEACHER;
+    }
+
+    const safeGrade = [10, 11, 12].includes(requestedGrade) ? requestedGrade : 12;
+    const safeSeries = resolveSafeSeries(requestedSeries);
+    const email = normalizeGmail(rawEmail);
+
+    const existingUser = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true, email: true, isEmailVerified: true },
+    });
+
+    // Chống Pre-Account Takeover & Account Enumeration:
+    // - Không bao giờ ghi đè passwordHash/role/fullName của tài khoản chưa xác thực đã tồn tại.
+    // - Trả về phản hồi trung tính giống luồng tạo mới để không rò rỉ email đã đăng ký.
+    if (existingUser) {
+      return NextResponse.json(
+        {
+          ok: true,
+          message: `Nếu địa chỉ Gmail ${email} chưa được kích hoạt, mã OTP 6 chữ số đã được gửi tới hộp thư của bạn. Mã có hiệu lực trong ${OTP_EXPIRY_MINUTES} phút.`,
+          email,
+          expiresInSeconds: OTP_EXPIRY_MINUTES * 60,
+          redirectTo: `/auth/verify-email?email=${encodeURIComponent(email)}`,
+        },
+        { status: 201 }
+      );
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
     const otpCode = generateSixDigitOtp();
     const otpCodeHash = hashOtpCode(otpCode);
-    const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000); // Đúng 5 phút
+    const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
 
     const user = await prisma.$transaction(async (tx) => {
-      let targetUser;
-      if (existingUser && !existingUser.isEmailVerified) {
-        // Cập nhật lại tài khoản chưa kích hoạt để người dùng tiếp tục xác thực OTP
-        targetUser = await tx.user.update({
-          where: { id: existingUser.id },
-          data: {
-            fullName,
-            passwordHash,
-            role: safeRole,
-            grade: safeGrade,
-            textbookSeries: safeSeries,
-            isEmailVerified: false,
-          },
-        });
-        await tx.verificationToken.deleteMany({
-          where: { userId: targetUser.id, type: VerificationTokenType.REGISTER_VERIFY },
-        });
-      } else {
-        targetUser = await tx.user.create({
-          data: {
-            email,
-            passwordHash,
-            fullName,
-            role: safeRole,
-            grade: safeGrade,
-            textbookSeries: safeSeries,
-            isEmailVerified: false,
-            isLocked: false,
-          },
-        });
-      }
+      const createdUser = await tx.user.create({
+        data: {
+          email,
+          passwordHash,
+          fullName,
+          role: safeRole,
+          grade: safeGrade,
+          textbookSeries: safeSeries,
+          isEmailVerified: false,
+          isLocked: false,
+          lockedByAdmin: false,
+        },
+      });
 
       await tx.verificationToken.create({
         data: {
-          userId: targetUser.id,
+          userId: createdUser.id,
           email,
           otpCodeHash,
           type: VerificationTokenType.REGISTER_VERIFY,
@@ -156,7 +154,7 @@ export async function POST(req: NextRequest) {
         },
       });
 
-      return targetUser;
+      return createdUser;
     });
 
     const roleLabel = safeRole === Role.TEACHER ? "Giáo viên Hóa THPT" : `Học sinh Khối ${safeGrade}`;
@@ -180,7 +178,7 @@ export async function POST(req: NextRequest) {
     const response = NextResponse.json(
       {
         ok: true,
-        message: `Mã OTP kích hoạt 6 chữ số đã được gửi tới hộp thư Gmail ${user.email}. Mã có hiệu lực trong ${OTP_EXPIRY_MINUTES} phút.`,
+        message: `Nếu địa chỉ Gmail ${user.email} chưa được kích hoạt, mã OTP 6 chữ số đã được gửi tới hộp thư của bạn. Mã có hiệu lực trong ${OTP_EXPIRY_MINUTES} phút.`,
         email: user.email,
         expiresInSeconds: OTP_EXPIRY_MINUTES * 60,
         redirectTo: `/auth/verify-email?email=${encodeURIComponent(user.email)}`,
@@ -198,10 +196,10 @@ export async function POST(req: NextRequest) {
 
     return response;
   } catch (err) {
-    void captureServerException(err, { route: "POST /api/auth/register" });
-    return NextResponse.json(
-      { ok: false, code: "INTERNAL_ERROR", error: "Lỗi máy chủ khi khởi tạo tài khoản." },
-      { status: 500 }
+    return apiErrorResponse(
+      err,
+      { route: "POST /api/auth/register" },
+      "Lỗi máy chủ khi khởi tạo tài khoản."
     );
   }
 }
