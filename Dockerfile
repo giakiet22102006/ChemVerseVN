@@ -18,7 +18,7 @@ FROM base AS builder
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npx prisma generate && npm run build
+RUN npm run build
 
 # 3. Runtime image tối giản (chỉ mang standalone bundle + Prisma runtime)
 FROM base AS runner

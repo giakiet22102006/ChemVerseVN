@@ -45,4 +45,4 @@ jobs:
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/chemverse_ci?schema=public
           JWT_SECRET: ci-build-placeholder-secret-at-least-32-characters-long
-        run: npm run build
+        run: npx next build

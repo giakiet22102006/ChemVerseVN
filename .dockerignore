@@ -7,6 +7,8 @@ out
 .env
 .env.local
 .env.*.local
+prisma/*.db
+prisma/*.db-journal
 *.tsbuildinfo
 npm-debug.log*
 .DS_Store

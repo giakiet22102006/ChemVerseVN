@@ -16,7 +16,7 @@
       <img src="https://img.shields.io/github/actions/workflow/status/giakiet22102006/ChemVerseVN/ci.yml?branch=main&style=for-the-badge&logo=githubactions&logoColor=white&label=CI%2FCD" alt="Trạng thái CI/CD" />
     </a>
     <a href="./tests">
-      <img src="https://img.shields.io/badge/Automated_Tests-102_Passed-16A34A?style=for-the-badge&logo=node.js&logoColor=white" alt="102 Automated Tests" />
+      <img src="https://img.shields.io/badge/Automated_Tests-102%2B_Passed-16A34A?style=for-the-badge&logo=node.js&logoColor=white" alt="102+ Automated Tests" />
     </a>
     <a href="https://chem-verse-vn.vercel.app/docs">
       <img src="https://img.shields.io/badge/MCP_%26_OpenAPI-3.1_Ready-2563EB?style=for-the-badge&logo=openapiinitiative&logoColor=white" alt="MCP và OpenAPI 3.1" />
@@ -109,13 +109,13 @@ Chụp trực tiếp từ bản triển khai production tại [`https://chem-ver
 - **Danh pháp IUPAC & KaTeX (`mhchem`):** Chuẩn hóa 100% từ danh pháp cũ (*Natri → Sodium, Sắt → Iron, Axit → Acid*) trên cả 3 bộ sách giáo khoa (`KNTT`, `CTST`, `CD`) từ lớp 10 đến lớp 12.
 - **Cân bằng Oxi hóa – Khử chính xác bằng Số hữu tỉ (`src/lib/chem-redox/`):** Khử Gauss sử dụng phân số chính xác `Fraction` (triệt tiêu sai số dấu phẩy động IEEE-754).
 
-### 2. Kiến trúc 3 Cổng độc lập + Bộ Công cụ Hóa học mở (41 Trang, 58 API Routes)
+### 2. Kiến trúc 3 Cổng độc lập + Bộ Công cụ Hóa học mở (41 Trang, 53 API Routes)
 - **Cổng Học sinh (`/student/*`):** Lộ trình học theo SGK, phòng thi THPT 2025 bấm giờ 50 phút, Phòng thí nghiệm Chuẩn độ ảo (Virtual Titration Lab), Mô hình Phân tử 3D, Chuỗi phản ứng, Đấu trường ChemBattle, Lớp học trực tuyến và Gia sư AI Socratic.
-- **Cổng Giáo viên (`/teacher/*`):** Quản lý lớp học, nhập danh sách học sinh hàng loạt bằng CSV, Trình phân tích đề thông minh `.docx`/`.pdf` (`mammoth` + `pdf-parse`), Tạo đề bằng AI, Phân tích lỗ hổng kiến thức & lỗi sai điển hình, và bảng điều khiển **Giám thị thi trực tuyến (Live Proctoring)**.
-- **Cổng Quản trị (`/admin-portal/*`):** Quản trị người dùng, kiểm duyệt ngân hàng đề thi, giám sát lớp học và nhật ký bảo mật / đăng nhập đồng thời theo thời gian thực.
+- **Cổng Giáo viên (`/teacher/*`):** Đăng ký kiểm soát qua mã mời (`TEACHER_INVITE_CODE`) hoặc do Quản trị viên cấp quyền; quản lý lớp học, nhập danh sách học sinh hàng loạt bằng CSV, Trình phân tích đề thông minh `.docx`/`.pdf` (`mammoth` + `pdf-parse`), Tạo đề bằng AI, Phân tích lỗ hổng kiến thức & lỗi sai điển hình, và bảng điều khiển **Giám thị thi trực tuyến (Live Proctoring)**.
+- **Cổng Quản trị (`/admin-portal/*`):** Quản trị người dùng, **chỉnh sửa giáo trình & bài học GDPT 2018 dành riêng cho `ADMIN`**, kiểm duyệt ngân hàng đề thi, giám sát lớp học và nhật ký bảo mật / đăng nhập đồng thời theo thời gian thực.
 
 ### 3. Gia sư AI Socratic & Giám thị Thi trực tuyến
-- **Phương pháp Socratic (`@google/genai`):** Dẫn dắt học sinh tự tư duy qua 4 Định luật Bảo toàn cốt lõi (*Khối lượng, Mol/Nguyên tố, Điện tích, Electron*) kèm ngữ cảnh trang học xác thực từ server và tool calling cô lập chặt theo quyền (`STUDENT` vs `TEACHER`).
+- **Phương pháp Socratic (`@google/genai` — `gemini-2.5-flash` / `gemini-2.5-flash-lite`):** Dẫn dắt học sinh tự tư duy qua 4 Định luật Bảo toàn cốt lõi (*Khối lượng, Mol/Nguyên tố, Điện tích, Electron*) kèm ngữ cảnh trang học xác thực từ server và tool calling cô lập chặt theo quyền (`STUDENT` vs `TEACHER`).
 - **Giám thị trực tiếp (`LiveProctorSession`):** Theo dõi chuyển tab, điểm liêm chính (`0–100`), trạng thái camera và lệnh can thiệp tức thì của giáo viên (`WARNING` / `FORCE_SUBMIT`), tự động đẩy ảnh chụp giám sát lên Vercel Blob Storage.
 
 ---
@@ -161,10 +161,10 @@ flowchart LR
 | Lĩnh vực | Giải pháp triển khai | File mã nguồn tiêu biểu |
 | --- | --- | --- |
 | **Khóa phiên 1 thiết bị (Single-Device Lock)** | Xác thực WebCrypto HS256 tại Edge + đối chiếu `activeSessionId` trong DB + phát tín hiệu đẩy phiên cũ đa instance qua SSE & Upstash Redis REST + link **Khóa khẩn cấp tài khoản** 1 chạm. | [`src/lib/auth-shared.ts`](./src/lib/auth-shared.ts), [`src/lib/session-guard.ts`](./src/lib/session-guard.ts), [`src/lib/redis.ts`](./src/lib/redis.ts) |
-| **Bảo vệ OTP & Mật khẩu** | Mã OTP 6 số sinh ngẫu nhiên mật mã (`crypto.randomInt`), lưu hash SHA-256, so sánh chống timing attack (`crypto.timingSafeEqual`), TTL 5 phút, giới hạn 5 lần thử, băm mật khẩu bằng `bcryptjs`. | [`src/lib/auth.ts`](./src/lib/auth.ts), [`src/app/api/auth/`](./src/app/api/auth) |
+| **Bảo vệ OTP, RBAC & Mã mời Giáo viên** | Mã OTP 6 số sinh ngẫu nhiên mật mã (`crypto.randomInt`), lưu hash SHA-256, so sánh chống timing attack (`crypto.timingSafeEqual`), TTL 5 phút, giới hạn 5 lần thử, băm mật khẩu bằng `bcryptjs`, mã mời `TEACHER_INVITE_CODE` và phân quyền sửa giáo trình chỉ dành cho `ADMIN`. | [`src/lib/auth.ts`](./src/lib/auth.ts), [`src/app/api/auth/`](./src/app/api/auth) |
 | **Per-Request Nonce CSP & Security Headers** | Sinh Nonce 128-bit mới cho từng HTML request (`script-src 'self' 'nonce-...' 'strict-dynamic'`), API CSP siêu chặt (`default-src 'none'`), HSTS, `Permissions-Policy`. | [`src/middleware.ts`](./src/middleware.ts), [`next.config.ts`](./next.config.ts) |
 | **Cloud Primitives Không phụ thuộc SDK nặng** | Dùng `fetch` thuần + `AbortSignal.timeout` gọi Upstash Redis `/pipeline` (fail-open với bounded `Map`), Vercel Blob REST `PUT` (chặn dung lượng 200 KB trước khi cấp phát buffer), và Sentry HTTP Envelope tự lọc đệ quy thông tin nhạy cảm. | [`src/lib/redis.ts`](./src/lib/redis.ts), [`src/lib/proctor-storage.ts`](./src/lib/proctor-storage.ts), [`src/lib/observability.ts`](./src/lib/observability.ts) |
-| **Kiểm thử Tự động & CI/CD** | Pipeline GitHub Actions chạy đủ `prisma generate`, `tsc --noEmit`, `eslint`, **102 test case qua 25 bộ kiểm thử** (mock hoàn toàn DB), và `next build` bản production. | [`.github/workflows/ci.yml`](./.github/workflows/ci.yml), [`tests/`](./tests) |
+| **Kiểm thử Tự động & CI/CD** | Pipeline GitHub Actions chạy đủ `prisma generate`, `tsc --noEmit`, `eslint`, **102+ test case qua 25+ bộ kiểm thử** (mock hoàn toàn DB), và `next build` bản production. | [`.github/workflows/ci.yml`](./.github/workflows/ci.yml), [`tests/`](./tests) |
 
 ---
 
@@ -204,23 +204,23 @@ docker compose up -d --build
 
 Container Next.js standalone sẽ chạy tại `http://localhost:3000` (endpoint kiểm tra sức khỏe `GET /api/health`) kết nối tới `postgres:16-alpine`.
 
-Để khởi tạo bảng và nạp dữ liệu mẫu trên **CSDL Docker cục bộ mới tạo** (*tuyệt đối không chạy `db:seed` trên CSDL production vì script sẽ xóa dữ liệu các bảng*):
+Để áp dụng Prisma migrations và nạp dữ liệu mẫu trên **CSDL Docker cục bộ mới tạo** (*tuyệt đối không chạy `db:seed` trên CSDL production vì script sẽ xóa dữ liệu các bảng*):
 
 ```bash
-docker compose exec app npx prisma db push
+docker compose exec app npx prisma migrate deploy
 docker compose exec app npm run db:seed
 ```
 
 ### Cách 2: Chạy phát triển bằng Node.js cục bộ
 
-Yêu cầu **Node.js 22+** và PostgreSQL 16 đang chạy:
+Yêu cầu **Node.js 20+** (khuyến nghị **22 LTS**) và PostgreSQL 16 đang chạy:
 
 ```bash
 git clone https://github.com/giakiet22102006/ChemVerseVN.git
 cd ChemVerseVN
 npm ci
 cp .env.example .env
-# Điền DATABASE_URL cục bộ và JWT_SECRET (tối thiểu 32 ký tự) vào .env
+# Điền DATABASE_URL cục bộ, JWT_SECRET (tối thiểu 32 ký tự) và tùy chọn TEACHER_INVITE_CODE vào .env
 npx prisma generate
 npx prisma migrate deploy
 npm run dev
@@ -231,7 +231,7 @@ npm run dev
 ```bash
 npx tsc --noEmit     # Kiểm tra kiểu TypeScript nghiêm ngặt
 npm run lint         # Kiểm tra ESLint trên src/ và tests/
-npm run test         # Chạy 102 test tự động qua 25 bộ kiểm thử
+npm run test         # Chạy 102+ test tự động qua 25+ bộ kiểm thử
 npm run build        # Sinh Prisma Client + build Next.js standalone production
 ```
 
@@ -260,7 +260,7 @@ ChemVerseVN/
 │   └── seed.ts                # Script nạp dữ liệu mẫu cho môi trường cục bộ
 ├── public/
 │   ├── llms.txt & llms-full.txt
-│   ├── logo.svg & og-image.png
+│   ├── logo.svg & robots.txt
 │   └── openapi.json           # Đặc tả OpenAPI 3.1 chuẩn máy đọc
 ├── scripts/
 │   └── create-admin.ts        # Script CLI khởi tạo tài khoản Quản trị viên
@@ -270,7 +270,7 @@ ChemVerseVN/
 │   ├── lib/                   # Auth, Redis, Proctoring Blob, Grading, Redox, AI Tools, Observability
 │   ├── instrumentation.ts     # Hook bắt lỗi server Next.js 15 gửi Sentry Envelope
 │   └── middleware.ts          # Edge Nonce CSP, rate limit phân tán, RBAC, Markdown negotiation
-├── tests/                     # 11 file kiểm thử (25 suites, 102 test cases)
+├── tests/                     # 13+ file kiểm thử (25+ suites, 102+ test cases)
 ├── Dockerfile                 # Multi-stage node:22-alpine non-root standalone build
 ├── docker-compose.yml         # Stack PostgreSQL 16 + Next.js production
 ├── LICENSE                    # Giấy phép MIT

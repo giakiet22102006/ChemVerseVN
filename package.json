@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "description": "ChemVerse VN - Nền tảng Học tập, Ôn tập và Luyện thi Hóa học THPT (GDPT 2018 & Đề thi chuẩn 2025)",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "bin": {
     "chemverse": "./bin/chemverse.js",
     "chemverse-vn": "./bin/chemverse.js"
@@ -34,11 +37,9 @@
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
-    "@google/genai": "latest",
+    "@google/genai": "2.31.0",
     "@prisma/client": "6.6.0",
-    "@types/three": "^0.186.0",
     "bcryptjs": "^3.0.2",
-    "clsx": "^2.1.1",
     "framer-motion": "^12.6.2",
     "jose": "^6.0.10",
     "katex": "^0.16.21",
@@ -49,18 +50,16 @@
     "pdf-parse": "^2.4.5",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "tailwind-merge": "^3.0.2",
     "three": "^0.186.1"
   },
   "devDependencies": {
+    "@eslint/eslintrc": "^3.3.7",
     "@tailwindcss/postcss": "^4.1.0",
-    "@types/bcryptjs": "^2.4.6",
-    "@types/katex": "^0.16.7",
     "@types/node": "^22.13.10",
     "@types/nodemailer": "^6.4.17",
-    "@types/pdf-parse": "^1.1.5",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",
+    "@types/three": "^0.186.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^15.5.29",
     "prisma": "6.6.0",

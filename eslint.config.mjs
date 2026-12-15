@@ -38,7 +38,7 @@ const eslintConfig = [
     },
   },
   {
-    files: ["src/lib/observability.ts", "tests/**"],
+    files: ["src/lib/observability.ts", "tests/**", "scripts/**", "prisma/**"],
     rules: {
       "no-console": "off",
     },
