@@ -622,16 +622,16 @@ export function BrandSplash() {
         />
       </svg>
 
-      {/* Nút bỏ qua gọn nhẹ góc trên phải (không dùng backdrop-blur để tránh GPU readback) */}
+      {/* Lối thoát ẩn chuẩn A11y: tàng hình với mắt thường, chỉ hiện khi điều hướng bằng bàn phím (Tab) hoặc screen reader */}
       <button
         type="button"
         onClick={(event) => {
           event.stopPropagation();
           startLeave();
         }}
-        className="absolute top-4 right-4 sm:top-5 sm:right-6 z-20 min-h-10 cursor-pointer rounded-xl border border-white/30 bg-[#0d1c47]/70 px-4 text-sm font-semibold text-white transition-colors hover:bg-[#162d6d]/85"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:right-4 focus:z-20 focus:min-h-10 focus:cursor-pointer focus:rounded-xl focus:border focus:border-white/30 focus:bg-[#0d1c47]/85 focus:px-4 focus:text-sm focus:font-semibold focus:text-white focus:outline-none focus:ring-2 focus:ring-white/70"
       >
-        Bỏ qua
+        Bỏ qua màn chào
       </button>
 
       {/* Khối nội dung sân khấu trung tâm */}
