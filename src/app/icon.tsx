@@ -1,8 +1,8 @@
 import { ImageResponse } from "next/og";
 
 export const size = {
-  width: 32,
-  height: 32,
+  width: 64,
+  height: 64,
 };
 export const contentType = "image/png";
 
@@ -20,8 +20,8 @@ export default function Icon() {
         }}
       >
         <svg
-          width="32"
-          height="32"
+          width="64"
+          height="64"
           viewBox="0 0 64 64"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
@@ -53,14 +53,21 @@ export default function Icon() {
             d="M26.8 20.8V25.4C26.8 27.3 26.1 28.9 25.0 30.8L17.2 43.4C15.4 46.4 17.2 49.4 20.7 49.4H43.3C46.8 49.4 48.6 46.4 46.8 43.4L39.0 30.8C37.9 28.9 37.2 27.3 37.2 25.4V20.8H26.8Z"
             fill="#FFFFFF"
           />
-          {/* Sóng dung dịch Copper Teal */}
+          {/* Sóng dung dịch Copper Teal & dải phản quang */}
           <path
             d="M24.2 37.0C27.6 35.1 30.8 36.4 33.4 38.1C36.2 39.9 38.8 39.6 40.8 38.4L44.2 44.0C45.2 45.6 44.1 46.8 42.3 46.8H21.7C19.9 46.8 18.8 45.6 19.8 44.0L24.2 37.0Z"
             fill="url(#iconLiq)"
           />
-          {/* Bọt phản ứng nhấn nhẹ để rõ nét ở kích thước tab 16px */}
-          <circle cx="30.6" cy="33.4" r="2.2" fill="#14B8A6" />
-          <circle cx="35.6" cy="12.4" r="3.2" fill="url(#iconSpark)" />
+          <path
+            d="M24.8 38.4C28.0 36.8 30.8 38.0 33.4 39.6C36.0 41.2 38.4 40.9 40.4 39.8C38.5 41.9 35.7 42.2 33.0 40.6C30.4 39.0 27.9 38.0 24.8 38.4Z"
+            fill="#CCFBF1"
+            fillOpacity="0.52"
+          />
+          {/* Bọt khí trắng, bọt ngọc & hạt phản ứng Sodium */}
+          <circle cx="26.5" cy="42.5" r="1.65" fill="#FFFFFF" fillOpacity="0.9" />
+          <circle cx="30.6" cy="33.4" r="2.0" fill="#14B8A6" />
+          <circle cx="34.2" cy="29.4" r="1.35" fill="#2DD4BF" />
+          <circle cx="35.6" cy="12.4" r="2.9" fill="url(#iconSpark)" />
         </svg>
       </div>
     ),
