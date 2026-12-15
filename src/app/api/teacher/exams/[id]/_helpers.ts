@@ -54,6 +54,20 @@ interface RawStatementInput {
   trapExplanation?: unknown;
 }
 
+interface QuestionBaseFields {
+  type: QuestionType;
+  partNumber: number;
+  orderIndex: number;
+  cognitiveLevel: string;
+  stem: string;
+  explanation: string;
+  conservationMethod: string | null;
+  commonMisconception: string | null;
+  topicId: string | null;
+}
+
+type BuildResult = { ok: true; data: QuestionPayloadData } | { ok: false; error: string };
+
 export async function loadAuthorizedExam(examId: string, user: AuthorizedUser) {
   const exam = await prisma.exam.findUnique({
     where: { id: examId },
@@ -73,10 +87,7 @@ export async function loadAuthorizedExam(examId: string, user: AuthorizedUser) {
   if (!exam) {
     return {
       ok: false as const,
-      response: NextResponse.json(
-        { ok: false, error: "Không tìm thấy đề thi." },
-        { status: 404 }
-      ),
+      response: NextResponse.json({ ok: false, error: "Không tìm thấy đề thi." }, { status: 404 }),
     };
   }
 
@@ -84,10 +95,7 @@ export async function loadAuthorizedExam(examId: string, user: AuthorizedUser) {
     return {
       ok: false as const,
       response: NextResponse.json(
-        {
-          ok: false,
-          error: "Bạn chỉ có quyền xem hoặc chỉnh sửa đề thi do chính mình tạo.",
-        },
+        { ok: false, error: "Bạn chỉ có quyền xem hoặc chỉnh sửa đề thi do chính mình tạo." },
         { status: 403 }
       ),
     };
@@ -141,27 +149,171 @@ export function formatQuestionForEditor(q: EditorQuestionInput) {
   };
 }
 
-export function buildQuestionPayload(
-  body: Record<string, unknown>,
-  defaultOrderIndex: number
-): { ok: true; data: QuestionPayloadData } | { ok: false; error: string } {
+function resolveQuestionType(body: Record<string, unknown>): QuestionType {
   const rawType = String(body.type || "").toUpperCase();
-  const rawPart = Number(body.partNumber);
-  let type: QuestionType;
   if (
     rawType === "MULTIPLE_CHOICE" ||
     rawType === "TRUE_FALSE_GROUP" ||
     rawType === "SHORT_ANSWER"
   ) {
-    type = rawType as QuestionType;
-  } else if (rawPart === 2) {
-    type = QuestionType.TRUE_FALSE_GROUP;
-  } else if (rawPart === 3) {
-    type = QuestionType.SHORT_ANSWER;
-  } else {
-    type = QuestionType.MULTIPLE_CHOICE;
+    return rawType as QuestionType;
+  }
+  const rawPart = Number(body.partNumber);
+  if (rawPart === 2) return QuestionType.TRUE_FALSE_GROUP;
+  if (rawPart === 3) return QuestionType.SHORT_ANSWER;
+  return QuestionType.MULTIPLE_CHOICE;
+}
+
+function parseJsonOrNull(raw: unknown, eventName: string): unknown {
+  if (typeof raw !== "string") return null;
+  try {
+    return JSON.parse(raw);
+  } catch (parseErr) {
+    logStructuredEvent("warn", eventName, {
+      error: parseErr instanceof Error ? parseErr.message : String(parseErr),
+    });
+    return null;
+  }
+}
+
+function buildMultipleChoicePayload(
+  body: Record<string, unknown>,
+  base: QuestionBaseFields
+): BuildResult {
+  const optionsObj = (body.options ??
+    parseJsonOrNull(body.optionsJson, "teacher_exam_payload_options_parse_failed")) as
+    | Record<string, unknown>
+    | null
+    | undefined;
+
+  const normalizedOptions = {
+    A: String(optionsObj?.A || "").trim(),
+    B: String(optionsObj?.B || "").trim(),
+    C: String(optionsObj?.C || "").trim(),
+    D: String(optionsObj?.D || "").trim(),
+  };
+  if (
+    !normalizedOptions.A ||
+    !normalizedOptions.B ||
+    !normalizedOptions.C ||
+    !normalizedOptions.D
+  ) {
+    return {
+      ok: false,
+      error: "Câu trắc nghiệm 4 lựa chọn phải có đầy đủ nội dung các phương án A, B, C, D.",
+    };
   }
 
+  const correctOption = String(body.correctOption || "").trim().toUpperCase();
+  if (!["A", "B", "C", "D"].includes(correctOption)) {
+    return { ok: false, error: "Đáp án đúng (correctOption) phải là A, B, C hoặc D." };
+  }
+
+  return {
+    ok: true,
+    data: {
+      ...base,
+      optionsJson: JSON.stringify(normalizedOptions),
+      correctOption,
+      statementsJson: null,
+      shortAnswerValue: null,
+      shortAnswerTolerance: null,
+      shortAnswerUnit: null,
+    },
+  };
+}
+
+function buildTrueFalsePayload(
+  body: Record<string, unknown>,
+  base: QuestionBaseFields
+): BuildResult {
+  const statementsList =
+    body.statements ??
+    parseJsonOrNull(body.statementsJson, "teacher_exam_payload_statements_parse_failed");
+
+  if (!Array.isArray(statementsList) || statementsList.length !== 4) {
+    return { ok: false, error: "Câu Đúng/Sai phải có đủ 4 mệnh đề (a, b, c, d)." };
+  }
+
+  const typedStatements = statementsList as RawStatementInput[];
+  const keys = ["a", "b", "c", "d"] as const;
+  const normalizedStatements = keys.map((k, idx) => {
+    const item = typedStatements.find((s) => s?.key === k) || typedStatements[idx];
+    return {
+      key: k,
+      text: String(item?.text || "").trim(),
+      isTrue: Boolean(item?.isTrue),
+      trapExplanation: String(item?.trapExplanation || "").trim(),
+    };
+  });
+
+  if (normalizedStatements.some((st) => !st.text)) {
+    return { ok: false, error: "Cả 4 mệnh đề (a, b, c, d) đều phải có nội dung văn bản." };
+  }
+
+  return {
+    ok: true,
+    data: {
+      ...base,
+      optionsJson: null,
+      correctOption: null,
+      statementsJson: JSON.stringify(normalizedStatements),
+      shortAnswerValue: null,
+      shortAnswerTolerance: null,
+      shortAnswerUnit: null,
+    },
+  };
+}
+
+function parseLocaleNumber(raw: unknown): number {
+  if (typeof raw === "number") return raw;
+  if (raw === undefined || raw === null) return Number.NaN;
+  const str = String(raw).trim();
+  return str === "" ? Number.NaN : Number(str.replace(",", "."));
+}
+
+function buildShortAnswerPayload(
+  body: Record<string, unknown>,
+  base: QuestionBaseFields
+): BuildResult {
+  const parsedVal = parseLocaleNumber(body.shortAnswerValue);
+  if (!Number.isFinite(parsedVal)) {
+    return {
+      ok: false,
+      error: "Câu trả lời ngắn phải có đáp số dạng số hợp lệ (shortAnswerValue).",
+    };
+  }
+
+  const rawTol = body.shortAnswerTolerance;
+  const isTolEmpty = rawTol === undefined || rawTol === null || String(rawTol).trim() === "";
+  const parsedTol = isTolEmpty ? 0.05 : parseLocaleNumber(rawTol);
+
+  if (!Number.isFinite(parsedTol) || parsedTol < 0) {
+    return { ok: false, error: "Dung sai (shortAnswerTolerance) phải là số không âm." };
+  }
+
+  const shortAnswerUnit =
+    body.shortAnswerUnit !== undefined ? String(body.shortAnswerUnit).trim() : "";
+
+  return {
+    ok: true,
+    data: {
+      ...base,
+      optionsJson: null,
+      correctOption: null,
+      statementsJson: null,
+      shortAnswerValue: parsedVal,
+      shortAnswerTolerance: parsedTol,
+      shortAnswerUnit,
+    },
+  };
+}
+
+export function buildQuestionPayload(
+  body: Record<string, unknown>,
+  defaultOrderIndex: number
+): BuildResult {
+  const type = resolveQuestionType(body);
   const partNumber =
     type === QuestionType.MULTIPLE_CHOICE
       ? 1
@@ -185,182 +337,29 @@ export function buildQuestionPayload(
       ? Math.round(parsedOrder)
       : defaultOrderIndex;
 
-  const explanation =
-    String(body.explanation || "").trim() ||
-    "Lời giải chi tiết theo Chương trình GDPT 2018.";
-  const conservationMethod = body.conservationMethod
-    ? String(body.conservationMethod).trim() || null
-    : null;
-  const commonMisconception = body.commonMisconception
-    ? String(body.commonMisconception).trim() || null
-    : null;
-  const topicId = body.topicId ? String(body.topicId).trim() || null : null;
-
-  const base = {
+  const base: QuestionBaseFields = {
     type,
     partNumber,
     orderIndex,
     cognitiveLevel,
     stem,
-    explanation,
-    conservationMethod,
-    commonMisconception,
-    topicId,
+    explanation:
+      String(body.explanation || "").trim() ||
+      "Lời giải chi tiết theo Chương trình GDPT 2018.",
+    conservationMethod: body.conservationMethod ? String(body.conservationMethod).trim() || null : null,
+    commonMisconception: body.commonMisconception
+      ? String(body.commonMisconception).trim() || null
+      : null,
+    topicId: body.topicId ? String(body.topicId).trim() || null : null,
   };
 
   if (type === QuestionType.MULTIPLE_CHOICE) {
-    let optionsObj = body.options as Record<string, unknown> | null | undefined;
-    if (!optionsObj && typeof body.optionsJson === "string") {
-      try {
-        optionsObj = JSON.parse(body.optionsJson) as Record<string, unknown>;
-      } catch (parseErr) {
-        logStructuredEvent("warn", "teacher_exam_payload_options_parse_failed", {
-          error: parseErr instanceof Error ? parseErr.message : String(parseErr),
-        });
-        optionsObj = null;
-      }
-    }
-    const normalizedOptions = {
-      A: String(optionsObj?.A || "").trim(),
-      B: String(optionsObj?.B || "").trim(),
-      C: String(optionsObj?.C || "").trim(),
-      D: String(optionsObj?.D || "").trim(),
-    };
-    if (
-      !normalizedOptions.A ||
-      !normalizedOptions.B ||
-      !normalizedOptions.C ||
-      !normalizedOptions.D
-    ) {
-      return {
-        ok: false,
-        error: "Câu trắc nghiệm 4 lựa chọn phải có đầy đủ nội dung các phương án A, B, C, D.",
-      };
-    }
-
-    const correctOption = String(body.correctOption || "")
-      .trim()
-      .toUpperCase();
-    if (!["A", "B", "C", "D"].includes(correctOption)) {
-      return {
-        ok: false,
-        error: "Đáp án đúng (correctOption) phải là A, B, C hoặc D.",
-      };
-    }
-
-    return {
-      ok: true,
-      data: {
-        ...base,
-        optionsJson: JSON.stringify(normalizedOptions),
-        correctOption,
-        statementsJson: null,
-        shortAnswerValue: null,
-        shortAnswerTolerance: null,
-        shortAnswerUnit: null,
-      },
-    };
+    return buildMultipleChoicePayload(body, base);
   }
-
   if (type === QuestionType.TRUE_FALSE_GROUP) {
-    let statementsList: unknown = body.statements;
-    if (!statementsList && typeof body.statementsJson === "string") {
-      try {
-        statementsList = JSON.parse(body.statementsJson);
-      } catch (parseErr) {
-        logStructuredEvent("warn", "teacher_exam_payload_statements_parse_failed", {
-          error: parseErr instanceof Error ? parseErr.message : String(parseErr),
-        });
-        statementsList = null;
-      }
-    }
-
-    if (!Array.isArray(statementsList) || statementsList.length !== 4) {
-      return {
-        ok: false,
-        error: "Câu Đúng/Sai phải có đủ 4 mệnh đề (a, b, c, d).",
-      };
-    }
-
-    const typedStatements = statementsList as RawStatementInput[];
-    const keys = ["a", "b", "c", "d"] as const;
-    const normalizedStatements = keys.map((k, idx) => {
-      const item = typedStatements.find((s) => s?.key === k) || typedStatements[idx];
-      return {
-        key: k,
-        text: String(item?.text || "").trim(),
-        isTrue: Boolean(item?.isTrue),
-        trapExplanation: String(item?.trapExplanation || "").trim(),
-      };
-    });
-
-    if (normalizedStatements.some((st) => !st.text)) {
-      return {
-        ok: false,
-        error: "Cả 4 mệnh đề (a, b, c, d) đều phải có nội dung văn bản.",
-      };
-    }
-
-    return {
-      ok: true,
-      data: {
-        ...base,
-        optionsJson: null,
-        correctOption: null,
-        statementsJson: JSON.stringify(normalizedStatements),
-        shortAnswerValue: null,
-        shortAnswerTolerance: null,
-        shortAnswerUnit: null,
-      },
-    };
+    return buildTrueFalsePayload(body, base);
   }
-
-  // SHORT_ANSWER
-  const rawVal = body.shortAnswerValue;
-  const parsedVal =
-    typeof rawVal === "number"
-      ? rawVal
-      : rawVal !== undefined && rawVal !== null && String(rawVal).trim() !== ""
-      ? Number(String(rawVal).trim().replace(",", "."))
-      : Number.NaN;
-
-  if (!Number.isFinite(parsedVal)) {
-    return {
-      ok: false,
-      error: "Câu trả lời ngắn phải có đáp số dạng số hợp lệ (shortAnswerValue).",
-    };
-  }
-
-  const rawTol = body.shortAnswerTolerance;
-  const parsedTol =
-    rawTol === undefined || rawTol === null || String(rawTol).trim() === ""
-      ? 0.05
-      : typeof rawTol === "number"
-      ? rawTol
-      : Number(String(rawTol).trim().replace(",", "."));
-
-  if (!Number.isFinite(parsedTol) || parsedTol < 0) {
-    return {
-      ok: false,
-      error: "Dung sai (shortAnswerTolerance) phải là số không âm.",
-    };
-  }
-
-  const shortAnswerUnit =
-    body.shortAnswerUnit !== undefined ? String(body.shortAnswerUnit).trim() : "";
-
-  return {
-    ok: true,
-    data: {
-      ...base,
-      optionsJson: null,
-      correctOption: null,
-      statementsJson: null,
-      shortAnswerValue: parsedVal,
-      shortAnswerTolerance: parsedTol,
-      shortAnswerUnit,
-    },
-  };
+  return buildShortAnswerPayload(body, base);
 }
 
 export function buildExamMetadataUpdate(
@@ -423,26 +422,31 @@ export async function deleteExamQuestion(
   exam: { id: string; isPublished: boolean },
   questionId: string
 ): Promise<NextResponse> {
-  const targetQuestion = await prisma.question.findUnique({
-    where: { id: questionId },
+  const result = await prisma.$transaction(async (tx) => {
+    const targetQuestion = await tx.question.findUnique({ where: { id: questionId } });
+    if (!targetQuestion || targetQuestion.examId !== exam.id) {
+      return null;
+    }
+
+    await tx.question.delete({ where: { id: targetQuestion.id } });
+    const remainingCount = await tx.question.count({ where: { examId: exam.id } });
+    if (remainingCount === 0 && exam.isPublished) {
+      await tx.exam.update({ where: { id: exam.id }, data: { isPublished: false } });
+    }
+    return { deletedQuestionId: targetQuestion.id, remainingCount };
   });
-  if (!targetQuestion || targetQuestion.examId !== exam.id) {
+
+  if (!result) {
     return NextResponse.json(
       { ok: false, error: "Không tìm thấy câu hỏi thuộc đề thi này." },
       { status: 404 }
     );
   }
 
-  await prisma.question.delete({ where: { id: targetQuestion.id } });
-  const remainingCount = await prisma.question.count({ where: { examId: exam.id } });
-  if (remainingCount === 0 && exam.isPublished) {
-    await prisma.exam.update({ where: { id: exam.id }, data: { isPublished: false } });
-  }
-
   return NextResponse.json({
     ok: true,
-    deletedQuestionId: targetQuestion.id,
-    remainingQuestionCount: remainingCount,
+    deletedQuestionId: result.deletedQuestionId,
+    remainingQuestionCount: result.remainingCount,
     message: "Đã xóa câu hỏi khỏi đề thi.",
   });
 }

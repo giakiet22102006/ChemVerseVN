@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException } from "@/lib/observability";
 import { TextbookSeries } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
@@ -11,91 +12,132 @@ export async function GET(req: NextRequest) {
     return auth.response;
   }
 
-  const [userDetail, topics, exams, submissions, recentSessions, memberships] = await Promise.all([
-    prisma.user.findUnique({
-      where: { id: auth.user.id },
-      select: {
-        id: true,
-        email: true,
-        fullName: true,
-        role: true,
-        grade: true,
-        textbookSeries: true,
-        phoneNumber: true,
-        province: true,
-        school: true,
-        bio: true,
-        isEmailVerified: true,
-        createdAt: true,
-        activeSessionId: true,
-        activeDeviceFingerprint: true,
-      },
-    }),
-    prisma.topic.findMany({
-      orderBy: { orderIndex: "asc" },
-      include: { _count: { select: { lessons: true, questions: true } } },
-    }),
-    prisma.exam.findMany({
-      where: { isPublished: true },
-      include: {
-        _count: { select: { questions: true } },
-        submissions: {
-          where: { userId: auth.user.id },
-          orderBy: { submittedAt: "desc" },
-          take: 1,
+  try {
+    const [userDetail, topics, exams, submissions, recentSessions, memberships] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id: auth.user.id },
+        select: {
+          id: true,
+          email: true,
+          fullName: true,
+          role: true,
+          grade: true,
+          textbookSeries: true,
+          phoneNumber: true,
+          province: true,
+          school: true,
+          bio: true,
+          isEmailVerified: true,
+          createdAt: true,
+          activeSessionId: true,
+          activeDeviceFingerprint: true,
         },
-      },
-      orderBy: { createdAt: "desc" },
-    }),
-    prisma.examSubmission.findMany({
-      where: { userId: auth.user.id },
-      include: {
-        exam: {
-          select: { id: true, code: true, title: true },
-        },
-      },
-      orderBy: { submittedAt: "desc" },
-      take: 10,
-    }),
-    prisma.sessionLog.findMany({
-      where: { userId: auth.user.id },
-      orderBy: { loginAt: "desc" },
-      take: 6,
-    }),
-    prisma.classroomMember.findMany({
-      where: { studentId: auth.user.id },
-      include: {
-        classroom: {
-          select: {
-            id: true,
-            classCode: true,
-            name: true,
-            grade: true,
-            textbookSeries: true,
-            teacher: { select: { fullName: true } },
-            _count: { select: { assignments: true, members: true } },
+      }),
+      prisma.topic.findMany({
+        orderBy: { orderIndex: "asc" },
+        include: { _count: { select: { lessons: true, questions: true } } },
+        take: 100,
+      }),
+      prisma.exam.findMany({
+        where: { isPublished: true },
+        select: {
+          id: true,
+          code: true,
+          title: true,
+          description: true,
+          grade: true,
+          textbookSeries: true,
+          durationMinutes: true,
+          totalScore: true,
+          isPublished: true,
+          isAiGenerated: true,
+          createdAt: true,
+          _count: { select: { questions: true } },
+          submissions: {
+            where: { userId: auth.user.id },
+            select: {
+              id: true,
+              part1Score: true,
+              part2Score: true,
+              part3Score: true,
+              totalScore: true,
+              timeSpentSeconds: true,
+              submittedAt: true,
+            },
+            orderBy: { submittedAt: "desc" },
+            take: 1,
           },
         },
-      },
-      orderBy: { joinedAt: "desc" },
-    }),
-  ]);
+        orderBy: { createdAt: "desc" },
+        take: 50,
+      }),
+      prisma.examSubmission.findMany({
+        where: { userId: auth.user.id },
+        select: {
+          id: true,
+          examId: true,
+          part1Score: true,
+          part2Score: true,
+          part3Score: true,
+          totalScore: true,
+          timeSpentSeconds: true,
+          violationsCount: true,
+          integrityScore: true,
+          submittedAt: true,
+          exam: {
+            select: { id: true, code: true, title: true },
+          },
+        },
+        orderBy: { submittedAt: "desc" },
+        take: 10,
+      }),
+      prisma.sessionLog.findMany({
+        where: { userId: auth.user.id },
+        orderBy: { loginAt: "desc" },
+        take: 6,
+      }),
+      prisma.classroomMember.findMany({
+        where: { studentId: auth.user.id },
+        include: {
+          classroom: {
+            select: {
+              id: true,
+              classCode: true,
+              name: true,
+              grade: true,
+              textbookSeries: true,
+              teacher: { select: { fullName: true } },
+              _count: { select: { assignments: true, members: true } },
+            },
+          },
+        },
+        orderBy: { joinedAt: "desc" },
+        take: 50,
+      }),
+    ]);
 
-  return NextResponse.json({
-    ok: true,
-    user: userDetail || auth.user,
-    session: auth.session,
-    topics,
-    exams,
-    submissions,
-    recentSessions,
-    classrooms: memberships.map((m) => ({
-      ...m.classroom,
-      status: m.status,
-      joinedAt: m.joinedAt,
-    })),
-    verifiedAt: new Date().toISOString(),
-  });
+    return NextResponse.json({
+      ok: true,
+      user: userDetail || auth.user,
+      session: auth.session,
+      topics,
+      exams,
+      submissions,
+      recentSessions,
+      classrooms: memberships.map((m) => ({
+        ...m.classroom,
+        status: m.status,
+        joinedAt: m.joinedAt,
+      })),
+      verifiedAt: new Date().toISOString(),
+    });
+  } catch (error) {
+    void captureServerException(error, { route: "GET /api/student/profile" });
+    return NextResponse.json(
+      { ok: false, error: "Không thể tải hồ sơ học sinh." },
+      { status: 500 }
+    );
+  }
 }
 
 export async function PATCH(req: NextRequest) {
@@ -189,9 +231,10 @@ export async function PATCH(req: NextRequest) {
       message: "Cập nhật thông tin tài khoản thành công!",
     });
   } catch (error) {
+    void captureServerException(error, { route: "PATCH /api/student/profile" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi cập nhật tùy chọn: " + (error as Error).message },
-      { status: 400 }
+      { ok: false, error: "Không thể cập nhật thông tin tài khoản lúc này." },
+      { status: 500 }
     );
   }
 }

@@ -70,10 +70,9 @@ export async function GET(
       csvFilename: `Bang_Diem_Lop_${classroom.classCode}.csv`,
     });
   } catch (error: unknown) {
-    const errMsg = error instanceof Error ? error.message : String(error);
     void captureServerException(error, { route: "GET /api/classrooms/[id]/gradebook" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi khi xuất bảng điểm lớp học: " + errMsg },
+      { ok: false, error: "Lỗi khi xuất bảng điểm lớp học." },
       { status: 500 }
     );
   }

@@ -24,13 +24,13 @@ test("sanitizeInternalHref enforces role prefixes and blocks XSS / open redirect
   assert.equal(sanitizeInternalHref("data:text/html,<script>alert(1)</script>", "ADMIN"), null);
 });
 
-test("checkAiRateLimit enforces sliding window cap per user", () => {
+test("checkAiRateLimit enforces distributed rate limit cap per user", async () => {
   const testUserId = `rate-limit-test-${Date.now()}`;
   for (let i = 0; i < 3; i++) {
-    const res = checkAiRateLimit(testUserId, 3, 60_000);
+    const res = await checkAiRateLimit(testUserId, 3, 60_000);
     assert.equal(res.allowed, true);
   }
-  const blocked = checkAiRateLimit(testUserId, 3, 60_000);
+  const blocked = await checkAiRateLimit(testUserId, 3, 60_000);
   assert.equal(blocked.allowed, false);
   assert.ok(typeof blocked.retryAfterSeconds === "number" && blocked.retryAfterSeconds > 0);
 });

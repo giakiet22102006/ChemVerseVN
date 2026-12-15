@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { MisconceptionCategory } from "@/lib/ai-exam-generator";
+import { evaluateShortAnswer } from "@/lib/exam-grading";
 import {
   classifyMisconception,
   getMisconceptionCategoryMeta,
@@ -85,11 +86,17 @@ function parseAnswersJson(raw: unknown): ParsedSubmissionAnswers {
   }
 }
 
-async function resolveSubmissionsWhereClause(filterParams?: {
+interface ResolvedAnalyticsScope {
+  whereClause: Prisma.ExamSubmissionWhereInput;
+  teacherExamIds: Set<string> | null;
+  studentEarliestJoinedAt: Map<string, number> | null;
+}
+
+async function resolveSubmissionsScope(filterParams?: {
   teacherId?: string;
   examId?: string;
   grade?: number;
-}): Promise<Prisma.ExamSubmissionWhereInput | null> {
+}): Promise<ResolvedAnalyticsScope | null> {
   const whereClause: Prisma.ExamSubmissionWhereInput = {};
   if (filterParams?.examId) {
     whereClause.examId = filterParams.examId;
@@ -99,7 +106,7 @@ async function resolveSubmissionsWhereClause(filterParams?: {
   }
 
   if (!filterParams?.teacherId) {
-    return whereClause;
+    return { whereClause, teacherExamIds: null, studentEarliestJoinedAt: null };
   }
 
   const [teacherExams, teacherClassrooms] = await Promise.all([
@@ -113,7 +120,7 @@ async function resolveSubmissionsWhereClause(filterParams?: {
         id: true,
         members: {
           where: { status: "APPROVED" },
-          select: { studentId: true },
+          select: { studentId: true, joinedAt: true },
         },
         assignments: {
           select: { examId: true },
@@ -122,9 +129,19 @@ async function resolveSubmissionsWhereClause(filterParams?: {
     }),
   ]);
 
-  const approvedStudentIds = Array.from(
-    new Set(teacherClassrooms.flatMap((c) => c.members.map((m) => m.studentId)))
-  );
+  const studentEarliestJoinedAt = new Map<string, number>();
+  for (const c of teacherClassrooms) {
+    for (const m of c.members) {
+      const joinedMs = m.joinedAt.getTime();
+      const prev = studentEarliestJoinedAt.get(m.studentId);
+      if (prev === undefined || joinedMs < prev) {
+        studentEarliestJoinedAt.set(m.studentId, joinedMs);
+      }
+    }
+  }
+
+  const teacherExamIdSet = new Set(teacherExams.map((e) => e.id));
+  const approvedStudentIds = Array.from(studentEarliestJoinedAt.keys());
   const allowedExamIds = Array.from(
     new Set([
       ...teacherExams.map((e) => e.id),
@@ -145,7 +162,11 @@ async function resolveSubmissionsWhereClause(filterParams?: {
     whereClause.examId = { in: allowedExamIds };
   }
 
-  return whereClause;
+  return {
+    whereClause,
+    teacherExamIds: teacherExamIdSet,
+    studentEarliestJoinedAt,
+  };
 }
 
 function computeOverviewStats(
@@ -421,122 +442,159 @@ function buildMisconceptionDistribution(
     .sort((a, b) => b.count - a.count);
 }
 
-export async function generateClassroomAnalytics(filterParams?: {
-  teacherId?: string;
-  examId?: string;
-  grade?: number;
-}): Promise<ClassroomAnalyticsResponse> {
-  const whereClause = await resolveSubmissionsWhereClause(filterParams);
-  if (!whereClause) {
-    return buildEmptyAnalyticsResponse(filterParams);
-  }
-
-  const submissions = await prisma.examSubmission.findMany({
-    where: whereClause,
-    include: {
-      user: { select: { id: true, fullName: true, email: true, grade: true } },
-      exam: {
-        include: {
-          questions: {
-            include: { topic: true },
-            orderBy: [{ partNumber: "asc" }, { orderIndex: "asc" }],
-          },
-        },
-      },
-    },
-    orderBy: { submittedAt: "desc" },
-  });
-
-  if (submissions.length === 0) {
-    return buildEmptyAnalyticsResponse(filterParams);
-  }
-
-  const acc: AnalyticsAccumulators = {
-    statementMap: new Map(),
-    topicStatsMap: new Map(),
-    categoryCountMap: emptyMisconceptionCounts(),
-    studentErrorStatsMap: new Map(),
+interface AnalyticsSubmissionItem {
+  userId: string;
+  examId: string;
+  totalScore: number;
+  part1Score: number;
+  part2Score: number;
+  part3Score: number;
+  answersJson: string;
+  submittedAt: Date;
+  user: { id: string; fullName: string; email: string; grade: number };
+  exam: {
+    id: string;
+    code: string;
+    title: string;
+    grade: number;
+    questions: Array<{
+      id: string;
+      orderIndex: number;
+      partNumber: number;
+      stem: string;
+      correctOption: string | null;
+      statementsJson: string | null;
+      shortAnswerValue: number | null;
+      shortAnswerTolerance: number | null;
+      explanation: string;
+      conservationMethod: string | null;
+      commonMisconception: string | null;
+      topicId: string | null;
+      topic: {
+        id: string;
+        code: string;
+        title: string;
+        elementSymbol: string | null;
+        grade: number;
+        colorAccent: string | null;
+      } | null;
+    }>;
   };
+}
 
-  for (const sub of submissions) {
-    const answersObj = parseAnswersJson(sub.answersJson);
-    let studentErrorStat = acc.studentErrorStatsMap.get(sub.userId);
-    if (!studentErrorStat) {
-      studentErrorStat = {
-        misconceptionCounts: emptyMisconceptionCounts(),
-        topicStats: new Map(),
-      };
-      acc.studentErrorStatsMap.set(sub.userId, studentErrorStat);
-    }
+function accumulatePart1Question(
+  q: AnalyticsSubmissionItem["exam"]["questions"][number],
+  answersObj: ParsedSubmissionAnswers,
+  tStat: TopicStatAcc,
+  stTopicStat: { title: string; attempts: number; wrongs: number },
+  studentErrorStat: StudentErrorStatAcc,
+  acc: AnalyticsAccumulators
+): void {
+  const userChoice = answersObj.part1?.[String(q.orderIndex)] || answersObj.part1?.[q.id];
+  const isCorrect = Boolean(
+    userChoice && q.correctOption && String(userChoice).toUpperCase() === q.correctOption.toUpperCase()
+  );
+  tStat.attempts += 1;
+  stTopicStat.attempts += 1;
+  if (isCorrect) {
+    tStat.rights += 1;
+  } else {
+    const c = classifyMisconception(
+      q.stem,
+      q.explanation,
+      q.commonMisconception || "",
+      q.conservationMethod || ""
+    );
+    recordWrongClassification(c.category, tStat, stTopicStat, studentErrorStat, acc.categoryCountMap);
+  }
+}
 
-    for (const q of sub.exam.questions) {
-      const topic = q.topic || {
-        id: `topic-${q.topicId || "general"}`,
-        code: "CHEM-GEN",
-        title: "Tổng hợp Kiến thức Hóa học",
-        elementSymbol: "Cv",
-        grade: sub.exam.grade,
-        colorAccent: "#00F5D4",
-      };
+function accumulatePart3Question(
+  q: AnalyticsSubmissionItem["exam"]["questions"][number],
+  answersObj: ParsedSubmissionAnswers,
+  tStat: TopicStatAcc,
+  stTopicStat: { title: string; attempts: number; wrongs: number },
+  studentErrorStat: StudentErrorStatAcc,
+  acc: AnalyticsAccumulators
+): void {
+  const userAns = answersObj.part3?.[String(q.orderIndex)] ?? answersObj.part3?.[q.id];
+  const expectedValue = q.shortAnswerValue ?? null;
+  const isCorrect =
+    expectedValue !== null && Number.isFinite(expectedValue)
+      ? evaluateShortAnswer(userAns, expectedValue, q.shortAnswerTolerance ?? 0.05).isCorrect
+      : false;
+  tStat.attempts += 1;
+  stTopicStat.attempts += 1;
+  if (isCorrect) {
+    tStat.rights += 1;
+  } else {
+    const c = classifyMisconception(
+      q.stem,
+      q.explanation,
+      q.commonMisconception || "",
+      q.conservationMethod || "Bảo toàn khối lượng và mol electron"
+    );
+    recordWrongClassification(c.category, tStat, stTopicStat, studentErrorStat, acc.categoryCountMap);
+  }
+}
 
-      const tStat = getOrCreateTopicStat(acc.topicStatsMap, topic);
-      let stTopicStat = studentErrorStat.topicStats.get(topic.id);
-      if (!stTopicStat) {
-        stTopicStat = { title: topic.title, attempts: 0, wrongs: 0 };
-        studentErrorStat.topicStats.set(topic.id, stTopicStat);
-      }
-
-      if (q.partNumber === 2 && q.statementsJson) {
-        accumulatePart2Statements(
-          sub.exam,
-          q,
-          topic.title,
-          answersObj,
-          tStat,
-          stTopicStat,
-          studentErrorStat,
-          acc
-        );
-      } else if (q.partNumber === 1) {
-        const userChoice = answersObj.part1?.[String(q.orderIndex)] || answersObj.part1?.[q.id];
-        const isCorrect = Boolean(
-          userChoice && q.correctOption && String(userChoice).toUpperCase() === q.correctOption.toUpperCase()
-        );
-        tStat.attempts += 1;
-        stTopicStat.attempts += 1;
-        if (isCorrect) {
-          tStat.rights += 1;
-        } else {
-          const c = classifyMisconception(q.stem, q.explanation, q.commonMisconception || "", q.conservationMethod || "");
-          recordWrongClassification(c.category, tStat, stTopicStat, studentErrorStat, acc.categoryCountMap);
-        }
-      } else if (q.partNumber === 3) {
-        const userAns = answersObj.part3?.[String(q.orderIndex)] ?? answersObj.part3?.[q.id];
-        const cleaned = userAns !== undefined && userAns !== null ? String(userAns).trim().replace(",", ".") : "";
-        const parsed = cleaned !== "" ? Number(cleaned) : Number.NaN;
-        const isCorrect = Number.isFinite(parsed) && Math.abs(parsed - (q.shortAnswerValue ?? 0)) <= (q.shortAnswerTolerance ?? 0.05) + 1e-9;
-        tStat.attempts += 1;
-        stTopicStat.attempts += 1;
-        if (isCorrect) {
-          tStat.rights += 1;
-        } else {
-          const c = classifyMisconception(
-            q.stem,
-            q.explanation,
-            q.commonMisconception || "",
-            q.conservationMethod || "Bảo toàn khối lượng và mol electron"
-          );
-          recordWrongClassification(c.category, tStat, stTopicStat, studentErrorStat, acc.categoryCountMap);
-        }
-      }
-    }
+function accumulateSubmissionQuestions(
+  sub: AnalyticsSubmissionItem,
+  acc: AnalyticsAccumulators
+): void {
+  const answersObj = parseAnswersJson(sub.answersJson);
+  let studentErrorStat = acc.studentErrorStatsMap.get(sub.userId);
+  if (!studentErrorStat) {
+    studentErrorStat = {
+      misconceptionCounts: emptyMisconceptionCounts(),
+      topicStats: new Map(),
+    };
+    acc.studentErrorStatsMap.set(sub.userId, studentErrorStat);
   }
 
-  const statementHeatmap = buildStatementHeatmap(acc.statementMap);
-  const topicHeatmap = buildTopicHeatmap(acc.topicStatsMap);
-  const misconceptionDistribution = buildMisconceptionDistribution(acc.categoryCountMap);
+  for (const q of sub.exam.questions) {
+    const topic = q.topic || {
+      id: `topic-${q.topicId || "general"}`,
+      code: "CHEM-GEN",
+      title: "Tổng hợp Kiến thức Hóa học",
+      elementSymbol: "Cv",
+      grade: sub.exam.grade,
+      colorAccent: "#00F5D4",
+    };
 
-  const studentSubmissionsMap = new Map<string, typeof submissions>();
+    const tStat = getOrCreateTopicStat(acc.topicStatsMap, topic);
+    let stTopicStat = studentErrorStat.topicStats.get(topic.id);
+    if (!stTopicStat) {
+      stTopicStat = { title: topic.title, attempts: 0, wrongs: 0 };
+      studentErrorStat.topicStats.set(topic.id, stTopicStat);
+    }
+
+    if (q.partNumber === 2 && q.statementsJson) {
+      accumulatePart2Statements(
+        sub.exam,
+        q,
+        topic.title,
+        answersObj,
+        tStat,
+        stTopicStat,
+        studentErrorStat,
+        acc
+      );
+    } else if (q.partNumber === 1) {
+      accumulatePart1Question(q, answersObj, tStat, stTopicStat, studentErrorStat, acc);
+    } else if (q.partNumber === 3) {
+      accumulatePart3Question(q, answersObj, tStat, stTopicStat, studentErrorStat, acc);
+    }
+  }
+}
+
+function buildAtRiskStudents(
+  submissions: AnalyticsSubmissionItem[],
+  acc: AnalyticsAccumulators,
+  topicHeatmap: TopicHeatmapItem[],
+  misconceptionDistribution: MisconceptionCategorySummary[]
+): AtRiskStudentItem[] {
+  const studentSubmissionsMap = new Map<string, AnalyticsSubmissionItem[]>();
   for (const s of submissions) {
     const list = studentSubmissionsMap.get(s.userId) ?? [];
     list.push(s);
@@ -590,6 +648,105 @@ export async function generateClassroomAnalytics(filterParams?: {
   }
 
   atRiskStudents.sort((a, b) => a.latestScore - b.latestScore);
+  return atRiskStudents;
+}
+
+export async function generateClassroomAnalytics(filterParams?: {
+  teacherId?: string;
+  examId?: string;
+  grade?: number;
+}): Promise<ClassroomAnalyticsResponse> {
+  const scope = await resolveSubmissionsScope(filterParams);
+  if (!scope) {
+    return buildEmptyAnalyticsResponse(filterParams);
+  }
+
+  const rawSubmissions = await prisma.examSubmission.findMany({
+    where: scope.whereClause,
+    select: {
+      userId: true,
+      examId: true,
+      totalScore: true,
+      part1Score: true,
+      part2Score: true,
+      part3Score: true,
+      answersJson: true,
+      submittedAt: true,
+      user: { select: { id: true, fullName: true, email: true, grade: true } },
+      exam: {
+        select: {
+          id: true,
+          code: true,
+          title: true,
+          grade: true,
+          questions: {
+            select: {
+              id: true,
+              orderIndex: true,
+              partNumber: true,
+              stem: true,
+              correctOption: true,
+              statementsJson: true,
+              shortAnswerValue: true,
+              shortAnswerTolerance: true,
+              explanation: true,
+              conservationMethod: true,
+              commonMisconception: true,
+              topicId: true,
+              topic: {
+                select: {
+                  id: true,
+                  code: true,
+                  title: true,
+                  elementSymbol: true,
+                  grade: true,
+                  colorAccent: true,
+                },
+              },
+            },
+            orderBy: [{ partNumber: "asc" }, { orderIndex: "asc" }],
+          },
+        },
+      },
+    },
+    orderBy: { submittedAt: "desc" },
+    take: 1000,
+  });
+
+  // P0-3: Cô lập lịch sử nộp bài trước thời điểm học sinh gia nhập lớp (trừ đề do chính GV sở hữu)
+  const submissions =
+    scope.studentEarliestJoinedAt && scope.teacherExamIds
+      ? rawSubmissions.filter((sub) => {
+          if (scope.teacherExamIds?.has(sub.examId)) return true;
+          const joinedAtMs = scope.studentEarliestJoinedAt?.get(sub.userId);
+          return joinedAtMs !== undefined && sub.submittedAt.getTime() >= joinedAtMs;
+        })
+      : rawSubmissions;
+
+  if (submissions.length === 0) {
+    return buildEmptyAnalyticsResponse(filterParams);
+  }
+
+  const acc: AnalyticsAccumulators = {
+    statementMap: new Map(),
+    topicStatsMap: new Map(),
+    categoryCountMap: emptyMisconceptionCounts(),
+    studentErrorStatsMap: new Map(),
+  };
+
+  for (const sub of submissions) {
+    accumulateSubmissionQuestions(sub, acc);
+  }
+
+  const statementHeatmap = buildStatementHeatmap(acc.statementMap);
+  const topicHeatmap = buildTopicHeatmap(acc.topicStatsMap);
+  const misconceptionDistribution = buildMisconceptionDistribution(acc.categoryCountMap);
+  const atRiskStudents = buildAtRiskStudents(
+    submissions,
+    acc,
+    topicHeatmap,
+    misconceptionDistribution
+  );
 
   return {
     ok: true,

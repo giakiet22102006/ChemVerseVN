@@ -50,25 +50,40 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const existing = await prisma.classroomMember.findUnique({
-      where: {
-        classroomId_studentId: {
+    const { membership, alreadyMember } = await prisma.$transaction(async (tx) => {
+      const existing = await tx.classroomMember.findUnique({
+        where: {
+          classroomId_studentId: {
+            classroomId: classroom.id,
+            studentId: auth.user.id,
+          },
+        },
+      });
+      if (existing) {
+        return { membership: existing, alreadyMember: true };
+      }
+
+      // BẢO MẬT: Chống Mass Assignment / Self-Approval. Mọi yêu cầu tham gia lớp của học sinh luôn là PENDING
+      const created = await tx.classroomMember.create({
+        data: {
           classroomId: classroom.id,
           studentId: auth.user.id,
+          status: "PENDING",
         },
-      },
+      });
+      return { membership: created, alreadyMember: false };
     });
 
-    if (existing) {
+    if (alreadyMember) {
       return NextResponse.json({
         ok: true,
         alreadyMember: true,
         membership: {
-          id: existing.id,
-          classroomId: existing.classroomId,
-          studentId: existing.studentId,
-          status: existing.status,
-          joinedAt: existing.joinedAt.toISOString(),
+          id: membership.id,
+          classroomId: membership.classroomId,
+          studentId: membership.studentId,
+          status: membership.status,
+          joinedAt: membership.joinedAt.toISOString(),
         },
         classroom: {
           id: classroom.id,
@@ -80,22 +95,11 @@ export async function POST(req: NextRequest) {
           teacher: classroom.teacher,
         },
         message:
-          existing.status === "APPROVED"
+          membership.status === "APPROVED"
             ? `Bạn đã là thành viên của lớp "${classroom.name}".`
             : `Bạn đã gửi yêu cầu tham gia lớp "${classroom.name}" (Đang chờ giáo viên duyệt).`,
       });
     }
-
-    // BẢO MẬT: Chống Mass Assignment / Self-Approval. Mọi yêu cầu tham gia lớp của học sinh luôn là PENDING
-    const initialStatus = "PENDING";
-
-    const membership = await prisma.classroomMember.create({
-      data: {
-        classroomId: classroom.id,
-        studentId: auth.user.id,
-        status: initialStatus,
-      },
-    });
 
     return NextResponse.json({
       ok: true,
@@ -119,10 +123,9 @@ export async function POST(req: NextRequest) {
       message: `Đã đăng ký tham gia lớp "${classroom.name}" (Mã lớp: ${classroom.classCode}) thành công!`,
     });
   } catch (error: unknown) {
-    const errMsg = error instanceof Error ? error.message : String(error);
     void captureServerException(error, { route: "POST /api/classrooms/join" });
     return NextResponse.json(
-      { ok: false, error: "Không thể tham gia lớp học: " + errMsg },
+      { ok: false, error: "Không thể tham gia lớp học lúc này. Vui lòng thử lại sau." },
       { status: 500 }
     );
   }

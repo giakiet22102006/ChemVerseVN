@@ -149,13 +149,115 @@ export async function GET(req: NextRequest) {
   }
 }
 
+async function resolveTeacherPageContext(
+  rawPageContext: unknown,
+  user: { id: string; role: string }
+): Promise<{ ok: true; pageContext: AiPageContext | undefined } | { ok: false; response: NextResponse }> {
+  if (!rawPageContext || typeof rawPageContext !== "object") {
+    return { ok: true, pageContext: undefined };
+  }
+
+  const ctx = rawPageContext as Record<string, unknown>;
+  const route = typeof ctx.route === "string" ? ctx.route.slice(0, 200) : undefined;
+  const entityType = typeof ctx.entityType === "string" ? ctx.entityType.slice(0, 60) : undefined;
+  const entityId = typeof ctx.entityId === "string" ? ctx.entityId.slice(0, 120) : undefined;
+  let title = typeof ctx.title === "string" ? ctx.title.slice(0, 200) : undefined;
+  let summary = typeof ctx.summary === "string" ? ctx.summary.slice(0, 500) : undefined;
+
+  if (entityType === "classroom" && entityId) {
+    const classroom = await prisma.classroom.findUnique({
+      where: { id: entityId },
+      select: {
+        id: true,
+        name: true,
+        classCode: true,
+        grade: true,
+        textbookSeries: true,
+        teacherId: true,
+      },
+    });
+
+    if (!classroom) {
+      return {
+        ok: false,
+        response: NextResponse.json(
+          { ok: false, error: "Không tìm thấy lớp học được tham chiếu." },
+          { status: 404 }
+        ),
+      };
+    }
+
+    if (user.role !== "ADMIN" && classroom.teacherId !== user.id) {
+      return {
+        ok: false,
+        response: NextResponse.json(
+          { ok: false, error: "FORBIDDEN_CLASSROOM_ACCESS: Bạn không quản lý lớp học này." },
+          { status: 403 }
+        ),
+      };
+    }
+
+    title = classroom.name;
+    summary = `Lớp ${classroom.name} (Mã: ${classroom.classCode}, Khối ${classroom.grade}, Bộ sách ${classroom.textbookSeries})`;
+  }
+
+  return {
+    ok: true,
+    pageContext: { route, entityType, entityId, title, summary },
+  };
+}
+
+async function loadOrCreateTeacherConversation(params: {
+  conversationId: unknown;
+  userId: string;
+  trimmedMessage: string;
+  pageContext: AiPageContext | undefined;
+}): Promise<{ ok: true; conversationId: string } | { ok: false; response: NextResponse }> {
+  const { conversationId, userId, trimmedMessage, pageContext } = params;
+  const existing = conversationId
+    ? await prisma.aiConversation.findUnique({ where: { id: String(conversationId) } })
+    : null;
+
+  if (conversationId && !existing) {
+    return {
+      ok: false,
+      response: NextResponse.json({ ok: false, error: "Không tìm thấy cuộc hội thoại." }, { status: 404 }),
+    };
+  }
+  if (existing && existing.userId !== userId) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { ok: false, error: "Bạn không có quyền truy cập cuộc hội thoại này." },
+        { status: 403 }
+      ),
+    };
+  }
+  if (existing) {
+    return { ok: true, conversationId: existing.id };
+  }
+
+  const created = await prisma.aiConversation.create({
+    data: {
+      userId,
+      roleScope: "TEACHER",
+      title: trimmedMessage.slice(0, 80),
+      persona: "socratic",
+      contextType: pageContext?.entityType || "teacher-dashboard",
+      contextId: pageContext?.entityId || null,
+    },
+    select: { id: true },
+  });
+  return { ok: true, conversationId: created.id };
+}
+
 export async function POST(req: NextRequest) {
   const auth = await requireAuthenticatedApi(req, ["TEACHER", "ADMIN"]);
   if (!auth.ok) {
     return auth.response;
   }
 
-  const rateLimit = checkAiRateLimit(auth.user.id, 25, 60000);
+  const rateLimit = await checkAiRateLimit(auth.user.id, 25, 60000);
   if (!rateLimit.allowed) {
     return NextResponse.json(
       {
@@ -189,96 +291,25 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    let pageContext: AiPageContext | undefined = undefined;
-    if (rawPageContext && typeof rawPageContext === "object") {
-      const ctx = rawPageContext as Record<string, unknown>;
-      const route = typeof ctx.route === "string" ? ctx.route.slice(0, 200) : undefined;
-      const entityType =
-        typeof ctx.entityType === "string" ? ctx.entityType.slice(0, 60) : undefined;
-      const entityId =
-        typeof ctx.entityId === "string" ? ctx.entityId.slice(0, 120) : undefined;
-      let title = typeof ctx.title === "string" ? ctx.title.slice(0, 200) : undefined;
-      let summary =
-        typeof ctx.summary === "string" ? ctx.summary.slice(0, 500) : undefined;
-
-      if (entityType === "classroom" && entityId) {
-        const classroom = await prisma.classroom.findUnique({
-          where: { id: entityId },
-          select: {
-            id: true,
-            name: true,
-            classCode: true,
-            grade: true,
-            textbookSeries: true,
-            teacherId: true,
-          },
-        });
-
-        if (!classroom) {
-          return NextResponse.json(
-            { ok: false, error: "Không tìm thấy lớp học được tham chiếu." },
-            { status: 404 }
-          );
-        }
-
-        if (auth.user.role !== "ADMIN" && classroom.teacherId !== auth.user.id) {
-          return NextResponse.json(
-            {
-              ok: false,
-              error: "FORBIDDEN_CLASSROOM_ACCESS: Bạn không quản lý lớp học này.",
-            },
-            { status: 403 }
-          );
-        }
-
-        title = classroom.name;
-        summary = `Lớp ${classroom.name} (Mã: ${classroom.classCode}, Khối ${classroom.grade}, Bộ sách ${classroom.textbookSeries})`;
-      }
-
-      pageContext = {
-        route,
-        entityType,
-        entityId,
-        title,
-        summary,
-      };
+    const contextRes = await resolveTeacherPageContext(rawPageContext, auth.user);
+    if (!contextRes.ok) {
+      return contextRes.response;
     }
+    const pageContext = contextRes.pageContext;
 
-    let conversation = conversationId
-      ? await prisma.aiConversation.findUnique({
-          where: { id: String(conversationId) },
-        })
-      : null;
-
-    if (conversationId && !conversation) {
-      return NextResponse.json(
-        { ok: false, error: "Không tìm thấy cuộc hội thoại." },
-        { status: 404 }
-      );
+    const convRes = await loadOrCreateTeacherConversation({
+      conversationId,
+      userId: auth.user.id,
+      trimmedMessage,
+      pageContext,
+    });
+    if (!convRes.ok) {
+      return convRes.response;
     }
-
-    if (conversation && conversation.userId !== auth.user.id) {
-      return NextResponse.json(
-        { ok: false, error: "Bạn không có quyền truy cập cuộc hội thoại này." },
-        { status: 403 }
-      );
-    }
-
-    if (!conversation) {
-      conversation = await prisma.aiConversation.create({
-        data: {
-          userId: auth.user.id,
-          roleScope: "TEACHER",
-          title: trimmedMessage.slice(0, 80),
-          persona: "socratic",
-          contextType: pageContext?.entityType || "teacher-dashboard",
-          contextId: pageContext?.entityId || null,
-        },
-      });
-    }
+    const activeConversationId = convRes.conversationId;
 
     const recentMessages = await prisma.aiMessage.findMany({
-      where: { conversationId: conversation.id },
+      where: { conversationId: activeConversationId },
       orderBy: { createdAt: "desc" },
       take: 10,
       select: { sender: true, content: true },
@@ -293,7 +324,7 @@ export async function POST(req: NextRequest) {
 
     await prisma.aiMessage.create({
       data: {
-        conversationId: conversation.id,
+        conversationId: activeConversationId,
         sender: "user",
         content: trimmedMessage,
         pageContextJson: pageContext ? JSON.stringify(pageContext) : null,
@@ -319,7 +350,7 @@ export async function POST(req: NextRequest) {
 
     await prisma.aiMessage.create({
       data: {
-        conversationId: conversation.id,
+        conversationId: activeConversationId,
         sender: "ai",
         content: result.replyText,
         actionsJson: JSON.stringify(result.actions ?? []),
@@ -328,13 +359,13 @@ export async function POST(req: NextRequest) {
     });
 
     await prisma.aiConversation.update({
-      where: { id: conversation.id },
+      where: { id: activeConversationId },
       data: { updatedAt: new Date() },
     });
 
     return NextResponse.json({
       ok: true,
-      conversationId: conversation.id,
+      conversationId: activeConversationId,
       replyText: result.replyText,
       actions: result.actions,
       toolsUsed: result.toolsUsed,
@@ -342,7 +373,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     void captureServerException(error, { route: "POST /api/teacher/ai-assistant" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi Trợ lý Giáo viên: " + (error as Error).message },
+      { ok: false, error: "Không thể xử lý yêu cầu Trợ lý Giáo viên lúc này." },
       { status: 500 }
     );
   }

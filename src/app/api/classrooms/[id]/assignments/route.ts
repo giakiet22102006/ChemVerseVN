@@ -10,6 +10,80 @@ import {
 
 export const dynamic = "force-dynamic";
 
+function formatAssignmentForList(
+  a: {
+    id: string;
+    classroomId: string;
+    examId: string;
+    title: string;
+    instructions: string;
+    startTime: Date;
+    dueDate: Date;
+    allowLateSubmission: boolean;
+    showAnswerAfterSubmit: boolean;
+    maxAttempts: number | null;
+    gradingMethod: string | null;
+    createdAt: Date;
+    exam: {
+      id: string;
+      code: string;
+      title: string;
+      description: string;
+      grade: number;
+      textbookSeries: string;
+      durationMinutes: number;
+      totalScore: number;
+      _count: { questions: number };
+    };
+  },
+  gradebook: Awaited<ReturnType<typeof computeClassroomGradebookAndRankings>>,
+  myRow: NonNullable<Awaited<ReturnType<typeof computeClassroomGradebookAndRankings>>>["students"][number] | null
+) {
+  const mySub = myRow?.assignmentGrades.find((ag) => ag.assignmentId === a.id) || null;
+  const submittedStudentsCount =
+    gradebook?.students.filter((st) =>
+      st.assignmentGrades.some((ag) => ag.assignmentId === a.id && ag.submitted)
+    ).length || 0;
+
+  const isOverdue = Date.now() > a.dueDate.getTime();
+  const maxAttempts = a.maxAttempts ?? 1;
+  const attemptsCount = mySub?.attemptsCount || (mySub?.submitted ? 1 : 0);
+  const canRetake = maxAttempts === 0 || attemptsCount < maxAttempts;
+
+  return {
+    id: a.id,
+    classroomId: a.classroomId,
+    examId: a.examId,
+    title: a.title,
+    instructions: a.instructions,
+    startTime: a.startTime.toISOString(),
+    dueDate: a.dueDate.toISOString(),
+    allowLateSubmission: a.allowLateSubmission,
+    showAnswerAfterSubmit: a.showAnswerAfterSubmit,
+    maxAttempts,
+    gradingMethod: a.gradingMethod ?? "HIGHEST",
+    createdAt: a.createdAt.toISOString(),
+    isOverdue,
+    canSubmit: (!isOverdue || a.allowLateSubmission) && canRetake,
+    submittedStudentsCount,
+    totalStudentsCount: gradebook?.totalMembers || 0,
+    attemptsCount,
+    canRetake,
+    exam: {
+      id: a.exam.id,
+      code: a.exam.code,
+      title: a.exam.title,
+      description: a.exam.description,
+      grade: a.exam.grade,
+      textbookSeries: a.exam.textbookSeries,
+      durationMinutes: a.exam.durationMinutes,
+      totalScore: a.exam.totalScore,
+      questionCount: a.exam._count.questions,
+    },
+    mySubmission: mySub,
+  };
+}
+
 /**
  * GET /api/classrooms/[id]/assignments
  * Lấy danh sách bài tập / đề kiểm tra được giao trong lớp
@@ -103,58 +177,62 @@ export async function GET(
       ok: true,
       classroomId: classroom.id,
       classCode: classroom.classCode,
-      assignments: assignments.map((a) => {
-        const mySub =
-          myRow?.assignmentGrades.find((ag) => ag.assignmentId === a.id) || null;
-        const submittedStudentsCount =
-          gradebook?.students.filter((st) =>
-            st.assignmentGrades.some((ag) => ag.assignmentId === a.id && ag.submitted)
-          ).length || 0;
-
-        const isOverdue = new Date().getTime() > a.dueDate.getTime();
-
-        return {
-          id: a.id,
-          classroomId: a.classroomId,
-          examId: a.examId,
-          title: a.title,
-          instructions: a.instructions,
-          startTime: a.startTime.toISOString(),
-          dueDate: a.dueDate.toISOString(),
-          allowLateSubmission: a.allowLateSubmission,
-          showAnswerAfterSubmit: a.showAnswerAfterSubmit,
-          maxAttempts: a.maxAttempts ?? 1,
-          gradingMethod: a.gradingMethod ?? "HIGHEST",
-          createdAt: a.createdAt.toISOString(),
-          isOverdue,
-          canSubmit: (!isOverdue || a.allowLateSubmission) && ((a.maxAttempts ?? 1) === 0 || (mySub?.attemptsCount || (mySub?.submitted ? 1 : 0)) < (a.maxAttempts ?? 1)),
-          submittedStudentsCount,
-          totalStudentsCount: gradebook?.totalMembers || 0,
-          attemptsCount: mySub?.attemptsCount || (mySub?.submitted ? 1 : 0),
-          canRetake: (a.maxAttempts ?? 1) === 0 || (mySub?.attemptsCount || (mySub?.submitted ? 1 : 0)) < (a.maxAttempts ?? 1),
-          exam: {
-            id: a.exam.id,
-            code: a.exam.code,
-            title: a.exam.title,
-            description: a.exam.description,
-            grade: a.exam.grade,
-            textbookSeries: a.exam.textbookSeries,
-            durationMinutes: a.exam.durationMinutes,
-            totalScore: a.exam.totalScore,
-            questionCount: a.exam._count.questions,
-          },
-          mySubmission: mySub,
-        };
-      }),
+      assignments: assignments.map((a) => formatAssignmentForList(a, gradebook, myRow)),
     });
   } catch (error: unknown) {
-    const errMsg = error instanceof Error ? error.message : String(error);
     void captureServerException(error, { route: "GET /api/classrooms/[id]/assignments" });
     return NextResponse.json(
-      { ok: false, error: "Không thể tải danh sách bài kiểm tra của lớp: " + errMsg },
+      { ok: false, error: "Không thể tải danh sách bài kiểm tra của lớp." },
       { status: 500 }
     );
   }
+}
+
+function parseAssignmentCreateInput(
+  body: Record<string, unknown>,
+  examTitle: string
+):
+  | {
+      ok: true;
+      data: {
+        title: string;
+        instructions: string;
+        startTime: Date;
+        dueDate: Date;
+        allowLateSubmission: boolean;
+        showAnswerAfterSubmit: boolean;
+        maxAttempts: number;
+        gradingMethod: "HIGHEST" | "LATEST";
+      };
+    }
+  | { ok: false; error: string } {
+  const startTime = body.startTime ? new Date(String(body.startTime)) : new Date();
+  const dueDate = body.dueDate
+    ? new Date(String(body.dueDate))
+    : new Date(Date.now() + 7 * 86400 * 1000);
+
+  if (isNaN(dueDate.getTime())) {
+    return { ok: false, error: "Định dạng hạn nộp bài (dueDate) không hợp lệ." };
+  }
+
+  return {
+    ok: true,
+    data: {
+      title: String(body.title || examTitle).trim(),
+      instructions: String(
+        body.instructions ||
+          "Hoàn thành đầy đủ các phần của đề kiểm tra đúng thời gian quy định."
+      ).trim(),
+      startTime,
+      dueDate,
+      allowLateSubmission:
+        typeof body.allowLateSubmission === "boolean" ? body.allowLateSubmission : true,
+      showAnswerAfterSubmit:
+        typeof body.showAnswerAfterSubmit === "boolean" ? body.showAnswerAfterSubmit : true,
+      maxAttempts: typeof body.maxAttempts === "number" ? Math.max(0, body.maxAttempts) : 1,
+      gradingMethod: body.gradingMethod === "LATEST" ? "LATEST" : "HIGHEST",
+    },
+  };
 }
 
 /**
@@ -214,44 +292,31 @@ export async function POST(
       );
     }
 
-    const title = String(body.title || exam.title).trim();
-    const instructions = String(
-      body.instructions ||
-        "Hoàn thành đầy đủ các phần của đề kiểm tra đúng thời gian quy định."
-    ).trim();
-
-    const startTime = body.startTime ? new Date(body.startTime) : new Date();
-    const dueDate = body.dueDate
-      ? new Date(body.dueDate)
-      : new Date(Date.now() + 7 * 86400 * 1000); // Mặc định 7 ngày nếu không truyền
-
-    if (isNaN(dueDate.getTime())) {
+    if (
+      auth.user.role !== "ADMIN" &&
+      !exam.isPublished &&
+      exam.createdById !== auth.user.id
+    ) {
       return NextResponse.json(
-        { ok: false, error: "Định dạng hạn nộp bài (dueDate) không hợp lệ." },
-        { status: 400 }
+        {
+          ok: false,
+          code: "DRAFT_EXAM_FORBIDDEN",
+          error: "Bạn không thể giao đề thi nháp thuộc quyền sở hữu của giáo viên khác.",
+        },
+        { status: 403 }
       );
     }
 
-    const allowLateSubmission =
-      typeof body.allowLateSubmission === "boolean" ? body.allowLateSubmission : true;
-    const showAnswerAfterSubmit =
-      typeof body.showAnswerAfterSubmit === "boolean" ? body.showAnswerAfterSubmit : true;
-    const maxAttempts =
-      typeof body.maxAttempts === "number" ? Math.max(0, body.maxAttempts) : 1;
-    const gradingMethod = body.gradingMethod === "LATEST" ? "LATEST" : "HIGHEST";
+    const parsedInput = parseAssignmentCreateInput(body, exam.title);
+    if (!parsedInput.ok) {
+      return NextResponse.json({ ok: false, error: parsedInput.error }, { status: 400 });
+    }
 
     const assignment = await prisma.classroomAssignment.create({
       data: {
         classroomId: classroom.id,
         examId: exam.id,
-        title,
-        instructions,
-        startTime,
-        dueDate,
-        allowLateSubmission,
-        showAnswerAfterSubmit,
-        maxAttempts,
-        gradingMethod,
+        ...parsedInput.data,
       },
       include: {
         exam: {
@@ -289,10 +354,9 @@ export async function POST(
       message: `Đã giao đề kiểm tra "${assignment.title}" cho lớp ${classroom.name}.`,
     });
   } catch (error: unknown) {
-    const errMsg = error instanceof Error ? error.message : String(error);
     void captureServerException(error, { route: "POST /api/classrooms/[id]/assignments" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi khi giao bài kiểm tra cho lớp: " + errMsg },
+      { ok: false, error: "Lỗi khi giao bài kiểm tra cho lớp." },
       { status: 500 }
     );
   }
@@ -370,10 +434,9 @@ export async function DELETE(
       message: "Đã xóa bài kiểm tra khỏi lớp học.",
     });
   } catch (error: unknown) {
-    const errMsg = error instanceof Error ? error.message : String(error);
     void captureServerException(error, { route: "DELETE /api/classrooms/[id]/assignments" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi khi xóa bài kiểm tra: " + errMsg },
+      { ok: false, error: "Lỗi khi xóa bài kiểm tra." },
       { status: 500 }
     );
   }
@@ -480,10 +543,9 @@ export async function PATCH(
       message: "Đã cập nhật hạn nộp và thông tin bài kiểm tra thành công.",
     });
   } catch (error: unknown) {
-    const errMsg = error instanceof Error ? error.message : String(error);
     void captureServerException(error, { route: "PATCH /api/classrooms/[id]/assignments" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi cập nhật bài kiểm tra: " + errMsg },
+      { ok: false, error: "Lỗi cập nhật bài kiểm tra." },
       { status: 500 }
     );
   }

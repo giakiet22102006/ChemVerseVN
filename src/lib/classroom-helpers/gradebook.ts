@@ -81,6 +81,7 @@ export interface GradebookClassroomInput {
   classCode: string;
   grade: number;
   textbookSeries: string;
+  teacherId?: string;
   members: Array<{
     id: string;
     studentId: string;
@@ -110,6 +111,7 @@ export interface GradebookClassroomInput {
       title: string;
       durationMinutes: number;
       totalScore: number;
+      createdById?: string | null;
     };
   }>;
 }
@@ -180,7 +182,15 @@ export function buildClassroomGradebookSummary(
 
     const assignmentGrades: StudentAssignmentGradeItem[] = classroom.assignments.map(
       (assignment) => {
-        const subList = submissionsByKey.get(`${member.studentId}::${assignment.examId}`) || [];
+        const rawSubList = submissionsByKey.get(`${member.studentId}::${assignment.examId}`) || [];
+        const isTeacherOwnedExam = Boolean(
+          classroom.teacherId && assignment.exam.createdById === classroom.teacherId
+        );
+        const joinedAtMs = member.joinedAt.getTime();
+        // P0-3: Chỉ tính các bài nộp kể từ thời điểm học sinh tham gia lớp (hoặc đề do chính GV sở hữu)
+        const subList = isTeacherOwnedExam
+          ? rawSubList
+          : rawSubList.filter((s) => s.submittedAt.getTime() >= joinedAtMs);
         const sub = selectSubmissionByGradingMethod(subList, assignment.gradingMethod);
         const attemptsCount = subList.length;
         if (sub) {
@@ -378,6 +388,7 @@ export async function computeClassroomGradebooksBatch(
               title: true,
               durationMinutes: true,
               totalScore: true,
+              createdById: true,
             },
           },
         },
@@ -430,6 +441,7 @@ export async function computeClassroomGradebooksBatch(
             { timeSpentSeconds: "asc" },
             { submittedAt: "desc" },
           ],
+          take: 5000,
         })
       : [];
 
@@ -466,8 +478,17 @@ export async function computeClassroomGradebookAndRankings(
  */
 export function buildClassroomGradebookCsv(gradebook: ClassroomGradebookSummary): string {
   const escapeCsv = (val: string | number | null | undefined) => {
-    const str = val === null || val === undefined ? "" : String(val);
-    if (str.includes(",") || str.includes('"') || str.includes("\n")) {
+    let str = val === null || val === undefined ? "" : String(val);
+    if (/^[=+\-@\t\r]/.test(str)) {
+      str = `'${str}`;
+    }
+    if (
+      str.includes(",") ||
+      str.includes(";") ||
+      str.includes('"') ||
+      str.includes("\n") ||
+      str.includes("\r")
+    ) {
       return `"${str.replace(/"/g, '""')}"`;
     }
     return str;

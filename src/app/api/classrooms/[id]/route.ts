@@ -14,6 +14,52 @@ import { TextbookSeries } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
 
+function buildSanitizedGradebookAndLeaderboard(
+  gradebook: Awaited<ReturnType<typeof computeClassroomGradebookAndRankings>>,
+  isStudentViewer: boolean
+) {
+  if (!isStudentViewer) {
+    return {
+      sanitizedGradebook: gradebook,
+      leaderboardRows: gradebook?.students || [],
+    };
+  }
+
+  const sanitizedGradebook = gradebook
+    ? {
+        classroomId: gradebook.classroomId,
+        classroomName: gradebook.classroomName,
+        classCode: gradebook.classCode,
+        grade: gradebook.grade,
+        textbookSeries: gradebook.textbookSeries,
+        totalMembers: gradebook.totalMembers,
+        approvedMembersCount: gradebook.approvedMembersCount,
+        pendingMembersCount: gradebook.pendingMembersCount,
+        totalAssignments: gradebook.totalAssignments,
+        classAverageScore: gradebook.classAverageScore,
+        highestStudentAverage: gradebook.highestStudentAverage,
+        overallCompletionRate: gradebook.overallCompletionRate,
+        assignments: gradebook.assignments,
+      }
+    : null;
+
+  const leaderboardRows = (gradebook?.students || [])
+    .filter((s) => s.membershipStatus === "APPROVED")
+    .map((s) => ({
+      rank: s.rank,
+      studentId: s.studentId,
+      fullName: s.fullName,
+      grade: s.grade,
+      completedAssignments: s.completedAssignments,
+      totalAssignments: s.totalAssignments,
+      completionRate: s.completionRate,
+      averageScore: s.averageScore,
+      highestScore: s.highestScore,
+    }));
+
+  return { sanitizedGradebook, leaderboardRows };
+}
+
 /**
  * GET /api/classrooms/[id]
  * Lấy chi tiết lớp học: thông tin lớp, danh sách học sinh, bài kiểm tra đã giao, bảng tin thông báo, bảng điểm & xếp hạng
@@ -211,41 +257,10 @@ export async function GET(
       ? classroom.members.filter((m) => m.status === "APPROVED")
       : classroom.members;
 
-    const sanitizedGradebook = isStudentViewer
-      ? gradebook
-        ? {
-            classroomId: gradebook.classroomId,
-            classroomName: gradebook.classroomName,
-            classCode: gradebook.classCode,
-            grade: gradebook.grade,
-            textbookSeries: gradebook.textbookSeries,
-            totalMembers: gradebook.totalMembers,
-            approvedMembersCount: gradebook.approvedMembersCount,
-            pendingMembersCount: gradebook.pendingMembersCount,
-            totalAssignments: gradebook.totalAssignments,
-            classAverageScore: gradebook.classAverageScore,
-            highestStudentAverage: gradebook.highestStudentAverage,
-            overallCompletionRate: gradebook.overallCompletionRate,
-            assignments: gradebook.assignments,
-          }
-        : null
-      : gradebook;
-
-    const leaderboardRows = isStudentViewer
-      ? (gradebook?.students || [])
-          .filter((s) => s.membershipStatus === "APPROVED")
-          .map((s) => ({
-            rank: s.rank,
-            studentId: s.studentId,
-            fullName: s.fullName,
-            grade: s.grade,
-            completedAssignments: s.completedAssignments,
-            totalAssignments: s.totalAssignments,
-            completionRate: s.completionRate,
-            averageScore: s.averageScore,
-            highestScore: s.highestScore,
-          }))
-      : gradebook?.students || [];
+    const { sanitizedGradebook, leaderboardRows } = buildSanitizedGradebookAndLeaderboard(
+      gradebook,
+      isStudentViewer
+    );
 
     return NextResponse.json({
       ok: true,
@@ -322,10 +337,9 @@ export async function GET(
       misconceptions,
     });
   } catch (error: unknown) {
-    const errMsg = error instanceof Error ? error.message : String(error);
     void captureServerException(error, { route: "GET /api/classrooms/[id]" });
     return NextResponse.json(
-      { ok: false, error: "Không thể tải thông tin lớp học: " + errMsg },
+      { ok: false, error: "Không thể tải thông tin lớp học." },
       { status: 500 }
     );
   }
@@ -396,10 +410,9 @@ export async function PATCH(
       message: "Cập nhật thông tin lớp học thành công.",
     });
   } catch (error: unknown) {
-    const errMsg = error instanceof Error ? error.message : String(error);
     void captureServerException(error, { route: "PATCH /api/classrooms/[id]" });
     return NextResponse.json(
-      { ok: false, error: "Không thể cập nhật lớp học: " + errMsg },
+      { ok: false, error: "Không thể cập nhật lớp học." },
       { status: 500 }
     );
   }
@@ -445,10 +458,9 @@ export async function DELETE(
       message: "Đã xóa lớp học thành công.",
     });
   } catch (error: unknown) {
-    const errMsg = error instanceof Error ? error.message : String(error);
     void captureServerException(error, { route: "DELETE /api/classrooms/[id]" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi khi xóa lớp học: " + errMsg },
+      { ok: false, error: "Lỗi khi xóa lớp học." },
       { status: 500 }
     );
   }

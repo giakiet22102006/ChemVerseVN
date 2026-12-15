@@ -40,12 +40,7 @@ export async function GET(req: NextRequest) {
   } catch (error: unknown) {
     void captureServerException(error, { route: "GET /api/teacher/analytics" });
     return NextResponse.json(
-      {
-        ok: false,
-        error:
-          "Lỗi phân tích bản đồ nhiệt lớp học: " +
-          (error instanceof Error ? error.message : "Không xác định"),
-      },
+      { ok: false, error: "Lỗi phân tích bản đồ nhiệt lớp học." },
       { status: 500 }
     );
   }
@@ -85,12 +80,7 @@ export async function POST(req: NextRequest) {
   } catch (error: unknown) {
     void captureServerException(error, { route: "POST /api/teacher/analytics" });
     return NextResponse.json(
-      {
-        ok: false,
-        error:
-          "Lỗi phân tích bản đồ nhiệt lớp học: " +
-          (error instanceof Error ? error.message : "Không xác định"),
-      },
+      { ok: false, error: "Lỗi phân tích bản đồ nhiệt lớp học." },
       { status: 500 }
     );
   }

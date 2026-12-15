@@ -54,8 +54,62 @@ function normalizePersona(raw: unknown): ScientistPersonaId {
   return "socratic";
 }
 
+function sanitizeClientSnapshot(rawSnapshot: unknown): Record<string, unknown> | undefined {
+  if (!rawSnapshot || typeof rawSnapshot !== "object" || Array.isArray(rawSnapshot)) {
+    return undefined;
+  }
+  const sanitized: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(rawSnapshot as Record<string, unknown>).slice(0, 20)) {
+    if (typeof v === "string") sanitized[k] = v.slice(0, 200);
+    else if (typeof v === "number" || typeof v === "boolean" || v === null) sanitized[k] = v;
+    else if (Array.isArray(v)) sanitized[k] = v.slice(0, 12);
+    else if (typeof v === "object") sanitized[k] = v;
+  }
+  return sanitized;
+}
+
+async function resolveExamReviewContext(
+  entityId: string,
+  actor: { id: string; role: string }
+): Promise<{ title: string; summary: string } | null> {
+  const exam = await prisma.exam.findFirst({
+    where: { OR: [{ id: entityId }, { code: entityId }] },
+    select: { id: true, code: true, title: true, grade: true, isPublished: true, createdById: true },
+  });
+  if (!exam) return null;
+
+  if (actor.role === "TEACHER" && !exam.isPublished && exam.createdById !== actor.id) {
+    return null;
+  }
+
+  if (actor.role === "STUDENT" && !exam.isPublished) {
+    const [assigned, submitted] = await Promise.all([
+      prisma.classroomAssignment.findFirst({
+        where: {
+          examId: exam.id,
+          classroom: { members: { some: { studentId: actor.id, status: "APPROVED" } } },
+        },
+        select: { id: true },
+      }),
+      prisma.examSubmission.findFirst({
+        where: { examId: exam.id, userId: actor.id },
+        select: { id: true },
+      }),
+    ]);
+    if (!assigned && !submitted) {
+      return null;
+    }
+  }
+
+  return {
+    title: exam.title,
+    summary: `Đề thi mã ${exam.code} (Lớp ${exam.grade}) - Chế độ xem lại bài thi đã nộp`,
+  };
+}
+
 async function resolveVerifiedStudentPageContext(
-  rawContext: unknown
+  rawContext: unknown,
+  actor: { id: string; role: string }
 ): Promise<AiPageContext | undefined> {
   if (!rawContext || typeof rawContext !== "object") {
     return undefined;
@@ -63,66 +117,36 @@ async function resolveVerifiedStudentPageContext(
 
   const ctx = rawContext as Record<string, unknown>;
   const route = typeof ctx.route === "string" ? ctx.route.slice(0, 200) : undefined;
-  const entityType =
-    typeof ctx.entityType === "string" ? ctx.entityType.slice(0, 60) : undefined;
-  const entityId =
-    typeof ctx.entityId === "string" ? ctx.entityId.slice(0, 120) : undefined;
+  const entityType = typeof ctx.entityType === "string" ? ctx.entityType.slice(0, 60) : undefined;
+  const entityId = typeof ctx.entityId === "string" ? ctx.entityId.slice(0, 120) : undefined;
   let title = typeof ctx.title === "string" ? ctx.title.slice(0, 200) : undefined;
   let summary = typeof ctx.summary === "string" ? ctx.summary.slice(0, 500) : undefined;
 
   if (entityType === "lesson" && entityId) {
     const lesson = await prisma.lesson.findFirst({
-      where: {
-        OR: [{ id: entityId }, { slug: entityId }],
-      },
+      where: { OR: [{ id: entityId }, { slug: entityId }] },
       select: {
-        slug: true,
         title: true,
         summary: true,
-        topic: {
-          select: { title: true, grade: true },
-        },
+        topic: { select: { title: true, grade: true } },
       },
     });
-
     if (lesson) {
       title = `${lesson.title} (${lesson.topic.title} - Lớp ${lesson.topic.grade})`;
       summary = lesson.summary.slice(0, 500);
     }
   } else if (entityType === "exam-review" && entityId) {
-    const exam = await prisma.exam.findFirst({
-      where: {
-        OR: [{ id: entityId }, { code: entityId }],
-      },
-      select: {
-        id: true,
-        code: true,
-        title: true,
-        grade: true,
-      },
-    });
-
-    if (exam) {
-      title = exam.title;
-      summary = `Đề thi mã ${exam.code} (Lớp ${exam.grade}) - Chế độ xem lại bài thi đã nộp`;
+    const verifiedExam = await resolveExamReviewContext(entityId, actor);
+    if (verifiedExam) {
+      title = verifiedExam.title;
+      summary = verifiedExam.summary;
+    } else {
+      title = undefined;
+      summary = undefined;
     }
   }
 
-  let clientSnapshot: Record<string, unknown> | undefined;
-  if (ctx.clientSnapshot && typeof ctx.clientSnapshot === "object" && !Array.isArray(ctx.clientSnapshot)) {
-    try {
-      const sanitized: Record<string, unknown> = {};
-      for (const [k, v] of Object.entries(ctx.clientSnapshot as Record<string, unknown>).slice(0, 20)) {
-        if (typeof v === "string") sanitized[k] = v.slice(0, 200);
-        else if (typeof v === "number" || typeof v === "boolean" || v === null) sanitized[k] = v;
-        else if (Array.isArray(v)) sanitized[k] = v.slice(0, 12);
-        else if (typeof v === "object") sanitized[k] = v;
-      }
-      clientSnapshot = sanitized;
-    } catch {
-      clientSnapshot = undefined;
-    }
-  }
+  const clientSnapshot = sanitizeClientSnapshot(ctx.clientSnapshot);
 
   return {
     route,
@@ -132,6 +156,68 @@ async function resolveVerifiedStudentPageContext(
     summary,
     ...(clientSnapshot ? { clientSnapshot } : {}),
   };
+}
+
+async function handleRedoxMode(equation: unknown): Promise<NextResponse> {
+  const rawEquation = typeof equation === "string" ? equation.trim() : "";
+  if (!rawEquation) {
+    return NextResponse.json(
+      { ok: false, error: "Vui lòng nhập phương trình hoặc chất tham gia phản ứng cần cân bằng." },
+      { status: 400 }
+    );
+  }
+
+  let solution = balanceRedoxReaction(rawEquation);
+  if (solution.needsProductInference) {
+    const predictedSkeleton = await predictReactionSkeletonWithGemini(rawEquation);
+    const balancedFromAi = predictedSkeleton ? balanceRedoxReaction(predictedSkeleton) : null;
+    if (predictedSkeleton && balancedFromAi?.isBalanced) {
+      solution = {
+        ...balancedFromAi,
+        originalEquation: `\\ce{${rawEquation}}`,
+        conservationNotes: [
+          `AI đã dự đoán sản phẩm: ${predictedSkeleton}, sau đó bộ giải đại số cân bằng và kiểm chứng bảo toàn nguyên tố.`,
+          ...balancedFromAi.conservationNotes,
+        ],
+      };
+    }
+  }
+
+  return NextResponse.json({
+    ok: true,
+    mode: "redox",
+    solution,
+    presets: Object.keys(FAMOUS_REDOX_REACTIONS),
+  });
+}
+
+async function handleReactionChainMode(params: {
+  startCompound: unknown;
+  targetCompound: unknown;
+  validPersona: ScientistPersonaId;
+  actor: { id: string; role: "STUDENT" | "TEACHER" | "ADMIN"; grade: number; textbookSeries: string; fullName: string };
+}): Promise<NextResponse> {
+  const { startCompound, targetCompound, validPersona, actor } = params;
+  const prompt = `Bạn là chuyên gia Hóa học THPT ChemVerse VN. Hãy thiết kế lộ trình chuỗi phản ứng chuyển hóa hóa học từ "${startCompound || "CH4"}" đến "${targetCompound || "Ester"}" theo chuẩn Chương trình GDPT 2018 (Lớp 10, 11, 12).
+Quy tắc:
+1. Trình bày từng giai đoạn chuyển hóa: Giai đoạn 1, Giai đoạn 2, Giai đoạn 3...
+2. Mỗi giai đoạn nêu rõ:
+   - Phương trình hóa học chuẩn cân bằng (bọc trong KaTeX $\\ce{...}$)
+   - Điều kiện phản ứng (Nhiệt độ, chất xúc tác, dung môi)
+   - Tên IUPAC của các chất tham gia và sản phẩm
+   - Hiện tượng nhận biết nếu có trong phòng thí nghiệm
+3. Tóm tắt 1 câu mẹo ghi nhớ để học sinh không bị bẫy trong đề thi tốt nghiệp THPT.`;
+  const result = await askSocraticChemistryTutor(prompt, undefined, validPersona, {
+    actor,
+    enableTools: false,
+  });
+  return NextResponse.json({
+    ok: true,
+    mode: "reaction-chain",
+    replyText: result.replyText,
+    startCompound,
+    targetCompound,
+  });
 }
 
 export async function GET(req: NextRequest) {
@@ -150,10 +236,7 @@ export async function GET(req: NextRequest) {
       const conversation = await prisma.aiConversation.findUnique({
         where: { id: conversationId },
         include: {
-          messages: {
-            orderBy: { createdAt: "desc" },
-            take: 40,
-          },
+          messages: { orderBy: { createdAt: "desc" }, take: 40 },
         },
       });
 
@@ -163,17 +246,12 @@ export async function GET(req: NextRequest) {
           { status: 404 }
         );
       }
-
       if (conversation.userId !== auth.user.id) {
         return NextResponse.json(
           { ok: false, error: "Bạn không có quyền truy cập cuộc hội thoại này." },
           { status: 403 }
         );
       }
-
-      const orderedMessages = [...conversation.messages]
-        .reverse()
-        .map(formatMessageRecord);
 
       return NextResponse.json({
         ok: true,
@@ -186,49 +264,26 @@ export async function GET(req: NextRequest) {
           createdAt: conversation.createdAt,
           updatedAt: conversation.updatedAt,
         },
-        messages: orderedMessages,
+        messages: [...conversation.messages].reverse().map(formatMessageRecord),
       });
     }
 
-    const whereClause: {
-      userId: string;
-      roleScope: "STUDENT";
-      contextType?: string;
-      contextId?: string;
-    } = {
-      userId: auth.user.id,
-      roleScope: "STUDENT",
-    };
-
-    if (contextType) {
-      whereClause.contextType = contextType;
-    }
-    if (contextId) {
-      whereClause.contextId = contextId;
-    }
-
     const latestConversation = await prisma.aiConversation.findFirst({
-      where: whereClause,
+      where: {
+        userId: auth.user.id,
+        roleScope: "STUDENT",
+        ...(contextType ? { contextType } : {}),
+        ...(contextId ? { contextId } : {}),
+      },
       orderBy: { updatedAt: "desc" },
       include: {
-        messages: {
-          orderBy: { createdAt: "desc" },
-          take: 40,
-        },
+        messages: { orderBy: { createdAt: "desc" }, take: 40 },
       },
     });
 
     if (!latestConversation) {
-      return NextResponse.json({
-        ok: true,
-        conversation: null,
-        messages: [],
-      });
+      return NextResponse.json({ ok: true, conversation: null, messages: [] });
     }
-
-    const orderedMessages = [...latestConversation.messages]
-      .reverse()
-      .map(formatMessageRecord);
 
     return NextResponse.json({
       ok: true,
@@ -241,7 +296,7 @@ export async function GET(req: NextRequest) {
         createdAt: latestConversation.createdAt,
         updatedAt: latestConversation.updatedAt,
       },
-      messages: orderedMessages,
+      messages: [...latestConversation.messages].reverse().map(formatMessageRecord),
     });
   } catch (error) {
     void captureServerException(error, { route: "GET /api/student/ai-tutor" });
@@ -252,13 +307,58 @@ export async function GET(req: NextRequest) {
   }
 }
 
+async function loadOrCreateStudentConversation(params: {
+  conversationId: unknown;
+  userId: string;
+  trimmedMessage: string;
+  validPersona: ScientistPersonaId;
+  pageContext: AiPageContext | undefined;
+}): Promise<{ ok: true; conversationId: string } | { ok: false; response: NextResponse }> {
+  const { conversationId, userId, trimmedMessage, validPersona, pageContext } = params;
+  const existing = conversationId
+    ? await prisma.aiConversation.findUnique({ where: { id: String(conversationId) } })
+    : null;
+
+  if (conversationId && !existing) {
+    return {
+      ok: false,
+      response: NextResponse.json({ ok: false, error: "Không tìm thấy cuộc hội thoại." }, { status: 404 }),
+    };
+  }
+  if (existing && existing.userId !== userId) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { ok: false, error: "Bạn không có quyền truy cập cuộc hội thoại này." },
+        { status: 403 }
+      ),
+    };
+  }
+  if (existing) {
+    return { ok: true, conversationId: existing.id };
+  }
+
+  const created = await prisma.aiConversation.create({
+    data: {
+      userId,
+      roleScope: "STUDENT",
+      title: trimmedMessage.slice(0, 80),
+      persona: validPersona,
+      contextType: pageContext?.entityType || "global",
+      contextId: pageContext?.entityId || null,
+    },
+    select: { id: true },
+  });
+  return { ok: true, conversationId: created.id };
+}
+
 export async function POST(req: NextRequest) {
   const auth = await requireAuthenticatedApi(req, ["STUDENT", "TEACHER", "ADMIN"]);
   if (!auth.ok) {
     return auth.response;
   }
 
-  const rateLimit = checkAiRateLimit(auth.user.id, 20, 60000);
+  const rateLimit = await checkAiRateLimit(auth.user.id, 20, 60000);
   if (!rateLimit.allowed) {
     return NextResponse.json(
       {
@@ -294,62 +394,11 @@ export async function POST(req: NextRequest) {
     };
 
     if (mode === "redox") {
-      const rawEquation = typeof equation === "string" ? equation.trim() : "";
-      if (!rawEquation) {
-        return NextResponse.json(
-          { ok: false, error: "Vui lòng nhập phương trình hoặc chất tham gia phản ứng cần cân bằng." },
-          { status: 400 }
-        );
-      }
-
-      let solution = balanceRedoxReaction(rawEquation);
-
-      if (solution.needsProductInference) {
-        const predictedSkeleton = await predictReactionSkeletonWithGemini(rawEquation);
-        if (predictedSkeleton) {
-          const balancedFromAi = balanceRedoxReaction(predictedSkeleton);
-          if (balancedFromAi.isBalanced) {
-            solution = {
-              ...balancedFromAi,
-              originalEquation: `\\ce{${rawEquation}}`,
-              conservationNotes: [
-                `AI đã dự đoán sản phẩm: ${predictedSkeleton}, sau đó bộ giải đại số cân bằng và kiểm chứng bảo toàn nguyên tố.`,
-                ...balancedFromAi.conservationNotes,
-              ],
-            };
-          }
-        }
-      }
-
-      return NextResponse.json({
-        ok: true,
-        mode: "redox",
-        solution,
-        presets: Object.keys(FAMOUS_REDOX_REACTIONS),
-      });
+      return handleRedoxMode(equation);
     }
 
     if (mode === "reaction-chain") {
-      const prompt = `Bạn là chuyên gia Hóa học THPT ChemVerse VN. Hãy thiết kế lộ trình chuỗi phản ứng chuyển hóa hóa học từ "${startCompound || "CH4"}" đến "${targetCompound || "Ester"}" theo chuẩn Chương trình GDPT 2018 (Lớp 10, 11, 12).
-Quy tắc:
-1. Trình bày từng giai đoạn chuyển hóa: Giai đoạn 1, Giai đoạn 2, Giai đoạn 3...
-2. Mỗi giai đoạn nêu rõ:
-   - Phương trình hóa học chuẩn cân bằng (bọc trong KaTeX $\\ce{...}$)
-   - Điều kiện phản ứng (Nhiệt độ, chất xúc tác, dung môi)
-   - Tên IUPAC của các chất tham gia và sản phẩm
-   - Hiện tượng nhận biết nếu có trong phòng thí nghiệm
-3. Tóm tắt 1 câu mẹo ghi nhớ để học sinh không bị bẫy trong đề thi tốt nghiệp THPT.`;
-      const result = await askSocraticChemistryTutor(prompt, undefined, validPersona, {
-        actor,
-        enableTools: false,
-      });
-      return NextResponse.json({
-        ok: true,
-        mode: "reaction-chain",
-        replyText: result.replyText,
-        startCompound,
-        targetCompound,
-      });
+      return handleReactionChainMode({ startCompound, targetCompound, validPersona, actor });
     }
 
     const trimmedMessage = typeof message === "string" ? message.trim() : "";
@@ -359,54 +408,29 @@ Quy tắc:
         { status: 400 }
       );
     }
-
     if (trimmedMessage.length > MAX_MESSAGE_LENGTH) {
       return NextResponse.json(
-        {
-          ok: false,
-          error: `Câu hỏi vượt quá giới hạn ${MAX_MESSAGE_LENGTH} ký tự.`,
-        },
+        { ok: false, error: `Câu hỏi vượt quá giới hạn ${MAX_MESSAGE_LENGTH} ký tự.` },
         { status: 400 }
       );
     }
 
-    const pageContext = await resolveVerifiedStudentPageContext(rawPageContext);
+    const pageContext = await resolveVerifiedStudentPageContext(rawPageContext, actor);
 
-    let conversation = conversationId
-      ? await prisma.aiConversation.findUnique({
-          where: { id: String(conversationId) },
-        })
-      : null;
-
-    if (conversationId && !conversation) {
-      return NextResponse.json(
-        { ok: false, error: "Không tìm thấy cuộc hội thoại." },
-        { status: 404 }
-      );
+    const convRes = await loadOrCreateStudentConversation({
+      conversationId,
+      userId: auth.user.id,
+      trimmedMessage,
+      validPersona,
+      pageContext,
+    });
+    if (!convRes.ok) {
+      return convRes.response;
     }
-
-    if (conversation && conversation.userId !== auth.user.id) {
-      return NextResponse.json(
-        { ok: false, error: "Bạn không có quyền truy cập cuộc hội thoại này." },
-        { status: 403 }
-      );
-    }
-
-    if (!conversation) {
-      conversation = await prisma.aiConversation.create({
-        data: {
-          userId: auth.user.id,
-          roleScope: "STUDENT",
-          title: trimmedMessage.slice(0, 80),
-          persona: validPersona,
-          contextType: pageContext?.entityType || "global",
-          contextId: pageContext?.entityId || null,
-        },
-      });
-    }
+    const activeConversationId = convRes.conversationId;
 
     const recentMessages = await prisma.aiMessage.findMany({
-      where: { conversationId: conversation.id },
+      where: { conversationId: activeConversationId },
       orderBy: { createdAt: "desc" },
       take: 10,
       select: { sender: true, content: true },
@@ -421,7 +445,7 @@ Quy tắc:
 
     await prisma.aiMessage.create({
       data: {
-        conversationId: conversation.id,
+        conversationId: activeConversationId,
         sender: "user",
         content: trimmedMessage,
         pageContextJson: pageContext ? JSON.stringify(pageContext) : null,
@@ -432,17 +456,12 @@ Quy tắc:
       trimmedMessage,
       previousInteractionId,
       validPersona,
-      {
-        history,
-        actor,
-        pageContext,
-        enableTools: mode === "chat",
-      }
+      { history, actor, pageContext, enableTools: mode === "chat" }
     );
 
     await prisma.aiMessage.create({
       data: {
-        conversationId: conversation.id,
+        conversationId: activeConversationId,
         sender: "ai",
         content: result.replyText,
         actionsJson: JSON.stringify(result.actions ?? []),
@@ -451,17 +470,14 @@ Quy tắc:
     });
 
     await prisma.aiConversation.update({
-      where: { id: conversation.id },
-      data: {
-        persona: validPersona,
-        updatedAt: new Date(),
-      },
+      where: { id: activeConversationId },
+      data: { persona: validPersona, updatedAt: new Date() },
     });
 
     return NextResponse.json({
       ok: true,
       mode,
-      conversationId: conversation.id,
+      conversationId: activeConversationId,
       replyText: result.replyText,
       actions: result.actions,
       toolsUsed: result.toolsUsed,
@@ -470,7 +486,7 @@ Quy tắc:
   } catch (error) {
     void captureServerException(error, { route: "POST /api/student/ai-tutor" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi Gia sư AI: " + (error as Error).message },
+      { ok: false, error: "Không thể xử lý yêu cầu Gia sư AI lúc này. Vui lòng thử lại sau." },
       { status: 500 }
     );
   }

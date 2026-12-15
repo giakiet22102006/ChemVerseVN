@@ -135,16 +135,32 @@ export async function computeClassroomMisconceptions(
 ): Promise<ClassroomMisconceptionStat[]> {
   const classroom = await prisma.classroom.findUnique({
     where: { id: classroomId },
-    include: {
+    select: {
+      id: true,
+      teacherId: true,
       members: {
         where: { status: "APPROVED" },
-        select: { studentId: true },
+        select: { studentId: true, joinedAt: true },
       },
       assignments: {
-        include: {
+        select: {
+          examId: true,
           exam: {
-            include: {
+            select: {
+              id: true,
+              code: true,
+              title: true,
+              createdById: true,
               questions: {
+                select: {
+                  orderIndex: true,
+                  partNumber: true,
+                  stem: true,
+                  correctOption: true,
+                  statementsJson: true,
+                  explanation: true,
+                  commonMisconception: true,
+                },
                 orderBy: [{ partNumber: "asc" }, { orderIndex: "asc" }],
               },
             },
@@ -158,6 +174,14 @@ export async function computeClassroomMisconceptions(
     return [];
   }
 
+  const memberJoinedAtMap = new Map<string, number>();
+  for (const m of classroom.members) {
+    memberJoinedAtMap.set(m.studentId, m.joinedAt.getTime());
+  }
+  const assignmentByExamId = new Map(
+    classroom.assignments.map((a) => [a.examId, a])
+  );
+
   const studentIds = classroom.members.map((m) => m.studentId);
   const examIds = classroom.assignments.map((a) => a.examId);
 
@@ -166,16 +190,33 @@ export async function computeClassroomMisconceptions(
       userId: { in: studentIds },
       examId: { in: examIds },
     },
+    select: {
+      id: true,
+      userId: true,
+      examId: true,
+      answersJson: true,
+      submittedAt: true,
+    },
     orderBy: { submittedAt: "desc" },
+    take: 2000,
   });
 
   if (submissions.length === 0) {
     return [];
   }
 
-  // Khử trùng lặp: mỗi học sinh chỉ lấy bài nộp mới nhất cho từng đề thi của lớp
+  // Khử trùng lặp & cô lập theo thời điểm học sinh tham gia lớp (hoặc đề do GV tạo)
   const latestSubmissionsMap = new Map<string, (typeof submissions)[0]>();
   for (const sub of submissions) {
+    const asg = assignmentByExamId.get(sub.examId);
+    if (!asg) continue;
+
+    const isTeacherOwnedExam = asg.exam.createdById === classroom.teacherId;
+    const joinedAtMs = memberJoinedAtMap.get(sub.userId) ?? Number.MAX_SAFE_INTEGER;
+    if (!isTeacherOwnedExam && sub.submittedAt.getTime() < joinedAtMs) {
+      continue;
+    }
+
     const compositeKey = `${sub.userId}::${sub.examId}`;
     if (!latestSubmissionsMap.has(compositeKey)) {
       latestSubmissionsMap.set(compositeKey, sub);
@@ -184,7 +225,7 @@ export async function computeClassroomMisconceptions(
 
   const statsMap = new Map<string, ClassroomMisconceptionStat>();
   for (const sub of latestSubmissionsMap.values()) {
-    const asg = classroom.assignments.find((a) => a.examId === sub.examId);
+    const asg = assignmentByExamId.get(sub.examId);
     if (!asg) continue;
 
     const parsedAnswers = parseJsonSafe<ParsedAnswersPayload>(sub.answersJson, {});

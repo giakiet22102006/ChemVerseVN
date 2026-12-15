@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
+import { captureServerException } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 
@@ -45,9 +46,9 @@ export async function GET(req: NextRequest) {
       topics,
     });
   } catch (error: unknown) {
-    const errMsg = error instanceof Error ? error.message : String(error);
+    void captureServerException(error, { route: "GET /api/student/lessons" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi tải danh sách bài học: " + errMsg },
+      { ok: false, error: "Không thể tải danh sách bài học." },
       { status: 500 }
     );
   }

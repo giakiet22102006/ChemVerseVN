@@ -14,7 +14,7 @@ export async function fetchDbTopicGroundingContext(
     const dbTopic = await prisma.topic.findFirst({
       where: {
         grade,
-        title: { contains: normalizedTopic },
+        title: { contains: normalizedTopic, mode: "insensitive" },
       },
       include: {
         lessons: {
@@ -60,7 +60,7 @@ export async function saveExamToPrismaDatabase(data: {
     ? await prisma.topic.findFirst({
         where: {
           grade: data.grade,
-          title: { contains: firstTopicTitle },
+          title: { contains: firstTopicTitle, mode: "insensitive" },
         },
       })
     : null;
@@ -68,7 +68,7 @@ export async function saveExamToPrismaDatabase(data: {
   if (!matchedTopic && firstTopicTitle) {
     matchedTopic = await prisma.topic.findFirst({
       where: {
-        title: { contains: firstTopicTitle },
+        title: { contains: firstTopicTitle, mode: "insensitive" },
       },
     });
   }

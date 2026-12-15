@@ -60,10 +60,9 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (err: unknown) {
-    const errMsg = err instanceof Error ? err.message : String(err);
     void captureServerException(err, { route: "GET /api/teacher/my-exams" });
     return NextResponse.json(
-      { ok: false, error: "Không thể tải danh sách đề thi: " + errMsg },
+      { ok: false, error: "Không thể tải danh sách đề thi." },
       { status: 500 }
     );
   }
@@ -150,10 +149,9 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (err: unknown) {
-    const errMsg = err instanceof Error ? err.message : "Không xác định";
     void captureServerException(err, { route: "POST /api/teacher/my-exams" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi khi khởi tạo đề thi mới: " + errMsg },
+      { ok: false, error: "Lỗi khi khởi tạo đề thi mới." },
       { status: 500 }
     );
   }
@@ -207,10 +205,9 @@ export async function DELETE(req: NextRequest) {
       message: "Đã xóa đề thi thành công.",
     });
   } catch (err: unknown) {
-    const errMsg = err instanceof Error ? err.message : String(err);
     void captureServerException(err, { route: "DELETE /api/teacher/my-exams" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi khi xóa đề thi: " + errMsg },
+      { ok: false, error: "Lỗi khi xóa đề thi." },
       { status: 500 }
     );
   }
@@ -284,10 +281,9 @@ export async function PATCH(req: NextRequest) {
       },
     });
   } catch (err: unknown) {
-    const errMsg = err instanceof Error ? err.message : String(err);
     void captureServerException(err, { route: "PATCH /api/teacher/my-exams" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi cập nhật đề thi: " + errMsg },
+      { ok: false, error: "Lỗi cập nhật đề thi." },
       { status: 500 }
     );
   }

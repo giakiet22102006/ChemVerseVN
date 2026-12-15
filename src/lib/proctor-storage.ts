@@ -4,6 +4,8 @@
  * local-dev inline fallback so live student exam heartbeats never stall or bloat Neon DB.
  */
 
+import { logStructuredEvent } from "./observability";
+
 export const MAX_SNAPSHOT_BYTES = 200 * 1024; // 200 KB hard ceiling
 export const MAX_INLINE_FALLBACK_BYTES = 80 * 1024; // 80 KB fallback cap when Blob is unavailable
 
@@ -44,7 +46,16 @@ function sanitizePathSegment(segment: string, fallback: string): string {
   return encodeURIComponent(cleaned);
 }
 
-function validateHttpsBlobUrl(candidate: string): string | null {
+function isAllowedVercelBlobHost(hostname: string): boolean {
+  const lower = hostname.toLowerCase();
+  return (
+    lower === "blob.vercel-storage.com" ||
+    lower.endsWith(".public.blob.vercel-storage.com") ||
+    lower.endsWith(".blob.vercel-storage.com")
+  );
+}
+
+export function validateHttpsBlobUrl(candidate: string): string | null {
   if (candidate.length > 2048 || /[<>"'\s]/.test(candidate)) {
     return null;
   }
@@ -52,7 +63,7 @@ function validateHttpsBlobUrl(candidate: string): string | null {
     const parsed = new URL(candidate);
     if (parsed.protocol !== "https:") return null;
     if (parsed.username || parsed.password) return null;
-    if (!parsed.hostname || !parsed.hostname.includes(".")) return null;
+    if (!parsed.hostname || !isAllowedVercelBlobHost(parsed.hostname)) return null;
     return parsed.toString();
   } catch {
     return null;
@@ -85,6 +96,50 @@ function computeValidatedBase64Bytes(base64Payload: string): number | null {
   return decodedBytes > 0 ? decodedBytes : null;
 }
 
+async function uploadSnapshotToVercelBlob(params: {
+  blobToken: string;
+  classroomId: string;
+  studentId: string;
+  ext: string;
+  binaryBuffer: Buffer;
+}): Promise<string | null> {
+  const { blobToken, classroomId, studentId, ext, binaryBuffer } = params;
+  const safeClassroom = sanitizePathSegment(classroomId || "", "classroom");
+  const safeStudent = sanitizePathSegment(studentId || "", "student");
+  const targetUrl = `${BLOB_API_BASE_URL}/proctoring/${safeClassroom}/${safeStudent}.${ext}`;
+
+  try {
+    const response = await fetch(targetUrl, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${blobToken}`,
+        "x-api-version": "7",
+        "x-content-type": `image/${ext}`,
+        "x-add-random-suffix": "1",
+        "x-cache-control-max-age": "60",
+      },
+      body: new Uint8Array(binaryBuffer),
+      signal: AbortSignal.timeout(BLOB_UPLOAD_TIMEOUT_MS),
+    });
+
+    if (!response.ok) {
+      logStructuredEvent("warn", "proctor_snapshot_blob_upload_non_2xx", {
+        status: response.status,
+      });
+      return null;
+    }
+
+    const json = (await response.json()) as { url?: unknown };
+    return typeof json?.url === "string" ? validateHttpsBlobUrl(json.url) : null;
+  } catch (err) {
+    // Fail-open to bounded inline fallback or graceful drop so student's exam heartbeat succeeds
+    logStructuredEvent("warn", "proctor_snapshot_blob_upload_failed", {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return null;
+  }
+}
+
 export async function storeProctorSnapshot(
   input: StoreProctorSnapshotInput
 ): Promise<StoreProctorSnapshotResult> {
@@ -99,7 +154,7 @@ export async function storeProctorSnapshot(
     return { ok: false, reason: "EMPTY_SNAPSHOT_PAYLOAD" };
   }
 
-  // Allow already-uploaded HTTPS Blob URLs to pass through safely
+  // Only allow already-uploaded HTTPS URLs from allowlisted Vercel Blob hosts
   if (trimmed.startsWith("https://")) {
     const validHttpsUrl = validateHttpsBlobUrl(trimmed);
     if (!validHttpsUrl) {
@@ -147,40 +202,20 @@ export async function storeProctorSnapshot(
   const blobToken = process.env.BLOB_READ_WRITE_TOKEN?.trim();
 
   if (blobToken) {
-    const safeClassroom = sanitizePathSegment(classroomId || "", "classroom");
-    const safeStudent = sanitizePathSegment(studentId || "", "student");
-    const targetUrl = `${BLOB_API_BASE_URL}/proctoring/${safeClassroom}/${safeStudent}.${ext}`;
-
-    try {
-      const response = await fetch(targetUrl, {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${blobToken}`,
-          "x-api-version": "7",
-          "x-content-type": `image/${ext}`,
-          "x-add-random-suffix": "0",
-          "x-cache-control-max-age": "60",
-        },
-        body: new Uint8Array(binaryBuffer),
-        signal: AbortSignal.timeout(BLOB_UPLOAD_TIMEOUT_MS),
-      });
-
-      if (response.ok) {
-        const json = (await response.json()) as { url?: unknown };
-        if (typeof json?.url === "string") {
-          const uploadedUrl = validateHttpsBlobUrl(json.url);
-          if (uploadedUrl) {
-            return {
-              ok: true,
-              url: uploadedUrl,
-              storage: "vercel-blob",
-              byteLength,
-            };
-          }
-        }
-      }
-    } catch {
-      // Fail-open to bounded inline fallback or graceful drop so student's exam heartbeat succeeds
+    const uploadedUrl = await uploadSnapshotToVercelBlob({
+      blobToken,
+      classroomId,
+      studentId,
+      ext,
+      binaryBuffer,
+    });
+    if (uploadedUrl) {
+      return {
+        ok: true,
+        url: uploadedUrl,
+        storage: "vercel-blob",
+        byteLength,
+      };
     }
   }
 

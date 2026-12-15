@@ -43,6 +43,27 @@ function isStatementCorrectForLevel(level: StudentLevel, isTrue: boolean): boole
   return isTrue ? Math.random() < 0.65 : Math.random() < 0.35;
 }
 
+function simulatePart2Question(
+  statementsJson: string,
+  level: StudentLevel
+): { answers: Record<string, boolean>; score: number } {
+  let stmts: SimulatedStatement[] = [];
+  try {
+    stmts = JSON.parse(statementsJson) as SimulatedStatement[];
+  } catch {
+    stmts = [];
+  }
+
+  const answers: Record<string, boolean> = {};
+  let subsRight = 0;
+  for (const st of stmts) {
+    const isRight = isStatementCorrectForLevel(level, st.isTrue);
+    answers[st.key] = isRight ? st.isTrue : !st.isTrue;
+    if (isRight) subsRight++;
+  }
+  return { answers, score: PART2_PROGRESSIVE_SCORE[subsRight] ?? 0 };
+}
+
 function simulateAnswersForExam(
   questions: SimulatedQuestionInput[],
   level: StudentLevel
@@ -71,31 +92,20 @@ function simulateAnswersForExam(
     }
 
     if (q.partNumber === 2 && q.statementsJson) {
-      let stmts: SimulatedStatement[] = [];
-      try {
-        stmts = JSON.parse(q.statementsJson) as SimulatedStatement[];
-      } catch {
-        stmts = [];
-      }
-
-      p2Answers[qNum] = {};
-      let subsRightInThisQ = 0;
-      for (const st of stmts) {
-        const isRight = isStatementCorrectForLevel(level, st.isTrue);
-        p2Answers[qNum][st.key] = isRight ? st.isTrue : !st.isTrue;
-        if (isRight) subsRightInThisQ++;
-      }
-      p2TotalScore += PART2_PROGRESSIVE_SCORE[subsRightInThisQ] ?? 0;
+      const res = simulatePart2Question(q.statementsJson, level);
+      p2Answers[qNum] = res.answers;
+      p2TotalScore += res.score;
       continue;
     }
 
     if (q.partNumber === 3) {
       const correctProb = level === "HIGH" ? 0.8 : level === "MEDIUM" ? 0.5 : 0.25;
+      const baseVal = q.shortAnswerValue ?? 10;
       if (Math.random() < correctProb) {
-        p3Answers[qNum] = String(q.shortAnswerValue ?? 10);
+        p3Answers[qNum] = String(baseVal);
         p3Correct++;
       } else {
-        const val = (q.shortAnswerValue ?? 10) * (Math.random() > 0.5 ? 0.8 : 1.25);
+        const val = baseVal * (Math.random() > 0.5 ? 0.8 : 1.25);
         p3Answers[qNum] = String(Math.round(val * 10) / 10);
       }
     }

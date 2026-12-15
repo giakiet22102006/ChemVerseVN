@@ -171,10 +171,9 @@ export async function GET(req: NextRequest) {
       classrooms: enrichedClassrooms,
     });
   } catch (error: unknown) {
-    const errMsg = error instanceof Error ? error.message : String(error);
     void captureServerException(error, { route: "GET /api/classrooms" });
     return NextResponse.json(
-      { ok: false, error: "Không thể tải danh sách lớp học: " + errMsg },
+      { ok: false, error: "Không thể tải danh sách lớp học." },
       { status: 500 }
     );
   }
@@ -315,10 +314,9 @@ export async function POST(req: NextRequest) {
       message: `Đã tạo lớp học "${classroom.name}" với mã lớp ${classroom.classCode}.`,
     });
   } catch (error: unknown) {
-    const errMsg = error instanceof Error ? error.message : String(error);
     void captureServerException(error, { route: "POST /api/classrooms" });
     return NextResponse.json(
-      { ok: false, error: "Không thể tạo lớp học: " + errMsg },
+      { ok: false, error: "Không thể tạo lớp học." },
       { status: 500 }
     );
   }

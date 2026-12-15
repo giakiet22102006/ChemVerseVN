@@ -117,7 +117,7 @@ test("Phase 2 — Proctoring Snapshot Storage (src/lib/proctor-storage.ts)", asy
     assert.equal(headers.Authorization, "Bearer vercel_blob_rw_test_token_123");
     assert.equal(headers["x-api-version"], "7");
     assert.equal(headers["x-content-type"], "image/webp");
-    assert.equal(headers["x-add-random-suffix"], "0");
+    assert.equal(headers["x-add-random-suffix"], "1");
     assert.equal(headers["x-cache-control-max-age"], "60");
     assert.ok(capturedInit?.body instanceof Uint8Array);
     assert.equal((capturedInit?.body as Uint8Array).byteLength, 120 * 1024);

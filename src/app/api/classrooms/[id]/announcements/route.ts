@@ -109,10 +109,9 @@ export async function GET(
       }),
     });
   } catch (error: unknown) {
-    const errMsg = error instanceof Error ? error.message : String(error);
     void captureServerException(error, { route: "GET /api/classrooms/[id]/announcements" });
     return NextResponse.json(
-      { ok: false, error: "Không thể tải bảng tin lớp học: " + errMsg },
+      { ok: false, error: "Không thể tải bảng tin lớp học." },
       { status: 500 }
     );
   }
@@ -196,10 +195,9 @@ export async function POST(
       message: "Đã đăng thông báo mới lên bảng tin lớp học.",
     });
   } catch (error: unknown) {
-    const errMsg = error instanceof Error ? error.message : String(error);
     void captureServerException(error, { route: "POST /api/classrooms/[id]/announcements" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi khi đăng thông báo: " + errMsg },
+      { ok: false, error: "Lỗi khi đăng thông báo." },
       { status: 500 }
     );
   }
@@ -270,10 +268,9 @@ export async function DELETE(
       message: "Đã xóa thông báo khỏi bảng tin lớp học.",
     });
   } catch (error: unknown) {
-    const errMsg = error instanceof Error ? error.message : String(error);
     void captureServerException(error, { route: "DELETE /api/classrooms/[id]/announcements" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi khi xóa thông báo: " + errMsg },
+      { ok: false, error: "Lỗi khi xóa thông báo." },
       { status: 500 }
     );
   }

@@ -60,7 +60,7 @@ export async function GET(
   } catch (error: unknown) {
     void captureServerException(error, { route: "GET /api/teacher/exams/[id]" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi tải chi tiết đề thi: " + getErrorMessage(error) },
+      { ok: false, error: "Lỗi tải chi tiết đề thi." },
       { status: 500 }
     );
   }
@@ -163,7 +163,7 @@ export async function PATCH(
   } catch (error: unknown) {
     void captureServerException(error, { route: "PATCH /api/teacher/exams/[id]" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi cập nhật đề thi: " + getErrorMessage(error) },
+      { ok: false, error: "Lỗi cập nhật đề thi." },
       { status: 500 }
     );
   }
@@ -223,7 +223,7 @@ export async function POST(
   } catch (error: unknown) {
     void captureServerException(error, { route: "POST /api/teacher/exams/[id]" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi thêm câu hỏi vào đề thi: " + getErrorMessage(error) },
+      { ok: false, error: "Lỗi thêm câu hỏi vào đề thi." },
       { status: 500 }
     );
   }
@@ -274,7 +274,7 @@ export async function DELETE(
   } catch (error: unknown) {
     void captureServerException(error, { route: "DELETE /api/teacher/exams/[id]" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi xóa câu hỏi: " + getErrorMessage(error) },
+      { ok: false, error: "Lỗi xóa câu hỏi." },
       { status: 500 }
     );
   }

@@ -199,15 +199,43 @@ export async function handleGetReviewedExamQuestion(
     where: {
       OR: [{ id: examIdOrCode }, { code: examIdOrCode }],
     },
-    select: { id: true, code: true, title: true },
+    select: { id: true, code: true, title: true, isPublished: true, createdById: true },
   });
 
   if (!exam) {
     return { error: "EXAM_NOT_FOUND" };
   }
 
+  // BẢO MẬT CHỐNG IDOR ĐỀ NHÁP: Giáo viên chỉ được xem đáp án đề đã xuất bản hoặc do chính mình tạo
+  if (actor.role === "TEACHER" && !exam.isPublished && exam.createdById !== actor.id) {
+    return {
+      blocked: true,
+      reason: "Bạn không có quyền truy cập đề thi nháp của giáo viên khác.",
+    };
+  }
+
   // BẢO MẬT ANTI-CHEAT TUYỆT ĐỐI: Phải có ExamSubmission của chính actor.id
   if (actor.role === "STUDENT") {
+    if (!exam.isPublished) {
+      const assigned = await prisma.classroomAssignment.findFirst({
+        where: {
+          examId: exam.id,
+          classroom: {
+            members: {
+              some: { studentId: actor.id, status: "APPROVED" },
+            },
+          },
+        },
+        select: { id: true },
+      });
+      if (!assigned) {
+        return {
+          blocked: true,
+          reason: "Đề thi chưa được xuất bản hoặc chưa được giao cho lớp của bạn.",
+        };
+      }
+    }
+
     const submission = await prisma.examSubmission.findFirst({
       where: {
         examId: exam.id,

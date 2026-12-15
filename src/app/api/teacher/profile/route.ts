@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     void captureServerException(error, { route: "GET /api/teacher/profile" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi tải hồ sơ giáo viên: " + (error as Error).message },
+      { ok: false, error: "Lỗi tải hồ sơ giáo viên." },
       { status: 500 }
     );
   }
@@ -156,8 +156,8 @@ export async function PATCH(req: NextRequest) {
   } catch (error) {
     void captureServerException(error, { route: "PATCH /api/teacher/profile" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi cập nhật hồ sơ: " + (error as Error).message },
-      { status: 400 }
+      { ok: false, error: "Lỗi cập nhật hồ sơ giáo viên." },
+      { status: 500 }
     );
   }
 }

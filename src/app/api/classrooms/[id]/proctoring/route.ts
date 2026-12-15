@@ -20,8 +20,275 @@ interface ProctorViolationEvent {
   [key: string]: unknown;
 }
 
+interface ProctorPostBody {
+  assignmentId?: string;
+  examId?: string;
+  currentQuestion?: number | string;
+  totalQuestions?: number | string;
+  timeLeftSeconds?: number | string;
+  violationsCount?: number | string;
+  integrityScore?: number | string;
+  cameraActive?: boolean;
+  snapshotBase64?: unknown;
+  violationType?: string;
+  violationDetail?: string;
+  violationDetails?: string;
+  eventType?: string;
+  status?: string;
+}
+
 function getErrorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
+}
+
+async function resolveClassroomForProctoring(classroomId: string) {
+  return prisma.classroom.findFirst({
+    where: {
+      OR: [{ id: classroomId }, { classCode: classroomId.toUpperCase() }],
+    },
+    select: { id: true, teacherId: true },
+  });
+}
+
+function parseEventsLog(rawJson: string | null | undefined, sessionId: string): ProctorViolationEvent[] {
+  try {
+    const parsed: unknown = JSON.parse(rawJson || "[]");
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as ProctorViolationEvent[]).map((ev) => ({
+      ...ev,
+      detail: ev.detail || ev.details || "Vi phạm quy chế phòng thi",
+      details: ev.details || ev.detail || "Vi phạm quy chế phòng thi",
+    }));
+  } catch (parseErr) {
+    logStructuredEvent("warn", "proctoring_events_log_parse_failed", {
+      sessionId,
+      error: getErrorMessage(parseErr),
+    });
+    return [];
+  }
+}
+
+function parseBoundedInt(raw: unknown, fallback: number, min: number): number {
+  const n = Number(raw);
+  return Number.isFinite(n) ? Math.max(min, Math.round(n)) : fallback;
+}
+
+async function authorizePostActor(
+  classroom: { id: string; teacherId: string },
+  user: { id: string; role: string }
+): Promise<NextResponse | null> {
+  if (user.role === "TEACHER" && classroom.teacherId !== user.id) {
+    return NextResponse.json(
+      { ok: false, error: "Bạn chỉ có quyền thao tác phòng thi của lớp do mình phụ trách." },
+      { status: 403 }
+    );
+  }
+
+  if (user.role === "STUDENT") {
+    const membership = await prisma.classroomMember.findUnique({
+      where: {
+        classroomId_studentId: {
+          classroomId: classroom.id,
+          studentId: user.id,
+        },
+      },
+      select: { status: true },
+    });
+
+    if (!membership || membership.status !== "APPROVED") {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "CLASSROOM_NOT_APPROVED",
+          error: "Bạn chưa được giáo viên duyệt tham gia lớp học này.",
+        },
+        { status: 403 }
+      );
+    }
+  }
+
+  return null;
+}
+
+async function handleSnapshotUpload(params: {
+  snapshotBase64: unknown;
+  classroomId: string;
+  studentId: string;
+}): Promise<
+  | { ok: true; storedUrl: string | null; snapshotStorage: ProctorSnapshotStorageKind | null }
+  | { ok: false; response: NextResponse }
+> {
+  const { snapshotBase64, classroomId, studentId } = params;
+  if (snapshotBase64 === undefined || snapshotBase64 === null || snapshotBase64 === "") {
+    return { ok: true, storedUrl: null, snapshotStorage: null };
+  }
+
+  if (typeof snapshotBase64 !== "string") {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { ok: false, error: "Định dạng ảnh giám sát không hợp lệ." },
+        { status: 400 }
+      ),
+    };
+  }
+
+  const snapshotResult = await storeProctorSnapshot({
+    snapshotBase64,
+    classroomId,
+    studentId,
+  });
+
+  if (!snapshotResult.ok) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          ok: false,
+          code: snapshotResult.reason,
+          error: "Ảnh giám sát không hợp lệ hoặc vượt quá giới hạn dung lượng (tối đa 200KB).",
+        },
+        { status: 400 }
+      ),
+    };
+  }
+
+  return {
+    ok: true,
+    storedUrl: snapshotResult.url,
+    snapshotStorage: snapshotResult.storage,
+  };
+}
+
+export function computeNextProctorState(params: {
+  existing: {
+    status: string;
+    teacherAction: string | null;
+    examId: string;
+    violationsCount: number;
+    integrityScore: number;
+  } | null;
+  incomingStatus: string;
+  incomingExamId: string | undefined;
+  eventType: string | undefined;
+  parsedViolations: number;
+  parsedIntegrity: number;
+}): {
+  status: string;
+  isDisqualifiedLocked: boolean;
+  shouldClearTeacherAction: boolean;
+  isDifferentExam: boolean;
+  violationsCount: number;
+  integrityScore: number;
+} {
+  const { existing, incomingStatus, incomingExamId, eventType, parsedViolations, parsedIntegrity } =
+    params;
+
+  if (!existing) {
+    return {
+      status: incomingStatus,
+      isDisqualifiedLocked: false,
+      shouldClearTeacherAction: false,
+      isDifferentExam: false,
+      violationsCount: parsedViolations,
+      integrityScore: parsedIntegrity,
+    };
+  }
+
+  const isDifferentExam = Boolean(incomingExamId && existing.examId && existing.examId !== incomingExamId);
+  const isSessionStart =
+    eventType === "SESSION_START" || (existing.status === "SUBMITTED" && incomingStatus === "ACTIVE");
+
+  // P1 Anti-Cheat: Không bao giờ cho phép SESSION_START xóa trạng thái DISQUALIFIED hoặc FORCE_SUBMIT
+  const isDisqualifiedLocked =
+    existing.status === "DISQUALIFIED" || existing.teacherAction === "FORCE_SUBMIT";
+
+  const status = isDisqualifiedLocked ? "DISQUALIFIED" : incomingStatus;
+  const shouldClearTeacherAction = isSessionStart && !isDisqualifiedLocked;
+
+  const violationsCount = isDifferentExam
+    ? parsedViolations
+    : Math.max(existing.violationsCount, parsedViolations);
+  const integrityScore = isDifferentExam
+    ? parsedIntegrity
+    : Math.min(existing.integrityScore, parsedIntegrity);
+
+  return {
+    status,
+    isDisqualifiedLocked,
+    shouldClearTeacherAction,
+    isDifferentExam,
+    violationsCount,
+    integrityScore,
+  };
+}
+
+function buildUpdatedEventsLog(params: {
+  existing: { id: string; eventsLogJson: string; examId: string } | null;
+  isDifferentExam: boolean;
+  isSessionStart: boolean;
+  violationType: string | undefined;
+  violationDetail: string | undefined;
+  violationDetails: string | undefined;
+  snapshotStorage: ProctorSnapshotStorageKind | null;
+  storedUrl: string | null;
+}): ProctorViolationEvent[] {
+  const {
+    existing,
+    isDifferentExam,
+    isSessionStart,
+    violationType,
+    violationDetail,
+    violationDetails,
+    snapshotStorage,
+    storedUrl,
+  } = params;
+
+  let eventsLog: ProctorViolationEvent[] =
+    existing && !(isSessionStart && isDifferentExam)
+      ? parseEventsLog(existing.eventsLogJson, existing.id)
+      : [];
+
+  if (violationType) {
+    const detailText = violationDetail || violationDetails || "Vi phạm quy chế phòng thi";
+    eventsLog.unshift({
+      type: violationType,
+      detail: detailText,
+      details: detailText,
+      timestamp: new Date().toISOString(),
+      snapshot: snapshotStorage === "vercel-blob" ? storedUrl : null,
+      hasSnapshot: Boolean(storedUrl),
+    });
+    eventsLog = eventsLog.slice(0, 20);
+  }
+
+  return eventsLog;
+}
+
+function buildProctorUpdatePayload(params: {
+  existing: { id: string; examId: string };
+  body: ProctorPostBody;
+  commonFields: {
+    currentQuestion: number;
+    totalQuestions: number;
+    timeLeftSeconds: number;
+    violationsCount: number;
+    integrityScore: number;
+    cameraActive: boolean;
+    status: string;
+    eventsLogJson: string;
+  };
+  shouldClearTeacherAction: boolean;
+  storedUrl: string | null;
+}) {
+  const { existing, body, commonFields, shouldClearTeacherAction, storedUrl } = params;
+  return {
+    ...commonFields,
+    examId: body.examId || existing.examId,
+    ...(body.assignmentId ? { assignmentId: body.assignmentId } : {}),
+    ...(shouldClearTeacherAction ? { teacherAction: null, teacherMessage: null } : {}),
+    ...(storedUrl ? { latestSnapshot: storedUrl } : {}),
+  };
 }
 
 // 1. GET: Giáo viên lấy danh sách giám sát phòng thi thời gian thực
@@ -37,18 +304,9 @@ export async function GET(
   const { id: classroomId } = await params;
 
   try {
-    const classroom = await prisma.classroom.findFirst({
-      where: {
-        OR: [{ id: classroomId }, { classCode: classroomId.toUpperCase() }],
-      },
-      select: { id: true, teacherId: true },
-    });
-
+    const classroom = await resolveClassroomForProctoring(classroomId);
     if (!classroom) {
-      return NextResponse.json(
-        { ok: false, error: "Không tìm thấy lớp học." },
-        { status: 404 }
-      );
+      return NextResponse.json({ ok: false, error: "Không tìm thấy lớp học." }, { status: 404 });
     }
 
     if (auth.user.role === "TEACHER" && classroom.teacherId !== auth.user.id) {
@@ -58,7 +316,6 @@ export async function GET(
       );
     }
 
-    // 1. Tự động chuyển các phiên không còn nhịp tim (>35 giây) sang trạng thái OFFLINE (ngắt camera)
     const offlineThreshold = new Date(Date.now() - 35 * 1000);
     await prisma.liveProctorSession
       .updateMany({
@@ -67,10 +324,7 @@ export async function GET(
           status: "ACTIVE",
           updatedAt: { lt: offlineThreshold },
         },
-        data: {
-          status: "OFFLINE",
-          cameraActive: false,
-        },
+        data: { status: "OFFLINE", cameraActive: false },
       })
       .catch((e) =>
         logStructuredEvent("error", "proctoring_offline_session_update_failed", {
@@ -78,21 +332,15 @@ export async function GET(
         })
       );
 
-    // 2. Lấy các phiên giám sát trong vòng 2 giờ gần nhất
     const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
-
     const rawSessions = await prisma.liveProctorSession.findMany({
-      where: {
-        classroomId: classroom.id,
-        updatedAt: { gte: twoHoursAgo },
-      },
+      where: { classroomId: classroom.id, updatedAt: { gte: twoHoursAgo } },
       orderBy: { updatedAt: "desc" },
+      take: 300,
     });
 
-    // Gom nhóm và khử trùng lặp theo studentId: mỗi học sinh duy nhất 1 thẻ camera mới nhất
     const studentMap = new Map<string, (typeof rawSessions)[0]>();
     const redundantIds: string[] = [];
-
     for (const s of rawSessions) {
       if (!studentMap.has(s.studentId)) {
         studentMap.set(s.studentId, s);
@@ -101,7 +349,6 @@ export async function GET(
       }
     }
 
-    // Tự động dọn dẹp các phiên trùng lặp trong DB ở nền (background cleanup)
     if (redundantIds.length > 0) {
       prisma.liveProctorSession
         .deleteMany({ where: { id: { in: redundantIds } } })
@@ -113,51 +360,31 @@ export async function GET(
     }
 
     const sessions = Array.from(studentMap.values());
-
     return NextResponse.json({
       ok: true,
-      sessions: sessions.map((s) => {
-        let parsedEvents: ProctorViolationEvent[] = [];
-        try {
-          const rawEvents: unknown = JSON.parse(s.eventsLogJson || "[]");
-          if (Array.isArray(rawEvents)) {
-            parsedEvents = rawEvents.map((ev: ProctorViolationEvent) => ({
-              ...ev,
-              detail: ev.detail || ev.details || "Vi phạm quy chế phòng thi",
-              details: ev.details || ev.detail || "Vi phạm quy chế phòng thi",
-            }));
-          }
-        } catch (parseErr) {
-          logStructuredEvent("warn", "proctoring_events_log_parse_failed", {
-            sessionId: s.id,
-            error: getErrorMessage(parseErr),
-          });
-        }
-
-        return {
-          id: s.id,
-          studentId: s.studentId,
-          studentName: s.studentName,
-          studentEmail: s.studentEmail,
-          status: s.status,
-          currentQuestion: s.currentQuestion,
-          totalQuestions: s.totalQuestions,
-          timeLeftSeconds: s.timeLeftSeconds,
-          violationsCount: s.violationsCount,
-          integrityScore: s.integrityScore,
-          cameraActive: s.cameraActive,
-          latestSnapshot: s.latestSnapshot,
-          eventsLog: parsedEvents,
-          teacherAction: s.teacherAction,
-          teacherMessage: s.teacherMessage,
-          updatedAt: s.updatedAt,
-        };
-      }),
+      sessions: sessions.map((s) => ({
+        id: s.id,
+        studentId: s.studentId,
+        studentName: s.studentName,
+        studentEmail: s.studentEmail,
+        status: s.status,
+        currentQuestion: s.currentQuestion,
+        totalQuestions: s.totalQuestions,
+        timeLeftSeconds: s.timeLeftSeconds,
+        violationsCount: s.violationsCount,
+        integrityScore: s.integrityScore,
+        cameraActive: s.cameraActive,
+        latestSnapshot: s.latestSnapshot,
+        eventsLog: parseEventsLog(s.eventsLogJson, s.id),
+        teacherAction: s.teacherAction,
+        teacherMessage: s.teacherMessage,
+        updatedAt: s.updatedAt,
+      })),
     });
   } catch (err: unknown) {
     void captureServerException(err, { route: "GET /api/classrooms/[id]/proctoring" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi tải dữ liệu phòng giám sát: " + getErrorMessage(err) },
+      { ok: false, error: "Không thể tải dữ liệu phòng giám sát." },
       { status: 500 }
     );
   }
@@ -176,66 +403,20 @@ export async function POST(
   const { id: classroomId } = await params;
 
   try {
-    // Chuẩn hóa ID lớp học (hỗ trợ cả classCode và CUID)
-    const classroom = await prisma.classroom.findFirst({
-      where: {
-        OR: [{ id: classroomId }, { classCode: classroomId.toUpperCase() }],
-      },
-      select: { id: true, teacherId: true },
-    });
-
+    const classroom = await resolveClassroomForProctoring(classroomId);
     if (!classroom) {
-      return NextResponse.json(
-        { ok: false, error: "Không tìm thấy lớp học." },
-        { status: 404 }
-      );
+      return NextResponse.json({ ok: false, error: "Không tìm thấy lớp học." }, { status: 404 });
     }
 
-    const targetClassroomId = classroom.id;
-
-    // Xác minh học sinh đã được duyệt (APPROVED) vào lớp học trước khi gửi proctoring
-    if (auth.user.role === "STUDENT") {
-      const membership = await prisma.classroomMember.findUnique({
-        where: {
-          classroomId_studentId: {
-            classroomId: targetClassroomId,
-            studentId: auth.user.id,
-          },
-        },
-        select: { status: true },
-      });
-
-      if (!membership || membership.status !== "APPROVED") {
-        return NextResponse.json(
-          {
-            ok: false,
-            code: "CLASSROOM_NOT_APPROVED",
-            error: "Bạn chưa được giáo viên duyệt tham gia lớp học này.",
-          },
-          { status: 403 }
-        );
-      }
+    const authError = await authorizePostActor(classroom, auth.user);
+    if (authError) {
+      return authError;
     }
 
     const rawText = await req.text();
-    let body: {
-      assignmentId?: string;
-      examId?: string;
-      currentQuestion?: number | string;
-      totalQuestions?: number | string;
-      timeLeftSeconds?: number | string;
-      violationsCount?: number | string;
-      integrityScore?: number | string;
-      cameraActive?: boolean;
-      snapshotBase64?: unknown;
-      violationType?: string;
-      violationDetail?: string;
-      violationDetails?: string;
-      eventType?: string;
-      status?: string;
-    } = {};
+    let body: ProctorPostBody = {};
     try {
-      body = rawText ? JSON.parse(rawText) : {};
+      body = rawText ? (JSON.parse(rawText) as ProctorPostBody) : {};
     } catch {
       return NextResponse.json(
         { ok: false, error: "Dữ liệu giám sát không hợp lệ." },
@@ -243,216 +424,207 @@ export async function POST(
       );
     }
 
-    const {
-      assignmentId,
-      examId,
-      currentQuestion = 1,
-      totalQuestions = 28,
-      timeLeftSeconds = 3000,
-      violationsCount = 0,
-      integrityScore = 100,
-      cameraActive = false,
-      snapshotBase64,
-      violationType,
-      violationDetail,
-      violationDetails,
-      eventType,
-      status = "ACTIVE",
-    } = body;
-
+    const targetClassroomId = classroom.id;
     const studentId = auth.user.id;
-    const studentName = auth.user.fullName || "Học sinh";
-    const studentEmail = auth.user.email;
+    const incomingStatus = body.status || "ACTIVE";
 
-    // Nếu học sinh rời phòng thi (tab close / unmount) -> cập nhật OFFLINE, nhưng KHÔNG ghi đè SUBMITTED hoặc DISQUALIFIED
-    if (status === "OFFLINE" || status === "LEFT") {
+    if (incomingStatus === "OFFLINE" || incomingStatus === "LEFT") {
       await prisma.liveProctorSession.updateMany({
         where: {
           classroomId: targetClassroomId,
           studentId,
           status: { notIn: ["SUBMITTED", "DISQUALIFIED"] },
         },
-        data: {
-          status: "OFFLINE",
-          cameraActive: false,
-        },
+        data: { status: "OFFLINE", cameraActive: false },
       });
       return NextResponse.json({ ok: true, status: "OFFLINE" });
     }
 
-    let storedUrl: string | null = null;
-    let snapshotStorage: ProctorSnapshotStorageKind | null = null;
+    const uploadRes = await handleSnapshotUpload({
+      snapshotBase64: body.snapshotBase64,
+      classroomId: targetClassroomId,
+      studentId,
+    });
+    if (!uploadRes.ok) {
+      return uploadRes.response;
+    }
 
-    if (
-      snapshotBase64 !== undefined &&
-      snapshotBase64 !== null &&
-      snapshotBase64 !== ""
-    ) {
-      if (typeof snapshotBase64 !== "string") {
-        return NextResponse.json(
-          { ok: false, error: "Định dạng ảnh giám sát không hợp lệ." },
-          { status: 400 }
-        );
-      }
+    const { storedUrl, snapshotStorage } = uploadRes;
+    const parsedIntegrity = normalizeIntegrityScore(body.integrityScore ?? 100);
 
-      const snapshotResult = await storeProctorSnapshot({
-        snapshotBase64,
-        classroomId: targetClassroomId,
-        studentId,
+    const session = await prisma.$transaction(async (tx) => {
+      const existingSessions = await tx.liveProctorSession.findMany({
+        where: { classroomId: targetClassroomId, studentId },
+        orderBy: { updatedAt: "desc" },
       });
 
-      if (!snapshotResult.ok) {
-        return NextResponse.json(
-          {
-            ok: false,
-            code: snapshotResult.reason,
-            error:
-              "Ảnh giám sát không hợp lệ hoặc vượt quá giới hạn dung lượng (tối đa 200KB).",
-          },
-          { status: 400 }
-        );
+      const existing = existingSessions[0] || null;
+      if (existingSessions.length > 1) {
+        const extraIds = existingSessions.slice(1).map((s) => s.id);
+        await tx.liveProctorSession.deleteMany({ where: { id: { in: extraIds } } });
       }
 
-      storedUrl = snapshotResult.url;
-      snapshotStorage = snapshotResult.storage;
-    }
+      const nextMetrics = {
+        currentQuestion: parseBoundedInt(body.currentQuestion, existing?.currentQuestion || 1, 1),
+        totalQuestions: parseBoundedInt(body.totalQuestions, existing?.totalQuestions || 28, 1),
+        timeLeftSeconds: parseBoundedInt(body.timeLeftSeconds, existing?.timeLeftSeconds ?? 3000, 0),
+        violationsCount: parseBoundedInt(body.violationsCount, existing?.violationsCount ?? 0, 0),
+      };
 
-    // Tìm các phiên giám sát hiện tại của học sinh trong lớp học này
-    const existingSessions = await prisma.liveProctorSession.findMany({
-      where: {
-        classroomId: targetClassroomId,
-        studentId,
-      },
-      orderBy: { updatedAt: "desc" },
-    });
+      const nextState = computeNextProctorState({
+        existing,
+        incomingStatus,
+        incomingExamId: body.examId,
+        eventType: body.eventType,
+        parsedViolations: nextMetrics.violationsCount,
+        parsedIntegrity,
+      });
 
-    const existing = existingSessions[0] || null;
+      const isSessionStart =
+        body.eventType === "SESSION_START" ||
+        Boolean(existing && existing.status === "SUBMITTED" && incomingStatus === "ACTIVE");
 
-    // Dọn dẹp triệt để bất kỳ bản ghi trùng lặp nào trước đó của cùng một học sinh
-    if (existingSessions.length > 1) {
-      const extraIds = existingSessions.slice(1).map((s) => s.id);
-      await prisma.liveProctorSession
-        .deleteMany({
-          where: { id: { in: extraIds } },
-        })
-        .catch((e) =>
-          logStructuredEvent("error", "proctoring_duplicate_session_delete_failed", {
-            error: getErrorMessage(e),
-          })
-        );
-    }
+      const eventsLog = buildUpdatedEventsLog({
+        existing,
+        isDifferentExam: nextState.isDifferentExam,
+        isSessionStart,
+        violationType: body.violationType,
+        violationDetail: body.violationDetail,
+        violationDetails: body.violationDetails,
+        snapshotStorage,
+        storedUrl,
+      });
 
-    const isSessionStart =
-      eventType === "SESSION_START" ||
-      (existing &&
-        existing.status === "SUBMITTED" &&
-        status === "ACTIVE");
+      const commonFields = {
+        currentQuestion: nextMetrics.currentQuestion,
+        totalQuestions: nextMetrics.totalQuestions,
+        timeLeftSeconds: nextMetrics.timeLeftSeconds,
+        violationsCount: nextState.violationsCount,
+        integrityScore: nextState.integrityScore,
+        cameraActive: Boolean(body.cameraActive),
+        status: nextState.status,
+        eventsLogJson: JSON.stringify(eventsLog),
+      };
 
-    let eventsLog: ProctorViolationEvent[] = [];
-    if (existing && !(isSessionStart && existing.examId !== examId)) {
-      try {
-        const parsed: unknown = JSON.parse(existing.eventsLogJson || "[]");
-        if (Array.isArray(parsed)) eventsLog = parsed as ProctorViolationEvent[];
-      } catch (parseErr) {
-        logStructuredEvent("warn", "proctoring_existing_events_parse_failed", {
-          sessionId: existing.id,
-          error: getErrorMessage(parseErr),
+      if (existing) {
+        return tx.liveProctorSession.update({
+          where: { id: existing.id },
+          data: buildProctorUpdatePayload({
+            existing,
+            body,
+            commonFields,
+            shouldClearTeacherAction: nextState.shouldClearTeacherAction,
+            storedUrl,
+          }),
         });
       }
-    }
 
-    // Nếu có sự kiện vi phạm mới thì bổ sung vào nhật ký (lưu cả detail & details, KHÔNG lưu raw base64 cắt cụt)
-    if (violationType) {
-      const detailText =
-        violationDetail || violationDetails || "Vi phạm quy chế phòng thi";
-      eventsLog.unshift({
-        type: violationType,
-        detail: detailText,
-        details: detailText,
-        timestamp: new Date().toISOString(),
-        snapshot: snapshotStorage === "vercel-blob" ? storedUrl : null,
-        hasSnapshot: Boolean(storedUrl),
-      });
-      eventsLog = eventsLog.slice(0, 20);
-    }
-
-    const parsedCurrentQ = Number.isFinite(Number(currentQuestion))
-      ? Math.max(1, Math.round(Number(currentQuestion)))
-      : existing?.currentQuestion || 1;
-    const parsedTotalQ = Number.isFinite(Number(totalQuestions))
-      ? Math.max(1, Math.round(Number(totalQuestions)))
-      : existing?.totalQuestions || 28;
-    const parsedTimeLeft = Number.isFinite(Number(timeLeftSeconds))
-      ? Math.max(0, Math.round(Number(timeLeftSeconds)))
-      : existing?.timeLeftSeconds ?? 3000;
-    const parsedViolations = Number.isFinite(Number(violationsCount))
-      ? Math.max(0, Math.round(Number(violationsCount)))
-      : existing?.violationsCount ?? 0;
-    const parsedIntegrity = normalizeIntegrityScore(integrityScore);
-
-    let session;
-    if (existing) {
-      const shouldPreserveDisqualified =
-        !isSessionStart &&
-        existing.status === "DISQUALIFIED" &&
-        existing.teacherAction === "FORCE_SUBMIT";
-
-      session = await prisma.liveProctorSession.update({
-        where: { id: existing.id },
+      return tx.liveProctorSession.create({
         data: {
-          examId: examId || existing.examId,
-          ...(assignmentId ? { assignmentId } : {}),
-          currentQuestion: parsedCurrentQ,
-          totalQuestions: parsedTotalQ,
-          timeLeftSeconds: parsedTimeLeft,
-          violationsCount: parsedViolations,
-          integrityScore: parsedIntegrity,
-          cameraActive: Boolean(cameraActive),
-          status: shouldPreserveDisqualified ? "DISQUALIFIED" : status,
-          ...(isSessionStart
-            ? { teacherAction: null, teacherMessage: null }
-            : {}),
-          ...(storedUrl ? { latestSnapshot: storedUrl } : {}),
-          eventsLogJson: JSON.stringify(eventsLog),
-        },
-      });
-    } else {
-      session = await prisma.liveProctorSession.create({
-        data: {
+          ...commonFields,
           classroomId: targetClassroomId,
-          assignmentId: assignmentId || null,
-          examId: examId || "",
+          assignmentId: body.assignmentId || null,
+          examId: body.examId || "",
           studentId,
-          studentName,
-          studentEmail,
-          currentQuestion: parsedCurrentQ,
-          totalQuestions: parsedTotalQ,
-          timeLeftSeconds: parsedTimeLeft,
-          violationsCount: parsedViolations,
-          integrityScore: parsedIntegrity,
-          cameraActive: Boolean(cameraActive),
+          studentName: auth.user.fullName || "Học sinh",
+          studentEmail: auth.user.email,
           latestSnapshot: storedUrl,
-          eventsLogJson: JSON.stringify(eventsLog),
-          status,
           teacherAction: null,
           teacherMessage: null,
         },
       });
-    }
+    });
 
     return NextResponse.json({
       ok: true,
       sessionId: session.id,
+      status: session.status,
       teacherAction: session.teacherAction,
       teacherMessage: session.teacherMessage,
     });
   } catch (err: unknown) {
     void captureServerException(err, { route: "POST /api/classrooms/[id]/proctoring" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi ghi nhận giám sát: " + getErrorMessage(err) },
+      { ok: false, error: "Lỗi ghi nhận giám sát phòng thi." },
       { status: 500 }
     );
   }
+}
+
+async function handleStudentAckAction(params: {
+  classroomId: string;
+  studentId: string;
+  sessionId?: string;
+}): Promise<NextResponse> {
+  const { classroomId, studentId, sessionId } = params;
+  const targetSession = sessionId
+    ? await prisma.liveProctorSession.findUnique({ where: { id: sessionId } })
+    : await prisma.liveProctorSession.findFirst({
+        where: { classroomId, studentId },
+        orderBy: { updatedAt: "desc" },
+      });
+
+  if (!targetSession || targetSession.classroomId !== classroomId) {
+    return NextResponse.json(
+      { ok: false, error: "Không tìm thấy phiên giám sát trong lớp học này." },
+      { status: 404 }
+    );
+  }
+
+  if (targetSession.studentId !== studentId) {
+    return NextResponse.json(
+      { ok: false, error: "Bạn không có quyền xác nhận phiên của học sinh khác." },
+      { status: 403 }
+    );
+  }
+
+  // Không cho phép học sinh tự ACK để xóa lệnh FORCE_SUBMIT
+  if (targetSession.teacherAction === "FORCE_SUBMIT" || targetSession.status === "DISQUALIFIED") {
+    return NextResponse.json({ ok: true, session: targetSession });
+  }
+
+  const updated = await prisma.liveProctorSession.update({
+    where: { id: targetSession.id },
+    data: { teacherAction: null, teacherMessage: null },
+  });
+
+  return NextResponse.json({ ok: true, session: updated });
+}
+
+async function handleTeacherPatchAction(params: {
+  classroomId: string;
+  sessionId: unknown;
+  action: string;
+  message: unknown;
+}): Promise<NextResponse> {
+  const { classroomId, sessionId, action, message } = params;
+  if (!sessionId || typeof sessionId !== "string") {
+    return NextResponse.json({ ok: false, error: "Thiếu sessionId." }, { status: 400 });
+  }
+
+  const targetSession = await prisma.liveProctorSession.findUnique({ where: { id: sessionId } });
+  if (!targetSession || targetSession.classroomId !== classroomId) {
+    return NextResponse.json(
+      { ok: false, error: "Không tìm thấy phiên giám sát trong lớp học này." },
+      { status: 404 }
+    );
+  }
+
+  if (!["WARNING", "FORCE_SUBMIT", "CLEAR"].includes(action)) {
+    return NextResponse.json({ ok: false, error: "Lệnh giám sát không hợp lệ." }, { status: 400 });
+  }
+
+  const updated = await prisma.liveProctorSession.update({
+    where: { id: targetSession.id },
+    data: {
+      teacherAction: action === "CLEAR" ? null : action,
+      teacherMessage: action === "CLEAR" ? null : (typeof message === "string" ? message : null),
+      ...(action === "FORCE_SUBMIT" ? { status: "DISQUALIFIED" } : {}),
+      ...(action === "CLEAR" && targetSession.status === "DISQUALIFIED" ? { status: "ACTIVE" } : {}),
+    },
+  });
+
+  return NextResponse.json({ ok: true, session: updated });
 }
 
 // 3. PATCH: Giáo viên phát lệnh nhắc nhở/đình chỉ hoặc Học sinh xác nhận (ACK_TEACHER_ACTION)
@@ -468,31 +640,18 @@ export async function PATCH(
   const { id: classroomId } = await params;
 
   try {
-    const classroom = await prisma.classroom.findFirst({
-      where: {
-        OR: [{ id: classroomId }, { classCode: classroomId.toUpperCase() }],
-      },
-      select: { id: true, teacherId: true },
-    });
-
+    const classroom = await resolveClassroomForProctoring(classroomId);
     if (!classroom) {
-      return NextResponse.json(
-        { ok: false, error: "Không tìm thấy lớp học." },
-        { status: 404 }
-      );
+      return NextResponse.json({ ok: false, error: "Không tìm thấy lớp học." }, { status: 404 });
     }
 
     const body = await req.json();
     const { sessionId, action, message } = body || {};
 
     if (!action) {
-      return NextResponse.json(
-        { ok: false, error: "Thiếu action." },
-        { status: 400 }
-      );
+      return NextResponse.json({ ok: false, error: "Thiếu action." }, { status: 400 });
     }
 
-    // Luồng Học sinh: CHỈ cho phép xác nhận ACK_TEACHER_ACTION trên chính phiên của mình thuộc lớp này
     if (auth.user.role === "STUDENT") {
       if (action !== "ACK_TEACHER_ACTION") {
         return NextResponse.json(
@@ -500,40 +659,13 @@ export async function PATCH(
           { status: 403 }
         );
       }
-
-      const targetSession = sessionId
-        ? await prisma.liveProctorSession.findUnique({ where: { id: sessionId } })
-        : await prisma.liveProctorSession.findFirst({
-            where: { classroomId: classroom.id, studentId: auth.user.id },
-            orderBy: { updatedAt: "desc" },
-          });
-
-      if (!targetSession || targetSession.classroomId !== classroom.id) {
-        return NextResponse.json(
-          { ok: false, error: "Không tìm thấy phiên giám sát trong lớp học này." },
-          { status: 404 }
-        );
-      }
-
-      if (targetSession.studentId !== auth.user.id) {
-        return NextResponse.json(
-          { ok: false, error: "Bạn không có quyền xác nhận phiên của học sinh khác." },
-          { status: 403 }
-        );
-      }
-
-      const updated = await prisma.liveProctorSession.update({
-        where: { id: targetSession.id },
-        data: {
-          teacherAction: null,
-          teacherMessage: null,
-        },
+      return handleStudentAckAction({
+        classroomId: classroom.id,
+        studentId: auth.user.id,
+        sessionId: typeof sessionId === "string" ? sessionId : undefined,
       });
-
-      return NextResponse.json({ ok: true, session: updated });
     }
 
-    // Luồng Giáo viên / Admin: Kiểm tra quyền sở hữu lớp và phiên thuộc đúng lớp đó (Chống IDOR)
     if (auth.user.role === "TEACHER" && classroom.teacherId !== auth.user.id) {
       return NextResponse.json(
         { ok: false, error: "Bạn chỉ có quyền điều phối phòng thi của lớp do mình phụ trách." },
@@ -541,48 +673,16 @@ export async function PATCH(
       );
     }
 
-    if (!sessionId) {
-      return NextResponse.json(
-        { ok: false, error: "Thiếu sessionId." },
-        { status: 400 }
-      );
-    }
-
-    const targetSession = await prisma.liveProctorSession.findUnique({
-      where: { id: sessionId },
-    });
-
-    if (!targetSession || targetSession.classroomId !== classroom.id) {
-      return NextResponse.json(
-        { ok: false, error: "Không tìm thấy phiên giám sát trong lớp học này." },
-        { status: 404 }
-      );
-    }
-
-    if (!["WARNING", "FORCE_SUBMIT", "CLEAR"].includes(action)) {
-      return NextResponse.json(
-        { ok: false, error: "Lệnh giám sát không hợp lệ." },
-        { status: 400 }
-      );
-    }
-
-    const updated = await prisma.liveProctorSession.update({
-      where: { id: targetSession.id },
-      data: {
-        teacherAction: action === "CLEAR" ? null : action,
-        teacherMessage: action === "CLEAR" ? null : message || null,
-        ...(action === "FORCE_SUBMIT" ? { status: "DISQUALIFIED" } : {}),
-      },
-    });
-
-    return NextResponse.json({
-      ok: true,
-      session: updated,
+    return handleTeacherPatchAction({
+      classroomId: classroom.id,
+      sessionId,
+      action: String(action),
+      message,
     });
   } catch (err: unknown) {
     void captureServerException(err, { route: "PATCH /api/classrooms/[id]/proctoring" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi phát lệnh giáo viên: " + getErrorMessage(err) },
+      { ok: false, error: "Lỗi phát lệnh giám sát phòng thi." },
       { status: 500 }
     );
   }
@@ -601,18 +701,9 @@ export async function DELETE(
   const { id: classroomId } = await params;
 
   try {
-    const classroom = await prisma.classroom.findFirst({
-      where: {
-        OR: [{ id: classroomId }, { classCode: classroomId.toUpperCase() }],
-      },
-      select: { id: true, teacherId: true },
-    });
-
+    const classroom = await resolveClassroomForProctoring(classroomId);
     if (!classroom) {
-      return NextResponse.json(
-        { ok: false, error: "Không tìm thấy lớp học." },
-        { status: 404 }
-      );
+      return NextResponse.json({ ok: false, error: "Không tìm thấy lớp học." }, { status: 404 });
     }
 
     if (auth.user.role === "TEACHER" && classroom.teacherId !== auth.user.id) {
@@ -622,9 +713,7 @@ export async function DELETE(
       );
     }
 
-    await prisma.liveProctorSession.deleteMany({
-      where: { classroomId: classroom.id },
-    });
+    await prisma.liveProctorSession.deleteMany({ where: { classroomId: classroom.id } });
 
     return NextResponse.json({
       ok: true,
@@ -633,7 +722,7 @@ export async function DELETE(
   } catch (err: unknown) {
     void captureServerException(err, { route: "DELETE /api/classrooms/[id]/proctoring" });
     return NextResponse.json(
-      { ok: false, error: "Lỗi xóa phiên giám sát: " + getErrorMessage(err) },
+      { ok: false, error: "Lỗi xóa phiên giám sát." },
       { status: 500 }
     );
   }
