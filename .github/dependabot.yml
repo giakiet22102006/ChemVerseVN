@@ -18,6 +18,13 @@ updates:
         update-types:
           - "version-update:semver-major"
     groups:
+      prisma:
+        patterns:
+          - "prisma"
+          - "@prisma/*"
+        update-types:
+          - "minor"
+          - "patch"
       dev-dependencies:
         dependency-type: "development"
         update-types:
