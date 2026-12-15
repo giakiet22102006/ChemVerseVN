@@ -1,15 +1,96 @@
-/** Logo dạng ô nguyên tố Carbon (Z = 6) — chữ ký thị giác của ChemVerse (docs/DESIGN.md §1). */
-export function BrandTile({ size = "md" }: { size?: "sm" | "md" }) {
-  const box = size === "sm" ? "w-8 h-8 rounded-lg" : "w-9 h-9 rounded-[10px]";
+import { useId } from "react";
+
+export interface BrandTileProps {
+  /** Kích thước hiển thị: sm (32px), md (36px), lg (44px) */
+  size?: "sm" | "md" | "lg";
+  className?: string;
+}
+
+const SIZE_CLASSES: Record<NonNullable<BrandTileProps["size"]>, string> = {
+  sm: "w-8 h-8",
+  md: "w-9 h-9",
+  lg: "w-11 h-11",
+};
+
+/**
+ * Biểu trưng chính thức của ChemVerse VN — "Natural Hex-Flask".
+ * Kết hợp vòng lục giác Benzen bo mềm nền Cobalt (#2563EB), bình tam giác khoảng âm tự nhiên,
+ * sóng dung dịch Copper Teal (#0D9488) có dải ánh sáng bề mặt và bọt phản ứng Sodium (#F59E0B).
+ * Không dùng <clipPath> để hiển thị nhất quán tuyệt đối trên mọi trình duyệt & SSR/Edge.
+ */
+export function BrandTile({ size = "md", className = "" }: BrandTileProps) {
+  const uid = useId().replace(/:/g, "");
+  const hexGradId = `cv-hex-${uid}`;
+  const liqGradId = `cv-liq-${uid}`;
+  const sparkGradId = `cv-spark-${uid}`;
+
   return (
     <span
       aria-hidden="true"
-      className={`relative inline-flex items-center justify-center shrink-0 bg-accent text-white ${box}`}
+      className={`inline-flex items-center justify-center shrink-0 select-none ${SIZE_CLASSES[size]} ${className}`.trim()}
     >
-      <span className="absolute left-1 top-0.5 text-[9px] leading-none font-medium tabular-nums opacity-80">
-        6
-      </span>
-      <span className="font-display font-semibold text-base leading-none">C</span>
+      <svg
+        viewBox="0 0 64 64"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="w-full h-full"
+      >
+        <defs>
+          <linearGradient id={hexGradId} x1="12" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#3272F6" />
+            <stop offset="48%" stopColor="#2563EB" />
+            <stop offset="100%" stopColor="#1B3FA8" />
+          </linearGradient>
+          <linearGradient id={liqGradId} x1="22" y1="35" x2="42" y2="48" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#2DD4BF" />
+            <stop offset="55%" stopColor="#14B8A6" />
+            <stop offset="100%" stopColor="#0D9488" />
+          </linearGradient>
+          <linearGradient id={sparkGradId} x1="33" y1="10" x2="38" y2="16" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FBBF24" />
+            <stop offset="100%" stopColor="#F97316" />
+          </linearGradient>
+        </defs>
+
+        {/* Huy hiệu lục giác Benzen bo mềm tự nhiên */}
+        <path
+          d="M26.5 5.2Q32 2 37.5 5.2L52.5 13.8Q58 17 58 23.4V40.6Q58 47 52.5 50.2L37.5 58.8Q32 62 26.5 58.8L11.5 50.2Q6 47 6 40.6V23.4Q6 17 11.5 13.8Z"
+          fill={`url(#${hexGradId})`}
+        />
+
+        {/* Miệng bình tam giác loe nhẹ */}
+        <rect x="24.2" y="18.2" width="15.6" height="3.6" rx="1.8" fill="#FFFFFF" />
+
+        {/* Thân bình tam giác khoảng âm bo vai & đáy mượt */}
+        <path
+          d="M26.8 20.8V25.4C26.8 27.3 26.1 28.9 25.0 30.8L17.2 43.4C15.4 46.4 17.2 49.4 20.7 49.4H43.3C46.8 49.4 48.6 46.4 46.8 43.4L39.0 30.8C37.9 28.9 37.2 27.3 37.2 25.4V20.8H26.8Z"
+          fill="#FFFFFF"
+        />
+
+        {/* Sóng dung dịch Copper Teal (vẽ đường khép kín chính xác, không phụ thuộc clipPath) */}
+        <path
+          d="M24.2 37.0C27.6 35.1 30.8 36.4 33.4 38.1C36.2 39.9 38.8 39.6 40.8 38.4L44.2 44.0C45.2 45.6 44.1 46.8 42.3 46.8H21.7C19.9 46.8 18.8 45.6 19.8 44.0L24.2 37.0Z"
+          fill={`url(#${liqGradId})`}
+        />
+
+        {/* Dải phản quang mềm chạy dọc gợn sóng dung dịch */}
+        <path
+          d="M24.8 38.4C28.0 36.8 30.8 38.0 33.4 39.6C36.0 41.2 38.4 40.9 40.4 39.8C38.5 41.9 35.7 42.2 33.0 40.6C30.4 39.0 27.9 38.0 24.8 38.4Z"
+          fill="#CCFBF1"
+          fillOpacity="0.52"
+        />
+
+        {/* Bọt khí trắng trong dung dịch & 2 bọt ngọc dâng lên cổ bình */}
+        <circle cx="26.5" cy="42.5" r="1.65" fill="#FFFFFF" fillOpacity="0.9" />
+        <circle cx="30.6" cy="33.4" r="2.0" fill="#14B8A6" />
+        <circle cx="34.2" cy="29.4" r="1.35" fill="#2DD4BF" />
+
+        {/* Hạt phản ứng Sodium vàng cam bật khỏi miệng bình */}
+        <circle cx="35.6" cy="12.4" r="2.8" fill={`url(#${sparkGradId})`} />
+      </svg>
     </span>
   );
 }
+
+/** Alias ngữ nghĩa dùng thống nhất toàn dự án */
+export const BrandMark = BrandTile;

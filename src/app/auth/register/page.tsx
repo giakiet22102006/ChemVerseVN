@@ -21,6 +21,7 @@ import { GMAIL_ONLY_REGEX } from "@/lib/auth-shared";
 import { notifySimulatedGmailRefresh } from "@/lib/client-device";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 import { GoogleAuthModal, GoogleSignInButton } from "@/components/auth/GoogleAuthModal";
+import { BrandTile } from "@/components/layout/BrandTile";
 
 // Input chuẩn Vibrant Lab Studio: nền surface, viền line-strong, focus ring accent.
 const INPUT_CLASS =
@@ -117,6 +118,13 @@ export default function RegisterPage() {
         {/* Cột trái: Giới thiệu quyền lợi học tập */}
         <section className="lg:col-span-5 space-y-6 min-w-0 lg:pt-4">
           <div className="space-y-4">
+            <Link href="/" className="inline-flex items-center gap-2.5 rounded-xl">
+              <BrandTile size="md" />
+              <span className="font-display text-xl font-semibold text-ink">
+                ChemVerse <span className="text-accent">VN</span>
+              </span>
+            </Link>
+
             <h1 className="font-display text-2xl sm:text-3xl font-semibold text-ink leading-tight text-balance">
               Tạo tài khoản ChemVerse VN
             </h1>
