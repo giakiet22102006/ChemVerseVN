@@ -9,11 +9,10 @@ import {
   parseExamWithDeterministicRules,
   normalizeQuestions,
 } from "@/lib/exam-parser/smart-exam-parser";
+import { MAX_UPLOAD_EXAM_FILE_BYTES, MAX_UPLOAD_EXAM_QUESTIONS } from "./_helpers";
 
 export const dynamic = "force-dynamic";
 
-export const MAX_UPLOAD_EXAM_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
-export const MAX_UPLOAD_EXAM_QUESTIONS = 200;
 const VALID_OPTIONS = new Set(["A", "B", "C", "D"]);
 
 async function handleMultipartExtract(req: NextRequest): Promise<NextResponse> {

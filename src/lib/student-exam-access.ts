@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { normalizeIntegrityScore } from "@/lib/exam-grading";
 
 export interface ResolvedAssignmentInfo {
   id: string;
@@ -65,6 +66,31 @@ export function canTeacherAccessExam(params: {
     return params.isPublished || params.createdById === params.userId;
   }
   return true;
+}
+
+export function reconcileProctoringMetrics(params: {
+  clientViolationsCount: unknown;
+  clientIntegrityScore: unknown;
+  serverSessions: Array<{ violationsCount: number; integrityScore: number }>;
+}): { violationsCount: number; integrityScore: number } {
+  const clientViolations = Number.isFinite(Number(params.clientViolationsCount))
+    ? Math.max(0, Math.round(Number(params.clientViolationsCount)))
+    : 0;
+  const clientIntegrity = normalizeIntegrityScore(params.clientIntegrityScore);
+
+  let violationsCount = clientViolations;
+  let integrityScore = clientIntegrity;
+
+  for (const session of params.serverSessions) {
+    if (Number.isFinite(session.violationsCount)) {
+      violationsCount = Math.max(violationsCount, Math.max(0, Math.round(session.violationsCount)));
+    }
+    if (Number.isFinite(session.integrityScore)) {
+      integrityScore = Math.min(integrityScore, normalizeIntegrityScore(session.integrityScore));
+    }
+  }
+
+  return { violationsCount, integrityScore };
 }
 
 export function computeCanViewExamAnswers(params: {

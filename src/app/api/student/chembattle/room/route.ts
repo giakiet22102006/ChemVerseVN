@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 import { captureServerException } from "@/lib/observability";
 import { executeRedisPipeline, isRedisConfigured } from "@/lib/redis";
+import {
+  generateRoomCodeCandidate,
+  MAX_ACTIVE_ROOMS,
+  MAX_CODE_GENERATION_ATTEMPTS,
+  ROOM_TTL_SECONDS,
+} from "./_helpers";
 
 export interface BattlePlayer {
   id: string;
@@ -36,10 +42,6 @@ interface RoomPostBody {
   damageDealt?: unknown;
   selfDamage?: unknown;
 }
-
-export const MAX_ACTIVE_ROOMS = 500;
-export const ROOM_TTL_SECONDS = 3600;
-export const MAX_CODE_GENERATION_ATTEMPTS = 20;
 
 declare global {
   var __chembattle_rooms__: Map<string, BattleRoom> | undefined;
@@ -101,10 +103,6 @@ async function saveRoom(room: BattleRoom): Promise<void> {
       ["SET", redisKeyForRoom(room.code), JSON.stringify(room), "EX", ROOM_TTL_SECONDS],
     ]);
   }
-}
-
-export function generateRoomCodeCandidate(): string {
-  return "CB" + Math.floor(100000 + Math.random() * 900000);
 }
 
 async function allocateUniqueRoomCode(): Promise<string | null> {

@@ -1,0 +1,2 @@
+export const MAX_UPLOAD_EXAM_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+export const MAX_UPLOAD_EXAM_QUESTIONS = 200;

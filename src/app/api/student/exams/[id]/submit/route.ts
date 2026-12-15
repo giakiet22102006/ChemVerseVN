@@ -4,12 +4,12 @@ import { requireAuthenticatedApi } from "@/lib/session-guard";
 import { captureServerException, logStructuredEvent } from "@/lib/observability";
 import {
   gradeFullExam,
-  normalizeIntegrityScore,
   sanitizeGradingResultForHiddenAnswers,
   type FullGradingResult,
 } from "@/lib/exam-grading";
 import {
   computeCanViewExamAnswers,
+  reconcileProctoringMetrics,
   resolveStudentExamAccess,
   type ResolvedAssignmentInfo,
 } from "@/lib/student-exam-access";
@@ -22,31 +22,6 @@ class MaxAttemptsReachedError extends Error {
     super(`MAX_ATTEMPTS_REACHED:${maxAttempts}`);
     this.maxAttempts = maxAttempts;
   }
-}
-
-export function reconcileProctoringMetrics(params: {
-  clientViolationsCount: unknown;
-  clientIntegrityScore: unknown;
-  serverSessions: Array<{ violationsCount: number; integrityScore: number }>;
-}): { violationsCount: number; integrityScore: number } {
-  const clientViolations = Number.isFinite(Number(params.clientViolationsCount))
-    ? Math.max(0, Math.round(Number(params.clientViolationsCount)))
-    : 0;
-  const clientIntegrity = normalizeIntegrityScore(params.clientIntegrityScore);
-
-  let violationsCount = clientViolations;
-  let integrityScore = clientIntegrity;
-
-  for (const session of params.serverSessions) {
-    if (Number.isFinite(session.violationsCount)) {
-      violationsCount = Math.max(violationsCount, Math.max(0, Math.round(session.violationsCount)));
-    }
-    if (Number.isFinite(session.integrityScore)) {
-      integrityScore = Math.min(integrityScore, normalizeIntegrityScore(session.integrityScore));
-    }
-  }
-
-  return { violationsCount, integrityScore };
 }
 
 function buildSubmissionData(params: {

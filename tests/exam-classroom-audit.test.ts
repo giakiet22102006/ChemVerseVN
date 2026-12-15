@@ -5,6 +5,7 @@ import path from "node:path";
 import {
   canTeacherAccessExam,
   computeCanViewExamAnswers,
+  reconcileProctoringMetrics,
 } from "../src/lib/student-exam-access";
 import {
   buildClassroomGradebookCsv,
@@ -12,8 +13,7 @@ import {
   type GradebookClassroomInput,
   type GradebookSubmissionInput,
 } from "../src/lib/classroom-helpers/gradebook";
-import { computeNextProctorState } from "../src/app/api/classrooms/[id]/proctoring/route";
-import { reconcileProctoringMetrics } from "../src/app/api/student/exams/[id]/submit/route";
+import { computeNextProctorState } from "../src/app/api/classrooms/[id]/proctoring/_helpers";
 import {
   storeProctorSnapshot,
   validateHttpsBlobUrl,
