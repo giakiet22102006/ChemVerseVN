@@ -69,8 +69,12 @@ export const metadata: Metadata = {
       "Học Hóa học THPT (10, 11, 12) chuẩn GDPT 2018: phòng lab ảo 3D, bảng tuần hoàn IUPAC, luyện đề 2025 & Gia sư AI.",
   },
   icons: {
-    icon: "/icon",
-    apple: "/apple-icon",
+    icon: [
+      { url: "/logo.svg?v=2", type: "image/svg+xml" },
+      { url: "/icon?v=2", type: "image/png", sizes: "64x64" },
+    ],
+    shortcut: "/icon?v=2",
+    apple: "/apple-icon?v=2",
   },
 };
 
@@ -83,7 +87,7 @@ const jsonLdData = {
       name: "ChemVerse VN",
       alternateName: "ChemVerse Vietnam",
       url: "https://chem-verse-vn.vercel.app",
-      logo: "https://chem-verse-vn.vercel.app/icon",
+      logo: "https://chem-verse-vn.vercel.app/logo.svg",
       sameAs: [
         "https://github.com/chemverse-vn",
         "https://facebook.com/chemversevn",
