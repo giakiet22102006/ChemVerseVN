@@ -88,26 +88,84 @@ test("executeAiTool recommend_app_actions filters unsafe links and caps at 4 chi
 test("executeAiTool anti-cheat blocks unsubmitted exam question answers and anti-IDOR blocks cross-teacher classroom", async () => {
   const actions: AiActionChip[] = [];
 
-  // 1. Anti-cheat: non-existent submission for student on real or fake exam must never leak correctOption
-  const examGuardRes = await executeAiTool(
-    "get_reviewed_exam_question",
-    { examId: "cmvpcs858000hm8acqq8m1vxe", questionNumber: 1 },
-    { id: "non-existent-student-id", role: "STUDENT" },
-    actions
-  );
-  assert.equal(examGuardRes.correctOption, undefined);
-  assert.ok(examGuardRes.blocked === true || typeof examGuardRes.error === "string");
+  // Override Prisma delegate getters (Proxy) tạm thời để unit test chạy độc lập trong CI không cần DATABASE_URL
+  let mockSubmission: { id: string } | null = null;
+  let mockHiddenAssignment: { id: string } | null = null;
 
-  // 2. Anti-IDOR: another teacher trying to read classroom cmwejzaou000cjv085be1640d
-  const idorRes = await executeAiTool(
-    "get_classroom_student_performance",
-    { classroomId: "cmwejzaou000cjv085be1640d" },
-    { id: "attacker-teacher-id", role: "TEACHER" },
-    actions
-  );
-  assert.ok(typeof idorRes.error === "string" && idorRes.error.length > 0);
-});
+  const prismaAny = prisma as unknown as Record<string, unknown>;
+  const overrides: Record<string, unknown> = {
+    exam: {
+      findFirst: async () => ({
+        id: "exam-mock-1",
+        code: "THPT2025-MOCK",
+        title: "Đề minh họa THPT 2025",
+      }),
+    },
+    examSubmission: {
+      findFirst: async () => mockSubmission,
+    },
+    classroomAssignment: {
+      findFirst: async () => mockHiddenAssignment,
+    },
+    classroom: {
+      findUnique: async () => ({
+        id: "classroom-mock-1",
+        name: "12A1 Hóa Học",
+        teacherId: "owner-teacher-id",
+        assignments: [],
+        members: [],
+      }),
+    },
+  };
 
-test.after(async () => {
-  await prisma.$disconnect();
+  const originalDescriptors = new Map<string, PropertyDescriptor | undefined>();
+  for (const [key, mockDelegate] of Object.entries(overrides)) {
+    originalDescriptors.set(key, Object.getOwnPropertyDescriptor(prismaAny, key));
+    Object.defineProperty(prismaAny, key, {
+      value: mockDelegate,
+      configurable: true,
+      writable: true,
+    });
+  }
+
+  try {
+    // 1. Anti-cheat: học sinh chưa nộp bài không bao giờ được xem đáp án
+    const examGuardRes = await executeAiTool(
+      "get_reviewed_exam_question",
+      { examIdOrCode: "THPT2025-MOCK", questionNumber: 1 },
+      { id: "student-without-submission", role: "STUDENT" },
+      actions
+    );
+    assert.equal(examGuardRes.correctOption, undefined);
+    assert.equal(examGuardRes.blocked, true);
+
+    // 2. Anti-cheat: đã nộp bài nhưng giáo viên bật ẩn đáp án sau khi nộp
+    mockSubmission = { id: "sub-mock-1" };
+    mockHiddenAssignment = { id: "assign-mock-1" };
+    const hiddenGuardRes = await executeAiTool(
+      "get_reviewed_exam_question",
+      { examIdOrCode: "THPT2025-MOCK", questionNumber: 1 },
+      { id: "student-with-hidden-assignment", role: "STUDENT" },
+      actions
+    );
+    assert.equal(hiddenGuardRes.correctOption, undefined);
+    assert.equal(hiddenGuardRes.blocked, true);
+
+    // 3. Anti-IDOR: giáo viên khác cố đọc dữ liệu lớp của owner-teacher-id phải bị chặn
+    const idorRes = await executeAiTool(
+      "get_classroom_student_performance",
+      { classroomId: "classroom-mock-1" },
+      { id: "attacker-teacher-id", role: "TEACHER" },
+      actions
+    );
+    assert.equal(idorRes.error, "FORBIDDEN_CLASSROOM_ACCESS");
+  } finally {
+    for (const [key, desc] of originalDescriptors.entries()) {
+      if (desc) {
+        Object.defineProperty(prismaAny, key, desc);
+      } else {
+        delete prismaAny[key];
+      }
+    }
+  }
 });
