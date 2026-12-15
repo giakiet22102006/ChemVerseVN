@@ -86,6 +86,11 @@ export function SessionGuardProvider({ children }: { children: React.ReactNode }
 
   const conflictTriggeredRef = useRef<boolean>(false);
   const latestEmailRef = useRef<string | undefined>(undefined);
+  const sseConnectedRef = useRef<boolean>(false);
+  const lastHeartbeatAtRef = useRef<number>(0);
+  const heartbeatInFlightRef = useRef<boolean>(false);
+  const heartbeatDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasInitialCheckRef = useRef<boolean>(false);
 
   const triggerSecurityLockdown = useCallback(
     async (conflict: Partial<SecurityConflictModalState>) => {
@@ -140,8 +145,10 @@ export function SessionGuardProvider({ children }: { children: React.ReactNode }
   );
 
   const checkHeartbeat = useCallback(async () => {
-    if (conflictTriggeredRef.current) return;
+    if (conflictTriggeredRef.current || heartbeatInFlightRef.current) return;
 
+    heartbeatInFlightRef.current = true;
+    lastHeartbeatAtRef.current = Date.now();
     try {
       const res = await fetch("/api/auth/session/heartbeat", {
         method: "GET",
@@ -173,21 +180,56 @@ export function SessionGuardProvider({ children }: { children: React.ReactNode }
       setIsLoading(false);
     } catch {
       setIsLoading(false);
+    } finally {
+      heartbeatInFlightRef.current = false;
     }
   }, [triggerSecurityLockdown]);
 
-  // Kiểm tra phiên khi chuyển trang (như vừa đăng nhập xong chuyển tới /student/dashboard)
+  const scheduleHeartbeat = useCallback(
+    (debounceMs = 400) => {
+      if (conflictTriggeredRef.current) return;
+      // Bỏ qua heartbeat tức thì nếu SSE đang kết nối ổn định và vừa kiểm tra gần đây
+      if (sseConnectedRef.current && Date.now() - lastHeartbeatAtRef.current < 10_000) {
+        return;
+      }
+      if (heartbeatDebounceRef.current) {
+        clearTimeout(heartbeatDebounceRef.current);
+      }
+      heartbeatDebounceRef.current = setTimeout(() => {
+        heartbeatDebounceRef.current = null;
+        void checkHeartbeat();
+      }, debounceMs);
+    },
+    [checkHeartbeat]
+  );
+
+  // Kiểm tra phiên khi chuyển trang (debounce + bỏ qua nếu SSE đang hoạt động ổn định)
   useEffect(() => {
     // Nếu người dùng đã bấm chuyển về trang auth sau khi xem cảnh báo thì mở lại cờ cho lần đăng nhập kế tiếp
     if (pathname?.startsWith("/auth/") && !securityConflict) {
       conflictTriggeredRef.current = false;
     }
-    checkHeartbeat();
-  }, [pathname, checkHeartbeat, securityConflict]);
+    if (!hasInitialCheckRef.current) {
+      hasInitialCheckRef.current = true;
+      void checkHeartbeat();
+      return;
+    }
+    scheduleHeartbeat(350);
+  }, [pathname, checkHeartbeat, scheduleHeartbeat, securityConflict]);
 
-  // Duy trì Session Heartbeat mỗi 3 giây + Kết nối SSE Realtime khi đang đăng nhập
+  useEffect(() => {
+    return () => {
+      if (heartbeatDebounceRef.current) {
+        clearTimeout(heartbeatDebounceRef.current);
+        heartbeatDebounceRef.current = null;
+      }
+    };
+  }, []);
+
+  // Duy trì Session Heartbeat định kỳ + Kết nối SSE Realtime khi đang đăng nhập
   useEffect(() => {
     if (!sessionId || conflictTriggeredRef.current) {
+      sseConnectedRef.current = false;
       return;
     }
 
@@ -195,34 +237,47 @@ export function SessionGuardProvider({ children }: { children: React.ReactNode }
     let eventSource: EventSource | null = null;
     try {
       eventSource = new EventSource("/api/auth/session/stream");
+      eventSource.onopen = () => {
+        sseConnectedRef.current = true;
+      };
+      eventSource.onerror = () => {
+        sseConnectedRef.current = false;
+      };
       eventSource.addEventListener("session-revoked", (event: MessageEvent) => {
         try {
           const payload = JSON.parse(event.data);
-          triggerSecurityLockdown(payload);
+          void triggerSecurityLockdown(payload);
         } catch {
-          triggerSecurityLockdown({});
+          void triggerSecurityLockdown({});
         }
+        sseConnectedRef.current = false;
         eventSource?.close();
       });
     } catch {
-      // Fallback sang Heartbeat 3s nếu trình duyệt hạn chế SSE
+      sseConnectedRef.current = false;
+      // Fallback sang Heartbeat định kỳ nếu trình duyệt hạn chế SSE
     }
 
-    // 2. Tiến trình Session Heartbeat định kỳ mỗi 15 giây (kết hợp với focus / visibilitychange tức thì)
+    // 2. Tiến trình Session Heartbeat định kỳ (bỏ qua bớt khi SSE đang kết nối khỏe)
     const heartbeatTimer = window.setInterval(() => {
-      checkHeartbeat();
-    }, 15000);
+      if (document.visibilityState !== "visible") return;
+      if (sseConnectedRef.current && Date.now() - lastHeartbeatAtRef.current < 25_000) {
+        return;
+      }
+      void checkHeartbeat();
+    }, 15_000);
 
-    // 3. Kiểm tra tức thì khi quay lại tab làm bài
+    // 3. Kiểm tra (có debounce) khi quay lại tab làm bài
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === "visible") {
-        checkHeartbeat();
+        scheduleHeartbeat(400);
       }
     };
     window.addEventListener("focus", handleVisibilityOrFocus);
     document.addEventListener("visibilitychange", handleVisibilityOrFocus);
 
     return () => {
+      sseConnectedRef.current = false;
       window.clearInterval(heartbeatTimer);
       window.removeEventListener("focus", handleVisibilityOrFocus);
       document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
@@ -230,7 +285,7 @@ export function SessionGuardProvider({ children }: { children: React.ReactNode }
         eventSource.close();
       }
     };
-  }, [sessionId, checkHeartbeat, triggerSecurityLockdown]);
+  }, [sessionId, checkHeartbeat, scheduleHeartbeat, triggerSecurityLockdown]);
 
   // Khóa cuộn trang tuyệt đối khi Modal Cảnh báo Đỏ đang kích hoạt
   useEffect(() => {

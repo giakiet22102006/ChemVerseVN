@@ -12,6 +12,29 @@ import { ArrowRight } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
+interface IupacTerm {
+  symbol: string;
+  oldName?: string;
+  iupacName: string;
+}
+
+function parseIupacTerms(rawJson: string | null | undefined): IupacTerm[] {
+  if (!rawJson) return [];
+  try {
+    const parsed: unknown = JSON.parse(rawJson);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is IupacTerm =>
+        Boolean(item) &&
+        typeof item === "object" &&
+        typeof (item as Record<string, unknown>).symbol === "string" &&
+        typeof (item as Record<string, unknown>).iupacName === "string"
+    );
+  } catch {
+    return [];
+  }
+}
+
 const STUDENT_POINTS = [
   "Lộ trình lớp 10, 11, 12 theo sách giáo khoa mới, tên chất theo IUPAC",
   "Phòng thi thử đủ 3 phần: trắc nghiệm, đúng/sai, trả lời ngắn",
@@ -255,7 +278,7 @@ export default async function HomePage() {
 
           <StaggerGrid className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {topics.map((topic, idx) => {
-              const parsedIupac = JSON.parse(topic.iupacTermsJson || "[]");
+              const parsedIupac = parseIupacTerms(topic.iupacTermsJson);
               return (
                 <StaggerItem key={topic.id} className="h-full">
                   <PeriodicElementCard

@@ -61,6 +61,7 @@ export function MolecularViewer3D({
   initialMoleculeId = "h2o",
   className = "",
 }: MolecularViewer3DProps) {
+  const stageWrapperRef = useRef<HTMLDivElement | null>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [activeTab, setActiveTab] = useState<"library" | "builder">("library");
   const [selectedMoleculeId, setSelectedMoleculeId] = useState<string>(initialMoleculeId);
@@ -99,7 +100,7 @@ export function MolecularViewer3D({
   }, [isFullscreen]);
 
   const handleToggleFullscreen = async () => {
-    const el = mountRef.current;
+    const el = stageWrapperRef.current;
     if (!el) return;
     if (!isFullscreen) {
       setIsFullscreen(true);
@@ -320,31 +321,35 @@ export function MolecularViewer3D({
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <div
-          ref={mountRef}
-          onMouseDown={(e) => {
-            isDraggingRef.current = true;
-            previousMousePositionRef.current = { x: e.clientX, y: e.clientY };
-          }}
-          onMouseMove={(e) => rotateFromPoint(e.clientX, e.clientY)}
-          onMouseUp={() => { isDraggingRef.current = false; }}
-          onMouseLeave={() => { isDraggingRef.current = false; }}
-          onTouchStart={(e) => {
-            if (e.touches.length === 1) {
-              isDraggingRef.current = true;
-              previousMousePositionRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-            }
-          }}
-          onTouchMove={(e) => {
-            if (e.touches.length === 1) rotateFromPoint(e.touches[0].clientX, e.touches[0].clientY);
-          }}
-          onTouchEnd={() => { isDraggingRef.current = false; }}
-          onClick={handleCanvasClick}
+          ref={stageWrapperRef}
           className={`${
             isFullscreen
               ? "fixed inset-0 z-50 h-screen w-screen rounded-none"
               : "lg:col-span-7 xl:col-span-8 h-[360px] sm:h-[480px] lg:h-[620px] w-full max-w-full rounded-3xl relative lg:sticky lg:top-28"
-          } surface-optical border border-line-strong overflow-hidden cursor-grab active:cursor-grabbing select-none touch-none`}
+          } surface-optical border border-line-strong overflow-hidden select-none`}
         >
+          <div
+            ref={mountRef}
+            onMouseDown={(e) => {
+              isDraggingRef.current = true;
+              previousMousePositionRef.current = { x: e.clientX, y: e.clientY };
+            }}
+            onMouseMove={(e) => rotateFromPoint(e.clientX, e.clientY)}
+            onMouseUp={() => { isDraggingRef.current = false; }}
+            onMouseLeave={() => { isDraggingRef.current = false; }}
+            onTouchStart={(e) => {
+              if (e.touches.length === 1) {
+                isDraggingRef.current = true;
+                previousMousePositionRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+              }
+            }}
+            onTouchMove={(e) => {
+              if (e.touches.length === 1) rotateFromPoint(e.touches[0].clientX, e.touches[0].clientY);
+            }}
+            onTouchEnd={() => { isDraggingRef.current = false; }}
+            onClick={handleCanvasClick}
+            className="absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing touch-none"
+          />
           <MolecularCanvasHud
             activeTab={activeTab}
             currentMolecule={currentMolecule}

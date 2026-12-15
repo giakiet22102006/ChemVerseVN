@@ -33,12 +33,15 @@ export function useTeacherClassrooms() {
   const feedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const errorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const detailAbortRef = useRef<AbortController | null>(null);
+  const detailInFlightIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     return () => {
       if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
       if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      detailAbortRef.current?.abort();
     };
   }, []);
 
@@ -109,23 +112,37 @@ export function useTeacherClassrooms() {
   }, []);
 
   const fetchClassroomDetail = useCallback(
-    async (classroomId: string) => {
+    async (classroomId: string, force = false) => {
+      if (!force && detailInFlightIdRef.current === classroomId) return;
+      detailAbortRef.current?.abort();
+      const controller = new AbortController();
+      detailAbortRef.current = controller;
+      detailInFlightIdRef.current = classroomId;
+
       setLoadingDetail(true);
       try {
         const res = await fetch(`/api/classrooms/${classroomId}`, {
           cache: "no-store",
           credentials: "include",
+          signal: controller.signal,
         });
         const json = (await res.json()) as ClassroomDetailResponse;
+        if (controller.signal.aborted) return;
         if (res.ok && json.ok) {
           setDetailData(json);
         } else {
           showError(json.error || "Không thể tải chi tiết lớp học.");
         }
       } catch (err: unknown) {
+        if (controller.signal.aborted) return;
         showError(extractErrorMessage(err, "Lỗi kết nối khi tải chi tiết lớp học."));
       } finally {
-        setLoadingDetail(false);
+        if (detailInFlightIdRef.current === classroomId) {
+          detailInFlightIdRef.current = null;
+        }
+        if (!controller.signal.aborted) {
+          setLoadingDetail(false);
+        }
       }
     },
     [showError]
@@ -134,7 +151,7 @@ export function useTeacherClassrooms() {
   useEffect(() => {
     if (sessionLoading) return;
     if (user?.id) {
-      fetchClassrooms(false);
+      void fetchClassrooms(false);
     } else {
       setLoadingList(false);
     }
@@ -142,14 +159,14 @@ export function useTeacherClassrooms() {
 
   useEffect(() => {
     if (selectedClassroomId) {
-      fetchClassroomDetail(selectedClassroomId);
+      void fetchClassroomDetail(selectedClassroomId);
     }
   }, [selectedClassroomId, fetchClassroomDetail]);
 
   const refreshSelectedClassroom = useCallback(() => {
-    fetchClassrooms(true);
+    void fetchClassrooms(true);
     if (selectedClassroomId) {
-      fetchClassroomDetail(selectedClassroomId);
+      void fetchClassroomDetail(selectedClassroomId, true);
     }
   }, [fetchClassrooms, fetchClassroomDetail, selectedClassroomId]);
 

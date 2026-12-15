@@ -100,8 +100,11 @@ export function mountMolecularScene(
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
 
-  container.innerHTML = "";
-  container.appendChild(renderer.domElement);
+  const canvas = renderer.domElement;
+  canvas.style.display = "block";
+  canvas.style.width = "100%";
+  canvas.style.height = "100%";
+  container.appendChild(canvas);
 
   scene.add(new THREE.AmbientLight(0xffffff, 0.9));
   const dirLight1 = new THREE.DirectionalLight(0x00f5d4, 1.8);
@@ -121,13 +124,33 @@ export function mountMolecularScene(
 
   let animFrameId: number | null = null;
   const animate = () => {
+    if (document.hidden) {
+      animFrameId = null;
+      return;
+    }
     animFrameId = requestAnimationFrame(animate);
     if (autoRotateRef.current && !isDraggingRef.current) {
       moleculeGroup.rotation.y += 0.008;
     }
     renderer.render(scene, camera);
   };
-  animate();
+  const startAnimation = () => {
+    if (animFrameId === null && !document.hidden) {
+      animate();
+    }
+  };
+  const stopAnimation = () => {
+    if (animFrameId !== null) {
+      cancelAnimationFrame(animFrameId);
+      animFrameId = null;
+    }
+  };
+  const handleVisibilityChange = () => {
+    if (document.hidden) stopAnimation();
+    else startAnimation();
+  };
+  document.addEventListener("visibilitychange", handleVisibilityChange);
+  startAnimation();
 
   const handleResize = () => {
     const newW = container.clientWidth;
@@ -144,8 +167,9 @@ export function mountMolecularScene(
 
   const cleanup = () => {
     window.removeEventListener("resize", handleResize);
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
     resizeObserver?.disconnect();
-    if (animFrameId !== null) cancelAnimationFrame(animFrameId);
+    stopAnimation();
     moleculeGroup.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
       if (Array.isArray(mesh.material)) mesh.material.forEach((m) => m.dispose());
@@ -154,7 +178,9 @@ export function mountMolecularScene(
     geometryCache.forEach((geo) => geo.dispose());
     geometryCache.clear();
     renderer.dispose();
-    container.innerHTML = "";
+    if (canvas.parentNode === container) {
+      container.removeChild(canvas);
+    }
   };
 
   return { scene, camera, renderer, moleculeGroup, cleanup };

@@ -91,6 +91,3 @@ export function BrandTile({ size = "md", className = "" }: BrandTileProps) {
     </span>
   );
 }
-
-/** Alias ngữ nghĩa dùng thống nhất toàn dự án */
-export const BrandMark = BrandTile;

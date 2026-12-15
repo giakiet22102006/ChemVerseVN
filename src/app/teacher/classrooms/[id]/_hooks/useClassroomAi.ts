@@ -28,6 +28,26 @@ interface AiPostResponse {
   toolsUsed?: string[];
 }
 
+function findMatchedConversation(
+  json: AiHistoryResponse,
+  classroomId: string
+): ClassroomAiConversationSummary | null {
+  if (
+    json.conversation?.contextType === "classroom" &&
+    json.conversation?.contextId === classroomId
+  ) {
+    return json.conversation;
+  }
+  if (Array.isArray(json.conversations)) {
+    return (
+      json.conversations.find(
+        (c) => c.contextType === "classroom" && c.contextId === classroomId
+      ) ?? null
+    );
+  }
+  return null;
+}
+
 export function useClassroomAi(classroomId: string, classroomName?: string) {
   const [open, setOpen] = useState(true);
   const [conversationId, setConversationId] = useState<string | null>(null);
@@ -39,52 +59,49 @@ export function useClassroomAi(classroomId: string, classroomName?: string) {
 
   useEffect(() => {
     if (!classroomId) return;
-    let cancelled = false;
+    const controller = new AbortController();
     setHistoryLoading(true);
-    (async () => {
+
+    const loadHistory = async () => {
       try {
         const res = await fetch(
-          `/api/teacher/ai-assistant?contextType=classroom&contextId=${encodeURIComponent(classroomId)}`
+          `/api/teacher/ai-assistant?contextType=classroom&contextId=${encodeURIComponent(classroomId)}`,
+          { signal: controller.signal }
         );
         const json = (await res.json()) as AiHistoryResponse;
-        if (cancelled || !json?.ok) return;
+        if (controller.signal.aborted || !json?.ok) return;
 
-        const matched =
-          json.conversation?.contextType === "classroom" &&
-          json.conversation?.contextId === classroomId
-            ? json.conversation
-            : Array.isArray(json.conversations)
-              ? json.conversations.find(
-                  (c) => c.contextType === "classroom" && c.contextId === classroomId
-                )
-              : null;
+        const matched = findMatchedConversation(json, classroomId);
+        if (!matched?.id) return;
 
-        if (matched?.id) {
-          if (matched.id === json.conversation?.id && Array.isArray(json.messages)) {
-            setConversationId(matched.id);
-            setMessages(json.messages);
-          } else {
-            const detailRes = await fetch(
-              `/api/teacher/ai-assistant?conversationId=${encodeURIComponent(matched.id)}`
-            );
-            const detailJson = (await detailRes.json()) as AiHistoryResponse;
-            if (!cancelled && detailJson?.ok) {
-              setConversationId(matched.id);
-              setMessages(Array.isArray(detailJson.messages) ? detailJson.messages : []);
-            }
-          }
+        if (matched.id === json.conversation?.id && Array.isArray(json.messages)) {
+          setConversationId(matched.id);
+          setMessages(json.messages);
+          return;
+        }
+
+        const detailRes = await fetch(
+          `/api/teacher/ai-assistant?conversationId=${encodeURIComponent(matched.id)}`,
+          { signal: controller.signal }
+        );
+        const detailJson = (await detailRes.json()) as AiHistoryResponse;
+        if (!controller.signal.aborted && detailJson?.ok) {
+          setConversationId(matched.id);
+          setMessages(Array.isArray(detailJson.messages) ? detailJson.messages : []);
         }
       } catch {
-        if (!cancelled) {
+        if (!controller.signal.aborted) {
           setError("Không thể tải lịch sử AI Cố Vấn Lớp Học.");
         }
       } finally {
-        if (!cancelled) setHistoryLoading(false);
+        if (!controller.signal.aborted) setHistoryLoading(false);
       }
-    })();
+    };
+
+    void loadHistory();
 
     return () => {
-      cancelled = true;
+      controller.abort();
     };
   }, [classroomId]);
 

@@ -66,8 +66,18 @@ export function useBattleRoomSync(opts: UseBattleRoomSyncOptions) {
 
   const roomCodeRef = useRef(roomCode);
   const isHostRef = useRef(isHost);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   roomCodeRef.current = roomCode;
   isHostRef.current = isHost;
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -114,10 +124,16 @@ export function useBattleRoomSync(opts: UseBattleRoomSyncOptions) {
     if (gameMode !== "pvp" || !roomCode) return;
     if (gameState !== "waiting-room" && gameState !== "playing" && gameState !== "gameover") return;
 
+    const controller = new AbortController();
+    let inFlight = false;
+
     const interval = setInterval(async () => {
+      if (inFlight || controller.signal.aborted) return;
+      inFlight = true;
       try {
         if (gameStateRef.current === "waiting-room" || gameStateRef.current === "gameover") {
-          const json = await fetchBattleRoomState(roomCode);
+          const json = await fetchBattleRoomState(roomCode, controller.signal);
+          if (controller.signal.aborted) return;
           if (json.ok && json.room) {
             setRoomError(null);
             const { list, opp } = resolveRoomPlayers(json.room, isHostRef.current);
@@ -133,24 +149,35 @@ export function useBattleRoomSync(opts: UseBattleRoomSyncOptions) {
             }
           }
         } else if (gameStateRef.current === "playing") {
-          const json = await postBattleRoomAction({
-            action: "sync",
-            code: roomCode,
-            score: playerScoreRef.current,
-            combo: comboStreakRef.current,
-            currentQIndex: currentQIndexRef.current,
-          });
+          const json = await postBattleRoomAction(
+            {
+              action: "sync",
+              code: roomCode,
+              score: playerScoreRef.current,
+              combo: comboStreakRef.current,
+              currentQIndex: currentQIndexRef.current,
+            },
+            controller.signal
+          );
+          if (controller.signal.aborted) return;
           if (json.ok && json.room) {
             setRoomError(null);
             applyRoomSyncState(json.room);
           }
         }
       } catch {
-        setRoomError("Tạm gián đoạn đồng bộ phòng đấu, hệ thống đang tự kết nối lại...");
+        if (!controller.signal.aborted) {
+          setRoomError("Tạm gián đoạn đồng bộ phòng đấu, hệ thống đang tự kết nối lại...");
+        }
+      } finally {
+        inFlight = false;
       }
     }, 1500);
 
-    return () => clearInterval(interval);
+    return () => {
+      controller.abort();
+      clearInterval(interval);
+    };
   }, [
     gameMode,
     roomCode,
@@ -191,11 +218,12 @@ export function useBattleRoomSync(opts: UseBattleRoomSyncOptions) {
     try {
       const json = await postBattleRoomAction({ action: "join", code });
       if (json.ok && json.room) {
-        setRoomCode(json.room.code);
+        const room = json.room;
+        setRoomCode(room.code);
         setIsHost(false);
-        const list = Object.values(json.room.players);
+        const list = Object.values(room.players);
         setRoomPlayers(list);
-        setOpponent(list.find((p) => p.id === json.room!.hostId) ?? null);
+        setOpponent(list.find((p) => p.id === room.hostId) ?? null);
         setGameState("waiting-room");
       } else {
         setRoomError(json.error || "Mã phòng không hợp lệ");
@@ -209,10 +237,11 @@ export function useBattleRoomSync(opts: UseBattleRoomSyncOptions) {
     try {
       const json = await postBattleRoomAction({ action: "start", code: roomCode });
       if (json.ok && json.room) {
-        const list = Object.values(json.room.players);
-        const opp = list.find((p) => p.id !== json.room!.hostId);
+        const room = json.room;
+        const list = Object.values(room.players);
+        const opp = list.find((p) => p.id !== room.hostId);
         if (opp) setOpponent(opp);
-        startMatch(json.room.seed, opp?.name);
+        startMatch(room.seed, opp?.name);
       } else {
         setRoomError(json.error || "Không thể bắt đầu trận");
       }
@@ -226,7 +255,11 @@ export function useBattleRoomSync(opts: UseBattleRoomSyncOptions) {
       const url = `${window.location.origin}/student/chembattle?room=${roomCode}`;
       navigator.clipboard.writeText(url);
       setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 3000);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => {
+        setCopiedLink(false);
+        copyTimerRef.current = null;
+      }, 3000);
     }
   };
 

@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { apiFetch } from "@/lib/api-client";
 import type { AvailableExam, ClassroomDetailData, ToastState } from "../_types";
-import { getErrorMessage } from "../_utils";
 
 export function useClassroomData(classroomId: string) {
   const [detailData, setDetailData] = useState<ClassroomDetailData | null>(null);
@@ -10,6 +10,8 @@ export function useClassroomData(classroomId: string) {
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<ToastState | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fetchAbortRef = useRef<AbortController | null>(null);
+  const inFlightKeyRef = useRef<string | null>(null);
 
   const dismissToast = useCallback(() => {
     if (toastTimerRef.current) {
@@ -38,38 +40,49 @@ export function useClassroomData(classroomId: string) {
       if (toastTimerRef.current) {
         clearTimeout(toastTimerRef.current);
       }
+      fetchAbortRef.current?.abort();
     };
   }, []);
 
   const fetchClassroom = useCallback(async () => {
+    if (inFlightKeyRef.current === classroomId) return;
+    fetchAbortRef.current?.abort();
+    const controller = new AbortController();
+    fetchAbortRef.current = controller;
+    inFlightKeyRef.current = classroomId;
+
     setLoading(true);
     try {
       const [resDetail, resClassrooms] = await Promise.all([
-        fetch(`/api/classrooms/${classroomId}`, { cache: "no-store" }),
-        fetch("/api/classrooms", { cache: "no-store" }),
+        apiFetch<ClassroomDetailData>(`/api/classrooms/${classroomId}`, {
+          signal: controller.signal,
+        }),
+        apiFetch<{ ok?: boolean; availableExams?: AvailableExam[] }>("/api/classrooms", {
+          signal: controller.signal,
+        }),
       ]);
-      const jsonDetail = (await resDetail.json()) as ClassroomDetailData;
-      const jsonClassrooms = (await resClassrooms.json()) as {
-        ok?: boolean;
-        availableExams?: AvailableExam[];
-      };
 
-      if (jsonDetail.ok) {
-        setDetailData(jsonDetail);
-      } else if (jsonDetail.error) {
-        showToast(jsonDetail.error, "error");
+      if (resDetail.aborted || resClassrooms.aborted) return;
+
+      if (resDetail.data?.ok) {
+        setDetailData(resDetail.data);
+      } else if (resDetail.error || resDetail.data?.error) {
+        showToast(
+          resDetail.error || resDetail.data?.error || "Không thể tải dữ liệu lớp học.",
+          "error"
+        );
       }
 
-      if (jsonClassrooms.ok && Array.isArray(jsonClassrooms.availableExams)) {
-        setAvailableExams(jsonClassrooms.availableExams);
+      if (resClassrooms.data?.ok && Array.isArray(resClassrooms.data.availableExams)) {
+        setAvailableExams(resClassrooms.data.availableExams);
       }
-    } catch (err: unknown) {
-      showToast(
-        getErrorMessage(err, "Không thể tải dữ liệu lớp học. Vui lòng thử lại."),
-        "error"
-      );
     } finally {
-      setLoading(false);
+      if (inFlightKeyRef.current === classroomId) {
+        inFlightKeyRef.current = null;
+      }
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
     }
   }, [classroomId, showToast]);
 

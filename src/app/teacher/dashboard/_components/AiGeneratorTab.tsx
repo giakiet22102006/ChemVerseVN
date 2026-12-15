@@ -361,13 +361,15 @@ export function AiGeneratorTab({
                     </Link>
                     <button
                       type="button"
-                      onClick={() =>
+                      onClick={() => {
+                        const saved = generatedExam.savedExam;
+                        if (!saved) return;
                         onEditExam({
-                          id: generatedExam.savedExam!.id,
+                          id: saved.id,
                           title: generatedExam.title,
                           description: generatedExam.description || "",
-                        })
-                      }
+                        });
+                      }}
                       className="px-3 py-1.5 rounded-xl bg-surface hover:bg-subtle text-xs font-semibold text-ink-secondary hover:text-ink border border-line-strong transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                       title="Đổi tên đề thi này"
                     >

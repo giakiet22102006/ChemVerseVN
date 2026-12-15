@@ -12,9 +12,26 @@ import {
   FlaskConical,
   X,
 } from "lucide-react";
-import { MolecularViewer3D } from "@/components/chem/MolecularViewer3D";
+import dynamic from "next/dynamic";
 import { completeQuest, setActiveGamificationUser } from "@/lib/gamification";
 import { useSessionGuard } from "@/components/security/SessionGuardProvider";
+
+const MolecularViewer3D = dynamic(
+  () => import("@/components/chem/MolecularViewer3D").then((m) => m.MolecularViewer3D),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        role="status"
+        aria-label="Đang tải mô hình phân tử 3D"
+        className="w-full h-[360px] sm:h-[480px] lg:h-[620px] rounded-3xl surface-optical border border-line-strong flex flex-col items-center justify-center gap-3 text-ink-secondary"
+      >
+        <div className="w-10 h-10 rounded-full border-2 border-accent/30 border-t-accent animate-spin" />
+        <p className="text-sm font-medium">Đang khởi tạo không gian phân tử WebGL 3D...</p>
+      </div>
+    ),
+  }
+);
 
 export default function Molecular3DPage() {
   const { user, isLoading: sessionLoading } = useSessionGuard();

@@ -11,68 +11,21 @@ import {
   Lock,
 } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
+import {
+  buildWordExportHtml,
+  formatQuestionRange,
+  getPart1Key,
+  getPart3Key,
+  type ExamForExport,
+  type QuestionForExport,
+} from "./exam-export-utils";
+import { ExamExportAnswerKey } from "./ExamExportAnswerKey";
 
-export interface QuestionForExport {
-  id: string;
-  partNumber: number;
-  orderIndex: number;
-  type: string;
-  cognitiveLevel?: string;
-  stem: string;
-  options?: Record<string, string> | null;
-  correctOption?: string | null;
-  statements?: Array<{
-    key: "a" | "b" | "c" | "d";
-    text: string;
-    isTrue?: boolean;
-    trapExplanation?: string;
-  }> | null;
-  shortAnswerValue?: number | null;
-  shortAnswerTolerance?: number | null;
-  correctAnswer?: string | null;
-  shortAnswerUnit?: string | null;
-  explanation?: string;
-  conservationMethod?: string | null;
-  commonMisconception?: string | null;
-}
-
-export interface ExamForExport {
-  id: string;
-  code: string;
-  title: string;
-  description?: string;
-  durationMinutes: number;
-  totalScore: number;
-  canViewAnswers?: boolean;
-  questions: QuestionForExport[];
-}
+export type { ExamForExport, QuestionForExport };
 
 interface ExamExportModalProps {
   exam: ExamForExport;
   onClose: () => void;
-}
-
-function escapeHtmlText(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function getPart1Key(q: QuestionForExport): string | null {
-  return q.correctOption ?? q.correctAnswer ?? null;
-}
-
-function getPart3Key(q: QuestionForExport): string | null {
-  if (q.shortAnswerValue !== undefined && q.shortAnswerValue !== null) {
-    return String(q.shortAnswerValue);
-  }
-  if (q.correctAnswer !== undefined && q.correctAnswer !== null && q.correctAnswer !== "") {
-    return String(q.correctAnswer);
-  }
-  return null;
 }
 
 export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
@@ -125,31 +78,7 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
     const printArea = document.getElementById("exam-printable-content");
     if (!printArea) return;
 
-    const safeDocTitle = escapeHtmlText(`${exam.code} - ${exam.title}`);
-    const htmlContent = `
-      <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
-      <head>
-        <meta charset='utf-8'>
-        <title>${safeDocTitle}</title>
-        <style>
-          body { font-family: 'Times New Roman', serif; font-size: 11pt; line-height: 1.35; color: #000; margin: 20mm; }
-          table { width: 100%; border-collapse: collapse; margin: 10pt 0; }
-          th, td { border: 1px solid #000; padding: 4pt 6pt; text-align: left; }
-          .header-table td { border: none; padding: 2pt; }
-          .title { font-size: 12pt; font-weight: bold; text-align: center; }
-          .part-title { font-weight: bold; font-size: 11pt; margin-top: 14pt; margin-bottom: 6pt; }
-          .question { margin-bottom: 8pt; }
-          .options { margin-left: 15pt; }
-          .opt-col { display: inline-block; width: 48%; }
-          .answer-box { border: 1px dashed #000; padding: 4pt 8pt; display: inline-block; font-weight: bold; }
-        </style>
-      </head>
-      <body>
-        ${printArea.innerHTML}
-      </body>
-      </html>
-    `;
-
+    const htmlContent = buildWordExportHtml(`${exam.code} - ${exam.title}`, printArea.innerHTML);
     const blob = new Blob(["\ufeff", htmlContent], {
       type: "application/msword;charset=utf-8",
     });
@@ -164,18 +93,9 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
   };
 
   const totalCount = exam.questions.length;
-  const p1Range =
-    part1Questions.length > 0
-      ? `từ câu ${part1Questions[0].orderIndex} đến câu ${part1Questions[part1Questions.length - 1].orderIndex}`
-      : "";
-  const p2Range =
-    part2Questions.length > 0
-      ? `từ câu ${part2Questions[0].orderIndex} đến câu ${part2Questions[part2Questions.length - 1].orderIndex}`
-      : "";
-  const p3Range =
-    part3Questions.length > 0
-      ? `từ câu ${part3Questions[0].orderIndex} đến câu ${part3Questions[part3Questions.length - 1].orderIndex}`
-      : "";
+  const p1Range = formatQuestionRange(part1Questions);
+  const p2Range = formatQuestionRange(part2Questions);
+  const p3Range = formatQuestionRange(part3Questions);
 
   return (
     <div
@@ -510,155 +430,15 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
 
             {/* BẢN GIÁO VIÊN: BẢNG ĐÁP ÁN & HƯỚNG DẪN GIẢI CHI TIẾT */}
             {effectiveIncludeAnswers && (
-              <div className="exam-page-break pt-8 space-y-6">
-                <div className="text-center border-b-2 border-black pb-3">
-                  <h3 className="font-bold text-[14px] uppercase text-emerald-900">
-                    BẢNG ĐÁP ÁN &amp; HƯỚNG DẪN GIẢI CHI TIẾT
-                  </h3>
-                  <div className="text-[11px] italic font-medium">
-                    (Dành cho Giáo viên &amp; Hội đồng Chấm thi chuẩn Bộ GD&amp;ĐT 2025)
-                  </div>
-                </div>
-
-                {/* Bảng Đáp Án Ma Trận */}
-                <div className="space-y-2">
-                  <h4 className="font-bold text-[12px] uppercase">1. Bảng Đáp Án Trắc Nghiệm:</h4>
-
-                  {/* P1 Key Table */}
-                  {part1Questions.length > 0 && (
-                    <div className="text-[11px]">
-                      <strong>Phần I ({p1Range}):</strong>
-                      <div className="grid grid-cols-6 sm:grid-cols-9 gap-1 mt-1 text-center font-mono">
-                        {part1Questions.map((q) => (
-                          <div key={q.id} className="border border-black p-1">
-                            <div className="font-bold bg-gray-100 border-b border-black text-[10px]">
-                              {q.orderIndex}
-                            </div>
-                            <div className="font-bold text-emerald-800 text-[12px]">
-                              {getPart1Key(q) || "-"}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* P2 Key Table */}
-                  {part2Questions.length > 0 && (
-                    <div className="text-[11px] pt-2">
-                      <strong>Phần II ({p2Range}):</strong>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-1 font-mono text-[11px]">
-                        {part2Questions.map((q) => (
-                          <div key={q.id} className="border border-black p-1.5">
-                            <div className="font-bold text-center border-b border-black pb-0.5">
-                              Câu {q.orderIndex}
-                            </div>
-                            <div className="space-y-0.5 pt-1">
-                              {q.statements?.map((s) => (
-                                <div key={s.key} className="flex justify-between px-1">
-                                  <span>{s.key}:</span>
-                                  <strong className={s.isTrue ? "text-emerald-700" : "text-rose-700"}>
-                                    {typeof s.isTrue === "boolean" ? (s.isTrue ? "Đ" : "S") : "-"}
-                                  </strong>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* P3 Key Table */}
-                  {part3Questions.length > 0 && (
-                    <div className="text-[11px] pt-2">
-                      <strong>Phần III ({p3Range}):</strong>
-                      <div className="grid grid-cols-3 sm:grid-cols-6 gap-1 mt-1 text-center font-mono">
-                        {part3Questions.map((q) => {
-                          const p3Key = getPart3Key(q);
-                          return (
-                            <div key={q.id} className="border border-black p-1">
-                              <div className="font-bold bg-gray-100 border-b border-black text-[10px]">
-                                {q.orderIndex}
-                              </div>
-                              <div className="font-bold text-amber-800 text-[12px]">
-                                {p3Key !== null ? p3Key : "-"}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Lời Giải Chi Tiết Từng Câu */}
-                <div className="space-y-4 pt-4 border-t border-gray-300">
-                  <h4 className="font-bold text-[12px] uppercase">
-                    2. Lời Giải Chi Tiết &amp; Phân Tích Phương Pháp Bảo Toàn:
-                  </h4>
-
-                  {exam.questions.map((q) => {
-                    if (!q.explanation && !q.conservationMethod && !q.commonMisconception) return null;
-
-                    const isPart1 =
-                      q.type === "MULTIPLE_CHOICE" ||
-                      q.type === "SINGLE_CHOICE" ||
-                      q.partNumber === 1;
-                    const isPart2 =
-                      q.type === "TRUE_FALSE_GROUP" ||
-                      q.type === "TRUE_FALSE" ||
-                      q.partNumber === 2;
-                    const isPart3 =
-                      q.type === "SHORT_ANSWER" || q.partNumber === 3;
-
-                    const p1Key = getPart1Key(q);
-                    const p3Key = getPart3Key(q);
-
-                    const keySummary = isPart1
-                      ? `Đáp án ${p1Key ?? "-"}`
-                      : isPart2
-                      ? `Đúng/Sai (${
-                          q.statements
-                            ?.map((s) => `${s.key}:${s.isTrue ? "Đ" : "S"}`)
-                            .join(" ") || "a-d"
-                        })`
-                      : isPart3
-                      ? `Đáp số ${p3Key ?? "-"}${q.shortAnswerUnit ? " " + q.shortAnswerUnit : ""}`
-                      : "";
-
-                    return (
-                      <div
-                        key={q.id}
-                        className="exam-question-item border-l-2 border-emerald-600 pl-3 py-1 space-y-1 text-[12px]"
-                      >
-                        <div className="font-bold text-emerald-900">
-                          Câu {q.orderIndex} ({keySummary}):
-                        </div>
-
-                        {q.conservationMethod && (
-                          <div className="text-[11px] text-purple-900 font-medium">
-                            <span className="font-bold">Phương pháp:</span> {q.conservationMethod}
-                          </div>
-                        )}
-
-                        {q.explanation && (
-                          <div className="text-gray-800">
-                            <ChemFormula content={q.explanation} />
-                          </div>
-                        )}
-
-                        {q.commonMisconception && (
-                          <div className="text-[11px] text-amber-900 italic bg-amber-50 p-1.5 rounded">
-                            <strong className="not-italic">Bẫy đề thi cần lưu ý:</strong>{" "}
-                            {q.commonMisconception}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+              <ExamExportAnswerKey
+                questions={exam.questions}
+                part1Questions={part1Questions}
+                part2Questions={part2Questions}
+                part3Questions={part3Questions}
+                p1Range={p1Range}
+                p2Range={p2Range}
+                p3Range={p3Range}
+              />
             )}
           </div>
         </div>

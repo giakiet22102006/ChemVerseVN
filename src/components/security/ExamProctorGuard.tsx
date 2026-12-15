@@ -62,6 +62,20 @@ export function ExamProctorGuard({
   const forceSubmittedRef = useRef(false);
   const isSendingRef = useRef(false);
   const lastSyncErrorRef = useRef<string | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const forceSubmitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    return () => {
+      controller.abort();
+      if (forceSubmitTimerRef.current) {
+        clearTimeout(forceSubmitTimerRef.current);
+        forceSubmitTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const onViolationRef = useRef(onViolation);
   onViolationRef.current = onViolation;
@@ -76,6 +90,7 @@ export function ExamProctorGuard({
         await fetch(`/api/classrooms/${classroomId}/proctoring`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
+          signal: abortControllerRef.current?.signal,
           body: JSON.stringify({
             sessionId: sessionId || sessionIdRef.current || undefined,
             action: "ACK_TEACHER_ACTION",
@@ -105,6 +120,7 @@ export function ExamProctorGuard({
         const res = await fetch(`/api/classrooms/${classroomId}/proctoring`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: abortControllerRef.current?.signal,
           body: JSON.stringify({
             examId,
             assignmentId: assignmentId || undefined,
@@ -190,7 +206,9 @@ export function ExamProctorGuard({
 
       if (newCount >= maxViolationsAllowed && !forceSubmittedRef.current) {
         forceSubmittedRef.current = true;
-        setTimeout(() => {
+        if (forceSubmitTimerRef.current) clearTimeout(forceSubmitTimerRef.current);
+        forceSubmitTimerRef.current = setTimeout(() => {
+          forceSubmitTimerRef.current = null;
           onForceSubmitRef.current();
         }, 2500);
       }
@@ -213,12 +231,15 @@ export function ExamProctorGuard({
     }
   }, [streamActive, classroomId, sendProctorEvent]);
 
-  // Cập nhật khi thí sinh chuyển câu hỏi
+  // Cập nhật (có debounce) khi thí sinh chuyển câu hỏi
   const lastQuestionRef = useRef(currentQuestionNumber);
   useEffect(() => {
     if (classroomId && lastQuestionRef.current !== currentQuestionNumber) {
       lastQuestionRef.current = currentQuestionNumber;
-      void sendProctorEvent();
+      const timer = setTimeout(() => {
+        void sendProctorEvent();
+      }, 500);
+      return () => clearTimeout(timer);
     }
   }, [currentQuestionNumber, classroomId, sendProctorEvent]);
 

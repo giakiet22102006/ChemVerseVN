@@ -128,33 +128,58 @@ function buildMoleculeGroup(item: HeroShowcaseItem, isLowEnd: boolean): THREE.Gr
     group.add(mesh);
   }
 
-  // 2. Liên kết (cộng hóa trị, vòng thơm 1.5, liên kết ion, phối trí)
-  const covalentMat = new THREE.MeshStandardMaterial({
-    color: 0x94a3b8,
-    roughness: 0.36,
-    metalness: 0.12,
-  });
-  const aromaticAccentMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(item.accentHex),
-    roughness: 0.3,
-    metalness: 0.1,
-    transparent: true,
-    opacity: 0.72,
-  });
-  const ionicMat = new THREE.MeshStandardMaterial({
-    color: 0xcbd5e1,
-    roughness: 0.45,
-    metalness: 0.05,
-    transparent: true,
-    opacity: 0.68,
-  });
-  const coordMat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(item.accentHex),
-    roughness: 0.32,
-    metalness: 0.14,
-    transparent: true,
-    opacity: 0.76,
-  });
+  // 2. Liên kết (cộng hóa trị, vòng thơm 1.5, liên kết ion, phối trí) — tạo lazy để không rò rỉ Material chưa gắn mesh
+  let covalentMat: THREE.MeshStandardMaterial | null = null;
+  let aromaticAccentMat: THREE.MeshStandardMaterial | null = null;
+  let ionicMat: THREE.MeshStandardMaterial | null = null;
+  let coordMat: THREE.MeshStandardMaterial | null = null;
+
+  const getCovalentMat = () => {
+    if (!covalentMat) {
+      covalentMat = new THREE.MeshStandardMaterial({
+        color: 0x94a3b8,
+        roughness: 0.36,
+        metalness: 0.12,
+      });
+    }
+    return covalentMat;
+  };
+  const getAromaticAccentMat = () => {
+    if (!aromaticAccentMat) {
+      aromaticAccentMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(item.accentHex),
+        roughness: 0.3,
+        metalness: 0.1,
+        transparent: true,
+        opacity: 0.72,
+      });
+    }
+    return aromaticAccentMat;
+  };
+  const getIonicMat = () => {
+    if (!ionicMat) {
+      ionicMat = new THREE.MeshStandardMaterial({
+        color: 0xcbd5e1,
+        roughness: 0.45,
+        metalness: 0.05,
+        transparent: true,
+        opacity: 0.68,
+      });
+    }
+    return ionicMat;
+  };
+  const getCoordMat = () => {
+    if (!coordMat) {
+      coordMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(item.accentHex),
+        roughness: 0.32,
+        metalness: 0.14,
+        transparent: true,
+        opacity: 0.76,
+      });
+    }
+    return coordMat;
+  };
 
   const worldZ = new THREE.Vector3(0, 0, 1);
   const worldY = new THREE.Vector3(0, 1, 0);
@@ -164,12 +189,12 @@ function buildMoleculeGroup(item: HeroShowcaseItem, isLowEnd: boolean): THREE.Gr
     const b = atomPositions[bond.b];
 
     if (bond.order === "ionic") {
-      group.add(createBondCylinder(a, b, 0.036, bondSegments, ionicMat));
+      group.add(createBondCylinder(a, b, 0.036, bondSegments, getIonicMat()));
       continue;
     }
 
     if (bond.order === "coord") {
-      group.add(createBondCylinder(a, b, 0.052, bondSegments, coordMat));
+      group.add(createBondCylinder(a, b, 0.052, bondSegments, getCoordMat()));
       continue;
     }
 
@@ -183,7 +208,7 @@ function buildMoleculeGroup(item: HeroShowcaseItem, isLowEnd: boolean): THREE.Gr
       if (perp.dot(mid) > 0) perp.negate();
 
       group.add(
-        createBondCylinder(a, b, 0.068, bondSegments, covalentMat, perp.clone().multiplyScalar(-0.045)),
+        createBondCylinder(a, b, 0.068, bondSegments, getCovalentMat(), perp.clone().multiplyScalar(-0.045)),
       );
       group.add(
         createBondCylinder(
@@ -191,7 +216,7 @@ function buildMoleculeGroup(item: HeroShowcaseItem, isLowEnd: boolean): THREE.Gr
           b,
           0.038,
           bondSegments,
-          aromaticAccentMat,
+          getAromaticAccentMat(),
           perp.clone().multiplyScalar(0.085),
         ),
       );
@@ -203,12 +228,12 @@ function buildMoleculeGroup(item: HeroShowcaseItem, isLowEnd: boolean): THREE.Gr
       const perp = new THREE.Vector3().crossVectors(dir, worldZ);
       if (perp.lengthSq() < 0.001) perp.crossVectors(dir, worldY);
       perp.normalize().multiplyScalar(0.065);
-      group.add(createBondCylinder(a, b, 0.052, bondSegments, covalentMat, perp));
-      group.add(createBondCylinder(a, b, 0.052, bondSegments, covalentMat, perp.clone().negate()));
+      group.add(createBondCylinder(a, b, 0.052, bondSegments, getCovalentMat(), perp));
+      group.add(createBondCylinder(a, b, 0.052, bondSegments, getCovalentMat(), perp.clone().negate()));
       continue;
     }
 
-    group.add(createBondCylinder(a, b, 0.068, bondSegments, covalentMat));
+    group.add(createBondCylinder(a, b, 0.068, bondSegments, getCovalentMat()));
   }
 
   // 3. Đám mây cặp electron tự do (cho H2O)

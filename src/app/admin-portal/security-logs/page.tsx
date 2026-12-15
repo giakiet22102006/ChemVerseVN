@@ -1,6 +1,7 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { apiFetch } from "@/lib/api-client";
 import {
   Activity,
   AlertTriangle,
@@ -67,39 +68,62 @@ function SecurityLogsContent() {
 
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [search, setSearch] = useState("");
-
-  const loadLogs = useCallback(async () => {
-    try {
-      setLoading(true);
-      const query = new URLSearchParams();
-      if (statusFilter !== "ALL") query.set("status", statusFilter);
-      if (search) query.set("search", search);
-      query.set("limit", "50");
-
-      const res = await fetch(`/api/admin/security-logs?${query.toString()}`, {
-        cache: "no-store",
-      });
-      const json = await res.json();
-      if (json.ok) {
-        setLogs(json.sessionLogs || []);
-        setTokens(json.recentTokens || []);
-        setAlertEmails(json.securityEmails || []);
-        setStats(json.stats || { total: 0, revoked: 0, active: 0 });
-        setLoadError(null);
-      } else {
-        setLoadError(json.error || "Không thể tải nhật ký an ninh.");
-      }
-    } catch {
-      setLoadError("Lỗi kết nối khi tải nhật ký an ninh.");
-    } finally {
-      setLoading(false);
-    }
-  }, [statusFilter, search]);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    loadLogs();
-    const interval = setInterval(loadLogs, 6000);
-    return () => clearInterval(interval);
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  const loadLogs = useCallback(async () => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    setLoading(true);
+    const query = new URLSearchParams();
+    if (statusFilter !== "ALL") query.set("status", statusFilter);
+    if (debouncedSearch) query.set("search", debouncedSearch);
+    query.set("limit", "50");
+
+    const result = await apiFetch<{
+      ok?: boolean;
+      error?: string;
+      sessionLogs?: SessionLogItem[];
+      recentTokens?: VerificationTokenItem[];
+      securityEmails?: SimulatedEmailItem[];
+      stats?: { total: number; revoked: number; active: number };
+    }>(`/api/admin/security-logs?${query.toString()}`, {
+      signal: controller.signal,
+    });
+
+    if (result.aborted) return;
+
+    if (result.ok && result.data?.ok) {
+      setLogs(result.data.sessionLogs || []);
+      setTokens(result.data.recentTokens || []);
+      setAlertEmails(result.data.securityEmails || []);
+      setStats(result.data.stats || { total: 0, revoked: 0, active: 0 });
+      setLoadError(null);
+    } else {
+      setLoadError(result.error || result.data?.error || "Không thể tải nhật ký an ninh.");
+    }
+    setLoading(false);
+  }, [statusFilter, debouncedSearch]);
+
+  useEffect(() => {
+    void loadLogs();
+    const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      void loadLogs();
+    }, 6000);
+    return () => {
+      clearInterval(interval);
+      abortControllerRef.current?.abort();
+    };
   }, [loadLogs]);
 
   return (

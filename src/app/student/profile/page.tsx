@@ -18,6 +18,7 @@ import {
   User,
 } from "lucide-react";
 import { useSessionGuard } from "@/components/security/SessionGuardProvider";
+import { apiFetch } from "@/lib/api-client";
 import { VIETNAM_PROVINCES } from "@/lib/provinces";
 import { ProfileHeaderBanner } from "./_components/ProfileHeaderBanner";
 import {
@@ -58,6 +59,37 @@ interface ProfileData {
   recentSessions?: SessionLogItem[];
 }
 
+function computeAvgScore(submissions?: SubmissionItem[]): string {
+  if (!submissions || submissions.length === 0) return "Chưa có";
+  const total = submissions.reduce((sum, s) => sum + (s.totalScore || 0), 0);
+  return (total / submissions.length).toFixed(1);
+}
+
+function SaveStatusBanner({
+  status,
+}: {
+  status: { type: "success" | "error"; message: string } | null;
+}) {
+  if (!status) return null;
+  const isSuccess = status.type === "success";
+  return (
+    <div
+      className={`flex items-start gap-3 p-4 rounded-2xl text-sm font-medium border ${
+        isSuccess
+          ? "bg-success-soft border-success/30 text-success-ink"
+          : "bg-phenol-soft border-phenol/30 text-phenol-ink"
+      }`}
+    >
+      {isSuccess ? (
+        <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
+      ) : (
+        <AlertCircle className="w-4 h-4 text-phenol shrink-0 mt-0.5" />
+      )}
+      <span>{status.message}</span>
+    </div>
+  );
+}
+
 export default function StudentProfilePage() {
   const { user: authUser, refreshSession, logout } = useSessionGuard();
 
@@ -79,36 +111,40 @@ export default function StudentProfilePage() {
   } | null>(null);
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchProfile = async () => {
       setLoading(true);
-      try {
-        const res = await fetch("/api/student/profile", { cache: "no-store" });
-        const json: ProfileData & { ok?: boolean } = await res.json();
-        if (json.ok && json.user) {
-          setProfileData(json);
-          setFullName(json.user.fullName || "");
-          setGrade(json.user.grade || 12);
-          setTextbookSeries(json.user.textbookSeries || "KNTT");
-          setPhoneNumber(json.user.phoneNumber || "");
-          setProvince(json.user.province || "");
-          setSchool(json.user.school || "");
-          setBio(json.user.bio || "");
-        }
-      } catch {
+      const res = await apiFetch<ProfileData & { ok?: boolean }>("/api/student/profile", {
+        signal: controller.signal,
+      });
+      if (res.aborted) return;
+
+      if (res.ok && res.data?.ok && res.data.user) {
+        const user = res.data.user;
+        setProfileData(res.data);
+        setFullName(user.fullName || "");
+        setGrade(user.grade || 12);
+        setTextbookSeries(user.textbookSeries || "KNTT");
+        setPhoneNumber(user.phoneNumber || "");
+        setProvince(user.province || "");
+        setSchool(user.school || "");
+        setBio(user.bio || "");
+      } else if (!res.ok) {
         setSaveStatus({
           type: "error",
           message: "Không thể tải đầy đủ hồ sơ từ máy chủ. Vui lòng thử tải lại trang.",
         });
-      } finally {
-        setLoading(false);
       }
+      setLoading(false);
     };
     void fetchProfile();
+    return () => controller.abort();
   }, []);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fullName.trim() || fullName.trim().length < 2) {
+    const trimmedName = fullName.trim();
+    if (!trimmedName || trimmedName.length < 2) {
       setSaveStatus({
         type: "error",
         message: "Họ và tên hiển thị phải có độ dài tối thiểu từ 2 ký tự.",
@@ -118,69 +154,56 @@ export default function StudentProfilePage() {
 
     setSaving(true);
     setSaveStatus(null);
-    try {
-      const res = await fetch("/api/student/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fullName: fullName.trim(),
-          grade,
-          textbookSeries,
-          phoneNumber,
-          province,
-          school,
-          bio,
-        }),
-      });
-      const json: { ok?: boolean; error?: string } = await res.json();
+    const res = await apiFetch<{ ok?: boolean; error?: string }>("/api/student/profile", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        fullName: trimmedName,
+        grade,
+        textbookSeries,
+        phoneNumber,
+        province,
+        school,
+        bio,
+      }),
+    });
 
-      if (json.ok) {
-        setSaveStatus({
-          type: "success",
-          message: "Thông tin tài khoản đã được cập nhật thành công.",
-        });
-        if (profileData) {
-          setProfileData({
-            ...profileData,
-            user: {
-              ...profileData.user,
-              fullName: fullName.trim(),
-              grade,
-              textbookSeries,
-              phoneNumber,
-              province,
-              school,
-              bio,
-            },
-          });
-        }
-        await refreshSession();
-      } else {
-        setSaveStatus({
-          type: "error",
-          message: json.error || "Không thể cập nhật thông tin. Vui lòng thử lại.",
+    if (res.ok && res.data?.ok) {
+      setSaveStatus({
+        type: "success",
+        message: "Thông tin tài khoản đã được cập nhật thành công.",
+      });
+      if (profileData) {
+        setProfileData({
+          ...profileData,
+          user: {
+            ...profileData.user,
+            fullName: trimmedName,
+            grade,
+            textbookSeries,
+            phoneNumber,
+            province,
+            school,
+            bio,
+          },
         });
       }
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Không xác định";
+      await refreshSession();
+    } else {
       setSaveStatus({
         type: "error",
-        message: "Lỗi kết nối máy chủ: " + message,
+        message:
+          res.error ||
+          res.data?.error ||
+          "Không thể cập nhật thông tin. Vui lòng thử lại.",
       });
-    } finally {
-      setSaving(false);
     }
+    setSaving(false);
   };
 
   const submissionsCount = profileData?.submissions?.length || 0;
   const classroomsCount = profileData?.classrooms?.length || 0;
-  const avgScore =
-    submissionsCount > 0
-      ? (
-          profileData!.submissions!.reduce((sum, s) => sum + (s.totalScore || 0), 0) /
-          submissionsCount
-        ).toFixed(1)
-      : "Chưa có";
+  const avgScore = computeAvgScore(profileData?.submissions);
 
   if (loading) {
     return (
@@ -223,22 +246,7 @@ export default function StudentProfilePage() {
               </p>
             </div>
 
-            {saveStatus && (
-              <div
-                className={`flex items-start gap-3 p-4 rounded-2xl text-sm font-medium border ${
-                  saveStatus.type === "success"
-                    ? "bg-success-soft border-success/30 text-success-ink"
-                    : "bg-phenol-soft border-phenol/30 text-phenol-ink"
-                }`}
-              >
-                {saveStatus.type === "success" ? (
-                  <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
-                ) : (
-                  <AlertCircle className="w-4 h-4 text-phenol shrink-0 mt-0.5" />
-                )}
-                <span>{saveStatus.message}</span>
-              </div>
-            )}
+            <SaveStatusBanner status={saveStatus} />
 
             <div className="space-y-2">
               <label

@@ -34,9 +34,4 @@ export function openNativeDatePicker(input: HTMLInputElement | null): void {
   }
 }
 
-export function getErrorMessage(err: unknown, fallback: string): string {
-  if (err instanceof Error && err.message) {
-    return err.message;
-  }
-  return fallback;
-}
+export { getErrorMessage } from "@/lib/text-utils";

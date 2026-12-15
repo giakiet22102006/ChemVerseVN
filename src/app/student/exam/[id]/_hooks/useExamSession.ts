@@ -2,14 +2,67 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { apiFetch } from "@/lib/api-client";
 import { type FullGradingResult } from "@/lib/exam-grading";
-import { clearExamDraftStorage, type ExamData, type ProctoringLogEntry } from "../_data/types";
+import { type ExamData, type ProctoringLogEntry } from "../_data/types";
+import { useExamDraftStorage, type ExamAnswerMaps } from "./useExamDraftStorage";
+import { useExamTimerAndBroadcast } from "./useExamTimerAndBroadcast";
 
 interface UseExamSessionOptions {
   examId: string;
   modeParam: string | null;
   queryClassroomId: string | null;
   queryAssignmentId: string | null;
+}
+
+interface ExamSubmitResponse {
+  ok?: boolean;
+  error?: string;
+  gradingResult?: FullGradingResult;
+  attemptsCount?: number;
+  maxAttempts?: number;
+  canRetake?: boolean;
+  remainingAttempts?: number;
+  canViewAnswers?: boolean;
+  showAnswerAfterSubmit?: boolean;
+}
+
+function normalizeSubmissionAnswers(
+  sub: NonNullable<ExamData["latestSubmission"]>
+): ExamAnswerMaps {
+  const part1 =
+    sub.answers?.part1 && typeof sub.answers.part1 === "object" ? sub.answers.part1 : {};
+  const part2 =
+    sub.answers?.part2 && typeof sub.answers.part2 === "object" ? sub.answers.part2 : {};
+  const rawP3 =
+    sub.answers?.part3 && typeof sub.answers.part3 === "object" ? sub.answers.part3 : {};
+  const part3: Record<string, string> = {};
+  for (const [k, v] of Object.entries(rawP3)) {
+    part3[k] = v !== undefined && v !== null ? String(v) : "";
+  }
+  return { part1, part2, part3 };
+}
+
+function mergeSubmittedExamMeta(
+  prev: ExamData | null,
+  json: ExamSubmitResponse
+): ExamData | null {
+  if (!prev) return prev;
+  return {
+    ...prev,
+    attemptsCount: json.attemptsCount ?? (prev.attemptsCount ?? 0) + 1,
+    maxAttempts: json.maxAttempts ?? prev.maxAttempts,
+    canRetake: json.canRetake ?? prev.canRetake,
+    remainingAttempts: json.remainingAttempts ?? prev.remainingAttempts,
+    canViewAnswers: json.canViewAnswers ?? prev.canViewAnswers,
+    showAnswerAfterSubmit: json.showAnswerAfterSubmit ?? prev.showAnswerAfterSubmit,
+  };
+}
+
+function getRetakeDeniedMessage(loadedExam: ExamData): string {
+  return loadedExam.isOverdueLocked
+    ? "Bài kiểm tra đã quá hạn nộp và không cho phép làm lại."
+    : `Bạn đã dùng hết số lần làm bài cho phép (${loadedExam.maxAttempts} lần).`;
 }
 
 export function useExamSession({
@@ -37,58 +90,47 @@ export function useExamSession({
 
   const [timeLeftSeconds, setTimeLeftSeconds] = useState<number>(50 * 60);
   const [timerRunning, setTimerRunning] = useState<boolean>(false);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const [gradingResult, setGradingResult] = useState<FullGradingResult | null>(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
-  const draftKey = `chemverse_exam_draft_${examId}`;
-  const draftHydratedRef = useRef<boolean>(false);
   const skipNextParamLoadRef = useRef<boolean>(false);
-  const [hasRestoredDraft, setHasRestoredDraft] = useState<boolean>(false);
-  const [lastDraftSavedAt, setLastDraftSavedAt] = useState<string | null>(null);
+  const loadAbortRef = useRef<AbortController | null>(null);
+  const refreshAbortRef = useRef<AbortController | null>(null);
 
   const inActiveExam = !loading && Boolean(exam) && !gradingResult;
 
-  // Broadcast active exam state for FloatingChemCopilot, Footer & StudentLayout
-  useEffect(() => {
-    if (typeof document === "undefined" || typeof window === "undefined") return;
-    document.body.dataset.inActiveExam = inActiveExam ? "true" : "false";
-    window.dispatchEvent(
-      new CustomEvent("chemverse:exam-state", { detail: { inActiveExam, examId } })
-    );
-  }, [inActiveExam, examId]);
+  const {
+    hasRestoredDraft,
+    setHasRestoredDraft,
+    lastDraftSavedAt,
+    markDraftHydrated,
+    clearDraft,
+  } = useExamDraftStorage({
+    examId,
+    exam,
+    loading,
+    hasGradingResult: Boolean(gradingResult),
+    part1Answers,
+    part2Answers,
+    part3Answers,
+    activeQuestionNumber,
+    onHydrate: (draft) => {
+      setPart1Answers(draft.part1);
+      setPart2Answers(draft.part2);
+      setPart3Answers(draft.part3);
+      setActiveQuestionNumber(draft.activeQuestionNumber);
+    },
+  });
 
   useEffect(() => {
     return () => {
-      if (typeof document !== "undefined") {
-        delete document.body.dataset.inActiveExam;
-      }
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(
-          new CustomEvent("chemverse:exam-state", { detail: { inActiveExam: false, examId } })
-        );
-      }
+      loadAbortRef.current?.abort();
+      refreshAbortRef.current?.abort();
     };
-  }, [examId]);
-
-  useEffect(() => {
-    if (!inActiveExam) return;
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [inActiveExam]);
-
-  useEffect(() => {
-    draftHydratedRef.current = false;
-    setHasRestoredDraft(false);
-    setLastDraftSavedAt(null);
-  }, [examId]);
+  }, []);
 
   const buildExamApiUrl = useCallback(
     (overrideMode?: string | null) => {
@@ -103,88 +145,86 @@ export function useExamSession({
     [examId, modeParam, queryClassroomId, queryAssignmentId]
   );
 
+  const applyLoadedExam = useCallback(
+    (loadedExam: ExamData, effectiveMode: string | null) => {
+      setExam(loadedExam);
+      if (!queryClassroomId && loadedExam.assignedClassroomId) {
+        setActiveClassroomId(loadedExam.assignedClassroomId);
+      }
+
+      const sorted = [...(loadedExam.questions || [])].sort(
+        (a, b) => a.orderIndex - b.orderIndex
+      );
+      const firstOrderIdx = sorted[0]?.orderIndex ?? 1;
+
+      if (loadedExam.latestSubmission && effectiveMode !== "retake") {
+        const sub = loadedExam.latestSubmission;
+        const normalized = normalizeSubmissionAnswers(sub);
+        setPart1Answers(normalized.part1);
+        setPart2Answers(normalized.part2);
+        setPart3Answers(normalized.part3);
+        setGradingResult(sub.gradingResult);
+        setViolationsCount(sub.violationsCount ?? 0);
+        setIntegrityScore(sub.integrityScore ?? 100);
+        setTimerRunning(false);
+        setTimeLeftSeconds(0);
+        setActiveQuestionNumber(firstOrderIdx);
+        markDraftHydrated();
+        return;
+      }
+
+      setGradingResult(null);
+      setPart1Answers({});
+      setPart2Answers({});
+      setPart3Answers({});
+      setViolationsCount(0);
+      setIntegrityScore(100);
+      setProctoringLog([]);
+      setTimeLeftSeconds((loadedExam.durationMinutes || 50) * 60);
+      setTimerRunning(true);
+      setActiveQuestionNumber(firstOrderIdx);
+    },
+    [markDraftHydrated, queryClassroomId]
+  );
+
   const loadExamData = useCallback(
     async (overrideMode?: string | null) => {
+      loadAbortRef.current?.abort();
+      const controller = new AbortController();
+      loadAbortRef.current = controller;
+
       setLoading(true);
       setError(null);
       setSubmitError(null);
-      try {
-        const res = await fetch(buildExamApiUrl(overrideMode), { cache: "no-store" });
-        const json = await res.json();
-        if (!res.ok || !json.ok) {
-          setError(json.error || "Không tìm thấy đề thi.");
-          setExam(null);
-          setTimerRunning(false);
-          return;
-        }
 
-        const loadedExam: ExamData = json.exam;
-        const effectiveMode = overrideMode !== undefined ? overrideMode : modeParam;
+      const res = await apiFetch<{ ok?: boolean; error?: string; exam?: ExamData }>(
+        buildExamApiUrl(overrideMode),
+        { signal: controller.signal }
+      );
+      if (res.aborted) return;
 
-        if (effectiveMode === "retake" && loadedExam.canRetake === false) {
-          setError(
-            loadedExam.isOverdueLocked
-              ? "Bài kiểm tra đã quá hạn nộp và không cho phép làm lại."
-              : `Bạn đã dùng hết số lần làm bài cho phép (${loadedExam.maxAttempts} lần).`
-          );
-          setExam(loadedExam);
-          setTimerRunning(false);
-          return;
-        }
-
-        setExam(loadedExam);
-        if (!queryClassroomId && loadedExam.assignedClassroomId) {
-          setActiveClassroomId(loadedExam.assignedClassroomId);
-        }
-
-        const sorted = [...(loadedExam.questions || [])].sort(
-          (a, b) => a.orderIndex - b.orderIndex
-        );
-        const firstOrderIdx = sorted[0]?.orderIndex ?? 1;
-
-        if (loadedExam.latestSubmission && effectiveMode !== "retake") {
-          const sub = loadedExam.latestSubmission;
-          const p1 =
-            sub.answers?.part1 && typeof sub.answers.part1 === "object" ? sub.answers.part1 : {};
-          const p2 =
-            sub.answers?.part2 && typeof sub.answers.part2 === "object" ? sub.answers.part2 : {};
-          const rawP3 =
-            sub.answers?.part3 && typeof sub.answers.part3 === "object" ? sub.answers.part3 : {};
-          const p3: Record<string, string> = {};
-          for (const [k, v] of Object.entries(rawP3)) {
-            p3[k] = v !== undefined && v !== null ? String(v) : "";
-          }
-
-          setPart1Answers(p1);
-          setPart2Answers(p2);
-          setPart3Answers(p3);
-          setGradingResult(sub.gradingResult);
-          setViolationsCount(sub.violationsCount ?? 0);
-          setIntegrityScore(sub.integrityScore ?? 100);
-          setTimerRunning(false);
-          setTimeLeftSeconds(0);
-          setActiveQuestionNumber(firstOrderIdx);
-          draftHydratedRef.current = true;
-        } else {
-          setGradingResult(null);
-          setPart1Answers({});
-          setPart2Answers({});
-          setPart3Answers({});
-          setViolationsCount(0);
-          setIntegrityScore(100);
-          setProctoringLog([]);
-          setTimeLeftSeconds((loadedExam.durationMinutes || 50) * 60);
-          setTimerRunning(true);
-          setActiveQuestionNumber(firstOrderIdx);
-        }
-      } catch {
-        setError("Lỗi kết nối khi tải đề thi.");
+      if (!res.ok || !res.data?.ok || !res.data.exam) {
+        setError(res.error || res.data?.error || "Không tìm thấy đề thi.");
+        setExam(null);
         setTimerRunning(false);
-      } finally {
         setLoading(false);
+        return;
       }
+
+      const loadedExam = res.data.exam;
+      const effectiveMode = overrideMode !== undefined ? overrideMode : modeParam;
+      if (effectiveMode === "retake" && loadedExam.canRetake === false) {
+        setError(getRetakeDeniedMessage(loadedExam));
+        setExam(loadedExam);
+        setTimerRunning(false);
+        setLoading(false);
+        return;
+      }
+
+      applyLoadedExam(loadedExam, effectiveMode);
+      setLoading(false);
     },
-    [buildExamApiUrl, modeParam, queryClassroomId]
+    [applyLoadedExam, buildExamApiUrl, modeParam]
   );
 
   useEffect(() => {
@@ -194,99 +234,6 @@ export function useExamSession({
     }
     void loadExamData();
   }, [loadExamData]);
-
-  // Hydrate exam draft from localStorage once active exam is loaded
-  useEffect(() => {
-    if (loading || !exam || gradingResult || draftHydratedRef.current) return;
-    draftHydratedRef.current = true;
-    if (typeof window === "undefined") return;
-
-    try {
-      const raw = localStorage.getItem(draftKey);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (!parsed || typeof parsed !== "object") return;
-
-      const p1 =
-        parsed.part1Answers && typeof parsed.part1Answers === "object" ? parsed.part1Answers : {};
-      const p2 =
-        parsed.part2Answers && typeof parsed.part2Answers === "object" ? parsed.part2Answers : {};
-      const p3 =
-        parsed.part3Answers && typeof parsed.part3Answers === "object" ? parsed.part3Answers : {};
-      const validQuestionNumbers = new Set((exam.questions || []).map((q) => q.orderIndex));
-      const defaultFirst = exam.questions?.[0]?.orderIndex ?? 1;
-      const qNum =
-        typeof parsed.activeQuestionNumber === "number" &&
-        validQuestionNumbers.has(parsed.activeQuestionNumber)
-          ? parsed.activeQuestionNumber
-          : defaultFirst;
-
-      const hasAnyAnswer =
-        Object.keys(p1).length > 0 || Object.keys(p2).length > 0 || Object.keys(p3).length > 0;
-
-      if (hasAnyAnswer || qNum !== defaultFirst) {
-        setPart1Answers(p1);
-        setPart2Answers(p2);
-        setPart3Answers(p3);
-        setActiveQuestionNumber(qNum);
-        setHasRestoredDraft(true);
-        if (typeof parsed.savedAt === "string") {
-          setLastDraftSavedAt(parsed.savedAt);
-        }
-      }
-    } catch {
-      setHasRestoredDraft(false);
-    }
-  }, [loading, exam, gradingResult, draftKey]);
-
-  // Persist exam draft to localStorage while taking exam
-  useEffect(() => {
-    if (!draftHydratedRef.current || loading || !exam || gradingResult) return;
-    if (typeof window === "undefined") return;
-
-    const firstQ = exam.questions?.[0]?.orderIndex ?? 1;
-    const hasAnyData =
-      Object.keys(part1Answers).length > 0 ||
-      Object.keys(part2Answers).length > 0 ||
-      Object.keys(part3Answers).length > 0 ||
-      activeQuestionNumber !== firstQ;
-
-    try {
-      if (!hasAnyData) {
-        localStorage.removeItem(draftKey);
-        setLastDraftSavedAt(null);
-        return;
-      }
-      const nowLabel = new Date().toLocaleTimeString("vi-VN", {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-      });
-      localStorage.setItem(
-        draftKey,
-        JSON.stringify({
-          part1Answers,
-          part2Answers,
-          part3Answers,
-          activeQuestionNumber,
-          savedAt: nowLabel,
-          updatedAt: Date.now(),
-        })
-      );
-      setLastDraftSavedAt(nowLabel);
-    } catch {
-      setLastDraftSavedAt(null);
-    }
-  }, [
-    part1Answers,
-    part2Answers,
-    part3Answers,
-    activeQuestionNumber,
-    loading,
-    exam,
-    gradingResult,
-    draftKey,
-  ]);
 
   const latestExamStateRef = useRef({
     exam,
@@ -317,6 +264,29 @@ export function useExamSession({
     gradingResult,
   };
 
+  const refreshExamAnswersIfAllowed = useCallback(() => {
+    refreshAbortRef.current?.abort();
+    const refreshController = new AbortController();
+    refreshAbortRef.current = refreshController;
+    void apiFetch<{ ok?: boolean; exam?: ExamData }>(buildExamApiUrl(null), {
+      signal: refreshController.signal,
+    }).then((refreshed) => {
+      if (!refreshed.aborted && refreshed.ok && refreshed.data?.ok && refreshed.data.exam) {
+        setExam(refreshed.data.exam);
+      }
+    });
+  }, [buildExamApiUrl]);
+
+  const clearRetakeQueryParam = useCallback(() => {
+    if (modeParam !== "retake") return;
+    const nextQs = new URLSearchParams();
+    if (queryClassroomId) nextQs.set("classroomId", queryClassroomId);
+    if (queryAssignmentId) nextQs.set("assignmentId", queryAssignmentId);
+    const qsStr = nextQs.toString();
+    skipNextParamLoadRef.current = true;
+    router.replace(`/student/exam/${examId}${qsStr ? `?${qsStr}` : ""}`);
+  }, [examId, modeParam, queryAssignmentId, queryClassroomId, router]);
+
   const handleSubmitExam = useCallback(
     async (isAuto: boolean = false) => {
       const state = latestExamStateRef.current;
@@ -331,82 +301,46 @@ export function useExamSession({
         const durationSeconds = (state.exam.durationMinutes || 50) * 60;
         const timeSpent = Math.max(0, durationSeconds - state.timeLeftSeconds);
 
-        const res = await fetch(`/api/student/exams/${state.exam.id || state.examId}/submit`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            answers: {
-              part1: state.part1Answers,
-              part2: state.part2Answers,
-              part3: state.part3Answers,
-            },
-            timeSpentSeconds: timeSpent,
-            violationsCount: state.violationsCount,
-            integrityScore: state.integrityScore,
-            proctoringLog: state.proctoringLog,
-            classroomId: state.activeClassroomId,
-            assignmentId: state.assignmentId,
-          }),
-        });
+        const res = await apiFetch<ExamSubmitResponse>(
+          `/api/student/exams/${state.exam.id || state.examId}/submit`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              answers: {
+                part1: state.part1Answers,
+                part2: state.part2Answers,
+                part3: state.part3Answers,
+              },
+              timeSpentSeconds: timeSpent,
+              violationsCount: state.violationsCount,
+              integrityScore: state.integrityScore,
+              proctoringLog: state.proctoringLog,
+              classroomId: state.activeClassroomId,
+              assignmentId: state.assignmentId,
+            }),
+          }
+        );
 
-        const json = await res.json();
-        if (res.ok && json.ok) {
+        const json = res.data;
+        if (res.ok && json?.ok && json.gradingResult) {
           setGradingResult(json.gradingResult);
           setTimerRunning(false);
-          clearExamDraftStorage(draftKey);
-          setHasRestoredDraft(false);
-          setLastDraftSavedAt(null);
-
-          setExam((prev) =>
-            prev
-              ? {
-                  ...prev,
-                  attemptsCount: json.attemptsCount ?? (prev.attemptsCount ?? 0) + 1,
-                  maxAttempts: json.maxAttempts ?? prev.maxAttempts,
-                  canRetake: json.canRetake ?? prev.canRetake,
-                  remainingAttempts: json.remainingAttempts ?? prev.remainingAttempts,
-                  canViewAnswers: json.canViewAnswers ?? prev.canViewAnswers,
-                  showAnswerAfterSubmit: json.showAnswerAfterSubmit ?? prev.showAnswerAfterSubmit,
-                }
-              : prev
-          );
-
-          if (json.canViewAnswers) {
-            fetch(buildExamApiUrl(null), { cache: "no-store" })
-              .then((r) => r.json())
-              .then((refreshed) => {
-                if (refreshed?.ok && refreshed.exam) {
-                  setExam(refreshed.exam);
-                }
-              })
-              .catch(() => {
-                setSubmitError((prev) => prev);
-              });
-          }
-
-          if (modeParam === "retake") {
-            const nextQs = new URLSearchParams();
-            if (queryClassroomId) nextQs.set("classroomId", queryClassroomId);
-            if (queryAssignmentId) nextQs.set("assignmentId", queryAssignmentId);
-            const qsStr = nextQs.toString();
-            skipNextParamLoadRef.current = true;
-            router.replace(`/student/exam/${examId}${qsStr ? `?${qsStr}` : ""}`);
-          }
+          clearDraft();
+          setExam((prev) => mergeSubmittedExamMeta(prev, json));
+          if (json.canViewAnswers) refreshExamAnswersIfAllowed();
+          clearRetakeQueryParam();
         } else {
-          const msg = json.error || "Không thể nộp bài thi. Vui lòng thử lại.";
+          const msg = res.error || json?.error || "Không thể nộp bài thi. Vui lòng thử lại.";
           setSubmitError(msg);
           if (!isAuto) alert("Lỗi khi nộp bài: " + msg);
         }
-      } catch {
-        const msg = "Lỗi kết nối khi nộp bài thi. Nháp bài làm của em vẫn được giữ nguyên.";
-        setSubmitError(msg);
-        if (!isAuto) alert(msg);
       } finally {
         submittingRef.current = false;
         setSubmitting(false);
       }
     },
-    [buildExamApiUrl, draftKey, examId, modeParam, queryAssignmentId, queryClassroomId, router]
+    [clearDraft, clearRetakeQueryParam, refreshExamAnswersIfAllowed]
   );
 
   const handleAutoSubmitRef = useRef<() => void>(() => undefined);
@@ -414,25 +348,15 @@ export function useExamSession({
     void handleSubmitExam(true);
   };
 
-  useEffect(() => {
-    if (!inActiveExam || !timerRunning) return;
-
-    timerRef.current = setInterval(() => {
-      const currentLeft = latestExamStateRef.current.timeLeftSeconds;
-      if (currentLeft <= 1) {
-        if (timerRef.current) clearInterval(timerRef.current);
-        setTimeLeftSeconds(0);
-        setTimerRunning(false);
-        handleAutoSubmitRef.current();
-        return;
-      }
-      setTimeLeftSeconds(currentLeft - 1);
-    }, 1000);
-
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [inActiveExam, timerRunning]);
+  useExamTimerAndBroadcast({
+    examId,
+    inActiveExam,
+    timerRunning,
+    timeLeftSeconds,
+    setTimeLeftSeconds,
+    setTimerRunning,
+    onTimeExpired: () => handleAutoSubmitRef.current(),
+  });
 
   const sortedQuestions = useMemo(
     () => [...(exam?.questions || [])].sort((a, b) => a.orderIndex - b.orderIndex),
@@ -510,10 +434,7 @@ export function useExamSession({
       return;
     }
 
-    clearExamDraftStorage(draftKey);
-    draftHydratedRef.current = false;
-    setHasRestoredDraft(false);
-    setLastDraftSavedAt(null);
+    clearDraft();
 
     const nextQs = new URLSearchParams();
     nextQs.set("mode", "retake");

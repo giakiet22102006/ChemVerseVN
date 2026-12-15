@@ -11,12 +11,16 @@ export function useProctorCamera() {
   streamActiveRef.current = streamActive;
 
   useEffect(() => {
+    let cancelled = false;
     let mediaStream: MediaStream | null = null;
+    const videoEl = videoRef.current;
 
     async function startCamera() {
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          setCameraError("Trình duyệt không hỗ trợ truy cập Webcam.");
+          if (!cancelled) {
+            setCameraError("Trình duyệt không hỗ trợ truy cập Webcam.");
+          }
           return;
         }
 
@@ -29,11 +33,18 @@ export function useProctorCamera() {
           audio: false,
         });
 
+        if (cancelled) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+
         mediaStream = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.onloadedmetadata = () => {
-            videoRef.current?.play().catch(() => {
+        const targetVideo = videoRef.current ?? videoEl;
+        if (targetVideo) {
+          targetVideo.srcObject = stream;
+          targetVideo.onloadedmetadata = () => {
+            if (cancelled) return;
+            targetVideo.play().catch(() => {
               // Autoplay may be deferred by browser policy
             });
             setStreamActive(true);
@@ -43,6 +54,7 @@ export function useProctorCamera() {
         }
         setCameraError(null);
       } catch (err: unknown) {
+        if (cancelled) return;
         const message =
           err instanceof Error && err.name === "NotFoundError"
             ? "Không tìm thấy thiết bị Camera trên máy tính này."
@@ -55,8 +67,14 @@ export function useProctorCamera() {
     void startCamera();
 
     return () => {
+      cancelled = true;
       if (mediaStream) {
         mediaStream.getTracks().forEach((track) => track.stop());
+        mediaStream = null;
+      }
+      if (videoEl) {
+        videoEl.onloadedmetadata = null;
+        videoEl.srcObject = null;
       }
     };
   }, []);
