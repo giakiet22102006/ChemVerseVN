@@ -2,7 +2,8 @@
 
 import React from "react";
 import Link from "next/link";
-import { Volume2, BookOpen } from "lucide-react";
+import { Volume2 } from "lucide-react";
+import { resolveThemeAccent } from "@/lib/theme-accents";
 
 /**
  * Định dạng nhanh công thức hóa học ngắn (H2O, H2SO4, (C6H10O5)n, ΔrH°298...) bằng thẻ <sub> ngữ nghĩa.
@@ -44,28 +45,83 @@ export interface ElementCardProps {
   atomicNumber: number; // Z hoặc Số thứ tự chuyên đề
   symbol: string; // Ký hiệu (Fe, Na, hoặc mã tham chiếu)
   name: string; // Tên IUPAC (Iron, Sodium, hoặc Tên chuyên đề)
-  atomicMass?: string | number; // Nguyên tử khối A (chỉ dùng cho Bảng tuần hoàn)
-  
+  atomicMass?: string | number; // Nguyên tử khối A
+
   // Dành cho chuyên đề học tập
-  subtitle?: string; // Ví dụ: "LỚP 12 • KNTT"
+  subtitle?: string;
   grade?: number;
   textbookSeries?: string;
   topicCode?: string;
   chapterIndex?: number;
   iupacTerms?: Array<{ symbol: string; oldName?: string; iupacName: string }>;
-  
-  // Phân loại & Màu sắc
+
+  // Phân loại & Màu sắc (mã màu legacy từ DB được chuẩn hóa qua theme-accents)
   colorAccent?: string;
   categoryName?: string;
   electronConfig?: string;
   oxidationStates?: string;
-  
+
   // Hành động tương tác
   href?: string;
   onClick?: () => void;
   onPronounce?: (e: React.MouseEvent) => void;
   size?: "sm" | "md" | "lg";
   isActive?: boolean;
+}
+
+const SIZE_STYLES = {
+  sm: { padding: "p-3", tile: "w-12 h-12", symbol: "text-xl" },
+  md: { padding: "p-5", tile: "w-16 h-16", symbol: "text-3xl" },
+  lg: { padding: "p-6", tile: "w-20 h-20", symbol: "text-4xl" },
+} as const;
+
+function formatMass(atomicMass?: string | number): string | null {
+  if (atomicMass === undefined) return null;
+  return typeof atomicMass === "number" ? atomicMass.toFixed(2) : atomicMass;
+}
+
+function topicMetaLabel(grade: number, chapterIndex?: number, textbookSeries?: string): string {
+  const chapter = chapterIndex ? `Chương ${chapterIndex} · ` : "";
+  const series = textbookSeries ? ` · ${textbookSeries}` : "";
+  return `${chapter}Lớp ${grade}${series}`;
+}
+
+function PronounceButton({ name, onPronounce }: { name: string; onPronounce: (e: React.MouseEvent) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onPronounce(e);
+      }}
+      title={`Nghe phát âm tiếng Anh: ${name}`}
+      aria-label={`Nghe phát âm tiếng Anh: ${name}`}
+      className="p-1.5 rounded-lg text-ink-secondary hover:text-accent hover:bg-subtle transition-colors cursor-pointer shrink-0"
+    >
+      <Volume2 aria-hidden="true" className="w-4 h-4" />
+    </button>
+  );
+}
+
+function IupacTermList({
+  terms,
+  inkColor,
+}: {
+  terms: Array<{ symbol: string; oldName?: string; iupacName: string }>;
+  inkColor: string;
+}) {
+  return (
+    <ul className="mt-auto pt-3 border-t border-line space-y-1 text-[13px] text-ink-secondary">
+      {terms.slice(0, 3).map((term, i) => (
+        <li key={i} className="truncate" title={term.oldName ? `${term.iupacName} (tên cũ: ${term.oldName})` : term.iupacName}>
+          <span className="font-semibold" style={{ color: inkColor }}>
+            {renderSimpleChemSymbol(term.symbol)}
+          </span>{" "}
+          <span className="text-ink">{term.iupacName}</span>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function ElementCard({
@@ -76,10 +132,10 @@ export function ElementCard({
   subtitle: _subtitle,
   grade,
   textbookSeries,
-  topicCode,
+  topicCode: _topicCode,
   chapterIndex,
   iupacTerms = [],
-  colorAccent = "#00F5D4",
+  colorAccent,
   categoryName,
   electronConfig,
   oxidationStates: _oxidationStates,
@@ -90,158 +146,59 @@ export function ElementCard({
   isActive = false,
 }: ElementCardProps) {
   const isCompact = size === "sm";
-  const isLarge = size === "lg";
   const isTopicMode = grade !== undefined;
-
-  const renderTermSymbol = (sym: string) => renderSimpleChemSymbol(sym);
+  const accent = resolveThemeAccent(colorAccent);
+  const sizes = SIZE_STYLES[size];
+  const interactive = Boolean(onClick || href);
+  const metaLabel = isTopicMode ? topicMetaLabel(grade, chapterIndex, textbookSeries) : formatMass(atomicMass);
+  const tileNumber = isTopicMode ? chapterIndex ?? atomicNumber : atomicNumber;
 
   const cardContent = (
     <div
       onClick={onClick}
-      className={`group relative h-full flex flex-col justify-between rounded-2xl lab-glass-card glass-reflection transition-all duration-300 text-left select-none cursor-pointer ${
-        isActive ? "ring-2 ring-white brightness-125" : "hover:-translate-y-1.5"
-      } ${
-        isCompact ? "p-3 h-28" : isLarge ? "p-6 min-h-[220px]" : "p-5 min-h-[180px]"
-      }`}
-      style={{
-        borderColor: `${colorAccent}55`,
-        boxShadow: isActive
-          ? `0 0 24px ${colorAccent}66, inset 0 0 16px ${colorAccent}25`
-          : `0 8px 30px -10px ${colorAccent}30`,
-      }}
+      className={`group relative h-full flex flex-col gap-4 rounded-2xl bg-surface border text-left transition-colors ${sizes.padding} ${
+        interactive ? "cursor-pointer hover:border-accent" : ""
+      } ${isActive ? "border-accent ring-2 ring-accent/30" : "border-line"}`}
     >
-      {/* Góc trên: Số hiệu nguyên tử (Z) & Nguyên tử khối / Phân loại chuyên đề */}
-      <div className="flex items-center justify-between gap-2 text-xs font-mono tracking-wider w-full min-w-0">
-        <span
-          className="px-2 py-0.5 rounded-md font-black tracking-tight shrink-0 whitespace-nowrap"
-          style={{ backgroundColor: `${colorAccent}25`, color: colorAccent }}
+      <div className="flex items-start gap-4 min-w-0">
+        {/* Ô nguyên tố — chữ ký thị giác của ChemVerse */}
+        <div
+          className={`relative shrink-0 rounded-xl flex items-center justify-center ${sizes.tile}`}
+          style={{ backgroundColor: accent.soft, color: accent.ink }}
         >
-          {isTopicMode
-            ? chapterIndex
-              ? `CHƯƠNG ${chapterIndex} • LỚP ${grade}`
-              : `LỚP ${grade}`
-            : atomicNumber}
-        </span>
-
-        {isTopicMode ? (
-          <span className="text-[11px] font-mono text-slate-300 font-semibold px-2 py-0.5 rounded-md bg-slate-900/90 border border-slate-800 truncate">
-            {topicCode || "GDPT 2018"}
+          <span className="absolute left-1.5 top-1 text-[11px] leading-none font-medium tabular-nums opacity-80">
+            {tileNumber}
           </span>
-        ) : (
-          atomicMass !== undefined && (
-            <span className="text-[11px] font-mono text-slate-300 font-medium">
-              {typeof atomicMass === "number" ? atomicMass.toFixed(2) : atomicMass}
-            </span>
-          )
-        )}
-      </div>
-
-      {/* Trung tâm: Ký hiệu nguyên tố lớn (Bảng tuần hoàn) hoặc Monogram Chương học */}
-      <div className="my-auto py-2 flex items-center justify-between gap-2">
-        {isTopicMode ? (
-          <div className="flex items-center gap-3">
-            <div
-              className={`inline-flex items-center justify-center rounded-xl border font-black tracking-tight whitespace-nowrap shrink-0 transition-transform duration-300 group-hover:scale-105 ${
-                isCompact ? "px-2.5 py-1.5 text-lg" : isLarge ? "px-4 py-2.5 text-3xl" : "px-3.5 py-2 text-2xl sm:text-3xl"
-              }`}
-              style={{
-                backgroundColor: `${colorAccent}18`,
-                borderColor: `${colorAccent}55`,
-                color: colorAccent,
-                boxShadow: `0 0 20px ${colorAccent}25`,
-              }}
-            >
-              {`CĐ ${String(chapterIndex ?? atomicNumber).padStart(2, "0")}`}
-            </div>
-            <div
-              className={`rounded-xl border flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-105 ${
-                isCompact ? "w-8 h-8" : isLarge ? "w-12 h-12" : "w-10 h-10"
-              }`}
-              style={{
-                backgroundColor: `${colorAccent}15`,
-                borderColor: `${colorAccent}40`,
-                color: colorAccent,
-              }}
-            >
-              <BookOpen className={isCompact ? "w-4 h-4" : isLarge ? "w-6 h-6" : "w-5 h-5"} />
-            </div>
-          </div>
-        ) : (
-          <div className="flex items-baseline gap-2">
-            <span
-              className={`font-black tracking-tighter transition-transform duration-300 group-hover:scale-105 ${
-                isCompact ? "text-3xl" : isLarge ? "text-6xl" : "text-4xl sm:text-5xl"
-              }`}
-              style={{
-                color: colorAccent,
-                textShadow: `0 0 20px ${colorAccent}60`,
-              }}
-            >
-              {symbol}
-            </span>
-
-            {electronConfig && !isCompact && (
-              <span className="text-[11px] font-mono text-slate-400 hidden sm:inline-block">
-                {electronConfig}
-              </span>
-            )}
-          </div>
-        )}
-
-        {onPronounce && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onPronounce(e);
-            }}
-            title={`Nghe phát âm tiếng Anh: ${name}`}
-            className="p-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700/80 transition"
-          >
-            <Volume2 className="w-3.5 h-3.5 text-[#00F5D4]" />
-          </button>
-        )}
-      </div>
-
-      {/* Dưới: Tên IUPAC & Danh pháp bổ sung */}
-      <div className="w-full pt-2 border-t border-slate-800/80">
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs sm:text-sm font-bold text-slate-100 group-hover:text-white truncate min-w-0">
-            {name}
-          </span>
-          {textbookSeries && (
-            <span className="text-[11px] uppercase font-mono px-1.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-800 shrink-0 whitespace-nowrap">
-              {textbookSeries}
-            </span>
-          )}
+          <span className={`font-display font-semibold leading-none ${sizes.symbol}`}>{symbol}</span>
         </div>
 
-        {categoryName && (
-          <div className="text-[11px] font-medium text-slate-400 truncate mt-0.5">
-            {categoryName}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2 text-[13px] text-ink-muted tabular-nums">
+            <span className="truncate">{metaLabel}</span>
+            {onPronounce && <PronounceButton name={name} onPronounce={onPronounce} />}
           </div>
-        )}
-
-        {/* Các thuật ngữ IUPAC nổi bật nếu có */}
-        {iupacTerms.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mt-2">
-            {iupacTerms.slice(0, 3).map((term, i) => (
-              <span
-                key={i}
-                className="text-[11px] px-2 py-0.5 rounded-full bg-slate-900/90 text-slate-300 border border-slate-800 max-w-full truncate"
-              >
-                <strong style={{ color: colorAccent }}>{renderTermSymbol(term.symbol)}:</strong> {term.iupacName}
-              </span>
-            ))}
+          <div
+            className={`mt-1 font-medium text-ink group-hover:text-accent-ink transition-colors ${
+              isCompact ? "text-sm truncate" : "text-base leading-snug line-clamp-2"
+            }`}
+          >
+            {name}
           </div>
-        )}
+          {categoryName && <div className="text-[13px] text-ink-muted truncate">{categoryName}</div>}
+          {electronConfig && !isCompact && (
+            <div className="text-[13px] text-ink-secondary tabular-nums truncate">{electronConfig}</div>
+          )}
+        </div>
       </div>
+
+      {/* Thuật ngữ IUPAC: nội dung thật nên hiển thị dạng văn bản, không bọc chip trang trí */}
+      {iupacTerms.length > 0 && !isCompact && <IupacTermList terms={iupacTerms} inkColor={accent.ink} />}
     </div>
   );
 
   if (href) {
     return (
-      <Link href={href} className="block h-full">
+      <Link href={href} className="block h-full rounded-2xl">
         {cardContent}
       </Link>
     );

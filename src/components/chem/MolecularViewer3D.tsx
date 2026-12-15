@@ -228,7 +228,7 @@ export function MolecularViewer3D({
 
         const createCylinder = (offsetVec: THREE.Vector3) => {
           const cylinderMat = new THREE.MeshStandardMaterial({
-            color: bond.order === 1.5 ? 0x8b5cf6 : 0x94a3b8,
+            color: bond.order === 1.5 ? 0x60a5fa : 0x94a3b8,
             metalness: 0.3,
             roughness: 0.3,
             wireframe: isWireframe,
@@ -343,7 +343,7 @@ export function MolecularViewer3D({
             isFullscreen
               ? "fixed inset-0 z-50 h-screen w-screen rounded-none"
               : "lg:col-span-7 xl:col-span-8 h-[360px] sm:h-[480px] lg:h-[620px] w-full max-w-full rounded-3xl relative lg:sticky lg:top-28"
-          } bg-gradient-to-b from-slate-950 via-slate-900 to-[#0B132B] border border-slate-800 overflow-hidden shadow-2xl cursor-grab active:cursor-grabbing select-none touch-none`}
+          } surface-optical border border-line-strong overflow-hidden cursor-grab active:cursor-grabbing select-none touch-none`}
         >
           <MolecularCanvasHud
             activeTab={activeTab}

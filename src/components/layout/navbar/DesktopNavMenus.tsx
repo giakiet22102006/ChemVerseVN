@@ -2,8 +2,8 @@
 
 import React from "react";
 import Link from "next/link";
+import { AnimatePresence, m } from "framer-motion";
 import {
-  BookOpen,
   Bot,
   Box,
   ChevronDown,
@@ -11,12 +11,11 @@ import {
   FileCheck2,
   FlaskConical,
   GitFork,
-  GraduationCap,
-  LayoutDashboard,
-  Sparkles,
   Swords,
   TableProperties,
+  type LucideIcon,
 } from "lucide-react";
+import { EASE_OUT_SOFT, TACTILE_SPRING } from "@/components/motion/motion-tokens";
 import type { AuthenticatedChemUser } from "@/components/security/SessionGuardProvider";
 
 interface DesktopNavMenusProps {
@@ -30,6 +29,130 @@ interface DesktopNavMenusProps {
   studyDropdownRef: React.RefObject<HTMLDivElement | null>;
 }
 
+interface MenuEntry {
+  href: string;
+  title: string;
+  description: string;
+  icon: LucideIcon;
+}
+
+const LAB_ENTRIES: MenuEntry[] = [
+  { href: "/student/virtual-lab", title: "Phòng thí nghiệm ảo", description: "Điện phân, chuẩn độ, ăn mòn kim loại", icon: FlaskConical },
+  { href: "/student/molecular-3d", title: "Mô hình phân tử 3D", description: "Xoay 360°, tự lắp ghép phân tử", icon: Box },
+  { href: "/student/chembattle", title: "ChemBattle 1v1", description: "Thi đấu kiến thức với bạn cùng lớp", icon: Swords },
+  { href: "/student/reaction-chains", title: "Chuỗi phản ứng", description: "Sơ đồ biến hóa trọng tâm THPT", icon: GitFork },
+];
+
+const STUDY_ENTRIES: MenuEntry[] = [
+  { href: "/student/exams", title: "Phòng thi 2025", description: "Đề 3 phần theo cấu trúc Bộ GD&ĐT", icon: FileCheck2 },
+  { href: "/student/ai-tutor", title: "Gia sư AI", description: "Gợi mở từng bước, không giải hộ", icon: Bot },
+  { href: "/tools/periodic-table", title: "Bảng tuần hoàn", description: "118 nguyên tố, phát âm IUPAC", icon: TableProperties },
+  { href: "/tools/chem-reference", title: "Bảng tính tan & dãy điện hóa", description: "Màu kết tủa, pin Galvani", icon: Droplets },
+];
+
+const linkBase =
+  "relative h-16 inline-flex items-center gap-1.5 px-3 text-sm whitespace-nowrap transition-colors cursor-pointer";
+
+/** Chỉ báo trang hiện tại không chỉ dựa vào màu: gạch dưới 2px + chữ đậm hơn (WCAG 1.4.1). */
+function ActiveBar() {
+  return (
+    <m.span
+      layoutId="top-nav-active-bar"
+      transition={TACTILE_SPRING}
+      aria-hidden="true"
+      className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-accent"
+    />
+  );
+}
+
+function NavLink({ href, label, active }: { href: string; label: string; active: boolean }) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={`${linkBase} ${active ? "text-ink font-semibold" : "text-ink-secondary font-medium hover:text-ink"}`}
+    >
+      {label}
+      {active && <ActiveBar />}
+    </Link>
+  );
+}
+
+function NavDropdown({
+  id,
+  label,
+  entries,
+  active,
+  open,
+  onToggle,
+  onClose,
+  containerRef,
+}: {
+  id: string;
+  label: string;
+  entries: MenuEntry[];
+  active: boolean;
+  open: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  containerRef: React.RefObject<HTMLDivElement | null>;
+}) {
+  return (
+    <div className="relative" ref={containerRef}>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-controls={id}
+        className={`${linkBase} ${active ? "text-ink font-semibold" : "text-ink-secondary font-medium hover:text-ink"}`}
+      >
+        <span>{label}</span>
+        <ChevronDown
+          aria-hidden="true"
+          className={`w-4 h-4 shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+        />
+        {active && <ActiveBar />}
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <m.div
+            id={id}
+            initial={{ opacity: 0, y: -4, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4, scale: 0.98 }}
+            transition={{ duration: 0.16, ease: EASE_OUT_SOFT }}
+            className="absolute left-0 top-full mt-1 w-80 rounded-2xl bg-surface border border-line shadow-lg shadow-slate-900/5 p-2 z-50"
+          >
+            <ul className="space-y-0.5">
+              {entries.map((entry) => {
+                const Icon = entry.icon;
+                return (
+                  <li key={entry.href}>
+                    <Link
+                      href={entry.href}
+                      onClick={onClose}
+                      className="group flex items-start gap-3 p-2.5 rounded-xl hover:bg-subtle transition-colors"
+                    >
+                      <span className="w-9 h-9 rounded-xl bg-subtle text-ink-secondary group-hover:bg-accent-soft group-hover:text-accent flex items-center justify-center shrink-0 transition-colors">
+                        <Icon aria-hidden="true" className="w-[18px] h-[18px]" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-sm font-medium text-ink">{entry.title}</span>
+                        <span className="block text-[13px] leading-5 text-ink-muted">{entry.description}</span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </m.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 export function DesktopNavMenus({
   user,
   pathname,
@@ -40,278 +163,61 @@ export function DesktopNavMenus({
   labDropdownRef,
   studyDropdownRef,
 }: DesktopNavMenusProps) {
-  const isLabActive =
-    pathname?.startsWith("/student/virtual-lab") ||
-    pathname?.startsWith("/student/molecular-3d") ||
-    pathname?.startsWith("/student/chembattle") ||
-    pathname?.startsWith("/student/reaction-chains");
+  const starts = (prefix: string) => Boolean(pathname?.startsWith(prefix));
 
-  const isStudyActive =
-    pathname?.startsWith("/student/exams") ||
-    pathname?.startsWith("/student/ai-tutor") ||
-    pathname?.startsWith("/tools");
+  const isLabActive = LAB_ENTRIES.some((entry) => starts(entry.href));
+  const isStudyActive = starts("/student/exams") || starts("/student/ai-tutor") || starts("/tools");
+
+  const primaryLink =
+    user?.role === "ADMIN"
+      ? { href: "/admin-portal/dashboard", label: "Quản trị", active: starts("/admin-portal") }
+      : user?.role === "TEACHER"
+      ? { href: "/teacher/dashboard", label: "Bảng điều khiển", active: starts("/teacher/dashboard") }
+      : {
+          href: "/student/learn",
+          label: "Lộ trình học",
+          active: starts("/student/learn") || pathname === "/student/dashboard",
+        };
+
+  const classroomHref =
+    user?.role === "ADMIN"
+      ? "/admin-portal/classrooms"
+      : user?.role === "TEACHER"
+      ? "/teacher/classrooms"
+      : "/student/classrooms";
+  const isClassroomActive =
+    starts("/teacher/classrooms") || starts("/student/classrooms") || starts("/admin-portal/classrooms");
 
   return (
-    <nav className="hidden lg:flex items-center gap-1.5 text-sm font-semibold">
-      {/* 1. Lộ trình học / Bảng điều khiển */}
-      {user?.role === "ADMIN" ? (
-        <Link
-          href="/admin-portal/dashboard"
-          className={`h-9 px-3 rounded-xl transition inline-flex items-center gap-1.5 whitespace-nowrap border ${
-            pathname?.startsWith("/admin-portal")
-              ? "text-[#FF2A85] bg-[#FF2A85]/15 border-[#FF2A85]/40 font-bold"
-              : "text-slate-300 border-transparent hover:text-white hover:bg-slate-800/60"
-          }`}
-        >
-          <LayoutDashboard className="w-4 h-4 text-[#FF2A85] shrink-0" />
-          <span>Cổng Quản Trị</span>
-        </Link>
-      ) : user?.role === "TEACHER" ? (
-        <Link
-          href="/teacher/dashboard"
-          className={`h-9 px-3 rounded-xl transition inline-flex items-center gap-1.5 whitespace-nowrap border ${
-            pathname?.startsWith("/teacher/dashboard")
-              ? "text-purple-300 bg-purple-500/20 border-purple-500/40 font-bold"
-              : "text-slate-300 border-transparent hover:text-white hover:bg-slate-800/60"
-          }`}
-        >
-          <Sparkles className="w-4 h-4 text-purple-400 shrink-0" />
-          <span>Bảng Điều Khiển GV</span>
-        </Link>
-      ) : (
-        <Link
-          href="/student/learn"
-          className={`h-9 px-3 rounded-xl transition inline-flex items-center gap-1.5 whitespace-nowrap border ${
-            pathname?.startsWith("/student/learn") || pathname === "/student/dashboard"
-              ? "text-[#00F5D4] bg-[#00F5D4]/10 border-[#00F5D4]/30 font-bold"
-              : "text-slate-300 border-transparent hover:text-white hover:bg-slate-800/60"
-          }`}
-        >
-          <BookOpen className="w-4 h-4 text-[#00F5D4] shrink-0" />
-          <span>Lộ Trình Học</span>
-        </Link>
-      )}
-
-      {/* 2. Lớp học */}
-      <Link
-        href={
-          user?.role === "ADMIN"
-            ? "/admin-portal/classrooms"
-            : user?.role === "TEACHER"
-            ? "/teacher/classrooms"
-            : "/student/classrooms"
-        }
-        className={`h-9 px-3 rounded-xl transition inline-flex items-center gap-1.5 whitespace-nowrap border ${
-          pathname?.startsWith("/teacher/classrooms") ||
-          pathname?.startsWith("/student/classrooms") ||
-          pathname?.startsWith("/admin-portal/classrooms")
-            ? "text-[#00F5D4] bg-[#00F5D4]/10 border-[#00F5D4]/30 font-bold"
-            : "text-slate-300 border-transparent hover:text-white hover:bg-slate-800/60"
-        }`}
-      >
-        <GraduationCap className="w-4 h-4 text-pink-400 shrink-0" />
-        <span>Lớp Học</span>
-      </Link>
-
-      {/* 3. Phòng Lab & 3D */}
-      <div className="relative" ref={labDropdownRef}>
-        <button
-          type="button"
-          onClick={() => {
-            setLabDropdownOpen((prev) => !prev);
-            setStudyDropdownOpen(false);
-          }}
-          className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-xl transition cursor-pointer whitespace-nowrap border ${
-            isLabActive
-              ? "text-[#00F5D4] bg-[#00F5D4]/10 border-[#00F5D4]/30 font-bold"
-              : "text-slate-300 border-transparent hover:text-white hover:bg-slate-800/60"
-          }`}
-        >
-          <FlaskConical className="w-4 h-4 text-emerald-400 shrink-0" />
-          <span>Phòng Lab &amp; 3D</span>
-          <ChevronDown
-            className={`w-3.5 h-3.5 shrink-0 opacity-70 transition-transform duration-200 ${
-              labDropdownOpen ? "rotate-180" : ""
-            }`}
-          />
-        </button>
-
-        {labDropdownOpen && (
-          <div className="absolute left-0 mt-2 w-72 rounded-2xl bg-slate-900/98 border border-slate-800 shadow-xl p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-            <Link
-              href="/student/virtual-lab"
-              onClick={() => setLabDropdownOpen(false)}
-              className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-800/80 transition group"
-            >
-              <div className="p-2 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 group-hover:scale-105 transition shrink-0">
-                <FlaskConical className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="font-bold text-white text-xs group-hover:text-[#00F5D4] transition">
-                  Phòng Thí Nghiệm Ảo
-                </div>
-                <div className="text-[11px] text-slate-300 mt-0.5">
-                  Điện phân, chuẩn độ &amp; ăn mòn kim loại
-                </div>
-              </div>
-            </Link>
-
-            <Link
-              href="/student/molecular-3d"
-              onClick={() => setLabDropdownOpen(false)}
-              className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-800/80 transition group"
-            >
-              <div className="p-2 rounded-lg bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 group-hover:scale-105 transition shrink-0">
-                <Box className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="font-bold text-white text-xs group-hover:text-cyan-300 transition">
-                  Mô Hình 3D &amp; Tự Lắp Ghép
-                </div>
-                <div className="text-[11px] text-slate-300 mt-0.5">
-                  Khám phá liên kết &amp; xưởng tự lắp phân tử
-                </div>
-              </div>
-            </Link>
-
-            <Link
-              href="/student/chembattle"
-              onClick={() => setLabDropdownOpen(false)}
-              className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-800/80 transition group"
-            >
-              <div className="p-2 rounded-lg bg-rose-500/15 text-rose-400 border border-rose-500/30 group-hover:scale-105 transition shrink-0">
-                <Swords className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="font-bold text-white text-xs group-hover:text-rose-300 transition">
-                  Đấu Trường ChemBattle 1v1
-                </div>
-                <div className="text-[11px] text-slate-300 mt-0.5">
-                  Tạo phòng &amp; thi đấu đối kháng realtime
-                </div>
-              </div>
-            </Link>
-
-            <Link
-              href="/student/reaction-chains"
-              onClick={() => setLabDropdownOpen(false)}
-              className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-800/80 transition group"
-            >
-              <div className="p-2 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 group-hover:scale-105 transition shrink-0">
-                <GitFork className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="font-bold text-white text-xs group-hover:text-sky-300 transition">
-                  Chuỗi Phản Ứng Hóa Học
-                </div>
-                <div className="text-[11px] text-slate-300 mt-0.5">
-                  Sơ đồ biến hóa hóa học trọng tâm
-                </div>
-              </div>
-            </Link>
-          </div>
-        )}
-      </div>
-
-      {/* 4. Luyện Thi & Tra Cứu */}
-      <div className="relative" ref={studyDropdownRef}>
-        <button
-          type="button"
-          onClick={() => {
-            setStudyDropdownOpen((prev) => !prev);
-            setLabDropdownOpen(false);
-          }}
-          className={`h-9 inline-flex items-center gap-1.5 px-3 rounded-xl transition cursor-pointer whitespace-nowrap border ${
-            isStudyActive
-              ? "text-[#00F5D4] bg-[#00F5D4]/10 border-[#00F5D4]/30 font-bold"
-              : "text-slate-300 border-transparent hover:text-white hover:bg-slate-800/60"
-          }`}
-        >
-          <FileCheck2 className="w-4 h-4 text-amber-400 shrink-0" />
-          <span>Luyện Thi &amp; Tra Cứu</span>
-          <ChevronDown
-            className={`w-3.5 h-3.5 shrink-0 opacity-70 transition-transform duration-200 ${
-              studyDropdownOpen ? "rotate-180" : ""
-            }`}
-          />
-        </button>
-
-        {studyDropdownOpen && (
-          <div className="absolute left-0 mt-2 w-72 rounded-2xl bg-slate-900/98 border border-slate-800 shadow-xl p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-            <Link
-              href="/student/exams"
-              onClick={() => setStudyDropdownOpen(false)}
-              className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-800/80 transition group"
-            >
-              <div className="p-2 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 group-hover:scale-105 transition shrink-0">
-                <FileCheck2 className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="font-bold text-white text-xs group-hover:text-amber-300 transition">
-                  Phòng Thi Chuẩn 2025
-                </div>
-                <div className="text-[11px] text-slate-300 mt-0.5">
-                  Cấu trúc 3 phần chuẩn Bộ GD&amp;ĐT
-                </div>
-              </div>
-            </Link>
-
-            <Link
-              href="/student/ai-tutor"
-              onClick={() => setStudyDropdownOpen(false)}
-              className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-800/80 transition group"
-            >
-              <div className="p-2 rounded-lg bg-purple-500/15 text-purple-400 border border-purple-500/30 group-hover:scale-105 transition shrink-0">
-                <Bot className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="font-bold text-white text-xs group-hover:text-purple-300 transition">
-                  Gia Sư AI Socratic
-                </div>
-                <div className="text-[11px] text-slate-300 mt-0.5">
-                  Định hướng giải theo 4 định luật bảo toàn
-                </div>
-              </div>
-            </Link>
-
-            <Link
-              href="/tools/periodic-table"
-              onClick={() => setStudyDropdownOpen(false)}
-              className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-800/80 transition group"
-            >
-              <div className="p-2 rounded-lg bg-teal-500/15 text-[#00F5D4] border border-[#00F5D4]/30 group-hover:scale-105 transition shrink-0">
-                <TableProperties className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="font-bold text-white text-xs group-hover:text-[#00F5D4] transition">
-                  Bảng Tuần Hoàn 118 Nguyên Tố
-                </div>
-                <div className="text-[11px] text-slate-300 mt-0.5">
-                  Chuẩn IUPAC &amp; phát âm song ngữ
-                </div>
-              </div>
-            </Link>
-
-            <Link
-              href="/tools/chem-reference"
-              onClick={() => setStudyDropdownOpen(false)}
-              className="flex items-start gap-3 p-2.5 rounded-xl hover:bg-slate-800/80 transition group"
-            >
-              <div className="p-2 rounded-lg bg-indigo-500/15 text-indigo-400 border border-indigo-500/30 group-hover:scale-105 transition shrink-0">
-                <Droplets className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="font-bold text-white text-xs group-hover:text-indigo-300 transition">
-                  Bảng Tính Tan &amp; Dãy Điện Hóa
-                </div>
-                <div className="text-[11px] text-slate-300 mt-0.5">
-                  Màu kết tủa, quy tắc Alpha &amp; Pin Galvani
-                </div>
-              </div>
-            </Link>
-          </div>
-        )}
-      </div>
+    <nav aria-label="Điều hướng chính" className="hidden lg:flex items-center">
+      <NavLink href={primaryLink.href} label={primaryLink.label} active={primaryLink.active} />
+      <NavLink href={classroomHref} label="Lớp học" active={isClassroomActive} />
+      <NavDropdown
+        id="nav-lab-menu"
+        label="Phòng lab & 3D"
+        entries={LAB_ENTRIES}
+        active={isLabActive}
+        open={labDropdownOpen}
+        onToggle={() => {
+          setLabDropdownOpen((prev) => !prev);
+          setStudyDropdownOpen(false);
+        }}
+        onClose={() => setLabDropdownOpen(false)}
+        containerRef={labDropdownRef}
+      />
+      <NavDropdown
+        id="nav-study-menu"
+        label="Luyện thi & tra cứu"
+        entries={STUDY_ENTRIES}
+        active={isStudyActive}
+        open={studyDropdownOpen}
+        onToggle={() => {
+          setStudyDropdownOpen((prev) => !prev);
+          setLabDropdownOpen(false);
+        }}
+        onClose={() => setStudyDropdownOpen(false)}
+        containerRef={studyDropdownRef}
+      />
     </nav>
   );
 }

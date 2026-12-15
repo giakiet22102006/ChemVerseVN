@@ -1,490 +1,395 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useId, useRef, useState } from "react";
 import Link from "next/link";
+import { AnimatePresence, m } from "framer-motion";
 import {
-  FlaskConical,
-  Box,
-  Swords,
-  FileCheck2,
-  Bot,
-  TableProperties,
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-  Play,
-  Pause,
+  Bot,
+  Box,
+  FileCheck2,
+  FlaskConical,
+  Swords,
+  TableProperties,
+  type LucideIcon,
 } from "lucide-react";
+import { EASE_OUT_SOFT, TACTILE_SPRING } from "@/components/motion/motion-tokens";
 
-interface FeatureSlide {
+/**
+ * "Bàn thực hành" ngay dưới hero trang chủ: mỗi tab là một bản xem trước tĩnh, gọn,
+ * dựng bằng HTML/SVG (không tải 3D/KaTeX) để giữ LCP thấp.
+ * Tab do người dùng chủ động chọn — bỏ autoplay để không có chuyển động ngoài ý muốn.
+ * Tên file giữ nguyên vì tests/agent-readiness.test.ts kiểm tra cấu trúc heading ở đây.
+ */
+
+interface WorkbenchTab {
   id: string;
-  badge: {
-    text: string;
-    icon: React.ElementType;
-    color: string;
-  };
+  label: string;
+  icon: LucideIcon;
   title: string;
-  highlight: string;
   description: string;
-  ctaPrimary: {
-    label: string;
-    href: string;
-    icon: React.ElementType;
-  };
-  ctaSecondary?: {
-    label: string;
-    href: string;
-  };
-  preview: {
-    statusDotColor: string;
-    statusTitle: string;
-    statusSub: string;
-    metricLabel: string;
-    metricValue: string;
-    metricBarPercent: number;
-    metricBarGradient: string;
-    tagsHeader: string;
-    tags: string[];
-    accentGradient: string;
-  };
+  points: string[];
+  cta: { label: string; href: string };
+  Preview: () => React.ReactElement;
 }
 
-const FEATURE_SLIDES: FeatureSlide[] = [
-  {
-    id: "virtual-lab",
-    badge: {
-      text: "Thực Nghiệm Đột Phá 2026",
-      icon: FlaskConical,
-      color: "bg-emerald-500/20 border-emerald-400/40 text-emerald-300",
-    },
-    title: "Phòng Thí Nghiệm Ảo",
-    highlight: "Mô Phỏng Phản Ứng 100% Chân Thực",
-    description:
-      "Tương tác thực tế với điện phân dung dịch, chuẩn độ acid - base, quan sát bọt khí bay hơi và kết tủa kim loại an toàn không cháy nổ.",
-    ctaPrimary: {
-      label: "Vào Phòng Thí Nghiệm",
-      href: "/student/virtual-lab",
-      icon: FlaskConical,
-    },
-    ctaSecondary: {
-      label: "Chuỗi Phản Ứng",
-      href: "/student/reaction-chains",
-    },
-    preview: {
-      statusDotColor: "bg-emerald-400",
-      statusTitle: "Điện Phân Dung Dịch CuSO₄",
-      statusSub: "Anode O₂ ↑ | Cathode Cu ↓",
-      metricLabel: "Khối lượng đồng bám Cathode:",
-      metricValue: "Δm = +1.28g Cu",
-      metricBarPercent: 88,
-      metricBarGradient: "from-emerald-400 to-[#00F5D4]",
-      tagsHeader: "Công nghệ mô phỏng tương tác:",
-      tags: ["✓ Đổi màu chỉ thị", "✓ Chuẩn độ Burette", "✓ Ăn mòn điện hóa", "✓ Đồ thị pH"],
-      accentGradient: "from-emerald-500/20 via-teal-500/10 to-transparent",
-    },
-  },
-  {
-    id: "molecular-3d",
-    badge: {
-      text: "Công Nghệ 3D Tương Tác Cao",
-      icon: Box,
-      color: "bg-cyan-500/20 border-cyan-400/40 text-cyan-300",
-    },
-    title: "Mô Hình Phân Tử 3D",
-    highlight: "Xưởng Tự Lắp Ghép Nguyên Tử",
-    description:
-      "Khám phá góc liên kết 360°, tự tay kéo thả các nguyên tử Carbon, Hydrogen, Oxygen để lắp ráp hợp chất mới với thuật toán Auto-Bão Hòa Hydrogen thông minh.",
-    ctaPrimary: {
-      label: "Mở Xưởng Lắp Ghép 3D",
-      href: "/student/molecular-3d",
-      icon: Box,
-    },
-    ctaSecondary: {
-      label: "Bảng Tuần Hoàn 118",
-      href: "/tools/periodic-table",
-    },
-    preview: {
-      statusDotColor: "bg-cyan-400",
-      statusTitle: "Cấu Trúc Không Gian 360°",
-      statusSub: "Ethanol (C₂H₅OH) & Vòng Benzene",
-      metricLabel: "Góc liên kết nguyên tử:",
-      metricValue: "∠C-O-H ≈ 109.5°",
-      metricBarPercent: 95,
-      metricBarGradient: "from-cyan-400 to-[#00F5D4]",
-      tagsHeader: "Tính năng lắp ráp:",
-      tags: ["✓ Tự ghép liên kết", "✓ Auto-Bão hòa Hydrogen", "✓ Xoay 360 độ", "✓ Cấu hình e"],
-      accentGradient: "from-cyan-500/20 via-sky-500/10 to-transparent",
-    },
-  },
-  {
-    id: "chembattle",
-    badge: {
-      text: "Đấu Trường Đối Kháng 1v1",
-      icon: Swords,
-      color: "bg-rose-500/20 border-rose-400/40 text-rose-300",
-    },
-    title: "Đấu Trường ChemBattle",
-    highlight: "Tạo Phòng Thi Đấu Realtime",
-    description:
-      "Tạo phòng thi đấu riêng với mã PIN độc quyền, mời bạn bè cùng lớp tranh tài đối kháng tốc độ và cùng nhau leo bảng xếp hạng toàn quốc.",
-    ctaPrimary: {
-      label: "Vào Đấu Trường 1v1",
-      href: "/student/chembattle",
-      icon: Swords,
-    },
-    ctaSecondary: {
-      label: "Bảng Xếp Hạng",
-      href: "/student/dashboard",
-    },
-    preview: {
-      statusDotColor: "bg-rose-400",
-      statusTitle: "Trận Đấu Realtime #CHEM-2025",
-      statusSub: "Đang so găng trực tiếp 1v1",
-      metricLabel: "Tỷ số đối kháng hiện tại:",
-      metricValue: "950 pts ⚔️ 920 pts",
-      metricBarPercent: 78,
-      metricBarGradient: "from-rose-500 to-amber-400",
-      tagsHeader: "Tính năng phòng đấu:",
-      tags: ["✓ Tạo phòng nhanh", "✓ Mã PIN riêng tư", "✓ Ma trận 2025", "✓ BXH Quốc Gia"],
-      accentGradient: "from-rose-500/20 via-pink-500/10 to-transparent",
-    },
-  },
-  {
-    id: "exams-2025",
-    badge: {
-      text: "Đổi Mới Đề Thi 2025+",
-      icon: FileCheck2,
-      color: "bg-amber-500/20 border-amber-400/40 text-amber-300",
-    },
-    title: "Phòng Luyện Đề Chuẩn",
-    highlight: "Cấu Trúc 3 Phần Chuẩn Bộ GD&ĐT",
-    description:
-      "Ngân hàng đề thi phân hóa cao: Phần I (Trắc nghiệm nhiều lựa chọn), Phần II (Đúng / Sai ngữ cảnh thí nghiệm), Phần III (Trả lời ngắn điền số).",
-    ctaPrimary: {
-      label: "Luyện Đề Chuẩn 2025",
-      href: "/student/exams",
-      icon: FileCheck2,
-    },
-    ctaSecondary: {
-      label: "Lộ Trình Ôn Thi 12",
-      href: "/student/learn?grade=12",
-    },
-    preview: {
-      statusDotColor: "bg-amber-400",
-      statusTitle: "Đề Minh Họa Tốt Nghiệp 2025",
-      statusSub: "50 Phút • 28 Câu hỏi 3 phần",
-      metricLabel: "Độ chuẩn xác theo ma trận Bộ:",
-      metricValue: "100% Khung Đề 2025",
-      metricBarPercent: 100,
-      metricBarGradient: "from-amber-400 to-[#00F5D4]",
-      tagsHeader: "Cấu trúc đề chuẩn:",
-      tags: ["✓ 18 Câu Trắc nghiệm", "✓ 4 Câu Đúng/Sai", "✓ 6 Câu Điền số", "✓ Lời giải chi tiết"],
-      accentGradient: "from-amber-500/20 via-orange-500/10 to-transparent",
-    },
-  },
-  {
-    id: "ai-tutor",
-    badge: {
-      text: "Trí Tuệ Nhân Tạo 24/7",
-      icon: Bot,
-      color: "bg-purple-500/20 border-purple-400/40 text-purple-300",
-    },
-    title: "Gia Sư AI Socratic",
-    highlight: "Đồng Hành Giải Theo 4 Định Luật",
-    description:
-      "Không giải vẹt, AI định hướng tư duy khoa học theo phương pháp Socratic, bám sát 4 định luật: Bảo toàn khối lượng, electron, điện tích và nguyên tố.",
-    ctaPrimary: {
-      label: "Hỏi Gia Sư AI Ngay",
-      href: "/student/ai-tutor",
-      icon: Bot,
-    },
-    ctaSecondary: {
-      label: "Bảng Tuần Hoàn 118",
-      href: "/tools/periodic-table",
-    },
-    preview: {
-      statusDotColor: "bg-purple-400",
-      statusTitle: "Socratic AI Chemical Engine",
-      statusSub: "Phản hồi thông minh < 1 giây",
-      metricLabel: "Độ chính xác tư duy bảo toàn:",
-      metricValue: "99.8% Chuẩn SGK Mới",
-      metricBarPercent: 99,
-      metricBarGradient: "from-purple-500 to-[#00F5D4]",
-      tagsHeader: "Phương pháp định hướng:",
-      tags: ["✓ 4 Định luật bảo toàn", "✓ Tư duy phản biện", "✓ 3 Bộ SGK mới", "✓ Hỗ trợ 24/7"],
-      accentGradient: "from-purple-500/20 via-indigo-500/10 to-transparent",
-    },
-  },
-  {
-    id: "periodic-table",
-    badge: {
-      text: "Tra Cứu Khoa Học IUPAC",
-      icon: TableProperties,
-      color: "bg-teal-500/20 border-teal-400/40 text-teal-300",
-    },
-    title: "Bảng Tuần Hoàn 118",
-    highlight: "Phát Âm Song Ngữ & Dãy Điện Hóa",
-    description:
-      "Tra cứu độ âm điện, cấu hình electron, bán kính nguyên tử, bảng tính tan và phát âm tiếng Anh quốc tế chuẩn hóa cho 118 nguyên tố.",
-    ctaPrimary: {
-      label: "Tra Cứu Nguyên Tố",
-      href: "/tools/periodic-table",
-      icon: TableProperties,
-    },
-    ctaSecondary: {
-      label: "Bảng Tính Tan",
-      href: "/tools/chem-reference",
-    },
-    preview: {
-      statusDotColor: "bg-teal-400",
-      statusTitle: "Bảng Tuần Hoàn 118 Nguyên Tố",
-      statusSub: "Chuẩn IUPAC & Phiên Âm Quốc Tế",
-      metricLabel: "Dữ liệu tra cứu tương tác:",
-      metricValue: "118 Elements Live",
-      metricBarPercent: 100,
-      metricBarGradient: "from-teal-400 to-[#00F5D4]",
-      tagsHeader: "Công cụ tích hợp:",
-      tags: ["✓ Phát âm tiếng Anh", "✓ Bảng tính tan", "✓ Dãy điện hóa", "✓ Quy tắc Alpha"],
-      accentGradient: "from-teal-500/20 via-emerald-500/10 to-transparent",
-    },
-  },
-];
+/* ---------- Previews ---------- */
 
-const AUTOPLAY_INTERVAL = 6000; // 6 giây mỗi slide
-
-export function HeroFeatureSlider() {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(true);
-  const isHoveredRef = useRef(false);
-
-  const nextSlide = useCallback(() => {
-    setCurrentIndex((prev) => (prev + 1) % FEATURE_SLIDES.length);
-  }, []);
-
-  const prevSlide = useCallback(() => {
-    setCurrentIndex((prev) => (prev - 1 + FEATURE_SLIDES.length) % FEATURE_SLIDES.length);
-  }, []);
-
-  const goToSlide = (idx: number) => {
-    setCurrentIndex(idx);
-  };
-
-  // Vòng lặp autoplay chuẩn như Tuyen-dung-IT (không có thanh chạy)
-  useEffect(() => {
-    if (!isPlaying) return;
-
-    const timer = setInterval(() => {
-      if (!isHoveredRef.current) {
-        nextSlide();
-      }
-    }, AUTOPLAY_INTERVAL);
-
-    return () => clearInterval(timer);
-  }, [isPlaying, nextSlide]);
-
+function ElectrolysisPreview() {
   return (
-    <div
-      className="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-slate-950/95 border border-slate-800/80 shadow-2xl select-none group transition-all duration-300 hover:border-slate-700"
-      onMouseEnter={() => {
-        isHoveredRef.current = true;
-      }}
-      onMouseLeave={() => {
-        isHoveredRef.current = false;
-      }}
-    >
-      {/* 1. Ambient Radial Morphing Glow (Tiết chế opacity tinh tế) */}
-      <div
-        className={`absolute top-0 right-0 w-56 h-56 sm:w-72 sm:h-72 rounded-full blur-[80px] pointer-events-none opacity-40 transition-colors duration-1000 ${
-          currentIndex === 0
-            ? "bg-emerald-500/15"
-            : currentIndex === 1
-            ? "bg-cyan-500/15"
-            : currentIndex === 2
-            ? "bg-rose-500/15"
-            : currentIndex === 3
-            ? "bg-amber-500/15"
-            : currentIndex === 4
-            ? "bg-purple-500/15"
-            : "bg-teal-500/15"
-        }`}
-      />
+    <div className="surface-optical rounded-2xl h-full min-h-[240px] p-5 flex flex-col">
+      <svg viewBox="0 0 240 150" className="w-full max-w-sm mx-auto flex-1" role="img" aria-label="Bình điện phân dung dịch đồng(II) sunfat">
+        {/* Bình */}
+        <path d="M40 30 L40 130 Q40 140 50 140 L190 140 Q200 140 200 130 L200 30" fill="none" stroke="#94A3B8" strokeWidth="2.5" />
+        {/* Dung dịch CuSO4 xanh lam */}
+        <path d="M42 62 L198 62 L198 130 Q198 138 190 138 L50 138 Q42 138 42 130 Z" fill="#38BDF8" fillOpacity="0.35" />
+        {/* Điện cực */}
+        <rect x="78" y="14" width="8" height="104" rx="2" fill="#CBD5E1" />
+        <rect x="154" y="14" width="8" height="104" rx="2" fill="#F97316" fillOpacity="0.85" />
+        {/* Bọt khí O2 ở anode */}
+        <circle cx="74" cy="104" r="2.5" fill="#E2E8F0" className="animate-chem-bubble" />
+        <circle cx="90" cy="96" r="2" fill="#E2E8F0" className="animate-chem-bubble" style={{ animationDelay: "0.9s" }} />
+        <circle cx="76" cy="84" r="1.8" fill="#E2E8F0" className="animate-chem-bubble" style={{ animationDelay: "1.7s" }} />
+        <text x="82" y="10" textAnchor="middle" fontSize="10" fill="#CBD5E1">Anode (+)</text>
+        <text x="158" y="10" textAnchor="middle" fontSize="10" fill="#FDBA74">Cathode (−)</text>
+      </svg>
+      <dl className="grid grid-cols-2 gap-3 text-sm mt-3">
+        <div>
+          <dt className="text-slate-400">Anode</dt>
+          <dd className="text-optical-ink">Thoát khí O₂</dd>
+        </div>
+        <div>
+          <dt className="text-slate-400">Cathode</dt>
+          <dd className="text-optical-ink">Đồng (Cu) bám vào</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
 
-      {/* 2. Hệ thống Morph Grid Carousel */}
-      <div className="hero-morph-carousel">
-        {FEATURE_SLIDES.map((slide, idx) => {
-          const isActive = idx === currentIndex;
-          const BadgeIcon = slide.badge.icon;
-          const PrimaryIcon = slide.ctaPrimary.icon;
-
-          return (
-            <div
-              key={slide.id}
-              className={`hero-morph-slide px-13 py-5 sm:px-16 sm:py-6 lg:py-7 ${isActive ? "active" : ""}`}
-              aria-hidden={!isActive}
-              inert={!isActive || undefined}
-            >
-              {/* Top Row: Badge & Số trang / Nút tạm dừng */}
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3 slide-morph-text">
-                <div
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[11px] sm:text-xs font-semibold uppercase tracking-wider ${slide.badge.color}`}
-                >
-                  <BadgeIcon className="w-3.5 h-3.5 shrink-0" />
-                  <span>{slide.badge.text}</span>
-                </div>
-
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <span className="text-[11px] font-medium text-slate-300 whitespace-nowrap tabular-nums">
-                    {idx + 1} / {FEATURE_SLIDES.length}
-                  </span>
-                  <button
-                    type="button"
-                    tabIndex={isActive ? undefined : -1}
-                    onClick={() => setIsPlaying(!isPlaying)}
-                    aria-label={isPlaying ? "Tạm dừng tự động trượt" : "Tiếp tục trượt"}
-                    className="min-w-[44px] min-h-[44px] p-2.5 flex items-center justify-center rounded-lg bg-slate-900 border border-slate-800 hover:bg-slate-800 text-slate-300 hover:text-white transition cursor-pointer"
-                    title={isPlaying ? "Tạm dừng tự động trượt" : "Tiếp tục trượt"}
-                  >
-                    {isPlaying ? <Pause className="w-3.5 h-3.5 shrink-0" /> : <Play className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />}
-                  </button>
-                </div>
-              </div>
-
-              {/* Title & Description with Morph Stagger */}
-              <div className="slide-morph-text mb-4">
-                <h2 className="font-extrabold text-lg sm:text-xl text-white tracking-tight leading-snug">
-                  {slide.title}{" "}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00F5D4] via-cyan-300 to-sky-300">
-                    {slide.highlight}
-                  </span>
-                </h2>
-                <p className="text-slate-300 text-xs sm:text-sm mt-1.5 leading-relaxed line-clamp-2">
-                  {slide.description}
-                </p>
-              </div>
-
-              {/* Interactive Preview Mockup Card - Solid Surface chống drop FPS */}
-              <div className="slide-morph-card bg-slate-900/95 border border-slate-800 rounded-2xl p-3.5 sm:p-4 shadow-lg relative overflow-hidden mb-4">
-                {/* Subtle Accent Hue */}
-                <div
-                  className={`absolute inset-0 bg-gradient-to-br ${slide.preview.accentGradient} pointer-events-none opacity-50`}
-                />
-
-                {/* Header Mockup */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-800 mb-3 relative z-10">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className={`w-2 h-2 rounded-full shrink-0 ${slide.preview.statusDotColor} ring-4 ring-white/5`} />
-                    <span className="font-bold text-xs sm:text-sm text-white">
-                      {slide.preview.statusTitle}
-                    </span>
-                  </div>
-                  <span className="text-[11px] font-medium text-slate-300 whitespace-nowrap">
-                    {slide.preview.statusSub}
-                  </span>
-                </div>
-
-                {/* Metric & Progress */}
-                <div className="relative z-10 space-y-1.5 mb-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="text-slate-300 font-medium">{slide.preview.metricLabel}</span>
-                    <span className="font-bold text-[#00F5D4] text-xs sm:text-sm shrink-0 whitespace-nowrap">
-                      {slide.preview.metricValue}
-                    </span>
-                  </div>
-                  <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                    <div
-                      className={`h-full rounded-full bg-gradient-to-r ${slide.preview.metricBarGradient} transition-all duration-700`}
-                      style={{ width: `${slide.preview.metricBarPercent}%` }}
-                    />
-                  </div>
-                </div>
-
-                {/* Feature Tags */}
-                <div className="relative z-10 space-y-1.5">
-                  <div className="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">
-                    {slide.preview.tagsHeader}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {slide.preview.tags.map((tag, tIdx) => (
-                      <span
-                        key={tIdx}
-                        className="bg-slate-800/80 border border-slate-700/60 text-slate-200 text-[11px] font-medium px-2 py-0.5 rounded-md"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Buttons - Academic Tech Styling */}
-              <div className="slide-morph-text flex items-center gap-2.5 flex-wrap">
-                <Link
-                  href={slide.ctaPrimary.href}
-                  tabIndex={isActive ? undefined : -1}
-                  className="inline-flex items-center gap-1.5 sm:gap-2 bg-[#00F5D4] hover:bg-[#00e0c2] text-slate-950 font-bold text-xs sm:text-sm px-3.5 sm:px-4 py-2.5 rounded-xl shadow-sm transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer whitespace-nowrap max-w-full"
-                >
-                  <PrimaryIcon className="w-4 h-4 shrink-0" />
-                  <span>{slide.ctaPrimary.label}</span>
-                  <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-                </Link>
-
-                {slide.ctaSecondary && (
-                  <Link
-                    href={slide.ctaSecondary.href}
-                    tabIndex={isActive ? undefined : -1}
-                    className="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-slate-200 hover:text-white font-medium text-xs sm:text-sm px-3.5 py-2.5 rounded-xl transition-all whitespace-nowrap"
-                  >
-                    <span>{slide.ctaSecondary.label}</span>
-                  </Link>
-                )}
-              </div>
-            </div>
-          );
-        })}
+function MoleculePreview() {
+  // Ethanol C2H5OH dạng que-cầu, chiếu 2D
+  const atoms = [
+    { x: 90, y: 75, r: 14, fill: "#475569", label: "C" },
+    { x: 140, y: 75, r: 14, fill: "#475569", label: "C" },
+    { x: 185, y: 52, r: 13, fill: "#E11D48", label: "O" },
+    { x: 215, y: 66, r: 8, fill: "#F1F5F9", label: "H" },
+    { x: 62, y: 52, r: 8, fill: "#F1F5F9", label: "H" },
+    { x: 62, y: 98, r: 8, fill: "#F1F5F9", label: "H" },
+    { x: 90, y: 112, r: 8, fill: "#F1F5F9", label: "H" },
+    { x: 140, y: 112, r: 8, fill: "#F1F5F9", label: "H" },
+    { x: 150, y: 38, r: 8, fill: "#F1F5F9", label: "H" },
+  ];
+  const bonds: Array<[number, number]> = [[0, 1], [1, 2], [2, 3], [0, 4], [0, 5], [0, 6], [1, 7], [1, 8]];
+  return (
+    <div className="surface-optical rounded-2xl h-full min-h-[240px] p-5 flex flex-col">
+      <svg viewBox="0 0 260 150" className="w-full max-w-sm mx-auto flex-1" role="img" aria-label="Mô hình que-cầu phân tử ethanol">
+        {bonds.map(([a, b]) => (
+          <line key={`${a}-${b}`} x1={atoms[a].x} y1={atoms[a].y} x2={atoms[b].x} y2={atoms[b].y} stroke="#64748B" strokeWidth="5" strokeLinecap="round" />
+        ))}
+        {atoms.map((atom, i) => (
+          <g key={i}>
+            <circle cx={atom.x} cy={atom.y} r={atom.r} fill={atom.fill} />
+            <text x={atom.x} y={atom.y + 4} textAnchor="middle" fontSize={atom.r > 10 ? 12 : 9} fontWeight="600" fill={atom.fill === "#F1F5F9" ? "#0F172A" : "#FFFFFF"}>
+              {atom.label}
+            </text>
+          </g>
+        ))}
+      </svg>
+      <div className="flex items-baseline justify-between gap-3 text-sm mt-3">
+        <span className="text-optical-ink">Ethanol · C₂H₅OH</span>
+        <span className="text-slate-400 tabular-nums">C lai hóa sp³ · ≈ 109,5°</span>
       </div>
+    </div>
+  );
+}
 
-      {/* 3. Nút chuyển Slide Trước / Sau (Thiết kế Kính Mờ Pha Lê như Tuyen-dung-IT) */}
-      <button
-        type="button"
-        onClick={prevSlide}
-        className="absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] rounded-full bg-black/50 hover:bg-black/75 active:scale-90 backdrop-blur-md text-white flex items-center justify-center border border-white/20 hover:border-white/50 transition-all duration-300 cursor-pointer shadow-lg z-20 group/nav"
-        aria-label="Slide trước"
-      >
-        <ChevronLeft className="w-4 h-4 shrink-0 text-white transition-transform duration-200 group-hover/nav:-translate-x-0.5" />
-      </button>
+function ExamPreview() {
+  const sections = [
+    { name: "Phần I", detail: "Trắc nghiệm nhiều lựa chọn", count: 18, kind: "dot" as const },
+    { name: "Phần II", detail: "Đúng / sai", count: 4, kind: "ds" as const },
+    { name: "Phần III", detail: "Trả lời ngắn", count: 6, kind: "box" as const },
+  ];
+  return (
+    <div className="rounded-2xl bg-subtle h-full min-h-[240px] p-5 space-y-4">
+      <div className="flex items-baseline justify-between text-sm">
+        <span className="font-medium text-ink">Phiếu trả lời mẫu</span>
+        <span className="text-ink-muted tabular-nums">28 câu · 50 phút</span>
+      </div>
+      {sections.map((section) => (
+        <div key={section.name} className="space-y-2">
+          <div className="flex items-baseline justify-between text-sm">
+            <span className="text-ink">
+              <span className="font-medium">{section.name}</span> · {section.detail}
+            </span>
+            <span className="text-ink-muted tabular-nums">{section.count} câu</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5" aria-hidden="true">
+            {Array.from({ length: section.count }).map((_, i) =>
+              section.kind === "dot" ? (
+                <span key={i} className={`w-4 h-4 rounded-full border ${i < 7 ? "bg-accent border-accent" : "bg-surface border-line-strong"}`} />
+              ) : section.kind === "ds" ? (
+                <span key={i} className="inline-flex gap-0.5">
+                  {["Đ", "S"].map((v, j) => (
+                    <span key={v} className={`w-6 h-5 rounded text-[11px] leading-5 text-center ${i === 0 && j === 0 ? "bg-accent text-white" : "bg-surface border border-line-strong text-ink-muted"}`}>
+                      {v}
+                    </span>
+                  ))}
+                </span>
+              ) : (
+                <span key={i} className="w-9 h-5 rounded border border-line-strong bg-surface" />
+              )
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
-      <button
-        type="button"
-        onClick={nextSlide}
-        className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 w-10 h-10 sm:w-11 sm:h-11 min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] rounded-full bg-black/50 hover:bg-black/75 active:scale-90 backdrop-blur-md text-white flex items-center justify-center border border-white/20 hover:border-white/50 transition-all duration-300 cursor-pointer shadow-lg z-20 group/nav"
-        aria-label="Slide kế tiếp"
-      >
-        <ChevronRight className="w-4 h-4 shrink-0 text-white transition-transform duration-200 group-hover/nav:translate-x-0.5" />
-      </button>
+function TutorPreview() {
+  return (
+    <div className="rounded-2xl bg-subtle h-full min-h-[240px] p-5 flex flex-col justify-center gap-3 text-sm">
+      <div className="self-end max-w-[85%] rounded-2xl rounded-br-md bg-accent text-white px-4 py-2.5">
+        Cho 5,6 g Fe tác dụng với HCl dư. Tính thể tích H₂ ở đkc?
+      </div>
+      <div className="self-start max-w-[90%] rounded-2xl rounded-bl-md bg-surface border border-line text-ink px-4 py-2.5">
+        Mình cùng làm từng bước nhé. Trước hết, em viết phương trình Fe + HCl. Trong muối tạo thành, sắt có hóa trị mấy?
+      </div>
+      <div className="self-end max-w-[85%] rounded-2xl rounded-br-md bg-accent text-white px-4 py-2.5">
+        Fe + 2HCl → FeCl₂ + H₂, sắt hóa trị II
+      </div>
+      <div className="self-start text-ink-muted px-1">Gia sư đang gợi ý bước tiếp theo…</div>
+    </div>
+  );
+}
 
-      {/* 4. Chấm tròn chỉ báo (Dock Kính Mờ Cao Cấp như Tuyen-dung-IT) */}
-      <div className="flex items-center justify-center pb-3.5 pt-1 relative z-20">
-        <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-black/40 backdrop-blur-md border border-white/15 shadow-sm">
-          {FEATURE_SLIDES.map((slide, idx) => (
-            <button
-              key={slide.id}
-              type="button"
-              onClick={() => goToSlide(idx)}
-              className="min-w-[28px] min-h-[28px] flex items-center justify-center p-1 cursor-pointer group/dot"
-              title={slide.title}
-              aria-label={`Slide ${idx + 1}`}
-            >
-              <span
-                className={`block h-2 rounded-full transition-all duration-500 ${
-                  idx === currentIndex
-                    ? "w-8 bg-white shadow-[0_0_12px_rgba(255,255,255,0.9)]"
-                    : "w-2 bg-white/40 group-hover/dot:bg-white/80"
-                }`}
-              />
-            </button>
+function PeriodicPreview() {
+  const elements = [
+    { z: 1, s: "H", n: "Hydrogen", m: "1,008", c: "#0284C7" },
+    { z: 3, s: "Li", n: "Lithium", m: "6,94", c: "#E11D48" },
+    { z: 6, s: "C", n: "Carbon", m: "12,011", c: "#0284C7" },
+    { z: 8, s: "O", n: "Oxygen", m: "15,999", c: "#0284C7" },
+    { z: 11, s: "Na", n: "Sodium", m: "22,990", c: "#E11D48" },
+    { z: 17, s: "Cl", n: "Chlorine", m: "35,45", c: "#16A34A" },
+    { z: 26, s: "Fe", n: "Iron", m: "55,845", c: "#D97706" },
+    { z: 29, s: "Cu", n: "Copper", m: "63,546", c: "#D97706" },
+  ];
+  return (
+    <div className="rounded-2xl bg-subtle h-full min-h-[240px] p-5">
+      <ul className="grid grid-cols-4 gap-2" aria-label="Một số nguyên tố trong bảng tuần hoàn">
+        {elements.map((el) => (
+          <li key={el.z} className="rounded-xl bg-surface border border-line p-2 min-w-0">
+            <div className="flex justify-between text-[11px] text-ink-muted tabular-nums">
+              <span>{el.z}</span>
+              <span className="truncate pl-1">{el.m}</span>
+            </div>
+            <div className="font-display font-semibold text-2xl leading-tight" style={{ color: el.c }}>
+              {el.s}
+            </div>
+            <div className="text-[11px] text-ink-secondary truncate">{el.n}</div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function BattlePreview() {
+  const steps = ["Tạo phòng và nhận mã", "Gửi mã cho bạn cùng lớp", "Trả lời nhanh, đúng để ghi điểm"];
+  return (
+    <div className="rounded-2xl bg-sodium-soft h-full min-h-[240px] p-5 flex flex-col justify-center gap-5">
+      <div>
+        <div className="text-sm text-sodium-ink mb-2">Ví dụ mã phòng</div>
+        <div className="flex gap-1.5" aria-label="Mã phòng 482915">
+          {"482915".split("").map((d, i) => (
+            <span key={i} className="w-10 h-12 rounded-xl bg-surface border border-sodium/30 font-display font-semibold text-2xl text-ink flex items-center justify-center tabular-nums">
+              {d}
+            </span>
           ))}
         </div>
       </div>
+      <ol className="space-y-2 text-sm">
+        {steps.map((step, i) => (
+          <li key={step} className="flex items-center gap-3 text-ink">
+            <span className="w-6 h-6 rounded-full bg-sodium text-white text-xs font-semibold flex items-center justify-center tabular-nums shrink-0">
+              {i + 1}
+            </span>
+            {step}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+const TABS: WorkbenchTab[] = [
+  {
+    id: "virtual-lab",
+    label: "Thí nghiệm ảo",
+    icon: FlaskConical,
+    title: "Làm thí nghiệm mà không sợ cháy nổ",
+    description: "Điện phân, chuẩn độ acid–base, ăn mòn kim loại. Quan sát màu dung dịch, kết tủa và bọt khí đổi theo từng thao tác của bạn.",
+    points: ["Chuẩn độ với buret và chỉ thị màu", "Điện phân dung dịch muối", "Đồ thị pH cập nhật theo thể tích"],
+    cta: { label: "Vào phòng thí nghiệm", href: "/student/virtual-lab" },
+    Preview: ElectrolysisPreview,
+  },
+  {
+    id: "molecular-3d",
+    label: "Phân tử 3D",
+    icon: Box,
+    title: "Xoay, soi và tự lắp phân tử",
+    description: "Xem cấu trúc không gian 360°, góc liên kết theo VSEPR và tự ghép nguyên tử thành hợp chất mới.",
+    points: ["Thư viện chất trong chương trình THPT", "Tự bão hòa nguyên tử hydrogen", "Xoay, phóng to bằng chuột hoặc cảm ứng"],
+    cta: { label: "Mở xưởng phân tử", href: "/student/molecular-3d" },
+    Preview: MoleculePreview,
+  },
+  {
+    id: "exams-2025",
+    label: "Luyện đề 2025",
+    icon: FileCheck2,
+    title: "Luyện đề đúng cấu trúc thi tốt nghiệp",
+    description: "Đề 3 phần như đề của Bộ GD&ĐT: trắc nghiệm, đúng/sai theo ngữ cảnh thí nghiệm và trả lời ngắn điền số.",
+    points: ["Chấm điểm ngay sau khi nộp", "Lời giải chi tiết từng câu", "In đề chuẩn khổ A4"],
+    cta: { label: "Vào phòng thi", href: "/student/exams" },
+    Preview: ExamPreview,
+  },
+  {
+    id: "ai-tutor",
+    label: "Gia sư AI",
+    icon: Bot,
+    title: "Gia sư hỏi lại để bạn tự nghĩ ra",
+    description: "Gia sư không đưa đáp án ngay mà gợi mở từng bước theo các định luật bảo toàn khối lượng, electron, điện tích và nguyên tố.",
+    points: ["Bám sát sách giáo khoa mới", "Gợi ý theo từng bước", "Hiển thị công thức hóa học rõ ràng"],
+    cta: { label: "Hỏi gia sư", href: "/student/ai-tutor" },
+    Preview: TutorPreview,
+  },
+  {
+    id: "periodic-table",
+    label: "Bảng tuần hoàn",
+    icon: TableProperties,
+    title: "118 nguyên tố, tra trong vài giây",
+    description: "Độ âm điện, cấu hình electron, bán kính nguyên tử và cách đọc tên theo IUPAC cho từng nguyên tố.",
+    points: ["Phát âm tên tiếng Anh", "Lọc theo nhóm và trạng thái", "Kèm bảng tính tan và dãy điện hóa"],
+    cta: { label: "Mở bảng tuần hoàn", href: "/tools/periodic-table" },
+    Preview: PeriodicPreview,
+  },
+  {
+    id: "chembattle",
+    label: "ChemBattle",
+    icon: Swords,
+    title: "Thách đấu bạn cùng lớp",
+    description: "Tạo phòng riêng bằng mã, mời bạn vào và thi trả lời câu hỏi Hóa học theo thời gian thực.",
+    points: ["Phòng riêng bằng mã", "Câu hỏi theo ma trận đề 2025", "Bảng xếp hạng"],
+    cta: { label: "Vào đấu trường", href: "/student/chembattle" },
+    Preview: BattlePreview,
+  },
+];
+
+export function HeroFeatureSlider() {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const baseId = useId();
+  const active = TABS[activeIndex];
+  const Preview = active.Preview;
+
+  // Điều hướng bàn phím chuẩn tablist: ←/→, Home/End
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const last = TABS.length - 1;
+    let next: number | null = null;
+    if (e.key === "ArrowRight") next = activeIndex === last ? 0 : activeIndex + 1;
+    if (e.key === "ArrowLeft") next = activeIndex === 0 ? last : activeIndex - 1;
+    if (e.key === "Home") next = 0;
+    if (e.key === "End") next = last;
+    if (next === null) return;
+    e.preventDefault();
+    setActiveIndex(next);
+    tabRefs.current[next]?.focus();
+  };
+
+  return (
+    <div className="rounded-3xl border border-line bg-surface overflow-hidden">
+      <div className="border-b border-line">
+        {/* Mobile: tab tự xuống dòng thay vì dải cuộn ngang có thanh cuộn lộ ra */}
+        <div
+          role="tablist"
+          aria-label="Khám phá công cụ học Hóa"
+          onKeyDown={handleKeyDown}
+          className="flex flex-wrap gap-1 p-2"
+        >
+          {TABS.map((tab, i) => {
+            const Icon = tab.icon;
+            const selected = i === activeIndex;
+            return (
+              <button
+                key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[i] = el;
+                }}
+                type="button"
+                role="tab"
+                id={`${baseId}-tab-${tab.id}`}
+                aria-selected={selected}
+                aria-controls={`${baseId}-panel`}
+                tabIndex={selected ? 0 : -1}
+                onClick={() => setActiveIndex(i)}
+                className={`relative z-0 inline-flex items-center gap-2 h-10 px-3.5 rounded-xl text-sm whitespace-nowrap transition-colors cursor-pointer ${
+                  selected ? "text-accent-ink font-semibold" : "text-ink-secondary font-medium hover:bg-subtle hover:text-ink"
+                }`}
+              >
+                {selected && (
+                  <m.span
+                    layoutId="workbench-active-tab"
+                    transition={TACTILE_SPRING}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-xl bg-accent-soft -z-10"
+                  />
+                )}
+                <Icon aria-hidden="true" className="w-[18px] h-[18px] shrink-0" />
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <AnimatePresence mode="wait" initial={false}>
+        <m.div
+          key={active.id}
+          role="tabpanel"
+          id={`${baseId}-panel`}
+          aria-labelledby={`${baseId}-tab-${active.id}`}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.18, ease: EASE_OUT_SOFT }}
+          className="grid grid-cols-1 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-6 md:gap-8 p-5 sm:p-8"
+        >
+          <div className="flex flex-col min-w-0">
+            <h2 className="font-display font-semibold text-2xl sm:text-[28px] leading-tight text-ink text-balance">
+              {active.title}
+            </h2>
+            <p className="mt-3 text-ink-secondary leading-relaxed">{active.description}</p>
+            <ul className="mt-5 space-y-2 text-ink">
+              {active.points.map((point) => (
+                <li key={point} className="flex items-start gap-2.5">
+                  <span aria-hidden="true" className="mt-2 w-1.5 h-1.5 rounded-full bg-accent shrink-0" />
+                  <span>{point}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-6 md:mt-auto md:pt-6">
+              <Link href={active.cta.href} className="btn-secondary">
+                {active.cta.label}
+                <ArrowRight aria-hidden="true" className="w-4 h-4" />
+              </Link>
+            </div>
+          </div>
+          <div className="min-w-0">
+            <Preview />
+          </div>
+        </m.div>
+      </AnimatePresence>
     </div>
   );
 }

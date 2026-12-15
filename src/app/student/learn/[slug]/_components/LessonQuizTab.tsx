@@ -2,7 +2,16 @@
 
 import React from "react";
 import Link from "next/link";
-import { Bot, Check, GraduationCap, HelpCircle, Layers, RotateCcw, X } from "lucide-react";
+import {
+  AlertTriangle,
+  Bot,
+  Check,
+  GraduationCap,
+  HelpCircle,
+  Layers,
+  RotateCcw,
+  X,
+} from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 import { parseJsonRecord, type LessonQuestion } from "../_data/types";
 
@@ -30,63 +39,52 @@ export function LessonQuizTab({
   onAskAiForQuiz,
 }: LessonQuizTabProps) {
   return (
-    <div className="rounded-3xl lab-glass-card border border-slate-800 p-6 sm:p-8 space-y-6">
-      <div className="border-b border-slate-800/80 pb-4 flex flex-wrap items-center justify-between gap-3">
+    <div className="rounded-3xl bg-surface border border-line p-6 sm:p-8 space-y-6">
+      <div className="border-b border-line pb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-base font-bold text-white flex items-center gap-2">
-            <HelpCircle className="w-5 h-5 text-amber-400 shrink-0" />
-            Kiểm Tra Nhanh Độ Hiểu Bài (Checkpoint Quiz)
+          <h3 className="font-display text-lg font-bold text-ink flex items-center gap-2">
+            <HelpCircle className="w-5 h-5 text-accent shrink-0" />
+            Kiểm tra nhanh độ hiểu bài
           </h3>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Trả lời nhanh các câu hỏi để kiểm tra kiến thức vừa học chuẩn ma trận 2025.
+          <p className="text-sm text-ink-secondary mt-0.5">
+            Trả lời nhanh các câu hỏi để kiểm tra kiến thức vừa học theo ma trận 2025.
           </p>
         </div>
         {submittedQuiz && (
           <button
             type="button"
             onClick={onResetQuiz}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-300 hover:text-white transition cursor-pointer shrink-0 whitespace-nowrap"
+            className="btn-secondary !min-h-9 !py-1.5 !px-3 text-xs shrink-0 whitespace-nowrap"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
-            Làm Lại
+            <RotateCcw className="w-3.5 h-3.5 text-accent shrink-0" />
+            Làm lại
           </button>
         )}
       </div>
 
       {questions.length === 0 ? (
-        <div className="p-8 text-center text-xs text-slate-300 bg-slate-950/60 rounded-2xl border border-slate-800 space-y-5">
+        <div className="p-8 text-center bg-subtle rounded-2xl border border-line space-y-5">
           <div className="space-y-1.5 max-w-lg mx-auto">
-            <p className="text-sm font-bold text-white">
+            <p className="text-base font-semibold text-ink">
               Chưa có câu hỏi luyện tập trực tiếp cho bài này
             </p>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Em có thể chọn ngay một trong 3 cách ôn tập nhanh bên dưới để củng cố kiến thức bài
-              &ldquo;{lessonTitle}&rdquo;.
+            <p className="text-sm text-ink-secondary leading-relaxed">
+              Em có thể chọn một trong 3 cách ôn tập bên dưới để củng cố kiến thức bài &ldquo;
+              {lessonTitle}&rdquo;.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2.5">
-            <Link
-              href="/student/exams"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-bold text-xs shadow-md shadow-amber-500/20 hover:brightness-110 transition"
-            >
-              <GraduationCap className="w-4 h-4" />
-              <span>Luyện Bộ Đề Chuẩn 2025</span>
+            <Link href="/student/exams" className="btn-primary text-sm">
+              <GraduationCap className="w-4 h-4 shrink-0" />
+              <span>Luyện bộ đề chuẩn 2025</span>
             </Link>
-            <button
-              type="button"
-              onClick={onGoToFlashcards}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 font-bold text-xs transition cursor-pointer"
-            >
-              <Layers className="w-4 h-4" />
-              <span>Ôn nhanh với Thẻ Ghi Nhớ</span>
+            <button type="button" onClick={onGoToFlashcards} className="btn-secondary text-sm">
+              <Layers className="w-4 h-4 text-accent shrink-0" />
+              <span>Ôn nhanh với thẻ ghi nhớ</span>
             </button>
-            <button
-              type="button"
-              onClick={onAskAiForQuiz}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-purple-200 font-bold text-xs transition cursor-pointer"
-            >
-              <Bot className="w-4 h-4" />
-              <span>Nhờ Gia Sư AI tạo 3 câu hỏi ôn bài</span>
+            <button type="button" onClick={onAskAiForQuiz} className="btn-secondary text-sm">
+              <Bot className="w-4 h-4 text-accent shrink-0" />
+              <span>Nhờ gia sư AI tạo 3 câu hỏi</span>
             </button>
           </div>
         </div>
@@ -100,13 +98,13 @@ export function LessonQuizTab({
             return (
               <div
                 key={q.id}
-                className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-4"
+                className="p-5 rounded-2xl bg-subtle border border-line space-y-4"
               >
                 <div className="flex items-start gap-3">
-                  <span className="w-7 h-7 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                  <span className="w-8 h-8 rounded-xl bg-accent-soft border border-accent/25 text-accent-ink text-xs font-semibold flex items-center justify-center shrink-0 tabular-nums">
                     #{qIndex + 1}
                   </span>
-                  <div className="text-sm font-semibold text-white leading-relaxed">
+                  <div className="text-base font-semibold text-ink leading-relaxed">
                     <ChemFormula content={q.stem} />
                   </div>
                 </div>
@@ -115,17 +113,17 @@ export function LessonQuizTab({
                   {Object.entries(options).map(([key, val]) => {
                     const isChosen = studentAns === key;
                     let optionStyle =
-                      "bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-700 hover:text-white";
+                      "bg-surface border-line-strong text-ink hover:border-accent/50 hover:bg-accent-soft/30";
 
                     if (submittedQuiz) {
                       if (key === q.correctOption) {
                         optionStyle =
-                          "bg-emerald-500/20 border-emerald-500 text-emerald-300 font-bold";
+                          "bg-success-soft border-success text-success-ink font-semibold";
                       } else if (isChosen && !isCorrect) {
-                        optionStyle = "bg-rose-500/20 border-rose-500 text-rose-300 font-bold";
+                        optionStyle = "bg-phenol-soft border-phenol text-phenol-ink font-semibold";
                       }
                     } else if (isChosen) {
-                      optionStyle = "bg-[#00F5D4]/15 border-[#00F5D4] text-[#00F5D4] font-bold";
+                      optionStyle = "bg-accent-soft border-accent text-accent-ink font-semibold";
                     }
 
                     return (
@@ -134,9 +132,9 @@ export function LessonQuizTab({
                         type="button"
                         disabled={submittedQuiz}
                         onClick={() => onSelectAnswer(q.id, key)}
-                        className={`p-3 rounded-xl border text-left text-xs transition cursor-pointer flex items-center gap-2.5 ${optionStyle}`}
+                        className={`p-3.5 rounded-xl border text-left text-sm transition-colors cursor-pointer flex items-center gap-2.5 ${optionStyle}`}
                       >
-                        <span className="w-6 h-6 rounded-lg bg-slate-950 border border-slate-700 flex items-center justify-center font-mono font-bold shrink-0">
+                        <span className="w-7 h-7 rounded-lg bg-subtle border border-line-strong flex items-center justify-center font-semibold shrink-0 text-xs">
                           {key}
                         </span>
                         <span className="flex-1">
@@ -149,32 +147,40 @@ export function LessonQuizTab({
 
                 {submittedQuiz && (
                   <div
-                    className={`p-4 rounded-xl text-xs space-y-1.5 border ${
+                    className={`p-4 rounded-xl text-sm space-y-2 border ${
                       isCorrect
-                        ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-200"
-                        : "bg-rose-500/10 border-rose-500/30 text-rose-200"
+                        ? "bg-success-soft border-success/30 text-ink"
+                        : "bg-phenol-soft border-phenol/30 text-ink"
                     }`}
                   >
-                    <div className="font-bold flex items-center gap-1.5">
+                    <div
+                      className={`font-semibold flex items-center gap-1.5 ${
+                        isCorrect ? "text-success-ink" : "text-phenol-ink"
+                      }`}
+                    >
                       {isCorrect ? (
                         <>
-                          <Check className="w-4 h-4 text-emerald-400" />
-                          <span>Chính xác! (+1 điểm)</span>
+                          <Check className="w-4 h-4 shrink-0" />
+                          <span>Chính xác (+1 điểm)</span>
                         </>
                       ) : (
                         <>
-                          <X className="w-4 h-4 text-rose-400" />
-                          <span>Chưa chính xác! Đáp án đúng là {q.correctOption}</span>
+                          <X className="w-4 h-4 shrink-0" />
+                          <span>Chưa chính xác. Đáp án đúng là {q.correctOption}</span>
                         </>
                       )}
                     </div>
-                    <div className="text-slate-300 pt-1 leading-relaxed">
-                      <strong>Lời giải chi tiết:</strong> <ChemFormula content={q.explanation} />
+                    <div className="text-ink-secondary leading-relaxed">
+                      <strong className="text-ink font-semibold">Lời giải chi tiết:</strong>{" "}
+                      <ChemFormula content={q.explanation} />
                     </div>
                     {q.commonMisconception && (
-                      <div className="text-[11px] text-amber-300 pt-1">
-                        ⚠️ <strong>Bẫy học sinh hay mắc phải:</strong>{" "}
-                        <ChemFormula content={q.commonMisconception} />
+                      <div className="text-xs text-warning-ink bg-warning-soft border border-warning/25 rounded-lg p-2.5 flex items-start gap-2">
+                        <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
+                        <span>
+                          <strong>Bẫy thường gặp:</strong>{" "}
+                          <ChemFormula content={q.commonMisconception} />
+                        </span>
                       </div>
                     )}
                   </div>
@@ -185,12 +191,8 @@ export function LessonQuizTab({
 
           {!submittedQuiz && (
             <div className="flex justify-end pt-2">
-              <button
-                type="button"
-                onClick={onSubmitQuiz}
-                className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 text-slate-950 font-bold text-xs shadow-lg shadow-amber-500/20 hover:brightness-110 transition cursor-pointer"
-              >
-                Kiểm Tra Kết Quả Trắc Nghiệm
+              <button type="button" onClick={onSubmitQuiz} className="btn-primary text-sm">
+                Kiểm tra kết quả trắc nghiệm
               </button>
             </div>
           )}

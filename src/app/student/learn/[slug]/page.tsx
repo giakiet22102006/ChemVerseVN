@@ -2,7 +2,7 @@
 
 import React, { use, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CheckCircle2, FlaskConical } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 import {
   formatChemicalProse,
   parseJsonArray,
@@ -193,7 +193,7 @@ export default function LessonStudyPage({
           ...newChat,
           {
             sender: "ai",
-            text: "Xin lỗi, hiện tại Gia sư AI chưa thể xử lý câu hỏi này. Bạn hãy thử lại sau ít giây nhé!",
+            text: "Xin lỗi, hiện tại Gia sư AI chưa thể xử lý câu hỏi này. Bạn hãy thử lại sau ít giây.",
           },
         ]);
       }
@@ -212,9 +212,9 @@ export default function LessonStudyPage({
 
   if (loading) {
     return (
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-20 text-center text-slate-400 text-sm">
-        <FlaskConical className="w-8 h-8 text-[#00F5D4] animate-bounce mx-auto mb-3" />
-        Đang mở phòng học tương tác 4-trong-1...
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-20 text-center text-ink-secondary text-sm">
+        <Loader2 className="w-7 h-7 text-accent animate-spin mx-auto mb-3" />
+        Đang mở phòng học tương tác...
       </main>
     );
   }
@@ -222,12 +222,9 @@ export default function LessonStudyPage({
   if (!lesson) {
     return (
       <main className="max-w-4xl mx-auto px-4 py-20 text-center space-y-4">
-        <p className="text-slate-300">{loadError || "Không tìm thấy bài học này."}</p>
-        <Link
-          href="/student/learn"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs"
-        >
-          <ArrowLeft className="w-4 h-4" /> Quay lại Lộ trình
+        <p className="text-ink-secondary text-sm">{loadError || "Không tìm thấy bài học này."}</p>
+        <Link href="/student/learn" className="btn-primary text-sm">
+          <ArrowLeft className="w-4 h-4 shrink-0" /> Quay lại lộ trình
         </Link>
       </main>
     );
@@ -246,17 +243,17 @@ export default function LessonStudyPage({
     ...iupacGlossary.map((item) => ({
       front: `Trong "${lesson.title}", danh pháp IUPAC của "${item.old}" là gì?`,
       back: `${item.iupac} (Phát âm: ${item.pronunciation || "N/A"})`,
-      tag: "IUPAC Naming",
+      tag: "Danh pháp IUPAC",
     })),
     ...keyEquations.map((eq, idx) => ({
       front: `Trong "${lesson.title}", viết phương trình phản ứng trọng tâm #${idx + 1}:`,
       back: eq,
-      tag: "Chemical Equation",
+      tag: "Phương trình hóa học",
     })),
     ...conservationTips.map((tip, idx) => ({
       front: `Trong "${lesson.title}", mẹo giải nhanh & bẫy trắc nghiệm #${idx + 1} là gì?`,
       back: formatChemicalProse(tip),
-      tag: "Conservation Pro-Tip",
+      tag: "Mẹo bảo toàn",
     })),
   ];
 
@@ -270,7 +267,6 @@ export default function LessonStudyPage({
         onSelectTab={setActiveTab}
       />
 
-      {/* 3. Tab Contents */}
       {activeTab === "THEORY" && (
         <LessonTheoryTab
           contentMarkdown={lesson.contentMarkdown}
@@ -332,17 +328,14 @@ export default function LessonStudyPage({
         />
       )}
 
-      {/* 4. Bottom Previous / Next Lesson Navigation */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-6 border-t border-slate-800/80">
+      {/* Bottom Previous / Next Lesson Navigation */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-6 border-t border-line">
         {prevLesson ? (
-          <Link
-            href={`/student/learn/${prevLesson.slug}`}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+          <Link href={`/student/learn/${prevLesson.slug}`} className="btn-secondary text-sm">
+            <ArrowLeft className="w-4 h-4 shrink-0" />
             <div className="text-left min-w-0">
-              <div className="text-[10px] text-slate-500">Bài trước</div>
-              <div className="truncate max-w-[140px] sm:max-w-[200px]">{prevLesson.title}</div>
+              <div className="text-[11px] font-normal text-ink-muted">Bài trước</div>
+              <div className="truncate max-w-[160px] sm:max-w-[220px]">{prevLesson.title}</div>
             </div>
           </Link>
         ) : (
@@ -350,23 +343,17 @@ export default function LessonStudyPage({
         )}
 
         {nextLesson ? (
-          <Link
-            href={`/student/learn/${nextLesson.slug}`}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 hover:bg-[#00F5D4]/25 text-xs font-bold text-[#00F5D4] transition"
-          >
+          <Link href={`/student/learn/${nextLesson.slug}`} className="btn-primary text-sm">
             <div className="text-right min-w-0">
-              <div className="text-[10px] text-slate-400">Bài tiếp theo</div>
-              <div className="truncate max-w-[140px] sm:max-w-[200px]">{nextLesson.title}</div>
+              <div className="text-[11px] font-normal text-white/80">Bài tiếp theo</div>
+              <div className="truncate max-w-[160px] sm:max-w-[220px]">{nextLesson.title}</div>
             </div>
-            <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+            <ArrowRight className="w-4 h-4 shrink-0" />
           </Link>
         ) : (
-          <Link
-            href="/student/learn"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs whitespace-nowrap"
-          >
+          <Link href="/student/learn" className="btn-primary text-sm whitespace-nowrap">
             <span>Hoàn thành chuyên đề</span>
-            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
           </Link>
         )}
       </div>

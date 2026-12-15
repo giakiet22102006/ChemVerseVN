@@ -30,6 +30,60 @@ interface ClassroomAiPanelProps {
   onReset: () => void;
 }
 
+function AiMessageBubble({ msg }: { msg: ClassroomAiMessage }) {
+  const isUser = msg.sender === "user";
+
+  return (
+    <div className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}>
+      <div
+        className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm ${
+          isUser
+            ? "bg-accent-soft border border-accent/20 text-ink"
+            : "bg-surface border border-line text-ink"
+        }`}
+      >
+        {isUser ? (
+          <p className="whitespace-pre-wrap leading-relaxed">{msg.content}</p>
+        ) : (
+          <div className="space-y-2.5">
+            <ChemFormula
+              content={msg.content}
+              className="text-sm text-ink leading-relaxed"
+            />
+            {msg.toolsUsed && msg.toolsUsed.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <span className="text-xs text-ink-muted">Đã tra cứu:</span>
+                {msg.toolsUsed.map((t, i) => (
+                  <span
+                    key={`${t}-${i}`}
+                    className="px-2 py-0.5 rounded bg-subtle text-xs font-code text-ink-secondary border border-line"
+                  >
+                    {t}
+                  </span>
+                ))}
+              </div>
+            )}
+            {msg.actions && msg.actions.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-2 border-t border-line">
+                {msg.actions.map((act, idx) => (
+                  <Link
+                    key={`${act.href}-${idx}`}
+                    href={act.href}
+                    className="px-3 py-1 rounded-full bg-accent-soft hover:bg-accent/15 border border-accent/20 text-accent-ink text-xs font-semibold inline-flex items-center gap-1 transition-colors"
+                  >
+                    <span>{act.label}</span>
+                    <ExternalLink className="w-3 h-3 shrink-0" />
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function ClassroomAiPanel({
   classroomName,
   open,
@@ -44,23 +98,24 @@ export function ClassroomAiPanel({
   onReset,
 }: ClassroomAiPanelProps) {
   return (
-    <div className="rounded-2xl bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-indigo-950/40 border border-[#00F5D4]/30 overflow-hidden shadow-lg shadow-cyan-950/20">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-800/80 bg-slate-950/40">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4]">
-            <Bot className="w-4 h-4" />
+    <div className="surface-card overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-line bg-subtle/60">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-accent-soft border border-accent/20 flex items-center justify-center text-accent shrink-0">
+            <Bot className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              AI Cố Vấn Lớp Học
+            <h3 className="font-display text-base font-bold text-ink flex items-center gap-2 flex-wrap">
+              <span>AI cố vấn lớp học</span>
               {classroomName && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/30">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-accent-soft text-accent-ink border border-accent/20">
                   {classroomName}
                 </span>
               )}
             </h3>
-            <p className="text-[11px] text-slate-400">
-              Phân tích phổ điểm, lỗ hổng học sinh &amp; soạn thông báo nhắc nhở cho riêng lớp này
+            <p className="text-xs text-ink-secondary">
+              Phân tích phổ điểm, lỗ hổng học sinh &amp; soạn thông báo nhắc nhở
+              cho riêng lớp này
             </p>
           </div>
         </div>
@@ -70,25 +125,25 @@ export function ClassroomAiPanel({
             <button
               type="button"
               onClick={onReset}
-              className="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-300 border border-slate-700 flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+              className="px-3 py-1.5 rounded-lg bg-surface hover:bg-subtle text-xs font-medium text-ink-secondary hover:text-ink border border-line-strong inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
             >
-              <RotateCcw className="w-3 h-3 shrink-0" />
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
               <span>Cuộc trò chuyện mới</span>
             </button>
           )}
           <button
             type="button"
             onClick={onToggleOpen}
-            className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 border border-slate-700 flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
+            className="px-3 py-1.5 rounded-lg bg-surface hover:bg-subtle text-xs font-semibold text-ink border border-line-strong inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
           >
             {open ? (
               <>
-                <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                <ChevronUp className="w-4 h-4 shrink-0 text-ink-muted" />
                 <span>Thu gọn</span>
               </>
             ) : (
               <>
-                <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                <ChevronDown className="w-4 h-4 shrink-0 text-ink-muted" />
                 <span>Mở cố vấn</span>
               </>
             )}
@@ -97,7 +152,7 @@ export function ClassroomAiPanel({
       </div>
 
       {open && (
-        <div className="p-4 space-y-3">
+        <div className="p-5 space-y-4">
           {/* Quick prompts */}
           <div className="flex flex-wrap gap-2">
             {CLASSROOM_AI_QUICK_PROMPTS.map((q) => (
@@ -106,100 +161,44 @@ export function ClassroomAiPanel({
                 type="button"
                 disabled={loading}
                 onClick={() => onSend(q)}
-                className="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-[#00F5D4]/15 hover:border-[#00F5D4]/50 hover:text-[#00F5D4] border border-slate-700 text-xs text-slate-200 transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 text-left"
+                className="px-3 py-1.5 rounded-xl bg-subtle hover:bg-accent-soft hover:border-accent/30 hover:text-accent-ink border border-line text-xs font-medium text-ink-secondary transition-colors inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50 text-left"
               >
-                <Sparkles className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
+                <Sparkles className="w-3.5 h-3.5 text-accent shrink-0" />
                 <span>{q}</span>
               </button>
             ))}
           </div>
 
           {historyLoading && messages.length === 0 && (
-            <div className="flex items-center gap-2 text-xs text-slate-400 px-1">
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#00F5D4]" />
+            <div className="flex items-center gap-2 text-xs text-ink-secondary px-1">
+              <Loader2 className="w-4 h-4 animate-spin text-accent" />
               <span>Đang tải lịch sử cố vấn lớp học...</span>
             </div>
           )}
 
           {messages.length > 0 && (
-            <div className="max-h-80 overflow-y-auto space-y-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800/80">
-              {messages.map((msg) => {
-                const isUser = msg.sender === "user";
-                return (
-                  <div
-                    key={msg.id}
-                    className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
-                  >
-                    <div
-                      className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-xs ${
-                        isUser
-                          ? "bg-[#00F5D4]/15 border border-[#00F5D4]/40 text-cyan-100"
-                          : "bg-slate-900/95 border border-slate-800 text-slate-200"
-                      }`}
-                    >
-                      {isUser ? (
-                        <p className="whitespace-pre-wrap leading-relaxed">
-                          {msg.content}
-                        </p>
-                      ) : (
-                        <div className="space-y-2">
-                          <ChemFormula
-                            content={msg.content}
-                            className="text-xs text-slate-200 leading-relaxed"
-                          />
-                          {msg.toolsUsed && msg.toolsUsed.length > 0 && (
-                            <div className="flex flex-wrap items-center gap-1 pt-1">
-                              <span className="text-[10px] text-slate-500">
-                                Đã tra cứu:
-                              </span>
-                              {msg.toolsUsed.map((t, i) => (
-                                <span
-                                  key={`${t}-${i}`}
-                                  className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-slate-400 border border-slate-700"
-                                >
-                                  {t}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                          {msg.actions && msg.actions.length > 0 && (
-                            <div className="flex flex-wrap gap-1.5 pt-1.5 border-t border-slate-800/80">
-                              {msg.actions.map((act, idx) => (
-                                <Link
-                                  key={`${act.href}-${idx}`}
-                                  href={act.href}
-                                  className="px-2.5 py-1 rounded-full bg-[#00F5D4]/15 hover:bg-[#00F5D4]/25 border border-[#00F5D4]/40 text-[#00F5D4] text-[11px] font-semibold flex items-center gap-1 transition"
-                                >
-                                  <span>{act.label}</span>
-                                  <ExternalLink className="w-3 h-3" />
-                                </Link>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+            <div className="max-h-80 overflow-y-auto space-y-3 p-4 rounded-xl bg-canvas border border-line">
+              {messages.map((msg) => (
+                <AiMessageBubble key={msg.id} msg={msg} />
+              ))}
               {loading && (
-                <div className="flex items-center gap-2 text-xs text-slate-400 px-2">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#00F5D4]" />
-                  <span>AI Cố Vấn đang phân tích bảng điểm lớp...</span>
+                <div className="flex items-center gap-2 text-xs text-ink-secondary px-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-accent" />
+                  <span>AI cố vấn đang phân tích bảng điểm lớp...</span>
                 </div>
               )}
             </div>
           )}
 
           {loading && messages.length === 0 && (
-            <div className="flex items-center gap-2 text-xs text-slate-400 px-1">
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#00F5D4]" />
-              <span>AI Cố Vấn đang phân tích bảng điểm lớp...</span>
+            <div className="flex items-center gap-2 text-xs text-ink-secondary px-1">
+              <Loader2 className="w-4 h-4 animate-spin text-accent" />
+              <span>AI cố vấn đang phân tích bảng điểm lớp...</span>
             </div>
           )}
 
           {error && (
-            <div className="px-3 py-2 rounded-xl bg-rose-950/50 border border-rose-500/40 text-xs text-rose-300">
+            <div className="px-3.5 py-2.5 rounded-xl bg-phenol-soft border border-phenol/30 text-xs font-medium text-phenol-ink">
               {error}
             </div>
           )}
@@ -209,22 +208,22 @@ export function ClassroomAiPanel({
               e.preventDefault();
               onSend();
             }}
-            className="flex items-center gap-2"
+            className="flex items-center gap-2.5"
           >
             <input
               type="text"
               value={input}
               onChange={(e) => onInputChange(e.target.value)}
-              placeholder="Hỏi AI Cố Vấn về phổ điểm, học sinh cần kèm hoặc nháp thông báo..."
+              placeholder="Hỏi AI cố vấn về phổ điểm, học sinh cần kèm hoặc nháp thông báo..."
               disabled={loading}
-              className="flex-1 min-w-0 h-9 px-3.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-[#00F5D4] focus:outline-none text-xs text-white placeholder:text-slate-500"
+              className="flex-1 min-w-0 h-10 px-3.5 rounded-xl bg-surface border border-line-strong focus:border-accent focus:outline-none text-sm text-ink placeholder:text-ink-muted transition-colors"
             />
             <button
               type="submit"
               disabled={loading || !input.trim()}
-              className="h-9 px-4 rounded-xl bg-[#00F5D4] hover:bg-[#00e0c2] disabled:opacity-50 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition shrink-0 whitespace-nowrap"
+              className="h-10 px-4 rounded-xl bg-accent hover:bg-accent-hover disabled:opacity-50 text-white text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors shrink-0 whitespace-nowrap"
             >
-              <Send className="w-3.5 h-3.5 shrink-0" />
+              <Send className="w-4 h-4 shrink-0" />
               <span>Hỏi AI</span>
             </button>
           </form>

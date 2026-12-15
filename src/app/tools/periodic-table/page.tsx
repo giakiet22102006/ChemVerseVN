@@ -119,7 +119,7 @@ export default function PeriodicTablePage() {
   const actinides = useMemo(() => ALL_118_ELEMENTS.filter((el) => el.z >= 89 && el.z <= 103), []);
 
   return (
-    <div className="min-h-screen pb-20">
+    <div className="min-h-screen bg-canvas text-ink pb-20">
       <PeriodicFilterHeader
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
@@ -146,7 +146,7 @@ export default function PeriodicTablePage() {
 
         {/* Desktop Detail Card (>= lg) */}
         {selectedElement && (
-          <section className="hidden lg:block lab-glass-card rounded-3xl p-6 md:p-8 border border-[#00F5D4]/40 relative overflow-hidden transition-all duration-300">
+          <section className="hidden lg:block surface-card rounded-3xl p-6 md:p-8 relative overflow-hidden">
             <ElementDetailPanel
               element={selectedElement}
               stateLabels={ELEMENT_STATE_LABELS}
@@ -162,11 +162,11 @@ export default function PeriodicTablePage() {
             role="dialog"
             aria-modal="true"
             aria-label={`Chi tiết nguyên tố ${selectedElement.iupacName}`}
-            className="fixed inset-0 z-50 lg:hidden flex items-end sm:items-center justify-center bg-slate-950/80 backdrop-blur-sm p-0 sm:p-4"
+            className="fixed inset-0 z-50 lg:hidden flex items-end sm:items-center justify-center bg-ink/50 p-0 sm:p-4"
             onClick={() => setIsMobileDetailOpen(false)}
           >
             <div
-              className="lab-glass-card w-full max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 border border-[#00F5D4]/40 relative shadow-2xl"
+              className="bg-surface border border-line w-full max-h-[88vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 relative shadow-sm"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="sticky top-0 z-20 flex justify-end pb-2">
@@ -174,7 +174,7 @@ export default function PeriodicTablePage() {
                   type="button"
                   onClick={() => setIsMobileDetailOpen(false)}
                   aria-label="Đóng chi tiết nguyên tố"
-                  className="p-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white cursor-pointer"
+                  className="p-2 rounded-xl bg-subtle hover:bg-line border border-line-strong text-ink-secondary hover:text-ink transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5 shrink-0" />
                 </button>

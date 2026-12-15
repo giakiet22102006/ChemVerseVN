@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Download, FileSpreadsheet, Flame } from "lucide-react";
+import { AlertTriangle, Download, FileSpreadsheet, Flame } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 import type {
   ClassroomAiMessage,
@@ -44,30 +44,30 @@ export function GradebookTab({
   onResetAi,
 }: GradebookTabProps) {
   return (
-    <div className="space-y-6 animate-in fade-in duration-150 min-w-0">
+    <div className="space-y-6 animate-panel-in min-w-0">
       {/* Top Gradebook Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
-          <div className="text-xs text-slate-400">Sĩ số hoàn thành</div>
-          <div className="text-xl font-black text-white mt-1">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="surface-card p-4">
+          <div className="text-xs text-ink-secondary">Sĩ số hoàn thành</div>
+          <div className="font-display text-xl font-bold text-ink tabular-nums mt-1">
             {gradebook.approvedMembersCount} học sinh
           </div>
         </div>
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
-          <div className="text-xs text-slate-400">Điểm trung bình lớp</div>
-          <div className="text-xl font-black text-[#00F5D4] mt-1">
+        <div className="surface-card p-4">
+          <div className="text-xs text-ink-secondary">Điểm trung bình lớp</div>
+          <div className="font-display text-xl font-bold text-accent-ink tabular-nums mt-1">
             {gradebook.classAverageScore.toFixed(2)} / 10
           </div>
         </div>
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
-          <div className="text-xs text-slate-400">Điểm cao nhất lớp</div>
-          <div className="text-xl font-black text-amber-400 mt-1">
+        <div className="surface-card p-4">
+          <div className="text-xs text-ink-secondary">Điểm cao nhất lớp</div>
+          <div className="font-display text-xl font-bold text-sodium-ink tabular-nums mt-1">
             {gradebook.highestStudentAverage.toFixed(2)} / 10
           </div>
         </div>
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
-          <div className="text-xs text-slate-400">Tỷ lệ nộp đề giao</div>
-          <div className="text-xl font-black text-purple-300 mt-1">
+        <div className="surface-card p-4">
+          <div className="text-xs text-ink-secondary">Tỷ lệ nộp đề giao</div>
+          <div className="font-display text-xl font-bold text-copper-ink tabular-nums mt-1">
             {gradebook.overallCompletionRate}%
           </div>
         </div>
@@ -91,126 +91,142 @@ export function GradebookTab({
       {/* BẢNG ĐIỂM CHI TIẾT TỪNG HỌC SINH */}
       <div className="space-y-3 min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-bold text-white flex items-center gap-2">
-            <FileSpreadsheet className="w-4 h-4 shrink-0 text-[#00F5D4]" />
-            Bảng Điểm Tổng Hợp Toàn Bộ Đề Kiểm Tra Trong Lớp
+          <h3 className="font-display text-lg font-bold text-ink flex items-center gap-2">
+            <FileSpreadsheet className="w-5 h-5 shrink-0 text-accent" />
+            <span>Bảng điểm tổng hợp đề kiểm tra trong lớp</span>
           </h3>
           <button
             type="button"
             onClick={onDownloadCsv}
-            className="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+            className="btn-secondary text-sm shrink-0"
           >
-            <Download className="w-3.5 h-3.5 shrink-0" />
-            <span>Xuất File CSV (Excel)</span>
+            <Download className="w-4 h-4 shrink-0 text-ink-muted" />
+            <span>Xuất file CSV (Excel)</span>
           </button>
         </div>
 
-        <div className="w-full max-w-full overflow-x-auto rounded-2xl border border-slate-800">
-          <table className="w-full min-w-[640px] text-left border-collapse text-xs">
-            <thead>
-              <tr className="bg-slate-950/90 text-slate-400 border-b border-slate-800">
-                <th className="py-3 px-4 whitespace-nowrap">Hạng</th>
-                <th className="py-3 px-4 whitespace-nowrap">Học Sinh</th>
-                {gradebook.assignments.map((a, idx) => (
-                  <th key={a.id} className="py-3 px-4 whitespace-nowrap">
-                    <div className="font-bold text-slate-200">
-                      Đề {idx + 1}: {a.examCode}
-                    </div>
-                    <div className="text-[10px] text-slate-400 truncate max-w-[150px]">
-                      {a.title}
-                    </div>
+        <div className="surface-card overflow-hidden">
+          <div className="w-full max-w-full overflow-x-auto">
+            <table className="w-full min-w-[680px] text-left border-collapse text-sm">
+              <thead>
+                <tr className="bg-subtle text-ink-secondary border-b border-line text-xs">
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap">
+                    Hạng
                   </th>
-                ))}
-                <th className="py-3 px-4 whitespace-nowrap">Đã Nộp</th>
-                <th className="py-3 px-4 whitespace-nowrap">Điểm TB</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/70 bg-slate-900/60">
-              {!gradebook.students || gradebook.students.length === 0 ? (
-                <tr>
-                  <td
-                    colSpan={4 + (gradebook.assignments?.length || 0)}
-                    className="py-8 px-4 text-center text-slate-400"
-                  >
-                    Chưa có dữ liệu điểm số của học sinh trong lớp này.
-                  </td>
-                </tr>
-              ) : (
-                gradebook.students.map((st) => (
-                  <tr
-                    key={st.studentId}
-                    className="hover:bg-slate-800/40 transition"
-                  >
-                    <td className="py-3.5 px-4 font-black text-amber-400 whitespace-nowrap">
-                      #{st.rank}
-                    </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <div className="font-bold text-white">{st.fullName}</div>
-                      <div className="text-[11px] text-slate-400 font-mono">
-                        {st.email}
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap">
+                    Học sinh
+                  </th>
+                  {gradebook.assignments.map((a, idx) => (
+                    <th key={a.id} className="py-3 px-4 whitespace-nowrap">
+                      <div className="font-semibold text-ink tabular-nums">
+                        Đề {idx + 1}:{" "}
+                        <span className="font-code">{a.examCode}</span>
                       </div>
-                    </td>
-                    {st.assignmentGrades.map((ag) => (
-                      <td
-                        key={ag.assignmentId}
-                        className="py-3.5 px-4 whitespace-nowrap"
-                      >
-                        {ag.submitted ? (
-                          <div>
-                            <span className="font-black text-[#00F5D4] text-sm whitespace-nowrap">
-                              {ag.totalScore?.toFixed(2)} đ
-                            </span>
-                            <span className="block text-[10px] text-slate-400 whitespace-nowrap">
-                              P1: {ag.part1Score} | P2: {ag.part2Score} | P3:{" "}
-                              {ag.part3Score}
-                            </span>
-                            {ag.isLate && (
-                              <span className="text-[10px] text-amber-400 font-semibold whitespace-nowrap">
-                                (Nộp muộn)
-                              </span>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-slate-500 italic whitespace-nowrap">
-                            Chưa nộp
-                          </span>
-                        )}
-                      </td>
-                    ))}
-                    <td className="py-3.5 px-4 text-slate-300 font-semibold whitespace-nowrap">
-                      {st.completedAssignments}/{st.totalAssignments} (
-                      {st.completionRate}%)
-                    </td>
-                    <td className="py-3.5 px-4 font-black text-sm text-white whitespace-nowrap">
-                      {st.averageScore.toFixed(2)}
+                      <div className="text-xs font-normal text-ink-muted truncate max-w-[160px]">
+                        {a.title}
+                      </div>
+                    </th>
+                  ))}
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap">
+                    Đã nộp
+                  </th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap">
+                    Điểm TB
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line bg-surface">
+                {!gradebook.students || gradebook.students.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={4 + (gradebook.assignments?.length || 0)}
+                      className="py-10 px-4 text-center text-ink-muted"
+                    >
+                      Chưa có dữ liệu điểm số của học sinh trong lớp này.
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : (
+                  gradebook.students.map((st) => (
+                    <tr
+                      key={st.studentId}
+                      className="hover:bg-subtle/60 transition-colors"
+                    >
+                      <td
+                        className={`py-3.5 px-4 font-bold tabular-nums whitespace-nowrap ${
+                          st.rank <= 3 ? "text-sodium-ink" : "text-ink-muted"
+                        }`}
+                      >
+                        #{st.rank}
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <div className="font-semibold text-ink">
+                          {st.fullName}
+                        </div>
+                        <div className="text-xs text-ink-muted">{st.email}</div>
+                      </td>
+                      {st.assignmentGrades.map((ag) => (
+                        <td
+                          key={ag.assignmentId}
+                          className="py-3.5 px-4 whitespace-nowrap"
+                        >
+                          {ag.submitted ? (
+                            <div>
+                              <span className="font-bold text-accent-ink text-sm tabular-nums whitespace-nowrap">
+                                {ag.totalScore?.toFixed(2)} đ
+                              </span>
+                              <span className="block text-xs text-ink-muted tabular-nums whitespace-nowrap">
+                                P1: {ag.part1Score} · P2: {ag.part2Score} · P3:{" "}
+                                {ag.part3Score}
+                              </span>
+                              {ag.isLate && (
+                                <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-warning-soft text-warning-ink border border-warning/30 text-xs font-medium whitespace-nowrap">
+                                  Nộp muộn
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-ink-muted italic whitespace-nowrap">
+                              Chưa nộp
+                            </span>
+                          )}
+                        </td>
+                      ))}
+                      <td className="py-3.5 px-4 text-ink-secondary font-medium tabular-nums whitespace-nowrap">
+                        {st.completedAssignments}/{st.totalAssignments} (
+                        {st.completionRate}%)
+                      </td>
+                      <td className="py-3.5 px-4 font-display font-bold text-base text-ink tabular-nums whitespace-nowrap">
+                        {st.averageScore.toFixed(2)}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
       {/* PHÂN TÍCH LỖ HỔNG KIẾN THỨC CỦA LỚP */}
-      <div className="p-6 rounded-3xl bg-slate-900/90 border border-[#FF2A85]/35 space-y-4">
+      <div className="surface-card p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Flame className="w-5 h-5 text-[#FF2A85]" />
-              Phân Tích Lỗ Hổng Kiến Thức &amp; Bẫy Lý Thuyết Của Lớp Này
+            <h3 className="font-display text-lg font-bold text-ink flex items-center gap-2">
+              <Flame className="w-5 h-5 text-phenol shrink-0" />
+              <span>Phân tích lỗ hổng kiến thức &amp; bẫy lý thuyết</span>
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Thống kê tự động các câu hỏi và mệnh đề Đúng/Sai mà học sinh trong lớp làm sai nhiều nhất
+            <p className="text-xs text-ink-secondary mt-0.5">
+              Thống kê tự động các câu hỏi và mệnh đề Đúng/Sai mà học sinh trong
+              lớp làm sai nhiều nhất
             </p>
           </div>
-          <span className="text-xs font-mono text-purple-300">
+          <span className="px-2.5 py-1 rounded-full bg-subtle text-ink-secondary text-xs font-medium tabular-nums">
             {misconceptions.length} bẫy lý thuyết trọng tâm
           </span>
         </div>
 
         {misconceptions.length === 0 ? (
-          <div className="p-8 rounded-2xl bg-slate-950/70 border border-slate-800 text-center text-xs text-slate-400">
+          <div className="p-8 rounded-xl bg-subtle text-center text-sm text-ink-muted">
             Chưa có đủ dữ liệu bài nộp để tổng hợp bẫy sai của lớp.
           </div>
         ) : (
@@ -218,42 +234,56 @@ export function GradebookTab({
             {misconceptions.map((item, idx) => (
               <div
                 key={idx}
-                className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-2 hover:border-[#FF2A85]/50 transition"
+                className="p-4 rounded-xl bg-canvas border border-line space-y-2.5 hover:border-phenol/30 transition-colors"
               >
                 <div className="flex items-center justify-between gap-3 flex-wrap">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded bg-[#FF2A85]/20 text-[#FF2A85] text-[10px] font-bold">
-                      TỶ LỆ SAI: {item.errorRate}% ({item.wrongCount}/
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="px-2.5 py-0.5 rounded-full bg-phenol-soft text-phenol-ink border border-phenol/30 text-xs font-semibold tabular-nums">
+                      Tỷ lệ sai: {item.errorRate}% ({item.wrongCount}/
                       {item.totalAttempts} học sinh)
                     </span>
-                    <span className="text-xs font-mono text-slate-400">
-                      [{item.examCode}] Câu {item.questionNumber}
+                    <span className="text-xs text-ink-secondary tabular-nums">
+                      <span className="font-code font-medium">
+                        [{item.examCode}]
+                      </span>{" "}
+                      Câu {item.questionNumber}
                       {item.subKey ? ` (Mệnh đề ${item.subKey})` : ""}
                     </span>
                   </div>
 
-                  <span className="text-[11px] font-semibold text-purple-300">
+                  <span className="px-2 py-0.5 rounded-md bg-subtle text-ink-secondary text-xs font-medium">
                     {item.misconceptionCategory}
                   </span>
                 </div>
 
                 {item.statementText ? (
-                  <div className="text-xs text-slate-200">
-                    <strong className="text-slate-400">Mệnh đề: </strong>
+                  <div className="text-sm text-ink leading-relaxed">
+                    <strong className="font-semibold text-ink-secondary">
+                      Mệnh đề:{" "}
+                    </strong>
                     <ChemFormula content={item.statementText} />
-                    <span className="ml-2 font-bold text-xs">
-                      (Đáp án chuẩn: {item.isTrue ? "ĐÚNG" : "SAI"})
+                    <span
+                      className={`ml-2 font-semibold text-xs ${
+                        item.isTrue ? "text-success-ink" : "text-phenol-ink"
+                      }`}
+                    >
+                      (Đáp án chuẩn: {item.isTrue ? "Đúng" : "Sai"})
                     </span>
                   </div>
                 ) : (
-                  <div className="text-xs text-slate-200 line-clamp-2">
+                  <div className="text-sm text-ink leading-relaxed line-clamp-2">
                     <ChemFormula content={item.stem || ""} />
                   </div>
                 )}
 
-                <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px] text-amber-300/90 leading-relaxed">
-                  ⚠️ <strong>Phân tích bẫy sai &amp; Hướng dẫn sư phạm: </strong>
-                  {item.trapExplanation}
+                <div className="p-3 rounded-xl bg-warning-soft border border-warning/30 text-xs text-warning-ink leading-relaxed flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
+                  <div>
+                    <strong className="font-semibold">
+                      Phân tích bẫy sai &amp; hướng dẫn sư phạm:{" "}
+                    </strong>
+                    {item.trapExplanation}
+                  </div>
                 </div>
               </div>
             ))}

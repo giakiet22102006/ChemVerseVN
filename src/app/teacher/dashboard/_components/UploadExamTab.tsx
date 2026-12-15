@@ -100,43 +100,46 @@ export function UploadExamTab({
   onDeleteExam,
 }: UploadExamTabProps) {
   return (
-    <div className="space-y-8 animate-fadeIn">
+    <div className="space-y-8 animate-panel-in">
       {/* Banner thông báo khi vừa xuất bản thành công */}
       {publishedExamResult && (
-        <div className="p-6 rounded-3xl bg-emerald-500/15 border-2 border-emerald-500/50 space-y-4">
+        <div className="p-6 rounded-3xl bg-success-soft border border-success/35 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-3">
-              <CheckCircle2 className="w-6 h-6 text-emerald-400 shrink-0 mt-1" />
+              <CheckCircle2 className="w-6 h-6 text-success shrink-0 mt-0.5" />
               <div>
-                <h3 className="text-lg font-black text-white">
-                  🎉 Xuất Bản Đề Thi Thành Công Cho Học Sinh!
+                <h3 className="font-display text-lg font-bold text-ink">
+                  Xuất bản đề thi thành công cho học sinh
                 </h3>
-                <p className="text-xs text-slate-300 mt-1">
-                  Đề thi <strong>{publishedExamResult.title}</strong> (Mã đề:{" "}
-                  <span className="font-mono text-[#00F5D4] font-bold">
+                <p className="text-sm text-ink-secondary mt-1">
+                  Đề thi <strong className="text-ink font-semibold">{publishedExamResult.title}</strong> (Mã đề:{" "}
+                  <span className="font-code text-accent-ink font-semibold">
                     {publishedExamResult.code}
                   </span>
-                  ) gồm <strong>{publishedExamResult.questionCount} câu hỏi</strong> đã
-                  được mở trên hệ thống. Học sinh có thể làm online ngay.
+                  ) gồm{" "}
+                  <strong className="text-ink font-semibold tabular-nums">
+                    {publishedExamResult.questionCount} câu hỏi
+                  </strong>{" "}
+                  đã được mở trên hệ thống. Học sinh có thể làm trực tuyến ngay.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => onCopyShareLink(publishedExamResult.id)}
-                className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-white transition flex items-center gap-1.5 cursor-pointer"
+                className="btn-secondary !min-h-10 !py-2 !px-3.5 !text-xs"
               >
                 {copiedLink ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Đã copy link!</span>
+                    <Check className="w-4 h-4 text-success" />
+                    <span className="text-success-ink">Đã sao chép link</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5 text-[#00F5D4]" />
-                    <span>Copy Link Cho Học Sinh</span>
+                    <Copy className="w-4 h-4 text-ink-muted" />
+                    <span>Sao chép link học sinh</span>
                   </>
                 )}
               </button>
@@ -145,7 +148,7 @@ export function UploadExamTab({
                 href={`/student/exam/${publishedExamResult.id}`}
                 target="_blank"
                 rel="noreferrer"
-                className="px-4 py-2 rounded-xl bg-[#00F5D4] hover:brightness-110 text-slate-950 text-xs font-black transition flex items-center gap-1.5 shadow"
+                className="btn-primary !min-h-10 !py-2 !px-4 !text-xs"
               >
                 <span>Làm thử đề thi</span>
                 <ExternalLink className="w-3.5 h-3.5" />
@@ -158,23 +161,23 @@ export function UploadExamTab({
       {/* KHỐI 1: FORM TẢI LÊN & CÀI ĐẶT ĐỀ THI */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-5 space-y-6">
-          <section className="lab-glass-card rounded-3xl p-6 border border-emerald-500/35 space-y-5">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm">
-                <UploadCloud className="w-5 h-5" />
-                <span>Nạp File Hoặc Dán Nội Dung</span>
+          <section className="surface-card rounded-3xl p-6 space-y-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-ink font-display font-bold text-base">
+                <UploadCloud className="w-5 h-5 text-accent" />
+                <span>Nạp file hoặc dán nội dung</span>
               </div>
               <button
                 type="button"
                 onClick={onLoadSample}
-                className="text-[11px] text-[#00F5D4] hover:underline font-semibold cursor-pointer"
+                className="text-xs text-accent-ink hover:underline font-semibold cursor-pointer"
               >
-                + Nạp đề mẫu chuẩn Bộ GD
+                + Nạp đề mẫu Bộ GD&amp;ĐT
               </button>
             </div>
 
             {/* File Upload Box */}
-            <div className="relative border-2 border-dashed border-slate-700 hover:border-emerald-500/70 rounded-2xl p-6 text-center transition bg-slate-950/60 group">
+            <div className="relative border-2 border-dashed border-line-strong hover:border-accent rounded-2xl p-6 text-center transition-colors bg-subtle/50 group">
               <input
                 type="file"
                 accept=".txt,.json,.docx,.doc,.pdf"
@@ -184,27 +187,29 @@ export function UploadExamTab({
               />
               {isExtractingFile ? (
                 <div className="space-y-2 py-2">
-                  <RefreshCw className="w-8 h-8 mx-auto text-[#00F5D4] animate-spin" />
-                  <div className="text-xs font-bold text-[#00F5D4]">
+                  <RefreshCw className="w-8 h-8 mx-auto text-accent animate-spin" />
+                  <div className="text-sm font-semibold text-accent-ink">
                     Đang đọc và trích xuất nội dung file {uploadFileName}...
                   </div>
-                  <div className="text-[11px] text-slate-400">
+                  <div className="text-xs text-ink-muted">
                     Xử lý an toàn trên máy chủ, không làm treo trình duyệt
                   </div>
                 </div>
               ) : (
                 <>
-                  <FileUp className="w-10 h-10 mx-auto text-emerald-400 group-hover:scale-110 transition" />
-                  <div className="text-xs font-bold text-white mt-2">
+                  <FileUp className="w-9 h-9 mx-auto text-accent" />
+                  <div className="text-sm font-semibold text-ink mt-2">
                     {uploadFileName ? (
-                      <span className="text-emerald-400">{uploadFileName}</span>
+                      <span className="text-accent-ink">{uploadFileName}</span>
                     ) : (
                       "Kéo thả hoặc bấm để chọn file đề thi"
                     )}
                   </div>
-                  <div className="text-[11px] text-slate-400 mt-1">
-                    Hỗ trợ định dạng: <strong>.docx</strong>, <strong>.pdf</strong>,{" "}
-                    <strong>.txt</strong>, <strong>.json</strong>
+                  <div className="text-xs text-ink-muted mt-1">
+                    Hỗ trợ định dạng: <strong className="text-ink-secondary">.docx</strong>,{" "}
+                    <strong className="text-ink-secondary">.pdf</strong>,{" "}
+                    <strong className="text-ink-secondary">.txt</strong>,{" "}
+                    <strong className="text-ink-secondary">.json</strong>
                   </div>
                 </>
               )}
@@ -212,21 +217,21 @@ export function UploadExamTab({
 
             {/* Banner thông báo kết quả nạp / phân tích */}
             {parseBanner && (
-              <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 flex items-start gap-2.5 animate-fadeIn">
-                <Sparkles className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+              <div className="p-3.5 rounded-2xl bg-success-soft border border-success/30 text-xs text-success-ink flex items-start gap-2.5 animate-panel-in">
+                <Sparkles className="w-4 h-4 text-success shrink-0 mt-0.5" />
                 <div className="flex-1 font-medium">{parseBanner}</div>
               </div>
             )}
 
             {parseWarnings.length > 0 && (
-              <div className="p-3.5 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-xs text-amber-200 space-y-1.5">
-                <div className="font-bold flex items-center gap-1.5 text-amber-300">
-                  <AlertTriangle className="w-4 h-4 shrink-0" />
-                  <span>
-                    Cảnh báo thiếu đáp án ({parseWarnings.length} mục cần kiểm tra):
+              <div className="p-3.5 rounded-2xl bg-warning-soft border border-warning/30 text-xs text-warning-ink space-y-1.5">
+                <div className="font-semibold flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4 text-warning shrink-0" />
+                  <span className="tabular-nums">
+                    Cảnh báo thiếu đáp án ({parseWarnings.length} mục cần kiểm tra)
                   </span>
                 </div>
-                <ul className="list-disc pl-5 space-y-0.5 text-[11px] text-amber-200/90 max-h-28 overflow-y-auto">
+                <ul className="list-disc pl-5 space-y-0.5 text-xs max-h-28 overflow-y-auto">
                   {parseWarnings.slice(0, 8).map((w, i) => (
                     <li key={i}>{w}</li>
                   ))}
@@ -239,21 +244,20 @@ export function UploadExamTab({
 
             {/* Textarea nhập liệu */}
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-300">
+              <div className="flex items-center justify-between text-sm font-semibold text-ink">
                 <span>
                   Nội dung văn bản đề thi{" "}
                   {uploadRawText.length > 0 && (
-                    <span className="text-slate-400 font-normal">
+                    <span className="text-xs text-ink-muted font-normal tabular-nums">
                       ({uploadRawText.length.toLocaleString()} ký tự)
                     </span>
                   )}
-                  :
                 </span>
                 {uploadRawText.length > 0 && (
                   <button
                     type="button"
                     onClick={onClearUpload}
-                    className="text-[11px] text-rose-400 hover:underline cursor-pointer"
+                    className="text-xs text-phenol-ink hover:underline cursor-pointer"
                   >
                     Xóa nội dung
                   </button>
@@ -264,7 +268,7 @@ export function UploadExamTab({
                 value={uploadRawText}
                 onChange={(e) => onChangeUploadRawText(e.target.value)}
                 placeholder="Dán nội dung đề thi (Ví dụ: Câu 1: ... A. ... B. ... C. ... D. ... Đáp án: A)..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-mono focus:outline-none focus:border-emerald-400"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-line-strong text-xs text-ink placeholder:text-ink-muted font-code focus:outline-none focus:border-accent"
               />
             </div>
 
@@ -273,7 +277,7 @@ export function UploadExamTab({
               type="button"
               disabled={isParsing || !uploadRawText.trim()}
               onClick={onParseExam}
-              className="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:brightness-110 disabled:opacity-50 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 transition cursor-pointer"
+              className="btn-secondary w-full !border-accent/40 !text-accent-ink hover:!bg-accent-soft"
             >
               {isParsing ? (
                 <>
@@ -282,22 +286,22 @@ export function UploadExamTab({
                 </>
               ) : (
                 <>
-                  <Sparkles className="w-4 h-4 text-purple-950" />
-                  <span>Phân Tích Cấu Trúc Đề Thi Bằng AI</span>
+                  <Sparkles className="w-4 h-4 text-accent" />
+                  <span>Phân tích cấu trúc đề thi bằng AI</span>
                 </>
               )}
             </button>
           </section>
 
           {/* Thông tin xuất bản */}
-          <section className="lab-glass-card rounded-3xl p-6 border border-slate-800 space-y-4">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-[#00F5D4]" />
-              <span>Cài Đặt Đề Thi Cho Học Sinh</span>
+          <section className="surface-card rounded-3xl p-6 space-y-4">
+            <h3 className="font-display text-base font-bold text-ink flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-accent" />
+              <span>Cài đặt đề thi cho học sinh</span>
             </h3>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-300">
+              <label className="block text-sm font-medium text-ink">
                 Tiêu đề đề thi
               </label>
               <input
@@ -305,19 +309,19 @@ export function UploadExamTab({
                 required
                 value={uploadTitle}
                 onChange={(e) => onChangeUploadTitle(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-400"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:outline-none focus:border-accent"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-300">
+                <label className="block text-sm font-medium text-ink">
                   Khối lớp
                 </label>
                 <select
                   value={uploadGrade}
                   onChange={(e) => onChangeUploadGrade(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-400"
+                  className="w-full px-3 py-2.5 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:outline-none focus:border-accent"
                 >
                   <option value={10}>Lớp 10 (GDPT 2018)</option>
                   <option value={11}>Lớp 11 (GDPT 2018)</option>
@@ -326,7 +330,7 @@ export function UploadExamTab({
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-300">
+                <label className="block text-sm font-medium text-ink">
                   Thời gian (phút)
                 </label>
                 <input
@@ -335,13 +339,13 @@ export function UploadExamTab({
                   max={180}
                   value={uploadDuration}
                   onChange={(e) => onChangeUploadDuration(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-400"
+                  className="w-full px-3 py-2.5 rounded-xl bg-surface border border-line-strong text-sm text-ink tabular-nums focus:outline-none focus:border-accent"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-300">
+              <label className="block text-sm font-medium text-ink">
                 Bộ sách giáo khoa
               </label>
               <select
@@ -351,7 +355,7 @@ export function UploadExamTab({
                     onChangeUploadSeries(e.target.value);
                   }
                 }}
-                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-400"
+                className="w-full px-3 py-2.5 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:outline-none focus:border-accent"
               >
                 <option value="KNTT">Kết nối tri thức (KNTT)</option>
                 <option value="CTST">Chân trời sáng tạo (CTST)</option>
@@ -360,14 +364,14 @@ export function UploadExamTab({
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-slate-300">
+              <label className="block text-sm font-medium text-ink">
                 Mô tả hướng dẫn làm bài
               </label>
               <textarea
                 rows={2}
                 value={uploadDesc}
                 onChange={(e) => onChangeUploadDesc(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-emerald-400"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:outline-none focus:border-accent"
               />
             </div>
 
@@ -375,18 +379,18 @@ export function UploadExamTab({
               type="button"
               disabled={isPublishing || parsedQuestions.length === 0}
               onClick={onPublishExam}
-              className="w-full py-3 rounded-2xl bg-[#00F5D4] hover:brightness-110 disabled:opacity-50 text-slate-950 font-black text-xs shadow-lg shadow-[#00F5D4]/25 flex items-center justify-center gap-2 transition cursor-pointer"
+              className="btn-primary w-full"
             >
               {isPublishing ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin" />
-                  <span>Đang xuất bản đề thi online...</span>
+                  <span>Đang xuất bản đề thi trực tuyến...</span>
                 </>
               ) : (
                 <>
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>
-                    Xuất Bản Đề Thi Cho Học Sinh Làm Online ({parsedQuestions.length} câu)
+                  <span className="tabular-nums">
+                    Xuất bản đề thi ({parsedQuestions.length} câu)
                   </span>
                 </>
               )}
@@ -396,32 +400,32 @@ export function UploadExamTab({
 
         {/* KHỐI 2: XEM TRƯỚC DANH SÁCH CÂU HỎI ĐÃ TRÍCH XUẤT */}
         <div className="lg:col-span-7 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-                <FileText className="w-4 h-4 text-emerald-400" />
-                <span>Xem Trước Câu Hỏi ({parsedQuestions.length} câu)</span>
-              </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Hệ thống tự động phân loại chuẩn 3 phần theo định dạng đề thi Tốt nghiệp
-                THPT 2025.
-              </p>
-            </div>
+          <div>
+            <h3 className="font-display text-lg font-bold text-ink flex items-center gap-2">
+              <FileText className="w-5 h-5 text-accent" />
+              <span className="tabular-nums">
+                Xem trước câu hỏi ({parsedQuestions.length} câu)
+              </span>
+            </h3>
+            <p className="text-sm text-ink-secondary mt-0.5">
+              Hệ thống tự động phân loại chuẩn 3 phần theo định dạng đề thi Tốt nghiệp
+              THPT 2025.
+            </p>
           </div>
 
           {parsedQuestions.length === 0 ? (
-            <div className="p-12 text-center rounded-3xl bg-slate-900/60 border border-slate-800 text-slate-400 text-xs space-y-3">
-              <UploadCloud className="w-10 h-10 mx-auto text-slate-600" />
+            <div className="surface-card p-12 text-center text-ink-secondary text-sm space-y-3">
+              <UploadCloud className="w-10 h-10 mx-auto text-ink-muted" />
               <p>
                 Chưa có câu hỏi nào. Vui lòng nạp file hoặc dán nội dung rồi bấm{" "}
-                <strong className="text-[#00F5D4]">
-                  &quot;Phân Tích Cấu Trúc Đề Thi Bằng AI&quot;
+                <strong className="text-ink font-semibold">
+                  &quot;Phân tích cấu trúc đề thi bằng AI&quot;
                 </strong>{" "}
                 hoặc{" "}
                 <button
                   type="button"
                   onClick={onLoadSample}
-                  className="text-[#00F5D4] underline font-bold cursor-pointer"
+                  className="text-accent-ink hover:underline font-semibold cursor-pointer"
                 >
                   nạp đề mẫu
                 </button>
@@ -433,14 +437,14 @@ export function UploadExamTab({
               {parsedQuestions.map((q, idx) => (
                 <div
                   key={idx}
-                  className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3 text-xs"
+                  className="surface-card p-5 space-y-3 text-sm"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-slate-400">
-                    <span className="font-bold text-white flex flex-wrap items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono text-[11px] whitespace-nowrap">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-ink flex flex-wrap items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-md bg-accent-soft text-accent-ink border border-accent/20 text-xs font-semibold whitespace-nowrap tabular-nums">
                         Câu {q.orderIndex || idx + 1}
                       </span>
-                      <span className="text-[11px] font-semibold text-slate-300">
+                      <span className="text-xs font-medium text-ink-secondary">
                         {q.partNumber === 1
                           ? "Phần I: Trắc nghiệm 4 lựa chọn"
                           : q.partNumber === 2
@@ -448,19 +452,22 @@ export function UploadExamTab({
                           : "Phần III: Trả lời ngắn điền số"}
                       </span>
                     </span>
-                    <span className="text-[11px] text-purple-400 font-semibold whitespace-nowrap">
+                    <span className="text-xs text-ink-muted font-medium whitespace-nowrap">
                       {COGNITIVE_LEVEL_LABELS[q.cognitiveLevel] || q.cognitiveLevel}
                     </span>
                   </div>
 
-                  <div className="text-slate-200 text-xs leading-relaxed font-medium overflow-x-auto max-w-full break-words">
+                  <div className="text-ink text-sm leading-relaxed overflow-x-auto max-w-full break-words">
                     <ChemFormula content={q.stem} />
                   </div>
 
                   {q.missingAnswerKey && (
-                    <div className="px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-[11px] text-amber-300 font-semibold">
-                      ⚠️ Chưa tìm thấy đáp án chuẩn trong file nguồn — kiểm tra lại
-                      trước hoặc sau khi xuất bản.
+                    <div className="px-3 py-2 rounded-xl bg-warning-soft border border-warning/30 text-xs text-warning-ink font-medium flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
+                      <span>
+                        Chưa tìm thấy đáp án chuẩn trong file nguồn — kiểm tra lại
+                        trước hoặc sau khi xuất bản.
+                      </span>
                     </div>
                   )}
 
@@ -472,14 +479,14 @@ export function UploadExamTab({
                           key={optKey}
                           className={`p-2.5 rounded-xl border flex items-start gap-2 ${
                             q.correctOption === optKey
-                              ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-200 font-bold"
-                              : "bg-slate-950/60 border-slate-800 text-slate-300"
+                              ? "bg-success-soft border-success/40 text-success-ink font-semibold"
+                              : "bg-subtle/60 border-line text-ink"
                           }`}
                         >
-                          <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-800 shrink-0">
+                          <span className="font-semibold px-1.5 py-0.5 rounded bg-surface border border-line text-accent-ink shrink-0">
                             {optKey}
                           </span>
-                          <div className="text-[11px]">
+                          <div className="pt-0.5">
                             <ChemFormula content={String(optText)} />
                           </div>
                         </div>
@@ -493,24 +500,24 @@ export function UploadExamTab({
                       {q.statements.map((st, sIdx) => (
                         <div
                           key={sIdx}
-                          className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between gap-3 text-[11px]"
+                          className="p-2.5 rounded-xl bg-subtle/60 border border-line flex items-center justify-between gap-3"
                         >
                           <div className="flex items-start gap-2 min-w-0">
-                            <span className="font-mono font-bold text-slate-400 shrink-0">
+                            <span className="font-semibold text-ink-secondary shrink-0">
                               {st.key})
                             </span>
-                            <div className="text-slate-300 min-w-0 break-words overflow-x-auto">
+                            <div className="text-ink min-w-0 break-words overflow-x-auto">
                               <ChemFormula content={st.text} />
                             </div>
                           </div>
                           <span
-                            className={`shrink-0 whitespace-nowrap px-2 py-0.5 rounded font-black text-[10px] ${
+                            className={`shrink-0 whitespace-nowrap px-2 py-0.5 rounded-md font-semibold text-xs border ${
                               st.isTrue
-                                ? "bg-emerald-500/20 text-emerald-400"
-                                : "bg-rose-500/20 text-rose-400"
+                                ? "bg-success-soft text-success-ink border-success/25"
+                                : "bg-phenol-soft text-phenol-ink border-phenol/25"
                             }`}
                           >
-                            {st.isTrue ? "ĐÚNG" : "SAI"}
+                            {st.isTrue ? "Đúng" : "Sai"}
                           </span>
                         </div>
                       ))}
@@ -519,17 +526,17 @@ export function UploadExamTab({
 
                   {/* Value Phần III */}
                   {q.partNumber === 3 && (
-                    <div className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 text-xs flex items-center justify-between">
-                      <span className="text-slate-400">Đáp số chuẩn điền số:</span>
-                      <span className="font-mono font-black text-sm text-[#00F5D4]">
+                    <div className="p-3 rounded-xl bg-subtle/60 border border-line text-xs flex items-center justify-between">
+                      <span className="text-ink-secondary">Đáp số chuẩn điền số</span>
+                      <span className="font-display font-bold text-sm text-accent-ink tabular-nums">
                         {q.shortAnswerValue} {q.shortAnswerUnit}
                       </span>
                     </div>
                   )}
 
                   {q.explanation && (
-                    <div className="text-[11px] text-slate-400 border-t border-slate-800/80 pt-2 leading-relaxed">
-                      <strong className="text-slate-300">Lời giải:</strong>{" "}
+                    <div className="text-xs text-ink-secondary border-t border-line pt-2.5 leading-relaxed">
+                      <strong className="text-ink font-semibold">Lời giải: </strong>
                       <ChemFormula content={q.explanation} />
                     </div>
                   )}

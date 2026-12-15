@@ -90,7 +90,7 @@ export function renderChemFormulaHtml(text: string, block = false): string {
       const escapedCode = escapeHtml(code.replace(/\r?\n$/, ""));
       const idx = codeBlocks.length;
       codeBlocks.push(
-        `<pre class="p-2.5 my-2 rounded-xl bg-slate-950 border border-slate-800 overflow-x-auto text-xs font-mono text-cyan-200"><code>${escapedCode}</code></pre>`
+        `<pre class="surface-optical text-optical-ink font-code border border-line-strong p-3 my-2 rounded-xl overflow-x-auto text-xs"><code>${escapedCode}</code></pre>`
       );
       return `\n\uE000CODE${idx}\uE001\n`;
     }
@@ -129,7 +129,7 @@ export function renderChemFormulaHtml(text: string, block = false): string {
     const withInlineCode = line.replace(/`([^`\n]+)`/g, (_, code: string) => {
       const idx = inlineCodes.length;
       inlineCodes.push(
-        `<code class="px-1 py-0.5 rounded bg-slate-800/80 font-mono text-cyan-300 text-[0.9em]">${code}</code>`
+        `<code class="px-1.5 py-0.5 rounded bg-subtle text-ink border border-line font-code text-[0.9em]">${code}</code>`
       );
       return `\uE000ICODE${idx}\uE001`;
     });
@@ -143,8 +143,8 @@ export function renderChemFormulaHtml(text: string, block = false): string {
         if (!safeHref) return labelHtml;
         const isInternal = safeHref.startsWith("/") && !safeHref.startsWith("//");
         const anchor = isInternal
-          ? `<a href="${safeHref}" class="inline-flex items-center gap-1 px-2 py-0.5 mx-0.5 rounded-lg bg-[#00F5D4]/15 border border-[#00F5D4]/40 text-[#00F5D4] font-semibold hover:bg-[#00F5D4]/25 transition underline-offset-2">${labelHtml}</a>`
-          : `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="text-cyan-300 underline underline-offset-2 hover:text-cyan-200 transition">${labelHtml}</a>`;
+          ? `<a href="${safeHref}" class="inline-flex items-center gap-1 px-2 py-0.5 mx-0.5 rounded-lg bg-accent-soft border border-accent/25 text-accent-ink font-semibold hover:bg-accent/15 transition-colors underline-offset-2">${labelHtml}</a>`
+          : `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="text-accent hover:text-accent-hover underline underline-offset-2 transition-colors">${labelHtml}</a>`;
         const idx = links.length;
         links.push(anchor);
         return `\uE000LINK${idx}\uE001`;

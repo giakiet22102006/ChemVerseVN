@@ -17,26 +17,26 @@ function TeacherQuestionsEditorContent() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/teacher/dashboard"
-          className="h-9 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 inline-flex items-center gap-2 text-xs font-bold text-slate-300 hover:text-[#00F5D4] transition whitespace-nowrap"
+          className="h-10 px-3.5 rounded-xl bg-surface hover:bg-subtle border border-line-strong inline-flex items-center gap-2 text-sm font-medium text-ink-secondary hover:text-ink transition-colors whitespace-nowrap"
         >
-          <ArrowLeft className="w-4 h-4 shrink-0" />
-          <span>Quay lại Bảng Điều Khiển GV</span>
+          <ArrowLeft className="w-4 h-4 shrink-0 text-ink-muted" />
+          <span>Quay lại bảng điều khiển</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/teacher/exams/create"
-            className="h-9 px-3.5 rounded-xl bg-[#00F5D4]/15 hover:bg-[#00F5D4]/25 border border-[#00F5D4]/40 text-[#00F5D4] text-xs font-bold inline-flex items-center gap-1.5 transition whitespace-nowrap"
+            className="h-10 px-3.5 rounded-xl bg-surface hover:bg-accent-soft border border-line-strong hover:border-accent/40 text-ink hover:text-accent-ink text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
           >
-            <Plus className="w-3.5 h-3.5 shrink-0" />
-            <span>Tạo Đề Thi Mới</span>
+            <Plus className="w-4 h-4 shrink-0 text-accent" />
+            <span>Tạo đề thi mới</span>
           </Link>
           <Link
             href="/teacher/lessons"
-            className="h-9 px-3.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold inline-flex items-center gap-1.5 transition whitespace-nowrap"
+            className="h-10 px-3.5 rounded-xl bg-surface hover:bg-subtle border border-line-strong text-ink-secondary hover:text-ink text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
           >
-            <BookOpen className="w-3.5 h-3.5 shrink-0" />
-            <span>Học Liệu GDPT 2018</span>
+            <BookOpen className="w-4 h-4 shrink-0 text-ink-muted" />
+            <span>Học liệu GDPT 2018</span>
           </Link>
         </div>
       </div>
@@ -62,19 +62,16 @@ function TeacherQuestionsEditorContent() {
       />
 
       {editor.loadingExam ? (
-        <div className="p-12 text-center text-slate-400 text-xs">
-          <RefreshCw className="w-8 h-8 mx-auto animate-spin text-[#00F5D4] mb-3" />
+        <div className="surface-card p-12 text-center text-ink-muted text-sm">
+          <RefreshCw className="w-6 h-6 mx-auto animate-spin text-accent mb-3" />
           Đang tải danh sách câu hỏi...
         </div>
       ) : !editor.exam ? (
-        <div className="p-12 rounded-3xl bg-slate-900/60 border border-slate-800 text-center space-y-3 text-xs text-slate-400">
+        <div className="surface-card p-12 text-center space-y-4 text-sm text-ink-secondary">
           <p>Chưa chọn đề thi hoặc đề thi không thuộc quyền quản lý của bạn.</p>
-          <Link
-            href="/teacher/exams/create"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#00F5D4] text-slate-950 font-black"
-          >
+          <Link href="/teacher/exams/create" className="btn-primary">
             <Plus className="w-4 h-4" />
-            <span>Tạo Đề Thi Mới</span>
+            <span>Tạo đề thi mới</span>
           </Link>
         </div>
       ) : (
@@ -135,8 +132,8 @@ export default function TeacherQuestionsPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-12 text-center text-slate-400">
-          Đang khởi động Trình Biên Tập Câu Hỏi...
+        <div className="p-12 text-center text-sm text-ink-muted">
+          Đang khởi động trình biên tập câu hỏi...
         </div>
       }
     >

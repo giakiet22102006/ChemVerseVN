@@ -282,68 +282,80 @@ export default function StudentAiTutorPage() {
   };
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pb-24 space-y-8">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pb-24 space-y-6 text-ink">
       {/* 1. Header Banner */}
-      <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-purple-500/35 space-y-4">
+      <section className="surface-card rounded-3xl p-6 sm:p-8 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-purple-500/15 text-purple-300 border border-purple-500/40">
-              <Bot className="w-3.5 h-3.5 text-[#8B5CF6] shrink-0" />
-              TOÀN NĂNG HÓA HỌC THPT — GDPT 2018 &amp; ĐỀ THI 2025
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-black text-white">
-              Gia Sư Hóa Học Thông Minh ChemVerse AI
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
-              Giải đáp mọi câu hỏi trong toàn bộ chương trình Hóa học Lớp 10, 11, 12: Hóa Hữu cơ,
-              Hóa Vô cơ, Điện hóa, Cân bằng Le Chatelier, pH, Năng lượng Enthalpy, phát hiện bẫy trắc nghiệm Đúng/Sai,
-              và cố vấn giải nhanh bằng 4 Định luật Bảo toàn.
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">
+                Gia sư hóa học ChemVerse AI
+              </h1>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-accent-soft text-accent-ink border border-accent/20">
+                <Bot className="w-3.5 h-3.5 shrink-0" />
+                <span>GDPT 2018 · Đề thi 2025</span>
+              </span>
+            </div>
+            <p className="text-sm text-ink-secondary max-w-3xl leading-relaxed">
+              Giải đáp câu hỏi chương trình Hóa học Lớp 10, 11, 12: Hóa hữu cơ, Hóa vô cơ, Điện hóa,
+              cân bằng Le Chatelier, pH, năng lượng Enthalpy, phát hiện bẫy trắc nghiệm Đúng/Sai và
+              hướng dẫn giải bằng 4 định luật bảo toàn.
             </p>
           </div>
         </div>
 
         {/* 2. Workspace Navigation Tabs */}
-        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-800">
+        <div
+          role="tablist"
+          aria-label="Công cụ Gia sư AI"
+          className="flex flex-wrap items-center gap-2 pt-4 border-t border-line"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "chat"}
             onClick={() => setActiveTab("chat")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer border ${
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 cursor-pointer border ${
               activeTab === "chat"
-                ? "bg-purple-600 text-white border-purple-500 shadow-lg shadow-purple-600/30"
-                : "bg-slate-900 text-slate-400 hover:text-white border-slate-800"
+                ? "bg-accent text-white border-accent"
+                : "bg-subtle text-ink-secondary hover:text-ink border-line"
             }`}
           >
             <Bot className="w-4 h-4 shrink-0" />
-            <span>Trò Chuyện &amp; Hỏi Đáp Toàn Năng</span>
+            <span>Trò chuyện &amp; hỏi đáp</span>
           </button>
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "chains"}
             onClick={() => setActiveTab("chains")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer border ${
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 cursor-pointer border ${
               activeTab === "chains"
-                ? "bg-sky-500 text-slate-950 border-sky-400 font-black shadow-lg shadow-sky-500/25"
-                : "bg-slate-900 text-slate-400 hover:text-white border-slate-800"
+                ? "bg-accent text-white border-accent"
+                : "bg-subtle text-ink-secondary hover:text-ink border-line"
             }`}
           >
             <GitFork className="w-4 h-4 shrink-0" />
-            <span>Thiết Kế Chuỗi Chuyển Hóa</span>
+            <span>Thiết kế chuỗi chuyển hóa</span>
           </button>
 
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "redox"}
             onClick={() => {
               setActiveTab("redox");
               if (!redoxSolution) handleBalanceRedox();
             }}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer border ${
+            className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 cursor-pointer border ${
               activeTab === "redox"
-                ? "bg-[#00F5D4] text-slate-950 border-[#00F5D4] font-black shadow-lg shadow-[#00F5D4]/25"
-                : "bg-slate-900 text-slate-400 hover:text-white border-slate-800"
+                ? "bg-accent text-white border-accent"
+                : "bg-subtle text-ink-secondary hover:text-ink border-line"
             }`}
           >
             <Scale className="w-4 h-4 shrink-0" />
-            <span>Cân Bằng Oxi Hóa - Khử Tự Động</span>
+            <span>Cân bằng oxi hóa - khử</span>
           </button>
         </div>
       </section>

@@ -21,119 +21,95 @@ export function LabHeaderSelector({
   onSelectCategory,
   onSelectExperiment,
 }: LabHeaderSelectorProps) {
+  const categories: Array<{
+    key: LabCategory;
+    label: string;
+    icon: React.ReactNode;
+  }> = [
+    { key: "all", label: `Tất cả (${totalExperiments})`, icon: <Layers className="w-4 h-4 shrink-0" /> },
+    { key: "inorganic", label: "Vô cơ & đồ thị (7)", icon: <FlaskConical className="w-4 h-4 shrink-0" /> },
+    { key: "titration", label: "Chuẩn độ Acid - Base & pH", icon: <Droplets className="w-4 h-4 shrink-0" /> },
+    { key: "organic", label: "Hóa học hữu cơ (4)", icon: <Atom className="w-4 h-4 shrink-0" /> },
+    { key: "electrochem", label: "Pin điện & điện phân (2)", icon: <Zap className="w-4 h-4 shrink-0" /> },
+  ];
+
   return (
-    <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-emerald-500/35 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/40">
-            <FlaskConical className="w-3.5 h-3.5" />
-            INTERACTIVE CHEMICAL VIRTUAL LAB • GDPT 2018 ({totalExperiments} THÍ NGHIỆM)
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-black text-white">
-            Phòng Thí Nghiệm Hóa Học Ảo Tương Tác
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-300 max-w-3xl">
-            Mô phỏng chân thực và đầy đủ toàn bộ các thí nghiệm trọng tâm THPT: Phản ứng kết tủa &amp; đồ thị,
-            chuẩn độ Acid - Base bước nhảy pH, phản ứng tráng bạc, phản ứng màu Biuret, hồ tinh bột,
-            làm mất màu nước Bromine và Pin điện hóa Galvani.
+    <section className="surface-card rounded-3xl p-6 sm:p-8 space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">
+              Phòng thí nghiệm hóa học ảo tương tác
+            </h1>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-copper-soft text-copper-ink border border-copper/25 tabular-nums">
+              <FlaskConical className="w-3.5 h-3.5 shrink-0" />
+              <span>GDPT 2018 · {totalExperiments} thí nghiệm</span>
+            </span>
+          </div>
+          <p className="text-sm text-ink-secondary max-w-3xl leading-relaxed">
+            Thực hành trực quan các thí nghiệm trọng tâm THPT: phản ứng kết tủa kèm đồ thị, chuẩn độ Acid - Base với bước nhảy pH, phản ứng tráng bạc, màu Biuret, hồ tinh bột, nước Bromine và pin điện hóa Galvani.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-300 font-bold">
-            Đang chọn: <span className="text-[#00F5D4]">{selectedExperiment.shortName}</span>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="px-3.5 py-2 rounded-xl bg-subtle border border-line text-xs sm:text-sm text-ink-secondary font-medium">
+            Đang chọn:{" "}
+            <strong className="text-accent-ink font-semibold">{selectedExperiment.shortName}</strong>
           </span>
         </div>
       </div>
 
       {/* Category Tabs */}
-      <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-800">
-        <button
-          type="button"
-          onClick={() => onSelectCategory("all")}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-            activeCategory === "all"
-              ? "bg-[#00F5D4] text-slate-950 shadow-md shadow-[#00F5D4]/20"
-              : "bg-slate-900 text-slate-400 hover:text-white border border-slate-800"
-          }`}
-        >
-          <Layers className="w-3.5 h-3.5" />
-          <span>Tất cả ({totalExperiments})</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onSelectCategory("inorganic")}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-            activeCategory === "inorganic"
-              ? "bg-[#00F5D4] text-slate-950 shadow-md shadow-[#00F5D4]/20"
-              : "bg-slate-900 text-slate-400 hover:text-white border border-slate-800"
-          }`}
-        >
-          <FlaskConical className="w-3.5 h-3.5" />
-          <span>Vô cơ &amp; Đồ thị (7)</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onSelectCategory("titration")}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-            activeCategory === "titration"
-              ? "bg-pink-500 text-white shadow-md shadow-pink-500/20"
-              : "bg-slate-900 text-slate-400 hover:text-white border border-slate-800"
-          }`}
-        >
-          <Droplets className="w-3.5 h-3.5" />
-          <span>Chuẩn độ Acid - Base &amp; pH</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onSelectCategory("organic")}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-            activeCategory === "organic"
-              ? "bg-purple-500 text-white shadow-md shadow-purple-500/20"
-              : "bg-slate-900 text-slate-400 hover:text-white border border-slate-800"
-          }`}
-        >
-          <Atom className="w-3.5 h-3.5" />
-          <span>Hóa học Hữu cơ (4)</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onSelectCategory("electrochem")}
-          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
-            activeCategory === "electrochem"
-              ? "bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20"
-              : "bg-slate-900 text-slate-400 hover:text-white border border-slate-800"
-          }`}
-        >
-          <Zap className="w-3.5 h-3.5" />
-          <span>Pin điện &amp; Điện phân (2)</span>
-        </button>
+      <div
+        role="tablist"
+        aria-label="Lọc nhóm thí nghiệm"
+        className="flex flex-wrap gap-1.5 pt-3 border-t border-line"
+      >
+        {categories.map((cat) => {
+          const active = activeCategory === cat.key;
+          return (
+            <button
+              key={cat.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => onSelectCategory(cat.key)}
+              className={`px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors flex items-center gap-1.5 cursor-pointer tabular-nums ${
+                active
+                  ? "bg-accent text-white"
+                  : "bg-subtle text-ink-secondary hover:text-ink hover:bg-line/70 border border-line"
+              }`}
+            >
+              {cat.icon}
+              <span>{cat.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Experiment Selector Chips */}
-      <div className="flex flex-wrap gap-2 pt-2">
-        {filteredExperiments.map((exp) => (
-          <button
-            key={exp.id}
-            type="button"
-            onClick={() => onSelectExperiment(exp.id)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
-              selectedExperiment.id === exp.id
-                ? "bg-emerald-500/20 border-emerald-500 text-emerald-300 shadow-md shadow-emerald-500/20"
-                : "bg-slate-900/90 text-slate-400 hover:text-slate-200 border border-slate-800"
-            }`}
-          >
-            <TestTube className="w-3.5 h-3.5 shrink-0" />
-            <span>{exp.shortName}</span>
-            <span className="text-[10px] px-1.5 py-0.5 whitespace-nowrap shrink-0 rounded bg-slate-800 text-slate-400">
-              Lớp {exp.grade}
-            </span>
-          </button>
-        ))}
+      <div className="flex flex-wrap gap-2">
+        {filteredExperiments.map((exp) => {
+          const active = selectedExperiment.id === exp.id;
+          return (
+            <button
+              key={exp.id}
+              type="button"
+              onClick={() => onSelectExperiment(exp.id)}
+              className={`px-3 py-2 rounded-xl text-xs font-semibold transition-colors flex items-center gap-2 cursor-pointer border ${
+                active
+                  ? "bg-accent-soft border-accent text-accent-ink"
+                  : "bg-surface text-ink-secondary hover:text-ink border-line hover:border-line-strong"
+              }`}
+            >
+              <TestTube className="w-3.5 h-3.5 shrink-0" />
+              <span>{exp.shortName}</span>
+              <span className="text-[11px] px-1.5 py-0.5 whitespace-nowrap shrink-0 rounded-md bg-subtle text-ink-muted border border-line tabular-nums">
+                Lớp {exp.grade}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );

@@ -11,13 +11,14 @@ import React, {
 import { usePathname, useRouter } from "next/navigation";
 import {
   AlertOctagon,
+  Clock,
   Globe,
   Laptop,
   Lock,
   LogOut,
+  Mail,
   MonitorSmartphone,
   ShieldAlert,
-  Clock,
 } from "lucide-react";
 import { notifySimulatedGmailRefresh } from "@/lib/client-device";
 
@@ -285,7 +286,7 @@ export function SessionGuardProvider({ children }: { children: React.ReactNode }
       <div
         className={
           securityConflict
-            ? "pointer-events-none select-none blur-md brightness-50 transition-all duration-200"
+            ? "pointer-events-none select-none blur-sm opacity-60 transition-opacity duration-200"
             : ""
         }
         aria-hidden={Boolean(securityConflict)}
@@ -293,112 +294,123 @@ export function SessionGuardProvider({ children }: { children: React.ReactNode }
         {children}
       </div>
 
-      {/* MODAL CẢNH BÁO BẢO MẬT ĐỎ (SINGLE-DEVICE SESSION GUARD LOCK SCREEN) */}
+      {/* Modal cảnh báo bảo mật (Single-device session guard lock screen) */}
       {securityConflict && (
         <div
           role="alertdialog"
           aria-modal="true"
-          className="fixed inset-0 z-[8500] flex items-center justify-center p-4 bg-red-950/80 backdrop-blur-xl"
+          className="fixed inset-0 z-[8500] flex items-center justify-center p-4 bg-ink/40 backdrop-blur-sm"
         >
-          <div className="relative w-full max-w-2xl max-h-[92dvh] flex flex-col rounded-3xl bg-[#0D0A14] border-2 border-[#FF2A85] shadow-[0_0_80px_rgba(255,42,133,0.55)] overflow-hidden">
-            {/* Thanh cảnh báo nhấp nháy phía trên */}
-            <div className="shrink-0 bg-gradient-to-r from-red-600 via-[#FF2A85] to-red-600 px-5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-white">
-              <div className="flex items-center gap-2.5 text-xs font-mono font-extrabold tracking-wider uppercase min-w-0">
-                <AlertOctagon className="w-4 h-4 animate-pulse shrink-0" />
-                <span>SINGLE-DEVICE SESSION GUARD • PHÁT HIỆN XUNG ĐỘT PHIÊN ĐĂNG NHẬP</span>
+          <div className="relative w-full max-w-2xl max-h-[92dvh] flex flex-col rounded-2xl bg-surface border border-line shadow-xl overflow-hidden text-ink">
+            {/* Thanh cảnh báo phía trên */}
+            <div className="shrink-0 bg-phenol px-5 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-white">
+              <div className="flex items-center gap-2 text-xs font-semibold min-w-0">
+                <AlertOctagon className="w-4 h-4 shrink-0" />
+                <span>Bảo vệ phiên đơn thiết bị • Phát hiện xung đột đăng nhập</span>
               </div>
-              <span className="text-[11px] font-mono bg-black/30 px-2.5 py-0.5 rounded-full font-bold whitespace-nowrap shrink-0">
-                HTTP 401 • REVOKED
+              <span className="text-xs font-code bg-white/15 px-2.5 py-0.5 rounded-full font-medium whitespace-nowrap shrink-0 tabular-nums">
+                HTTP 401 • Revoked
               </span>
             </div>
 
-            <div className="p-5 sm:p-6 md:p-8 space-y-6 overflow-y-auto">
-              {/* Header đỏ cảnh báo */}
+            <div className="p-5 sm:p-6 md:p-8 space-y-5 overflow-y-auto">
+              {/* Header cảnh báo */}
               <div className="flex flex-col sm:flex-row items-start gap-4">
-                <div className="shrink-0 w-14 h-14 rounded-2xl bg-red-500/20 border border-[#FF2A85]/60 flex items-center justify-center text-[#FF2A85] shadow-[0_0_25px_rgba(255,42,133,0.35)]">
-                  <ShieldAlert className="w-8 h-8" />
+                <div className="shrink-0 w-12 h-12 rounded-2xl bg-phenol-soft border border-phenol/25 flex items-center justify-center text-phenol-ink">
+                  <ShieldAlert className="w-6 h-6" />
                 </div>
-                <div className="space-y-2">
-                  <h2 className="text-xl md:text-2xl font-black text-white tracking-tight">
-                    Màn Hình Đã Khóa — Phiên Đăng Nhập Đã Bị Ngắt!
+                <div className="space-y-2.5 min-w-0">
+                  <h2 className="font-display text-xl sm:text-2xl font-bold text-ink tracking-tight">
+                    Màn hình đã khóa — Phiên đăng nhập đã bị ngắt
                   </h2>
-                  <p className="text-sm md:text-base font-semibold leading-relaxed text-rose-200 bg-red-950/60 border border-red-500/40 rounded-xl p-4">
-                    CẢNH BÁO BẢO MẬT: Tài khoản của bạn vừa được đăng nhập trên một thiết bị khác (
-                    <span className="text-white font-bold underline decoration-[#FF2A85]">
-                      {securityConflict.deviceName} / {securityConflict.browser} / {securityConflict.ipAddress}
+                  <p className="text-sm leading-relaxed text-phenol-ink bg-phenol-soft border border-phenol/25 rounded-xl p-4">
+                    Cảnh báo bảo mật: Tài khoản của bạn vừa được đăng nhập trên một thiết bị khác (
+                    <span className="text-ink font-semibold">
+                      {securityConflict.deviceName} / {securityConflict.browser} /{" "}
+                      {securityConflict.ipAddress}
                     </span>{" "}
-                    lúc <span className="text-[#F59E0B] font-mono font-bold">{securityConflict.loginTime}</span>
-                    ). Hệ thống không cho phép 1 tài khoản hoạt động đồng thời trên nhiều thiết bị. Phiên làm việc hiện tại đã bị ngắt.
+                    lúc{" "}
+                    <span className="font-code font-semibold tabular-nums">
+                      {securityConflict.loginTime}
+                    </span>
+                    ). Hệ thống không cho phép 1 tài khoản hoạt động đồng thời trên nhiều thiết bị.
+                    Phiên làm việc hiện tại đã bị ngắt.
                   </p>
                 </div>
               </div>
 
               {/* Bảng thông tin chi tiết thiết bị chiếm quyền */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 text-xs">
-                <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80">
-                  <Laptop className="w-4 h-4 text-[#FF2A85] shrink-0" />
-                  <div>
-                    <div className="text-slate-400">Thiết bị đăng nhập mới</div>
-                    <div className="text-slate-100 font-semibold mt-0.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-subtle border border-line rounded-2xl p-4 text-xs">
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-surface border border-line">
+                  <Laptop className="w-4 h-4 text-phenol-ink shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-ink-muted">Thiết bị đăng nhập mới</div>
+                    <div className="text-ink font-semibold mt-0.5 truncate">
                       {securityConflict.deviceName}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80">
-                  <MonitorSmartphone className="w-4 h-4 text-[#00F5D4] shrink-0" />
-                  <div>
-                    <div className="text-slate-400">Trình duyệt & Hệ điều hành</div>
-                    <div className="text-slate-100 font-semibold mt-0.5">
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-surface border border-line">
+                  <MonitorSmartphone className="w-4 h-4 text-accent shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-ink-muted">Trình duyệt &amp; hệ điều hành</div>
+                    <div className="text-ink font-semibold mt-0.5 truncate">
                       {securityConflict.browser} • {securityConflict.os}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80">
-                  <Globe className="w-4 h-4 text-[#F59E0B] shrink-0" />
-                  <div>
-                    <div className="text-slate-400">Địa chỉ IP ghi nhận</div>
-                    <div className="text-[#F59E0B] font-mono font-bold mt-0.5">
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-surface border border-line">
+                  <Globe className="w-4 h-4 text-warning-ink shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-ink-muted">Địa chỉ IP ghi nhận</div>
+                    <div className="text-ink font-code font-semibold tabular-nums mt-0.5">
                       {securityConflict.ipAddress}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80">
-                  <Clock className="w-4 h-4 text-purple-400 shrink-0" />
-                  <div>
-                    <div className="text-slate-400">Thời gian phát hiện</div>
-                    <div className="text-slate-100 font-mono font-semibold mt-0.5">
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-surface border border-line">
+                  <Clock className="w-4 h-4 text-ink-secondary shrink-0" />
+                  <div className="min-w-0">
+                    <div className="text-ink-muted">Thời gian phát hiện</div>
+                    <div className="text-ink font-code font-semibold tabular-nums mt-0.5">
                       {securityConflict.loginTime}
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="text-xs text-slate-400 bg-slate-900/60 border border-slate-800 rounded-xl px-4 py-2.5">
-                📧 Hệ thống cũng đã gửi <strong>Email Cảnh báo Bảo mật</strong> kèm liên kết khóa khẩn cấp tới hộp thư{" "}
-                <strong className="text-[#00F5D4]">{securityConflict.victimEmail || "@gmail.com"}</strong>{" "}
-                (bạn có thể mở <em>Hộp thư Gmail Giả lập</em> ở góc trái bên dưới để kiểm tra ngay).
+              <div className="flex items-start gap-2.5 text-xs text-ink-secondary bg-accent-soft border border-accent/20 rounded-xl px-4 py-3 leading-relaxed">
+                <Mail className="w-4 h-4 text-accent shrink-0 mt-0.5" />
+                <span>
+                  Hệ thống đã gửi <strong className="text-ink font-semibold">Email cảnh báo bảo mật</strong>{" "}
+                  kèm liên kết khóa khẩn cấp tới hộp thư{" "}
+                  <strong className="text-accent-ink font-semibold">
+                    {securityConflict.victimEmail || "@gmail.com"}
+                  </strong>{" "}
+                  (bạn có thể mở <em>Hộp thư Gmail giả lập</em> ở góc trái bên dưới để kiểm tra ngay).
+                </span>
               </div>
 
               {/* Các nút hành động */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2 border-t border-line">
                 <button
                   type="button"
                   onClick={handleEmergencyPasswordReset}
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl font-bold text-xs md:text-sm bg-red-600/20 hover:bg-red-600/30 text-rose-200 border border-red-500/50 transition cursor-pointer"
+                  className="btn-secondary text-xs sm:text-sm text-phenol-ink border-phenol/30 hover:bg-phenol-soft"
                 >
-                  <Lock className="w-4 h-4 text-[#FF2A85]" />
-                  Không phải tôi! Đổi mật khẩu &amp; Khóa phiên lạ
+                  <Lock className="w-4 h-4 text-phenol-ink shrink-0" />
+                  <span>Không phải tôi — Đổi mật khẩu &amp; khóa phiên lạ</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleAcknowledgeAndGoLogin}
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-xs md:text-sm bg-gradient-to-r from-[#FF2A85] to-rose-600 hover:brightness-110 text-white shadow-lg shadow-rose-600/30 transition cursor-pointer"
+                  className="btn-primary text-xs sm:text-sm"
                 >
-                  <LogOut className="w-4 h-4" />
-                  Đã hiểu &amp; Quay về Đăng nhập
+                  <LogOut className="w-4 h-4 shrink-0" />
+                  <span>Đã hiểu &amp; quay về đăng nhập</span>
                 </button>
               </div>
             </div>

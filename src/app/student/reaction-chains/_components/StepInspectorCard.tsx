@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { CheckCircle2, Droplet, Flame, HelpCircle, Sparkles, XCircle } from "lucide-react";
+import { CheckCircle2, Droplet, Flame, HelpCircle, FlaskConical, XCircle } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 import type { PracticeQuestion, ReactionStep } from "../_data/types";
 
@@ -33,61 +33,63 @@ export function StepInspectorCard({
   onSubmitQuiz,
 }: StepInspectorCardProps) {
   return (
-    <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-cyan-500/40 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-800">
+    <section className="surface-card rounded-3xl p-6 sm:p-8 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-line">
         <div className="flex items-center gap-3">
-          <span className="w-9 h-9 rounded-xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4] font-mono font-black text-sm">
+          <span className="w-10 h-10 rounded-xl bg-accent-soft border border-accent/25 flex items-center justify-center text-accent-ink font-display font-bold text-sm tabular-nums shrink-0">
             #{activeStep.stepIndex}
           </span>
           <div>
-            <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            <h3 className="font-display text-base sm:text-lg font-bold text-ink flex items-center gap-2">
               <span>
-                Giai Đoạn {activeStep.stepIndex}: {endpoints.fromName} ➔ {endpoints.toName}
+                Giai đoạn {activeStep.stepIndex}: {endpoints.fromName} → {endpoints.toName}
               </span>
             </h3>
-            <span className="text-xs text-cyan-300 font-mono">
+            <span className="text-xs text-copper-ink font-medium">
               Phân loại: {activeStep.reactionType}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800 text-xs font-mono text-slate-300">
-          <Flame className="w-3.5 h-3.5 text-amber-400" />
+        <div className="flex items-center gap-1.5 bg-subtle px-3 py-1.5 rounded-xl border border-line text-xs font-medium text-ink-secondary">
+          <Flame className="w-3.5 h-3.5 text-sodium shrink-0" />
           <span>{activeStep.conditionLabel}</span>
         </div>
       </div>
 
       {/* Balanced Chemical Equation Box */}
-      <div className="p-5 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2">
-        <div className="text-xs font-mono font-bold text-[#00F5D4] uppercase tracking-wider flex items-center gap-2">
-          <Sparkles className="w-3.5 h-3.5" />
-          {touchesMasked
-            ? "PHƯƠNG TRÌNH BƯỚC CHUYỂN HÓA (ĐANG ẨN CHẤT [X]):"
-            : "PHƯƠNG TRÌNH HÓA HỌC CHUẨN CÂN BẰNG:"}
+      <div className="p-5 rounded-2xl bg-subtle/70 border border-line space-y-2.5">
+        <div className="text-xs font-semibold text-accent-ink flex items-center gap-1.5">
+          <FlaskConical className="w-4 h-4 shrink-0" />
+          <span>
+            {touchesMasked
+              ? "Phương trình bước chuyển hóa (đang ẩn chất [X])"
+              : "Phương trình hóa học cân bằng"}
+          </span>
         </div>
-        <div className="text-base sm:text-lg font-mono text-white overflow-x-auto py-2">
+        <div className="text-base sm:text-lg text-ink bg-surface border border-line rounded-xl px-4 py-3 overflow-x-auto">
           <ChemFormula content={previewEquation} block />
         </div>
       </div>
 
       {/* Reaction Conditions & Lab Phenomenon */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1.5">
-          <div className="text-xs font-bold text-amber-300 flex items-center gap-1.5">
-            <Flame className="w-3.5 h-3.5 text-amber-400" />
-            Điều kiện xúc tác &amp; Nhiệt độ:
+        <div className="p-4 rounded-2xl bg-warning-soft/60 border border-warning/25 space-y-1.5">
+          <div className="text-xs font-semibold text-warning-ink flex items-center gap-1.5">
+            <Flame className="w-4 h-4 text-warning shrink-0" />
+            <span>Điều kiện xúc tác &amp; nhiệt độ</span>
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">
+          <p className="text-sm text-ink-secondary leading-relaxed">
             <ChemFormula content={previewConditions} />
           </p>
         </div>
 
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-1.5">
-          <div className="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
-            <Droplet className="w-3.5 h-3.5 text-cyan-400" />
-            Hiện tượng phòng thí nghiệm:
+        <div className="p-4 rounded-2xl bg-copper-soft/60 border border-copper/25 space-y-1.5">
+          <div className="text-xs font-semibold text-copper-ink flex items-center gap-1.5">
+            <Droplet className="w-4 h-4 text-copper shrink-0" />
+            <span>Hiện tượng phòng thí nghiệm</span>
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">
+          <p className="text-sm text-ink-secondary leading-relaxed">
             <ChemFormula content={previewPhenomenon} />
           </p>
         </div>
@@ -95,16 +97,16 @@ export function StepInspectorCard({
 
       {/* Practice Question (Luyện thi trắc nghiệm THPT 2025) */}
       {displayedQuiz && (
-        <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="text-xs font-bold text-purple-300 flex items-center gap-1.5 uppercase font-mono">
-              <HelpCircle className="w-4 h-4 text-purple-400" />
-              CÂU HỎI VẬN DỤNG CỦNG CỐ KIẾN THỨC:
+        <div className="p-5 rounded-2xl bg-subtle/60 border border-line space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-xs sm:text-sm font-semibold text-accent-ink flex items-center gap-1.5">
+              <HelpCircle className="w-4 h-4 shrink-0" />
+              <span>Câu hỏi vận dụng củng cố kiến thức</span>
             </div>
-            <span className="text-[10px] text-slate-400 font-mono">Chuẩn GDPT 2018</span>
+            <span className="text-xs text-ink-muted font-medium">Chuẩn GDPT 2018</span>
           </div>
 
-          <p className="text-xs sm:text-sm font-semibold text-white leading-relaxed">
+          <p className="text-sm sm:text-base font-semibold text-ink leading-relaxed">
             <ChemFormula content={displayedQuiz.question} className="font-semibold" />
           </p>
 
@@ -123,17 +125,17 @@ export function StepInspectorCard({
                     if (!quizSubmitted) onSelectQuizChoice(optIdx);
                   }}
                   disabled={quizSubmitted}
-                  className={`p-3 rounded-xl border text-xs text-left transition flex items-start gap-2.5 cursor-pointer ${
+                  className={`p-3.5 rounded-xl border text-sm text-left transition-colors flex items-start gap-2.5 cursor-pointer disabled:cursor-default ${
                     showSuccess
-                      ? "bg-emerald-500/20 border-emerald-500 text-emerald-200"
+                      ? "bg-success-soft border-success text-success-ink font-semibold"
                       : showError
-                        ? "bg-rose-500/20 border-rose-500 text-rose-200"
+                        ? "bg-phenol-soft border-phenol text-phenol-ink font-semibold"
                         : isSelected
-                          ? "bg-purple-500/20 border-purple-500 text-white"
-                          : "bg-slate-900/90 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700"
+                          ? "bg-accent-soft border-accent text-accent-ink font-semibold"
+                          : "bg-surface border-line-strong text-ink hover:bg-subtle"
                   }`}
                 >
-                  <span className="w-5 h-5 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-mono font-bold text-[10px] shrink-0 mt-0.5">
+                  <span className="w-6 h-6 rounded-full bg-subtle border border-line flex items-center justify-center font-semibold text-xs shrink-0 mt-0.5">
                     {String.fromCharCode(65 + optIdx)}
                   </span>
                   <span className="leading-snug">
@@ -151,38 +153,39 @@ export function StepInspectorCard({
                 type="button"
                 onClick={onSubmitQuiz}
                 disabled={userQuizChoice === null}
-                className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-40 text-white font-bold text-xs flex items-center gap-2 transition cursor-pointer"
+                className="btn-primary text-xs sm:text-sm py-2 px-4 min-h-10"
               >
-                <CheckCircle2 className="w-4 h-4" />
-                Kiểm tra đáp án
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>Kiểm tra đáp án</span>
               </button>
             </div>
           ) : (
             <div
-              className={`p-4 rounded-xl border text-xs space-y-1.5 animate-in fade-in duration-200 ${
+              className={`p-4 rounded-xl border text-sm space-y-1.5 animate-panel-in ${
                 userQuizChoice === displayedQuiz.correctIndex
-                  ? "bg-emerald-500/10 border-emerald-500/40 text-emerald-200"
-                  : "bg-rose-500/10 border-rose-500/40 text-rose-200"
+                  ? "bg-success-soft border-success/30 text-success-ink"
+                  : "bg-phenol-soft border-phenol/30 text-phenol-ink"
               }`}
             >
-              <div className="font-bold flex items-center gap-1.5">
+              <div className="font-semibold flex items-center gap-1.5">
                 {userQuizChoice === displayedQuiz.correctIndex ? (
                   <>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                    <span>Chính xác! Chúc mừng bạn đã nắm vững kiến thức giai đoạn này.</span>
+                    <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
+                    <span>Chính xác. Bạn đã nắm vững kiến thức giai đoạn này.</span>
                   </>
                 ) : (
                   <>
-                    <XCircle className="w-4 h-4 text-rose-400" />
+                    <XCircle className="w-4 h-4 text-phenol shrink-0" />
                     <span>
-                      Chưa chính xác! Đáp án đúng là{" "}
+                      Chưa chính xác. Đáp án đúng là{" "}
                       {String.fromCharCode(65 + displayedQuiz.correctIndex)}.
                     </span>
                   </>
                 )}
               </div>
-              <p className="text-slate-300 pl-5 leading-relaxed">
-                <strong>Giải thích:</strong> <ChemFormula content={displayedQuiz.explanation} />
+              <p className="text-ink-secondary pl-5 leading-relaxed">
+                <strong className="text-ink font-semibold">Giải thích: </strong>
+                <ChemFormula content={displayedQuiz.explanation} />
               </p>
             </div>
           )}

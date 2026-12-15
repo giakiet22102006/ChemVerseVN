@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { RefreshCw, UserPlus } from "lucide-react";
+import { AlertCircle, CheckCircle2, RefreshCw, UserPlus, X } from "lucide-react";
 import { useSessionGuard } from "@/components/security/SessionGuardProvider";
 import { triggerOpenSimulatedGmail } from "@/lib/client-device";
 import type {
@@ -248,60 +248,58 @@ function UsersManagementContent() {
 
   return (
     <div className="space-y-6 min-w-0">
-      <section className="flex flex-wrap items-center justify-between gap-4 p-6 rounded-3xl bg-[#0B1120]/90 border border-slate-800">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#38BDF8]/20 text-[#38BDF8] border border-[#38BDF8]/40 whitespace-nowrap">
-              QUẢN TRỊ TÀI KHOẢN
-            </span>
-            <span className="text-xs text-slate-400">DANH SÁCH NGƯỜI DÙNG</span>
-          </div>
-          <h1 className="text-2xl font-black text-white mt-1">
-            Quản Trị Tài Khoản Học Sinh &amp; Giáo Viên
+      <section className="surface-card rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0 space-y-1">
+          <h1 className="font-display text-2xl font-bold text-ink">
+            Quản trị tài khoản học sinh và giáo viên
           </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Phân quyền GDPT 2018, kiểm soát phiên đăng nhập đơn thiết bị và khóa tài khoản khẩn cấp.
+          <p className="text-sm text-ink-secondary">
+            Phân quyền GDPT 2018, kiểm soát phiên đăng nhập đơn thiết bị và khóa tài khoản khẩn
+            cấp.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={loadUsers}
-            className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 whitespace-nowrap shrink-0 transition cursor-pointer"
-          >
-            <RefreshCw
-              className={`w-3.5 h-3.5 text-[#00F5D4] shrink-0 ${loading ? "animate-spin" : ""}`}
-            />
+          <button type="button" onClick={loadUsers} className="btn-secondary text-sm">
+            <RefreshCw className={`w-4 h-4 text-accent shrink-0 ${loading ? "animate-spin" : ""}`} />
             <span>Làm mới</span>
           </button>
 
           <button
             type="button"
             onClick={() => setIsCreateModalOpen(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#00F5D4] hover:brightness-110 text-xs font-black text-slate-950 shadow-lg shadow-[#00F5D4]/20 whitespace-nowrap shrink-0 transition cursor-pointer"
+            className="btn-primary text-sm"
           >
             <UserPlus className="w-4 h-4 shrink-0" />
-            <span>Tạo Tài Khoản Mới</span>
+            <span>Tạo tài khoản mới</span>
           </button>
         </div>
       </section>
 
       {actionMessage && (
         <div
-          className={`p-3.5 rounded-2xl border text-xs font-semibold flex items-center justify-between ${
+          role={actionMessage.type === "error" ? "alert" : "status"}
+          className={`p-3.5 rounded-xl border text-sm font-medium flex items-center justify-between gap-3 ${
             actionMessage.type === "success"
-              ? "bg-[#00F5D4]/15 border-[#00F5D4]/40 text-[#00F5D4]"
-              : "bg-rose-500/15 border-rose-500/40 text-rose-300"
+              ? "bg-success-soft border-success/30 text-success-ink"
+              : "bg-phenol-soft border-phenol/30 text-phenol-ink"
           }`}
         >
-          <span>⚡ {actionMessage.text}</span>
+          <span className="inline-flex items-center gap-2">
+            {actionMessage.type === "success" ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0" />
+            )}
+            <span>{actionMessage.text}</span>
+          </span>
           <button
             type="button"
             onClick={() => setActionMessage(null)}
-            className="text-slate-400 hover:text-white font-mono ml-3 shrink-0"
+            aria-label="Đóng thông báo"
+            className="p-1 rounded-lg hover:bg-surface/60 shrink-0 cursor-pointer transition-colors"
           >
-            ✕
+            <X className="w-4 h-4" />
           </button>
         </div>
       )}
@@ -381,7 +379,7 @@ export default function UsersManagementPage() {
   return (
     <Suspense
       fallback={
-        <div className="py-20 text-center text-slate-400 font-mono">
+        <div className="py-20 text-center text-sm text-ink-muted">
           Đang tải danh sách người dùng...
         </div>
       }

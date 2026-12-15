@@ -113,7 +113,7 @@ export function ClassroomMembersTab({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
+      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-subtle/60 border border-line">
         <form
           onSubmit={handleAddStudentByEmail}
           className="flex flex-wrap items-center gap-2 flex-1 min-w-0 w-full sm:w-auto"
@@ -123,15 +123,15 @@ export function ClassroomMembersTab({
             value={addStudentEmail}
             onChange={(e) => setAddStudentEmail(e.target.value)}
             placeholder="Thêm học sinh bằng địa chỉ @gmail.com..."
-            className="flex-1 min-w-0 h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
+            className="flex-1 min-w-0 h-10 px-3.5 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
           />
           <button
             type="submit"
             disabled={addingStudent}
-            className="h-10 px-4 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+            className="btn-primary !min-h-10 !py-2 !px-4 !text-xs shrink-0"
           >
-            <UserPlus className="w-3.5 h-3.5 shrink-0" />
-            <span>Thêm Học Sinh</span>
+            <UserPlus className="w-4 h-4 shrink-0" />
+            <span>Thêm học sinh</span>
           </button>
         </form>
 
@@ -139,9 +139,9 @@ export function ClassroomMembersTab({
           <button
             type="button"
             onClick={onOpenCsvModal}
-            className="h-10 px-4 rounded-xl bg-slate-950 hover:bg-slate-800 border border-[#00F5D4]/40 text-[#00F5D4] font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap transition"
+            className="btn-secondary !min-h-10 !py-2 !px-4 !text-xs shrink-0"
           >
-            <Upload className="w-3.5 h-3.5 shrink-0" />
+            <Upload className="w-3.5 h-3.5 text-accent shrink-0" />
             <span>Nhập danh sách CSV</span>
           </button>
 
@@ -149,60 +149,64 @@ export function ClassroomMembersTab({
             <button
               type="button"
               onClick={handleApproveAllPending}
-              className="h-10 px-4 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+              className="h-10 px-4 rounded-xl bg-warning-soft hover:bg-warning/20 text-warning-ink border border-warning/35 font-semibold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 whitespace-nowrap tabular-nums"
             >
               <UserCheck className="w-4 h-4 shrink-0" />
-              <span>Duyệt Tất Cả ({pendingMembersCount} học sinh chờ)</span>
+              <span>Duyệt tất cả ({pendingMembersCount} chờ)</span>
             </button>
           )}
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-slate-800">
-        <table className="w-full min-w-[640px] text-left border-collapse text-xs">
+      <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+        <table className="w-full min-w-[640px] text-left border-collapse text-sm">
           <thead>
-            <tr className="bg-slate-950/90 text-slate-400 border-b border-slate-800">
-              <th className="py-3 px-4 whitespace-nowrap">Họ và Tên Học Sinh</th>
-              <th className="py-3 px-4 whitespace-nowrap">Tài Khoản Gmail</th>
-              <th className="py-3 px-4 whitespace-nowrap">Khối / Bộ Sách</th>
-              <th className="py-3 px-4 whitespace-nowrap">Trạng Thái</th>
-              <th className="py-3 px-4 whitespace-nowrap">Tiến Độ Bài Tập</th>
-              <th className="py-3 px-4 whitespace-nowrap">Điểm TB Lớp</th>
-              <th className="py-3 px-4 text-right whitespace-nowrap">Thao Tác</th>
+            <tr className="bg-subtle text-ink-secondary border-b border-line text-xs font-semibold">
+              <th className="py-3 px-4 whitespace-nowrap">Họ và tên học sinh</th>
+              <th className="py-3 px-4 whitespace-nowrap">Tài khoản email</th>
+              <th className="py-3 px-4 whitespace-nowrap">Khối / bộ sách</th>
+              <th className="py-3 px-4 whitespace-nowrap">Trạng thái</th>
+              <th className="py-3 px-4 whitespace-nowrap">Tiến độ bài tập</th>
+              <th className="py-3 px-4 whitespace-nowrap text-right">Điểm TB lớp</th>
+              <th className="py-3 px-4 text-right whitespace-nowrap">Thao tác</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/70 bg-slate-900/60">
+          <tbody className="divide-y divide-line">
             {members.length === 0 ? (
               <tr>
-                <td colSpan={7} className="py-8 px-4 text-center text-slate-400">
-                  Chưa có học sinh nào trong lớp học này. Hãy chia sẻ mã lớp hoặc thêm học sinh bằng Gmail.
+                <td colSpan={7} className="py-10 px-4 text-center text-ink-secondary text-sm">
+                  Chưa có học sinh nào trong lớp học này. Hãy chia sẻ mã lớp hoặc thêm học sinh bằng email.
                 </td>
               </tr>
             ) : (
               members.map((m) => (
-                <tr key={m.id} className="hover:bg-slate-800/40 transition">
-                  <td className="py-3 px-4 font-bold text-white whitespace-nowrap">{m.student.fullName}</td>
-                  <td className="py-3 px-4 text-slate-300 font-mono whitespace-nowrap">{m.student.email}</td>
-                  <td className="py-3 px-4 text-slate-300 whitespace-nowrap">
-                    Lớp {m.student.grade} • {m.student.textbookSeries}
+                <tr key={m.id} className="hover:bg-subtle/60 transition-colors">
+                  <td className="py-3 px-4 font-semibold text-ink whitespace-nowrap">
+                    {m.student.fullName}
+                  </td>
+                  <td className="py-3 px-4 text-ink-secondary text-xs whitespace-nowrap">
+                    {m.student.email}
+                  </td>
+                  <td className="py-3 px-4 text-ink-secondary text-xs whitespace-nowrap tabular-nums">
+                    Lớp {m.student.grade} · {m.student.textbookSeries}
                   </td>
                   <td className="py-3 px-4 whitespace-nowrap">
                     {m.status === "APPROVED" ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold whitespace-nowrap">
-                        <CheckCircle2 className="w-3 h-3 shrink-0" /> Chính thức
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-success-soft text-success-ink border border-success/25 text-xs font-semibold whitespace-nowrap">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> Chính thức
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[11px] font-bold whitespace-nowrap">
-                        <Clock className="w-3 h-3 shrink-0" /> Chờ giáo viên duyệt
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-warning-soft text-warning-ink border border-warning/30 text-xs font-semibold whitespace-nowrap">
+                        <Clock className="w-3.5 h-3.5 shrink-0" /> Chờ duyệt
                       </span>
                     )}
                   </td>
-                  <td className="py-3 px-4 text-slate-300 whitespace-nowrap">
+                  <td className="py-3 px-4 text-ink-secondary text-xs whitespace-nowrap tabular-nums">
                     {m.stats
                       ? `${m.stats.completedAssignments}/${m.stats.totalAssignments} bài (${m.stats.completionRate}%)`
                       : "0 bài"}
                   </td>
-                  <td className="py-3 px-4 font-bold text-[#00F5D4] whitespace-nowrap">
+                  <td className="py-3 px-4 text-right font-semibold text-accent-ink whitespace-nowrap tabular-nums">
                     {m.stats ? `${m.stats.averageScore.toFixed(2)} đ` : "—"}
                   </td>
                   <td className="py-3 px-4 text-right whitespace-nowrap">
@@ -211,7 +215,7 @@ export function ClassroomMembersTab({
                         <button
                           type="button"
                           onClick={() => handleApproveMember(m.id)}
-                          className="px-3 py-1 rounded-lg bg-[#00F5D4] text-slate-950 font-bold text-[11px] hover:brightness-110 cursor-pointer whitespace-nowrap"
+                          className="px-3 py-1 rounded-lg bg-accent hover:bg-accent-hover text-white font-semibold text-xs transition-colors cursor-pointer whitespace-nowrap"
                         >
                           Duyệt vào lớp
                         </button>
@@ -219,7 +223,7 @@ export function ClassroomMembersTab({
                       <button
                         type="button"
                         onClick={() => handleRemoveMember(m.id, m.student.fullName)}
-                        className="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
+                        className="px-2.5 py-1 rounded-lg bg-phenol-soft text-phenol-ink border border-phenol/25 hover:bg-phenol/15 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
                       >
                         Xóa khỏi lớp
                       </button>

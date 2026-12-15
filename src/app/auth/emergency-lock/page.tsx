@@ -3,7 +3,7 @@
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, CheckCircle2, Loader2, Lock, ShieldAlert } from "lucide-react";
+import { AlertCircle, ArrowRight, CheckCircle2, Loader2, Lock, ShieldAlert } from "lucide-react";
 import { notifySimulatedGmailRefresh } from "@/lib/client-device";
 
 function EmergencyLockContent() {
@@ -60,50 +60,57 @@ function EmergencyLockContent() {
 
   return (
     <main className="max-w-lg mx-auto px-4 pt-16 pb-24">
-      <div className="lab-glass-card rounded-3xl p-8 border-2 border-[#FF2A85]/60 text-center space-y-5">
-        <div className="w-16 h-16 mx-auto rounded-2xl bg-[#FF2A85]/20 border border-[#FF2A85] flex items-center justify-center text-[#FF2A85]">
-          {status === "CONFIRM" && <ShieldAlert className="w-8 h-8 text-[#FF2A85] shrink-0" />}
-          {status === "PROCESSING" && <Loader2 className="w-8 h-8 animate-spin shrink-0" />}
-          {status === "SUCCESS" && <CheckCircle2 className="w-8 h-8 text-emerald-400 shrink-0" />}
-          {status === "ERROR" && <AlertCircle className="w-8 h-8 text-[#FF2A85] shrink-0" />}
+      <div className="surface-card rounded-3xl p-6 sm:p-8 text-center space-y-5">
+        <div
+          className={`w-14 h-14 mx-auto rounded-xl border flex items-center justify-center ${
+            status === "SUCCESS"
+              ? "bg-success-soft border-success/30 text-success-ink"
+              : "bg-phenol-soft border-phenol/30 text-phenol-ink"
+          }`}
+        >
+          {status === "CONFIRM" && <ShieldAlert className="w-7 h-7 shrink-0" aria-hidden="true" />}
+          {status === "PROCESSING" && <Loader2 className="w-7 h-7 animate-spin shrink-0" aria-hidden="true" />}
+          {status === "SUCCESS" && <CheckCircle2 className="w-7 h-7 shrink-0" aria-hidden="true" />}
+          {status === "ERROR" && <AlertCircle className="w-7 h-7 shrink-0" aria-hidden="true" />}
         </div>
 
-        <h1 className="text-2xl font-black text-white">
-          Khóa Tài Khoản &amp; Đổi Mật Khẩu Khẩn Cấp
+        <h1 className="font-display text-2xl font-semibold text-ink text-balance">
+          Khóa tài khoản và đổi mật khẩu khẩn cấp
         </h1>
 
         {email && status === "CONFIRM" && (
-          <div className="inline-block max-w-full break-all px-3.5 py-1.5 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-slate-300">
-            Tài khoản mục tiêu: <strong className="text-[#00F5D4] font-mono">{email}</strong>
+          <div className="inline-block max-w-full break-all px-3.5 py-1.5 rounded-xl bg-subtle border border-line text-sm text-ink-secondary">
+            Tài khoản: <strong className="font-semibold text-ink">{email}</strong>
           </div>
         )}
 
-        <p className="text-sm text-slate-200 leading-relaxed">{message}</p>
+        <p className="text-base text-ink-secondary leading-relaxed" aria-live="polite">{message}</p>
 
         {status === "CONFIRM" && (
           <div className="space-y-3 pt-2">
-            <div className="p-3.5 rounded-2xl bg-[#FF2A85]/10 border border-[#FF2A85]/30 text-left text-xs text-rose-100 space-y-1.5">
-              <p className="font-bold text-[#FF2A85]">Hành động này sẽ thực hiện ngay lập tức:</p>
-              <ul className="list-disc pl-4 space-y-1 text-slate-300">
+            <div className="p-3.5 rounded-xl bg-phenol-soft border border-phenol/30 text-left text-sm text-phenol-ink space-y-1.5">
+              <p className="font-semibold">Hành động này sẽ thực hiện ngay lập tức:</p>
+              <ul className="list-disc pl-4 space-y-1">
                 <li>Khóa tạm thời tài khoản và ngắt toàn bộ thiết bị đang đăng nhập.</li>
                 <li>Gửi mã OTP 6 số về Gmail để bạn đặt lại mật khẩu mới và mở khóa.</li>
               </ul>
             </div>
 
+            {/* Nút hành động nguy hiểm: nền phenol đặc (chữ trắng 4.7:1) thay cho accent */}
             <button
               type="button"
               onClick={handleConfirmEmergencyLock}
-              className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-[#FF2A85] to-rose-600 hover:brightness-110 text-white font-black text-sm shadow-lg shadow-[#FF2A85]/30 transition cursor-pointer"
+              className="w-full inline-flex items-center justify-center gap-2 min-h-11 px-5 py-2.5 rounded-xl bg-phenol hover:bg-phenol-ink text-white font-semibold text-[0.9375rem] transition-colors cursor-pointer"
             >
-              <Lock className="w-4 h-4 shrink-0" />
-              Xác Nhận Khóa Tài Khoản Khẩn Cấp
+              <Lock className="w-4 h-4 shrink-0" aria-hidden="true" />
+              Xác nhận khóa tài khoản
             </button>
 
             <Link
               href="/auth/login"
-              className="block text-xs text-slate-400 hover:text-white pt-1 font-medium"
+              className="block text-sm text-ink-secondary hover:text-ink pt-1 font-medium transition-colors"
             >
-              Đây là tôi đăng nhập — Quay lại trang Đăng nhập
+              Đây là tôi đăng nhập, quay lại trang đăng nhập
             </Link>
           </div>
         )}
@@ -112,9 +119,10 @@ function EmergencyLockContent() {
           <div className="pt-2">
             <Link
               href={`/auth/reset-password?email=${encodeURIComponent(email)}&emergency=1`}
-              className="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-[#FF2A85] text-white font-bold text-sm"
+              className="btn-primary"
             >
-              Chuyển ngay tới Đặt Mật Khẩu Mới →
+              Đặt mật khẩu mới
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
             </Link>
           </div>
         )}
@@ -123,9 +131,10 @@ function EmergencyLockContent() {
           <div className="pt-2">
             <Link
               href={`/auth/forgot-password${email ? `?email=${encodeURIComponent(email)}&compromised=1` : ""}`}
-              className="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm border border-slate-700"
+              className="btn-secondary"
             >
-              Khôi phục mật khẩu thủ công qua Gmail →
+              Khôi phục mật khẩu qua Gmail
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
             </Link>
           </div>
         )}
@@ -138,8 +147,8 @@ export default function EmergencyLockPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-lg mx-auto px-4 py-20 text-center text-slate-400 text-sm">
-          Đang kích hoạt giao thức khóa khẩn cấp...
+        <div className="max-w-lg mx-auto px-4 py-20 text-center text-ink-muted text-sm">
+          Đang tải trang khóa khẩn cấp...
         </div>
       }
     >

@@ -20,18 +20,22 @@ export function UserDeviceModal({
   onClose,
 }: UserDeviceModalProps) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
-      <div className="max-w-2xl w-full max-h-[90dvh] overflow-y-auto bg-[#0D1322] border border-slate-700 rounded-3xl p-6 shadow-2xl space-y-5">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40">
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="max-w-2xl w-full max-h-[90dvh] overflow-y-auto bg-surface border border-line rounded-3xl p-6 shadow-sm space-y-5"
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-line pb-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 shrink-0 rounded-2xl bg-sky-500/20 border border-sky-500/40 flex items-center justify-center text-sky-400">
+            <div className="w-10 h-10 shrink-0 rounded-xl bg-accent-soft text-accent-ink flex items-center justify-center">
               <Laptop className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-black text-white">
-                Chi Tiết Thiết Bị &amp; Khóa Phiên Đơn
+              <h3 className="font-display text-base font-bold text-ink">
+                Chi tiết thiết bị và khóa phiên đơn
               </h3>
-              <p className="text-xs font-mono text-slate-400 truncate">
+              <p className="text-xs text-ink-muted truncate">
                 {selectedUser.fullName} ({selectedUser.email})
               </p>
             </div>
@@ -39,30 +43,29 @@ export function UserDeviceModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white shrink-0"
+            aria-label="Đóng cửa sổ"
+            className="p-2 rounded-xl hover:bg-subtle text-ink-muted hover:text-ink shrink-0 cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {deviceLoading ? (
-          <div className="py-12 text-center text-slate-400 text-xs">
+          <div className="py-12 text-center text-ink-muted text-sm">
             Đang tải thông tin thiết bị và phiên hoạt động...
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+            <div className="p-4 rounded-2xl bg-subtle space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-mono text-slate-400 font-bold uppercase">
-                  Phiên Hoạt Động Hiện Tại
-                </span>
+                <span className="text-xs font-semibold text-ink">Phiên hoạt động hiện tại</span>
                 {selectedUser.activeSessionId ? (
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-[10px] font-mono font-bold whitespace-nowrap">
-                    ACTIVE SINGLE-SESSION
+                  <span className="px-2.5 py-0.5 rounded-full bg-success-soft text-success-ink text-xs font-medium whitespace-nowrap">
+                    Đang hoạt động (đơn thiết bị)
                   </span>
                 ) : (
-                  <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 text-[10px] font-mono whitespace-nowrap">
-                    OFFLINE
+                  <span className="px-2.5 py-0.5 rounded-full bg-surface border border-line text-ink-muted text-xs font-medium whitespace-nowrap">
+                    Ngoại tuyến
                   </span>
                 )}
               </div>
@@ -70,81 +73,84 @@ export function UserDeviceModal({
               {selectedUser.activeSessionId ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
                   <div className="min-w-0">
-                    <span className="text-slate-500 block">Session ID:</span>
-                    <code className="text-[#00F5D4] font-mono text-[11px] truncate block">
+                    <span className="text-ink-muted block">Session ID</span>
+                    <code className="text-accent-ink font-code text-xs truncate block mt-0.5">
                       {selectedUser.activeSessionId}
                     </code>
                   </div>
                   <div className="min-w-0">
-                    <span className="text-slate-500 block">Dấu vân tay thiết bị:</span>
-                    <div className="text-slate-200 font-mono text-[11px] truncate">
+                    <span className="text-ink-muted block">Dấu vân tay thiết bị</span>
+                    <div className="text-ink font-code text-xs truncate mt-0.5">
                       {selectedUser.activeDeviceFingerprint || "N/A"}
                     </div>
                   </div>
                   {userDetail?.activeSessionLog && (
                     <>
                       <div className="min-w-0">
-                        <span className="text-slate-500 block">Trình duyệt &amp; OS:</span>
-                        <div className="text-white font-medium">
+                        <span className="text-ink-muted block">Trình duyệt &amp; hệ điều hành</span>
+                        <div className="text-ink font-medium mt-0.5">
                           {userDetail.activeSessionLog.browser} ({userDetail.activeSessionLog.os})
                         </div>
                       </div>
                       <div className="min-w-0">
-                        <span className="text-slate-500 block">Địa chỉ IP &amp; Thời gian:</span>
-                        <div className="text-[#F59E0B] font-mono">
+                        <span className="text-ink-muted block">Địa chỉ IP &amp; thời gian</span>
+                        <div className="text-ink font-code tabular-nums mt-0.5">
                           {userDetail.activeSessionLog.ipAddress} •{" "}
-                          {new Date(userDetail.activeSessionLog.loginAt).toLocaleTimeString("vi-VN")}
+                          {new Date(userDetail.activeSessionLog.loginAt).toLocaleTimeString(
+                            "vi-VN"
+                          )}
                         </div>
                       </div>
                     </>
                   )}
                 </div>
               ) : (
-                <p className="text-xs text-slate-400 pt-1">
+                <p className="text-xs text-ink-secondary pt-1">
                   Tài khoản hiện không có thiết bị nào đang giữ phiên hoạt động.
                 </p>
               )}
             </div>
 
-            <div className="space-y-2">
-              <div className="text-xs font-mono font-bold text-slate-400 uppercase">
-                Nhật Ký Phiên Gần Nhất Của Người Này
+            <div className="space-y-2.5">
+              <div className="text-xs font-semibold text-ink">
+                Nhật ký phiên gần nhất của người dùng
               </div>
-              <div className="max-h-48 overflow-y-auto space-y-1.5">
+              <div className="max-h-48 overflow-y-auto space-y-2">
                 {userDetail?.recentLogs && userDetail.recentLogs.length > 0 ? (
                   userDetail.recentLogs.map((log) => (
                     <div
                       key={log.id}
-                      className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] flex items-center justify-between gap-3 font-mono"
+                      className="p-3 rounded-xl bg-subtle text-xs flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
-                        <span className="text-white font-semibold truncate block">
+                        <span className="text-ink font-semibold truncate block">
                           {log.deviceName}
                         </span>
-                        <div className="text-slate-500 text-[10px]">
-                          IP: {log.ipAddress} • {new Date(log.loginAt).toLocaleString("vi-VN")}
+                        <div className="text-ink-muted tabular-nums mt-0.5">
+                          <span className="font-code">IP: {log.ipAddress}</span> •{" "}
+                          {new Date(log.loginAt).toLocaleString("vi-VN")}
                         </div>
                       </div>
                       <div className="text-right shrink-0">
                         <span
-                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold whitespace-nowrap ${
+                          className={`px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${
                             log.status === "ACTIVE"
-                              ? "text-emerald-400"
+                              ? "bg-success-soft text-success-ink"
                               : log.status === "REVOKED_BY_NEW_DEVICE"
-                              ? "text-[#FF2A85]"
-                              : "text-slate-400"
+                              ? "bg-phenol-soft text-phenol-ink"
+                              : "bg-surface text-ink-secondary border border-line"
                           }`}
                         >
                           {log.status === "ACTIVE"
                             ? "Đang hoạt động"
                             : log.status === "REVOKED_BY_NEW_DEVICE"
-                            ? "Thu hồi (Thiết bị mới)"
+                            ? "Thu hồi (thiết bị mới)"
                             : log.status === "LOGGED_OUT"
                             ? "Đã đăng xuất"
                             : log.status}
                         </span>
                         {log.revokedByDevice && (
-                          <div className="text-[9px] text-slate-500 truncate max-w-[120px]">
+                          <div className="text-xs text-ink-muted truncate max-w-[140px] mt-0.5">
                             {log.revokedByDevice}
                           </div>
                         )}
@@ -152,14 +158,14 @@ export function UserDeviceModal({
                     </div>
                   ))
                 ) : (
-                  <p className="text-xs text-slate-500">Chưa ghi nhận nhật ký nào.</p>
+                  <p className="text-xs text-ink-muted">Chưa ghi nhận nhật ký nào.</p>
                 )}
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800">
-              <span className="text-[11px] text-slate-400 font-mono">
-                Chính sách Single-Device Lock: Ngắt tức thì khi có phiên mới
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-line">
+              <span className="text-xs text-ink-muted">
+                Chính sách đơn thiết bị: ngắt tức thì khi có phiên mới
               </span>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -167,16 +173,16 @@ export function UserDeviceModal({
                   <button
                     type="button"
                     onClick={() => onRevokeSession(selectedUser.id)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-xs font-bold text-amber-300 whitespace-nowrap transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-warning-soft hover:bg-warning/15 border border-warning/30 text-xs font-semibold text-warning-ink whitespace-nowrap transition-colors cursor-pointer"
                   >
                     <PowerOff className="w-3.5 h-3.5 shrink-0" />
-                    Thu Hồi Phiên Ngay (Force Logout)
+                    Thu hồi phiên ngay
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={onClose}
-                  className="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 whitespace-nowrap cursor-pointer"
+                  className="btn-secondary text-xs min-h-0 py-2 px-4"
                 >
                   Đóng
                 </button>

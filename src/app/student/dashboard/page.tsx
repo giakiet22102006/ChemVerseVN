@@ -10,8 +10,9 @@ import {
   Filter,
   FlaskConical,
   GraduationCap,
+  Info,
+  Loader2,
   ShieldAlert,
-  Sparkles,
 } from "lucide-react";
 import { PeriodicElementCard } from "@/components/chem/PeriodicElementCard";
 import { TitrationBuretteProgressBar } from "@/components/chem/TitrationBuretteProgressBar";
@@ -163,9 +164,9 @@ function StudentDashboardContent() {
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-6 py-20 text-center text-slate-400 text-sm">
-        <FlaskConical className="w-8 h-8 text-[#00F5D4] animate-bounce mx-auto mb-3" />
-        Đang khởi tạo không gian Molecular Lab của Học sinh...
+      <div className="max-w-7xl mx-auto px-6 py-20 text-center text-ink-secondary text-sm">
+        <Loader2 className="w-7 h-7 text-accent animate-spin mx-auto mb-3" />
+        Đang tải không gian học tập của học sinh...
       </div>
     );
   }
@@ -189,32 +190,37 @@ function StudentDashboardContent() {
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pb-24 space-y-8">
       {forbiddenPortal && (
-        <div className="flex items-center gap-3 p-4 rounded-2xl bg-rose-500/15 border border-[#FF2A85]/50 text-xs text-rose-200">
-          <ShieldAlert className="w-5 h-5 text-[#FF2A85] shrink-0" />
+        <div className="flex items-center gap-3 p-4 rounded-2xl bg-phenol-soft border border-phenol/30 text-sm text-phenol-ink">
+          <ShieldAlert className="w-5 h-5 text-phenol shrink-0" />
           <span>
-            <strong>Thông báo:</strong> Bạn không có quyền truy cập khu vực {forbiddenPortal}. Hệ thống đã điều hướng bạn về khu vực học tập dành cho Học sinh.
+            <strong>Thông báo:</strong> Bạn không có quyền truy cập khu vực {forbiddenPortal}. Hệ
+            thống đã điều hướng bạn về khu vực học tập dành cho học sinh.
           </span>
         </div>
       )}
 
-      <section className="bg-slate-900/95 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <section className="bg-surface border border-line rounded-3xl p-6 sm:p-8 space-y-6">
+        <div className="flex flex-wrap items-start justify-between gap-6">
           <div className="space-y-2 min-w-0">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#00F5D4]/10 text-[#00F5D4] border border-[#00F5D4]/30">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-accent-soft text-accent-ink border border-accent/20">
               <GraduationCap className="w-3.5 h-3.5 shrink-0" />
               Học viên GDPT 2018
             </span>
-            <h1 className="text-2xl sm:text-3xl font-black text-white">
-              {data?.user?.fullName ? `Xin chào, ${data.user.fullName}` : "Xin chào Học viên ChemVerse"}
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink tracking-tight">
+              {data?.user?.fullName
+                ? `Xin chào, ${data.user.fullName}`
+                : "Xin chào học viên ChemVerse"}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-300">
+            <p className="text-sm text-ink-secondary">
               {data?.user?.email ? (
                 <>
-                  Tài khoản: <strong className="text-[#00F5D4]">{data.user.email}</strong> •{" "}
+                  Tài khoản: <strong className="text-ink font-semibold">{data.user.email}</strong>{" "}
+                  •{" "}
                 </>
               ) : null}
-              Đang học: <strong className="text-white">Lớp {selectedGrade}</strong> • Bộ sách{" "}
-              <strong className="text-white">
+              Đang học: <strong className="text-ink font-semibold">Lớp {selectedGrade}</strong> •
+              Bộ sách{" "}
+              <strong className="text-ink font-semibold">
                 {selectedTextbook === "KNTT"
                   ? "Kết nối tri thức"
                   : selectedTextbook === "CTST"
@@ -224,49 +230,53 @@ function StudentDashboardContent() {
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 text-xs space-y-2 min-w-[240px]">
+          <div className="p-4 rounded-2xl bg-subtle border border-line text-sm space-y-2.5 min-w-[260px]">
             <div className="flex items-center justify-between gap-4">
-              <span className="text-slate-300">Trạng thái:</span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold border border-emerald-500/30">
-                <CheckCircle2 className="w-3 h-3 shrink-0" /> Sẵn sàng ôn luyện
+              <span className="text-ink-secondary">Trạng thái</span>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-success-soft text-success-ink text-xs font-semibold border border-success/25">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> Sẵn sàng ôn luyện
               </span>
             </div>
-            <div className="flex items-center justify-between gap-4 pt-1.5 border-t border-slate-800/80">
-              <span className="text-slate-300">Mục tiêu:</span>
-              <span className="text-[#00F5D4] font-bold">Kỳ thi THPT 2025</span>
+            <div className="flex items-center justify-between gap-4 pt-2 border-t border-line">
+              <span className="text-ink-secondary">Mục tiêu</span>
+              <span className="text-accent-ink font-semibold">Kỳ thi THPT 2025</span>
             </div>
             <div className="flex items-center justify-between gap-4">
-              <span className="text-slate-300">Chương trình:</span>
-              <span className="text-slate-200 font-medium">GDPT 2018 Chuẩn</span>
+              <span className="text-ink-secondary">Chương trình</span>
+              <span className="text-ink font-medium">GDPT 2018</span>
             </div>
           </div>
         </div>
 
-        <div className="p-4 sm:p-5 rounded-2xl bg-slate-950/70 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-xs font-bold text-slate-300">
-            <Filter className="w-4 h-4 text-[#00F5D4] shrink-0" />
-            <span>Tùy chỉnh Lộ trình Học tập (GDPT 2018):</span>
+        <div className="p-4 rounded-2xl bg-subtle border border-line flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <Filter className="w-4 h-4 text-accent shrink-0" />
+            <span>Tùy chỉnh lộ trình học tập</span>
             {savingPrefs && (
-              <span className="text-[11px] text-[#00F5D4] animate-pulse whitespace-nowrap shrink-0">
-                Đang lưu...
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-accent-ink whitespace-nowrap shrink-0">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" /> Đang lưu...
               </span>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs">
-              <span className="text-slate-300 px-2.5 font-mono text-[11px] whitespace-nowrap shrink-0">
-                KHỐI LỚP:
+          <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+            <div
+              role="group"
+              aria-label="Chọn khối lớp"
+              className="flex flex-wrap items-center gap-1 bg-surface p-1 rounded-xl border border-line-strong text-sm max-w-full"
+            >
+              <span className="text-ink-muted px-2 text-xs font-medium whitespace-nowrap shrink-0">
+                Khối lớp
               </span>
               {[10, 11, 12].map((g) => (
                 <button
                   key={g}
                   type="button"
                   onClick={() => void handleUpdatePreferences(g, selectedTextbook)}
-                  className={`px-3 py-1 rounded-lg font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
+                  className={`px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     selectedGrade === g
-                      ? "bg-[#00F5D4] text-slate-950 shadow-sm"
-                      : "text-slate-300 hover:text-white"
+                      ? "bg-accent text-white"
+                      : "text-ink-secondary hover:text-ink hover:bg-subtle"
                   }`}
                 >
                   Lớp {g}
@@ -274,9 +284,13 @@ function StudentDashboardContent() {
               ))}
             </div>
 
-            <div className="flex items-center gap-1.5 flex-wrap sm:flex-nowrap bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs">
-              <span className="text-slate-300 px-2.5 font-mono text-[11px] whitespace-nowrap shrink-0">
-                BỘ SÁCH:
+            <div
+              role="group"
+              aria-label="Chọn bộ sách giáo khoa"
+              className="flex items-center gap-1 bg-surface p-1 rounded-xl border border-line-strong text-sm"
+            >
+              <span className="text-ink-muted px-2.5 text-xs font-medium whitespace-nowrap shrink-0">
+                Bộ sách
               </span>
               {[
                 { code: "KNTT", label: "Kết nối tri thức" },
@@ -287,10 +301,11 @@ function StudentDashboardContent() {
                   key={book.code}
                   type="button"
                   onClick={() => void handleUpdatePreferences(selectedGrade, book.code)}
-                  className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer text-xs whitespace-nowrap shrink-0 ${
+                  title={book.label}
+                  className={`px-3 py-1 rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     selectedTextbook === book.code
-                      ? "bg-purple-600 text-white font-bold shadow-sm"
-                      : "text-slate-300 hover:text-white"
+                      ? "bg-accent text-white"
+                      : "text-ink-secondary hover:text-ink hover:bg-subtle"
                   }`}
                 >
                   {book.code}
@@ -310,18 +325,18 @@ function StudentDashboardContent() {
       <QuickActionHub />
 
       {!hasSubmissions && (
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-[#00F5D4]/30 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 text-xs text-slate-300">
-          <div className="flex items-center gap-3">
-            <Sparkles className="w-5 h-5 text-[#00F5D4] shrink-0" />
+        <div className="p-4 sm:p-5 rounded-2xl bg-accent-soft border border-accent/25 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4 text-sm text-ink-secondary">
+          <div className="flex items-start sm:items-center gap-3">
+            <Info className="w-5 h-5 text-accent shrink-0 mt-0.5 sm:mt-0" />
             <span>
-              <strong className="text-white">Chào mừng bạn đến với ChemVerse VN:</strong> Bạn chưa thực hiện bài thi nào. Hãy tham gia làm bài thi thử THPT 2025 hoặc bài tập lớp học để hệ thống bắt đầu đo lường 4 trục năng lực Hóa học và tiến độ chuẩn độ.
+              <strong className="text-ink font-semibold">Bắt đầu đo năng lực hóa học:</strong> Bạn
+              chưa thực hiện bài thi nào. Hãy làm một đề thi thử THPT 2025 hoặc bài tập lớp học để
+              hệ thống thống kê 4 trục năng lực và tiến độ chuẩn độ.
             </span>
           </div>
-          <Link
-            href="/student/exams"
-            className="px-4 py-2 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs whitespace-nowrap hover:bg-[#00F5D4]/90 transition shadow-lg shadow-[#00F5D4]/15"
-          >
-            Làm bài thi thử ngay →
+          <Link href="/student/exams" className="btn-primary text-sm shrink-0">
+            Làm bài thi thử
+            <ArrowRight className="w-4 h-4 shrink-0" />
           </Link>
         </div>
       )}
@@ -336,32 +351,30 @@ function StudentDashboardContent() {
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg sm:text-xl font-bold text-white flex items-center gap-2">
-              <FlaskConical className="w-5 h-5 text-[#00F5D4] shrink-0" />
-              Lộ Trình Chuyên Đề Hóa Học — Lớp {selectedGrade} ({filteredTopics.length} Chuyên đề)
+            <h2 className="font-display text-xl font-bold text-ink flex items-center gap-2">
+              <FlaskConical className="w-5 h-5 text-copper shrink-0" />
+              Lộ trình chuyên đề hóa học — Lớp {selectedGrade}{" "}
+              <span className="tabular-nums">({filteredTopics.length} chuyên đề)</span>
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Hệ thống chuyên đề theo chương trình GDPT 2018 kết hợp danh pháp thay thế IUPAC mới
+            <p className="text-sm text-ink-secondary mt-0.5">
+              Hệ thống chuyên đề theo chương trình GDPT 2018 kết hợp danh pháp thay thế IUPAC.
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            <Link
-              href="/student/learn"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-[#00F5D4] to-cyan-400 text-slate-950 hover:brightness-110 shadow-lg shadow-[#00F5D4]/20 transition whitespace-nowrap"
-            >
-              <BookOpen className="w-3.5 h-3.5 shrink-0" />
-              <span>Vào Học Lộ Trình Chi Tiết</span>
-              <ArrowRight className="w-3.5 h-3.5 shrink-0" />
-            </Link>
-            <span className="text-xs font-mono text-slate-400 hidden sm:block">
+          <div className="flex items-center gap-4">
+            <span className="text-sm text-ink-muted hidden sm:block">
               <ChemFormula content="$\ce{CuSO4.5H2O} \quad \text{IUPAC 2025}$" />
             </span>
+            <Link href="/student/learn" className="btn-primary text-sm">
+              <BookOpen className="w-4 h-4 shrink-0" />
+              <span>Xem lộ trình chi tiết</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </Link>
           </div>
         </div>
 
         {usingCoreFallback && (
-          <div className="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-xs text-cyan-200 flex items-center gap-2.5">
-            <Sparkles className="w-4 h-4 text-cyan-300 shrink-0" />
+          <div className="p-3.5 rounded-2xl bg-copper-soft border border-copper/25 text-sm text-copper-ink flex items-center gap-2.5">
+            <Info className="w-4 h-4 text-copper shrink-0" />
             <span>
               Đang hiển thị khung chuyên đề cốt lõi GDPT 2018 dùng chung của{" "}
               <strong>Lớp {selectedGrade}</strong> cho bộ sách <strong>{selectedTextbook}</strong>{" "}
@@ -371,7 +384,7 @@ function StudentDashboardContent() {
         )}
 
         {filteredTopics.length === 0 ? (
-          <div className="p-8 text-center text-slate-400 bg-slate-900/50 rounded-2xl border border-slate-800 text-xs">
+          <div className="p-8 text-center text-ink-secondary bg-surface rounded-2xl border border-line text-sm">
             Chưa có chuyên đề cho khối lớp này. Vui lòng chuyển sang Lớp 10, 11 hoặc 12.
           </div>
         ) : (
@@ -403,7 +416,7 @@ function StudentDashboardContent() {
 
 export default function StudentDashboardPage() {
   return (
-    <Suspense fallback={<div className="p-12 text-center text-slate-400">Đang tải...</div>}>
+    <Suspense fallback={<div className="p-12 text-center text-ink-secondary text-sm">Đang tải...</div>}>
       <StudentDashboardContent />
     </Suspense>
   );

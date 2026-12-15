@@ -41,20 +41,20 @@ export function HeatmapAiAssistant({
   onReset,
 }: HeatmapAiAssistantProps) {
   return (
-    <section className="rounded-2xl bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-indigo-950/40 border border-[#00F5D4]/30 overflow-hidden shadow-lg shadow-cyan-950/20">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-800/80 bg-slate-950/40">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4]">
+    <section className="surface-card overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-line bg-subtle/60">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-accent-soft border border-accent/25 flex items-center justify-center text-accent shrink-0">
             <Bot className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-sm font-bold text-white flex items-center gap-2">
-              Trợ Lý AI Cố Vấn Sư Phạm &amp; Phân Tích Lớp
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/30">
+            <h2 className="text-sm font-semibold text-ink flex flex-wrap items-center gap-2">
+              <span>Trợ lý AI cố vấn sư phạm &amp; phân tích lớp</span>
+              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-accent-soft text-accent-ink border border-accent/20">
                 {filterGrade ? `Khối ${filterGrade}` : "Tất cả khối"}
               </span>
             </h2>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-xs text-ink-secondary">
               Truy vấn trực tiếp dữ liệu lớp học, phổ điểm và lỗ hổng kiến thức thực tế
             </p>
           </div>
@@ -65,26 +65,26 @@ export function HeatmapAiAssistant({
             <button
               type="button"
               onClick={onReset}
-              className="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-[11px] text-slate-300 border border-slate-700 flex items-center gap-1 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-surface hover:bg-subtle text-xs font-medium text-ink-secondary hover:text-ink border border-line-strong flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Bắt đầu cuộc trò chuyện mới"
             >
-              <RotateCcw className="w-3 h-3" />
+              <RotateCcw className="w-3.5 h-3.5 text-ink-muted" />
               <span>Cuộc trò chuyện mới</span>
             </button>
           )}
           <button
             type="button"
             onClick={onToggleOpen}
-            className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 border border-slate-700 flex items-center gap-1 cursor-pointer"
+            className="px-3 py-1.5 rounded-xl bg-surface hover:bg-subtle text-xs font-semibold text-ink border border-line-strong flex items-center gap-1 transition-colors cursor-pointer"
           >
             {isOpen ? (
               <>
-                <ChevronUp className="w-3.5 h-3.5" />
+                <ChevronUp className="w-3.5 h-3.5 text-ink-muted" />
                 <span>Thu gọn</span>
               </>
             ) : (
               <>
-                <ChevronDown className="w-3.5 h-3.5" />
+                <ChevronDown className="w-3.5 h-3.5 text-ink-muted" />
                 <span>Mở trợ lý</span>
               </>
             )}
@@ -93,7 +93,7 @@ export function HeatmapAiAssistant({
       </div>
 
       {isOpen && (
-        <div className="p-4 space-y-3">
+        <div className="p-5 space-y-4">
           {/* 3 nút gợi ý 1-click */}
           <div className="flex flex-wrap gap-2">
             {HEATMAP_AI_QUICK_PROMPTS.map((q) => (
@@ -102,9 +102,9 @@ export function HeatmapAiAssistant({
                 type="button"
                 disabled={loading}
                 onClick={() => onSend(q)}
-                className="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-[#00F5D4]/15 hover:border-[#00F5D4]/50 hover:text-[#00F5D4] border border-slate-700 text-xs text-slate-200 transition flex items-center gap-1.5 cursor-pointer disabled:opacity-50 text-left"
+                className="px-3 py-1.5 rounded-xl bg-subtle hover:bg-accent-soft hover:border-accent/30 hover:text-accent-ink border border-line text-xs font-medium text-ink-secondary transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50 text-left"
               >
-                <Sparkles className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
+                <Sparkles className="w-3.5 h-3.5 text-accent shrink-0" />
                 <span>{q}</span>
               </button>
             ))}
@@ -112,7 +112,7 @@ export function HeatmapAiAssistant({
 
           {/* Khung hội thoại */}
           {messages.length > 0 && (
-            <div className="max-h-80 overflow-y-auto space-y-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800/80">
+            <div className="max-h-80 overflow-y-auto space-y-3 p-4 rounded-xl bg-subtle/60 border border-line">
               {messages.map((msg) => {
                 const isUser = msg.sender === "user";
                 return (
@@ -121,10 +121,10 @@ export function HeatmapAiAssistant({
                     className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
                   >
                     <div
-                      className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-xs ${
+                      className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm ${
                         isUser
-                          ? "bg-[#00F5D4]/15 border border-[#00F5D4]/40 text-cyan-100"
-                          : "bg-slate-900/95 border border-slate-800 text-slate-200"
+                          ? "bg-accent-soft border border-accent/25 text-ink"
+                          : "bg-surface border border-line text-ink"
                       }`}
                     >
                       {isUser ? (
@@ -135,17 +135,17 @@ export function HeatmapAiAssistant({
                         <div className="space-y-2">
                           <ChemFormula
                             content={msg.content}
-                            className="text-xs text-slate-200 leading-relaxed"
+                            className="text-sm text-ink leading-relaxed"
                           />
                           {msg.toolsUsed && msg.toolsUsed.length > 0 && (
-                            <div className="flex flex-wrap items-center gap-1 pt-1">
-                              <span className="text-[10px] text-slate-500">
+                            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                              <span className="text-xs text-ink-muted">
                                 Đã tra cứu:
                               </span>
                               {msg.toolsUsed.map((t, i) => (
                                 <span
                                   key={`${t}-${i}`}
-                                  className="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] font-mono text-slate-400 border border-slate-700"
+                                  className="px-2 py-0.5 rounded-md bg-subtle text-xs font-code text-ink-secondary border border-line"
                                 >
                                   {t}
                                 </span>
@@ -153,12 +153,12 @@ export function HeatmapAiAssistant({
                             </div>
                           )}
                           {msg.actions && msg.actions.length > 0 && (
-                            <div className="flex flex-wrap gap-1.5 pt-1.5 border-t border-slate-800/80">
+                            <div className="flex flex-wrap gap-2 pt-2 border-t border-line">
                               {msg.actions.map((act, idx) => (
                                 <Link
                                   key={`${act.href}-${idx}`}
                                   href={act.href}
-                                  className="px-2.5 py-1 rounded-full bg-[#00F5D4]/15 hover:bg-[#00F5D4]/25 border border-[#00F5D4]/40 text-[#00F5D4] text-[11px] font-semibold flex items-center gap-1 transition"
+                                  className="px-3 py-1 rounded-full bg-accent-soft hover:bg-accent/15 border border-accent/25 text-accent-ink text-xs font-semibold flex items-center gap-1 transition-colors"
                                 >
                                   <span>{act.label}</span>
                                   <ExternalLink className="w-3 h-3" />
@@ -173,8 +173,8 @@ export function HeatmapAiAssistant({
                 );
               })}
               {loading && (
-                <div className="flex items-center gap-2 text-xs text-slate-400 px-2">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#00F5D4]" />
+                <div className="flex items-center gap-2 text-xs text-ink-secondary px-2">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-accent" />
                   <span>Trợ lý AI đang tổng hợp số liệu lớp học...</span>
                 </div>
               )}
@@ -182,19 +182,19 @@ export function HeatmapAiAssistant({
           )}
 
           {loading && messages.length === 0 && (
-            <div className="flex items-center gap-2 text-xs text-slate-400 px-1">
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#00F5D4]" />
+            <div className="flex items-center gap-2 text-xs text-ink-secondary px-1">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-accent" />
               <span>Trợ lý AI đang tổng hợp số liệu lớp học...</span>
             </div>
           )}
 
           {error && (
-            <div className="px-3 py-2 rounded-xl bg-rose-950/50 border border-rose-500/40 text-xs text-rose-300">
+            <div className="px-3.5 py-2.5 rounded-xl bg-phenol-soft border border-phenol/30 text-xs text-phenol-ink">
               {error}
             </div>
           )}
 
-          {/* Ô chat input ngắn */}
+          {/* Ô chat input */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -208,14 +208,14 @@ export function HeatmapAiAssistant({
               onChange={(e) => onChangeInput(e.target.value)}
               placeholder="Hỏi trợ lý AI về lỗ hổng kiến thức, học sinh yếu hoặc kế hoạch ôn tập..."
               disabled={loading}
-              className="flex-1 min-w-0 h-9 px-3.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-[#00F5D4] focus:outline-none text-xs text-white placeholder:text-slate-500"
+              className="flex-1 min-w-0 h-10 px-3.5 rounded-xl bg-surface border border-line-strong focus:border-accent focus:outline-none text-sm text-ink placeholder:text-ink-muted"
             />
             <button
               type="submit"
               disabled={loading || !input.trim()}
-              className="h-9 px-4 rounded-xl bg-[#00F5D4] hover:bg-[#00e0c2] disabled:opacity-50 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition shrink-0 whitespace-nowrap"
+              className="btn-primary !min-h-10 !py-2 !px-4 !text-sm shrink-0"
             >
-              <Send className="w-3.5 h-3.5 shrink-0" />
+              <Send className="w-4 h-4 shrink-0" />
               <span>Hỏi AI</span>
             </button>
           </form>

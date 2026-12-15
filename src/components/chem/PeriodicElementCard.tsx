@@ -26,7 +26,7 @@ export function PeriodicElementCard({
   textbookSeries,
   topicCode,
   chapterIndex,
-  colorAccent = "#00F5D4",
+  colorAccent,
   iupacTerms = [],
   href = "#",
 }: PeriodicElementCardProps) {

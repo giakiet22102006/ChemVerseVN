@@ -56,26 +56,26 @@ export function ExamMetadataSection({
   onTogglePublish,
 }: ExamMetadataSectionProps) {
   return (
-    <section className="lab-glass-card rounded-3xl p-6 border border-[#8B5CF6]/40 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#8B5CF6]/20 text-purple-300 border border-[#8B5CF6]/40">
-            <FlaskConical className="w-3 h-3 text-[#00F5D4] shrink-0" />
-            NGÂN HÀNG &amp; BIÊN TẬP CÂU HỎI KATEX
-          </span>
-          <h1 className="text-xl sm:text-2xl font-black text-white mt-1">
-            Trình Soạn Thảo Từng Câu Hỏi Chuẩn THPT 2025
+    <section className="surface-card p-6 space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-accent-soft text-accent-ink">
+            <FlaskConical className="w-3.5 h-3.5 shrink-0" />
+            <span>Ngân hàng và biên tập câu hỏi KaTeX</span>
+          </div>
+          <h1 className="font-display text-xl sm:text-2xl font-bold text-ink">
+            Trình soạn thảo từng câu hỏi chuẩn THPT 2025
           </h1>
         </div>
 
-        <div className="w-full sm:w-80">
-          <label className="text-[11px] text-slate-400 font-semibold block mb-1">
-            Chọn đề thi cần biên tập:
+        <div className="w-full sm:w-80 space-y-1.5">
+          <label className="text-sm font-medium text-ink block">
+            Chọn đề thi cần biên tập
           </label>
           <select
             value={selectedExamId}
             onChange={(e) => onSelectExamChange(e.target.value)}
-            className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
+            className="w-full h-10 px-3 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:border-accent focus:outline-none transition-colors"
           >
             <option value="">-- Chọn đề thi --</option>
             {examsList.map((ex) => (
@@ -89,10 +89,10 @@ export function ExamMetadataSection({
 
       {statusMsg && (
         <div
-          className={`p-3.5 rounded-2xl border text-xs font-semibold flex items-center gap-2 ${
+          className={`p-3.5 rounded-2xl border text-sm font-medium flex items-center gap-2 ${
             statusMsg.type === "success"
-              ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
-              : "bg-rose-500/15 border-rose-500/40 text-rose-200"
+              ? "bg-success-soft border-success/30 text-success-ink"
+              : "bg-phenol-soft border-phenol/30 text-phenol-ink"
           }`}
         >
           {statusMsg.type === "success" ? (
@@ -107,91 +107,94 @@ export function ExamMetadataSection({
       {exam && (
         <form
           onSubmit={onSaveExamMeta}
-          className="pt-4 border-t border-slate-800/80 space-y-4 text-xs"
+          className="pt-5 border-t border-line space-y-4 text-sm"
         >
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-            <div className="md:col-span-4 space-y-1">
-              <label className="text-[11px] font-bold text-slate-400 block">
-                Tiêu đề đề thi ({exam.code})
+            <div className="md:col-span-4 space-y-1.5">
+              <label className="text-sm font-medium text-ink block">
+                Tiêu đề đề thi (<span className="font-code text-accent-ink">{exam.code}</span>)
               </label>
               <input
                 type="text"
                 value={metaTitle}
                 onChange={(e) => onMetaTitleChange(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
+                className="w-full h-10 px-3 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:border-accent focus:outline-none transition-colors"
               />
             </div>
-            <div className="md:col-span-2 space-y-1">
-              <label className="text-[11px] font-bold text-slate-400 block">Khối lớp</label>
+            <div className="md:col-span-2 space-y-1.5">
+              <label className="text-sm font-medium text-ink block">Khối lớp</label>
               <select
                 value={metaGrade}
                 onChange={(e) => onMetaGradeChange(Number(e.target.value))}
-                className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
+                className="w-full h-10 px-3 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:border-accent focus:outline-none transition-colors"
               >
                 <option value={12}>Lớp 12</option>
                 <option value={11}>Lớp 11</option>
                 <option value={10}>Lớp 10</option>
               </select>
             </div>
-            <div className="md:col-span-2 space-y-1">
-              <label className="text-[11px] font-bold text-slate-400 block">Bộ sách</label>
+            <div className="md:col-span-2 space-y-1.5">
+              <label className="text-sm font-medium text-ink block">Bộ sách</label>
               <select
                 value={metaSeries}
                 onChange={(e) => onMetaSeriesChange(e.target.value as TextbookSeries)}
-                className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
+                className="w-full h-10 px-3 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:border-accent focus:outline-none transition-colors"
               >
                 <option value="KNTT">KNTT</option>
                 <option value="CTST">CTST</option>
                 <option value="CD">CD</option>
               </select>
             </div>
-            <div className="md:col-span-2 space-y-1">
-              <label className="text-[11px] font-bold text-slate-400 block">Phút</label>
+            <div className="md:col-span-2 space-y-1.5">
+              <label className="text-sm font-medium text-ink block">Thời lượng (phút)</label>
               <input
                 type="number"
                 min={1}
                 max={300}
                 value={metaDuration}
                 onChange={(e) => onMetaDurationChange(Number(e.target.value))}
-                className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-[#00F5D4] focus:outline-none"
+                className="w-full h-10 px-3 rounded-xl bg-surface border border-line-strong text-sm text-ink tabular-nums focus:border-accent focus:outline-none transition-colors"
               />
             </div>
             <div className="md:col-span-2 flex items-center gap-2">
               <button
                 type="submit"
                 disabled={savingMeta}
-                className="w-full h-10 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="btn-secondary w-full !min-h-10 !py-2 !px-3 text-sm"
               >
-                <Save className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
-                <span>{savingMeta ? "Đang lưu" : "Lưu Đề"}</span>
+                <Save className="w-4 h-4 text-accent shrink-0" />
+                <span>{savingMeta ? "Đang lưu..." : "Lưu đề"}</span>
               </button>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <span
-                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold border ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border ${
                   exam.isPublished
-                    ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/40"
-                    : "bg-amber-500/15 text-amber-300 border-amber-500/40"
+                    ? "bg-success-soft text-success-ink border-success/30"
+                    : "bg-warning-soft text-warning-ink border-warning/30"
                 }`}
               >
                 {exam.isPublished ? (
                   <>
                     <Globe className="w-3.5 h-3.5" />
-                    <span>ĐANG CÔNG KHAI</span>
+                    <span>Đang công khai</span>
                   </>
                 ) : (
                   <>
                     <Lock className="w-3.5 h-3.5" />
-                    <span>BẢN NHÁP (CHƯA CÔNG KHAI)</span>
+                    <span>Bản nháp (chưa công khai)</span>
                   </>
                 )}
               </span>
-              <span className="text-slate-400">
+              <span className="text-sm text-ink-secondary">
                 Tổng số câu hiện tại:{" "}
-                <strong className="text-white">{exam.questions.length}</strong> câu
+                <strong className="text-ink font-semibold tabular-nums">
+                  {exam.questions.length}
+                </strong>{" "}
+                câu
               </span>
             </div>
 
@@ -199,23 +202,23 @@ export function ExamMetadataSection({
               <button
                 type="button"
                 onClick={onTogglePublish}
-                className={`px-4 py-2 rounded-xl font-black text-xs flex items-center gap-1.5 cursor-pointer transition ${
+                className={
                   exam.isPublished
-                    ? "bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300"
+                    ? "h-10 px-4 rounded-xl bg-warning-soft hover:bg-warning/15 border border-warning/30 text-warning-ink font-semibold text-sm inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                     : exam.questions.length === 0
-                    ? "bg-slate-800 text-slate-500 border border-slate-700 cursor-not-allowed"
-                    : "bg-[#00F5D4] hover:brightness-110 text-slate-950 shadow-lg shadow-[#00F5D4]/20"
-                }`}
+                    ? "h-10 px-4 rounded-xl bg-subtle text-ink-muted border border-line font-semibold text-sm inline-flex items-center gap-1.5 cursor-not-allowed"
+                    : "btn-primary !min-h-10 !py-2 text-sm"
+                }
               >
                 {exam.isPublished ? (
                   <>
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>Thu Hồi Về Nháp</span>
+                    <Lock className="w-4 h-4" />
+                    <span>Thu hồi về nháp</span>
                   </>
                 ) : (
                   <>
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Xuất Bản Đề Thi</span>
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Xuất bản đề thi</span>
                   </>
                 )}
               </button>
@@ -224,10 +227,10 @@ export function ExamMetadataSection({
                 <Link
                   href={`/student/exam/${exam.id}`}
                   target="_blank"
-                  className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[#00F5D4] font-bold text-xs inline-flex items-center gap-1.5"
+                  className="btn-secondary !min-h-10 !py-2 !px-3.5 text-sm"
                 >
-                  <span>Xem Thử Phòng Thi</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Xem thử phòng thi</span>
+                  <ExternalLink className="w-4 h-4 text-accent" />
                 </Link>
               )}
             </div>

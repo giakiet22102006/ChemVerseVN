@@ -250,8 +250,10 @@ test("Gamification storage isolates users by userId and resets quests daily", ()
 
 test("Battle, UI, and API regression invariants", () => {
   const hero = readProjectFile("src/components/home/HeroFeatureSlider.tsx");
-  assert.match(hero, /<h2 className="font-extrabold/);
-  assert.match(hero, /inert=/);
+  assert.match(hero, /<h2 className="font-display/);
+  // Bàn thực hành dùng tablist chuẩn ARIA thay cho carousel: chỉ panel đang chọn được render
+  assert.match(hero, /role="tabpanel"/);
+  assert.match(hero, /aria-selected=\{selected\}/);
   assert.match(hero, /whitespace-nowrap/);
 
   const roomApi = readProjectFile("src/app/api/student/chembattle/room/route.ts");

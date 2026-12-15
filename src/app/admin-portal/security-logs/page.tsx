@@ -65,7 +65,6 @@ function SecurityLogsContent() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Filters
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const [search, setSearch] = useState("");
 
@@ -106,143 +105,145 @@ function SecurityLogsContent() {
   return (
     <div className="space-y-6 min-w-0">
       {loadError && (
-        <div className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/30 text-xs text-red-300">
+        <div
+          role="alert"
+          className="p-3.5 rounded-xl bg-phenol-soft border border-phenol/30 text-sm text-phenol-ink"
+        >
           {loadError}
         </div>
       )}
-      {/* 1. HEADER CHÍNH */}
-      <section className="p-6 rounded-3xl bg-[#0B1120]/90 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#8B5CF6]/20 text-[#8B5CF6] border border-[#8B5CF6]/40 whitespace-nowrap">
-              KIỂM TOÁN HỆ THỐNG
-            </span>
-            <span className="text-xs text-slate-400">
-              BẢO MẬT PHIÊN ĐĂNG NHẬP (SINGLE-DEVICE)
-            </span>
-          </div>
-          <h1 className="text-2xl font-black text-white mt-1">
-            Nhật Ký Phiên Đăng Nhập &amp; Bảo Mật Thiết Bị
+
+      {/* 1. Header */}
+      <section className="surface-card rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0 space-y-1">
+          <h1 className="font-display text-2xl font-bold text-ink">
+            Nhật ký phiên đăng nhập và bảo mật thiết bị
           </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Kiểm toán thời gian thực các phiên đăng nhập, phát hiện xung đột thiết bị và tự động thu hồi phiên theo chính sách bảo mật.
+          <p className="text-sm text-ink-secondary">
+            Kiểm toán phiên đăng nhập theo thời gian thực, phát hiện xung đột thiết bị và tự động
+            thu hồi phiên đơn thiết bị.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex flex-wrap items-center gap-2 p-2.5 rounded-2xl bg-slate-950 border border-slate-800 text-xs">
-            <div className="flex items-center gap-1.5 text-emerald-400 font-bold whitespace-nowrap">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0" />
-              <span>{stats.active} Phiên Đang Hoạt Động</span>
-            </div>
-            <span className="text-slate-600 hidden sm:inline">|</span>
-            <div className="text-[#FF2A85] font-bold whitespace-nowrap">
-              {stats.revoked} Đã Thu Hồi Phiên
-            </div>
+          <div className="flex flex-wrap items-center gap-3 px-3.5 py-2 rounded-xl bg-subtle text-xs tabular-nums">
+            <span className="text-success-ink font-semibold whitespace-nowrap">
+              {stats.active} phiên hoạt động
+            </span>
+            <span className="text-line-strong hidden sm:inline">|</span>
+            <span className="text-phenol-ink font-semibold whitespace-nowrap">
+              {stats.revoked} đã thu hồi
+            </span>
           </div>
 
           <button
             type="button"
             onClick={loadLogs}
-            className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 shrink-0 transition cursor-pointer"
+            className="btn-secondary text-sm shrink-0"
             title="Làm mới dữ liệu"
           >
-            <RefreshCw className={`w-4 h-4 text-[#00F5D4] ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`w-4 h-4 text-accent ${loading ? "animate-spin" : ""}`} />
+            <span>Làm mới</span>
           </button>
         </div>
       </section>
 
-      {/* 2. BẢNG NHẬT KÝ KIỂM TOÁN AN NINH (SESSIONLOG AUDIT) */}
-      <section className="rounded-3xl bg-[#0B1120]/90 border border-slate-800 overflow-hidden shadow-2xl space-y-4 p-6">
-        {/* Bộ lọc thanh công cụ */}
+      {/* 2. Bảng kiểm toán phiên */}
+      <section className="surface-card overflow-hidden space-y-4 p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-            <span className="text-slate-400 flex items-center gap-1.5 mr-1 whitespace-nowrap">
-              <Activity className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
-              LỌC TRẠNG THÁI:
-            </span>
-
+          <div
+            role="tablist"
+            aria-label="Lọc trạng thái phiên đăng nhập"
+            className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-subtle border border-line text-xs font-medium"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={statusFilter === "ALL"}
               onClick={() => setStatusFilter("ALL")}
-              className={`h-9 px-3 rounded-xl inline-flex items-center whitespace-nowrap transition cursor-pointer ${
+              className={`h-9 px-3 rounded-lg inline-flex items-center whitespace-nowrap transition-colors cursor-pointer tabular-nums ${
                 statusFilter === "ALL"
-                  ? "bg-slate-800 text-white border border-slate-700"
-                  : "text-slate-400 hover:text-white"
+                  ? "bg-surface text-accent-ink border border-line shadow-sm font-semibold"
+                  : "text-ink-secondary hover:text-ink"
               }`}
             >
-              Tất Cả ({stats.total})
+              Tất cả ({stats.total})
             </button>
 
             <button
               type="button"
+              role="tab"
+              aria-selected={statusFilter === "ACTIVE"}
               onClick={() => setStatusFilter("ACTIVE")}
-              className={`h-9 px-3 rounded-xl transition inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              className={`h-9 px-3 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer tabular-nums ${
                 statusFilter === "ACTIVE"
-                  ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
-                  : "text-slate-400 hover:text-white"
+                  ? "bg-success-soft text-success-ink border border-success/20 font-semibold"
+                  : "text-ink-secondary hover:text-ink"
               }`}
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-              Đang Hoạt Động ({stats.active})
+              <Activity className="w-3.5 h-3.5 shrink-0" />
+              Đang hoạt động ({stats.active})
             </button>
 
             <button
               type="button"
+              role="tab"
+              aria-selected={statusFilter === "REVOKED_BY_NEW_DEVICE"}
               onClick={() => setStatusFilter("REVOKED_BY_NEW_DEVICE")}
-              className={`h-9 px-3 rounded-xl transition inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer ${
+              className={`h-9 px-3 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer tabular-nums ${
                 statusFilter === "REVOKED_BY_NEW_DEVICE"
-                  ? "bg-[#FF2A85]/20 text-[#FF2A85] border border-[#FF2A85]/40"
-                  : "text-slate-400 hover:text-white"
+                  ? "bg-phenol-soft text-phenol-ink border border-phenol/20 font-semibold"
+                  : "text-ink-secondary hover:text-ink"
               }`}
             >
-              <ShieldAlert className="w-3.5 h-3.5 text-[#FF2A85] shrink-0" />
-              Bị Thu Hồi Do Thiết Bị Mới ({stats.revoked})
+              <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+              Bị thu hồi do thiết bị mới ({stats.revoked})
             </button>
 
             <button
               type="button"
+              role="tab"
+              aria-selected={statusFilter === "LOGGED_OUT"}
               onClick={() => setStatusFilter("LOGGED_OUT")}
-              className={`h-9 px-3 rounded-xl inline-flex items-center whitespace-nowrap transition cursor-pointer ${
+              className={`h-9 px-3 rounded-lg inline-flex items-center whitespace-nowrap transition-colors cursor-pointer ${
                 statusFilter === "LOGGED_OUT"
-                  ? "bg-slate-800 text-slate-300 border border-slate-700"
-                  : "text-slate-400 hover:text-white"
+                  ? "bg-surface text-ink border border-line shadow-sm font-semibold"
+                  : "text-ink-secondary hover:text-ink"
               }`}
             >
-              Đã Đăng Xuất
+              Đã đăng xuất
             </button>
           </div>
 
-          <div className="relative w-full sm:w-auto">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="relative w-full sm:w-64">
+            <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
-              placeholder="Tìm theo Gmail, IP, Thiết bị..."
+              placeholder="Tìm theo Gmail, IP, thiết bị..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-9 w-full sm:w-64 pl-8 pr-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#00F5D4]"
+              className="h-10 w-full pl-9 pr-3 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent transition-colors"
             />
           </div>
         </div>
 
-        {/* Bảng dữ liệu SessionLog */}
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[900px] text-left text-xs">
-            <thead className="bg-slate-950/80 text-slate-400 font-mono border-b border-slate-800">
+        <div className="overflow-x-auto border border-line rounded-xl">
+          <table className="w-full min-w-[780px] text-left text-sm">
+            <thead className="bg-subtle text-ink-secondary text-xs font-medium border-b border-line">
               <tr>
-                <th className="py-3 px-3 whitespace-nowrap">Thời gian</th>
-                <th className="py-3 px-3 whitespace-nowrap">Tài khoản &amp; Vai trò</th>
-                <th className="py-3 px-3 whitespace-nowrap">Thiết bị &amp; Trình duyệt</th>
-                <th className="py-3 px-3 whitespace-nowrap">Địa chỉ IP</th>
-                <th className="py-3 px-3 whitespace-nowrap">Trạng thái phiên</th>
-                <th className="py-3 px-3 whitespace-nowrap">Cảnh báo Gmail</th>
-                <th className="py-3 px-3 text-right whitespace-nowrap">Chiếm quyền bởi</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">Thời gian</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">Tài khoản</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">Thiết bị</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">IP</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">Trạng thái</th>
+                <th className="py-2.5 px-2.5 whitespace-nowrap">Gmail</th>
+                <th className="py-2.5 px-2.5 text-right whitespace-nowrap">Thu hồi bởi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60 font-sans">
+            <tbody className="divide-y divide-line">
               {logs.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-500 font-mono">
+                  <td colSpan={7} className="py-12 text-center text-sm text-ink-muted">
                     {loading ? "Đang tải dữ liệu nhật ký an ninh..." : "Không tìm thấy sự kiện nào."}
                   </td>
                 </tr>
@@ -250,97 +251,107 @@ function SecurityLogsContent() {
                 logs.map((log) => (
                   <tr
                     key={log.id}
-                    className={`hover:bg-slate-900/40 transition-colors ${
+                    className={`hover:bg-subtle/60 transition-colors ${
                       log.status === "REVOKED_BY_NEW_DEVICE"
-                        ? "bg-rose-950/15"
+                        ? "bg-phenol-soft/30"
                         : log.status === "ACTIVE"
-                        ? "bg-emerald-950/10"
+                        ? "bg-success-soft/20"
                         : ""
                     }`}
                   >
                     {/* Time */}
-                    <td className="py-3 px-3 font-mono text-[11px] text-slate-400 whitespace-nowrap">
-                      <div className="text-white font-semibold">
+                    <td className="py-2.5 px-2.5 text-xs tabular-nums whitespace-nowrap">
+                      <div className="text-ink font-semibold">
                         {new Date(log.loginAt).toLocaleTimeString("vi-VN", {
                           hour: "2-digit",
                           minute: "2-digit",
                           second: "2-digit",
                         })}
                       </div>
-                      <div className="text-[10px] text-slate-500">
+                      <div className="text-ink-muted">
                         {new Date(log.loginAt).toLocaleDateString("vi-VN")}
                       </div>
                     </td>
 
                     {/* User */}
-                    <td className="py-3 px-3">
-                      <div className="font-bold text-white text-[12px] flex flex-wrap items-center gap-1.5">
-                        <span>{log.user.fullName}</span>
+                    <td className="py-2.5 px-2.5">
+                      <div className="font-semibold text-ink text-xs flex flex-wrap items-center gap-1">
+                        <span className="truncate max-w-[130px]" title={log.user.fullName}>
+                          {log.user.fullName}
+                        </span>
                         <span
-                          className={`px-1.5 py-0.5 whitespace-nowrap shrink-0 rounded text-[9px] font-mono font-bold ${
+                          className={`px-1.5 py-0.5 whitespace-nowrap shrink-0 rounded text-xs font-medium ${
                             log.user.role === "TEACHER"
-                              ? "bg-purple-500/20 text-purple-300"
+                              ? "bg-copper-soft text-copper-ink"
                               : log.user.role === "ADMIN"
-                              ? "bg-rose-500/20 text-rose-300"
-                              : "bg-[#00F5D4]/15 text-[#00F5D4]"
+                              ? "bg-phenol-soft text-phenol-ink"
+                              : "bg-accent-soft text-accent-ink"
                           }`}
                         >
-                          {log.user.role}
+                          {log.user.role === "STUDENT"
+                            ? "Học sinh"
+                            : log.user.role === "TEACHER"
+                            ? "Giáo viên"
+                            : "Quản trị"}
                         </span>
                       </div>
-                      <div className="font-mono text-[11px] text-slate-400 truncate max-w-[200px]">{log.user.email}</div>
+                      <div className="text-xs text-ink-muted truncate max-w-[155px]" title={log.user.email}>
+                        {log.user.email}
+                      </div>
                     </td>
 
                     {/* Device & Browser */}
-                    <td className="py-3 px-3">
-                      <div className="font-semibold text-slate-200 text-[11px] flex items-center gap-1.5">
-                        <Laptop className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className="truncate max-w-[165px]">{log.deviceName}</span>
+                    <td className="py-2.5 px-2.5">
+                      <div className="font-medium text-ink text-xs flex items-center gap-1">
+                        <Laptop className="w-3.5 h-3.5 text-ink-muted shrink-0" />
+                        <span className="truncate max-w-[130px]" title={log.deviceName}>
+                          {log.deviceName}
+                        </span>
                       </div>
-                      <div className="text-[10px] text-slate-400 font-mono whitespace-nowrap">
+                      <div className="text-xs text-ink-muted whitespace-nowrap mt-0.5">
                         {log.browser} • {log.os}
                       </div>
                     </td>
 
                     {/* IP */}
-                    <td className="py-3 px-3 font-mono text-[11px] text-[#F59E0B] whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 font-code text-xs text-ink-secondary tabular-nums whitespace-nowrap">
                       {log.ipAddress}
                     </td>
 
                     {/* Status */}
-                    <td className="py-3 px-3 whitespace-nowrap font-mono text-[11px]">
+                    <td className="py-2.5 px-2.5 whitespace-nowrap text-xs">
                       {log.status === "ACTIVE" ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 font-bold whitespace-nowrap">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping shrink-0" />
-                          ACTIVE
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-success-soft text-success-ink font-medium whitespace-nowrap">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          Hoạt động
                         </span>
                       ) : log.status === "REVOKED_BY_NEW_DEVICE" ? (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FF2A85]/20 text-[#FF2A85] border border-[#FF2A85]/50 font-bold whitespace-nowrap">
-                          <AlertTriangle className="w-3 h-3 shrink-0" />
-                          REVOKED
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-phenol-soft text-phenol-ink font-medium whitespace-nowrap">
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                          Đã thu hồi
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700 whitespace-nowrap">
-                          Đã đăng xuất
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-subtle text-ink-secondary font-medium whitespace-nowrap">
+                          Đăng xuất
                         </span>
                       )}
                     </td>
 
                     {/* Alert sent */}
-                    <td className="py-3 px-3 font-mono text-[11px] whitespace-nowrap">
+                    <td className="py-2.5 px-2.5 text-xs whitespace-nowrap">
                       {log.alertSent ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold whitespace-nowrap">
-                          <CheckCircle2 className="w-3 h-3 shrink-0" /> Đã gửi Gmail
+                        <span className="inline-flex items-center gap-1 text-success-ink font-medium whitespace-nowrap">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> Đã gửi
                         </span>
                       ) : (
-                        <span className="text-slate-500">—</span>
+                        <span className="text-ink-muted">—</span>
                       )}
                     </td>
 
                     {/* Revoked by */}
-                    <td className="py-3 px-3 text-right text-[11px] text-slate-400 max-w-[165px] truncate font-mono">
+                    <td className="py-2.5 px-2.5 text-right text-xs text-ink-muted max-w-[125px] truncate">
                       {log.revokedByDevice ? (
-                        <span className="text-rose-300 font-medium" title={log.revokedByDevice}>
+                        <span className="text-phenol-ink font-medium" title={log.revokedByDevice}>
                           {log.revokedByDevice}
                         </span>
                       ) : (
@@ -355,42 +366,42 @@ function SecurityLogsContent() {
         </div>
       </section>
 
-      {/* 3. LỊCH SỬ MÃ XÁC THỰC OTP & CẢNH BÁO */}
+      {/* 3. Lịch sử mã OTP & Cảnh báo an ninh */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Verification Tokens */}
-        <div className="p-6 rounded-3xl bg-[#0B1120]/90 border border-slate-800 space-y-4 min-w-0">
+        <div className="surface-card p-6 space-y-4 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2 min-w-0">
-              <KeyRound className="w-4 h-4 text-[#00F5D4] shrink-0" />
-              <span>Mã Xác Thực OTP Phát Hành Gần Đây</span>
+            <h2 className="font-display text-base font-bold text-ink flex items-center gap-2 min-w-0">
+              <KeyRound className="w-4 h-4 text-accent shrink-0" />
+              <span>Mã xác thực OTP phát hành gần đây</span>
             </h2>
-            <span className="text-xs text-slate-400 shrink-0 whitespace-nowrap">
+            <span className="text-xs text-ink-muted shrink-0 whitespace-nowrap tabular-nums">
               Hiệu lực 5 phút
             </span>
           </div>
 
           <div className="space-y-2 max-h-72 overflow-y-auto">
             {tokens.length === 0 ? (
-              <p className="text-xs text-slate-500">Chưa có mã xác thực nào phát hành.</p>
+              <p className="text-sm text-ink-muted">Chưa có mã xác thực nào phát hành.</p>
             ) : (
               tokens.map((t) => (
                 <div
                   key={t.id}
-                  className="p-3 rounded-2xl bg-slate-950/80 border border-slate-800 text-xs flex items-center justify-between gap-2 font-mono"
+                  className="p-3 rounded-xl bg-subtle text-xs flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                      <span className="text-[#00F5D4] font-bold text-[11px] whitespace-nowrap">{t.type}</span>
-                      <span className="text-slate-400 text-[10px] whitespace-nowrap">
-                        Lần nhập sai: {t.attempts}/5
+                      <span className="font-code text-accent-ink font-semibold whitespace-nowrap">
+                        {t.type}
+                      </span>
+                      <span className="text-ink-muted tabular-nums whitespace-nowrap">
+                        Nhập sai: {t.attempts}/5
                       </span>
                     </div>
-                    <div className="text-slate-300 text-[11px] truncate">
-                      {t.email}
-                    </div>
+                    <div className="text-ink truncate mt-0.5">{t.email}</div>
                   </div>
 
-                  <div className="text-right text-[10px] text-slate-500 shrink-0 whitespace-nowrap">
+                  <div className="text-right text-ink-muted tabular-nums shrink-0 whitespace-nowrap">
                     Hết hạn: {new Date(t.expiresAt).toLocaleTimeString("vi-VN")}
                   </div>
                 </div>
@@ -400,36 +411,34 @@ function SecurityLogsContent() {
         </div>
 
         {/* Security Alert Emails */}
-        <div className="p-6 rounded-3xl bg-[#0B1120]/90 border border-slate-800 space-y-4 min-w-0">
+        <div className="surface-card p-6 space-y-4 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2 min-w-0">
-              <BellRing className="w-4 h-4 text-[#FF2A85] shrink-0" />
-              <span>Lịch Sử Cảnh Báo An Ninh Tự Động</span>
+            <h2 className="font-display text-base font-bold text-ink flex items-center gap-2 min-w-0">
+              <BellRing className="w-4 h-4 text-phenol-ink shrink-0" />
+              <span>Lịch sử cảnh báo an ninh tự động</span>
             </h2>
-            <span className="text-xs text-slate-400 shrink-0 whitespace-nowrap">
+            <span className="text-xs text-ink-muted shrink-0 whitespace-nowrap">
               Hệ thống SMTP
             </span>
           </div>
 
           <div className="space-y-2 max-h-72 overflow-y-auto">
             {alertEmails.length === 0 ? (
-              <p className="text-xs text-slate-500">Chưa ghi nhận cảnh báo nào.</p>
+              <p className="text-sm text-ink-muted">Chưa ghi nhận cảnh báo nào.</p>
             ) : (
               alertEmails.map((mail) => (
                 <div
                   key={mail.id}
-                  className="p-3 rounded-2xl bg-rose-950/20 border border-[#FF2A85]/30 text-xs flex items-center justify-between gap-2"
+                  className="p-3 rounded-xl bg-phenol-soft/60 border border-phenol/20 text-xs flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="font-bold text-rose-300 truncate text-[11px]">
-                      {mail.subject}
-                    </div>
-                    <div className="text-slate-400 text-[10px] font-mono truncate">
+                    <div className="font-semibold text-phenol-ink truncate">{mail.subject}</div>
+                    <div className="text-ink-secondary truncate mt-0.5">
                       Gửi tới: {mail.toEmail}
                     </div>
                   </div>
 
-                  <div className="text-right shrink-0 whitespace-nowrap text-[10px] font-mono text-slate-500">
+                  <div className="text-right shrink-0 whitespace-nowrap tabular-nums text-ink-muted">
                     {new Date(mail.createdAt).toLocaleTimeString("vi-VN")}
                   </div>
                 </div>
@@ -444,7 +453,13 @@ function SecurityLogsContent() {
 
 export default function SecurityLogsPage() {
   return (
-    <Suspense fallback={<div className="py-20 text-center text-slate-400 font-mono">Đang tải nhật ký bảo mật...</div>}>
+    <Suspense
+      fallback={
+        <div className="py-20 text-center text-sm text-ink-muted">
+          Đang tải nhật ký bảo mật...
+        </div>
+      }
+    >
       <SecurityLogsContent />
     </Suspense>
   );

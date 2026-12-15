@@ -13,7 +13,6 @@ import {
   Mail,
   RefreshCw,
   ShieldAlert,
-  Sparkles,
   X,
 } from "lucide-react";
 import { useSessionGuard } from "@/components/security/SessionGuardProvider";
@@ -271,42 +270,53 @@ export function SimulatedGmailWidget() {
     return null;
   }
 
+  const categoryLabel = (category: string) => {
+    if (category === "REGISTER_OTP") return "OTP đăng ký";
+    if (category === "RESET_PASSWORD_OTP") return "OTP đặt lại mật khẩu";
+    if (category === "CONTACT_INQUIRY") return "Liên hệ";
+    return category;
+  };
+
   return (
     <>
-      {/* Toast nổi góc dưới bên trái khi vừa có OTP mới hoặc Cảnh báo Thiết bị Lạ */}
+      {/* Toast nổi góc dưới bên trái khi vừa có OTP mới hoặc cảnh báo thiết bị lạ. */}
       {toastMail && !isOpen && (
-        <div className="fixed bottom-20 left-5 z-[9100] w-80 sm:w-96 max-w-[calc(100vw-2.5rem)] rounded-2xl bg-slate-900/95 border border-[#00F5D4]/60 shadow-[0_12px_40px_rgba(0,245,212,0.28)] p-4 backdrop-blur-xl animate-in fade-in slide-in-from-bottom-3">
+        <div
+          role="status"
+          className="fixed bottom-20 left-5 z-[9100] w-80 sm:w-96 max-w-[calc(100vw-2.5rem)] rounded-2xl bg-surface text-ink border border-line shadow-sm p-4 [color-scheme:light]"
+        >
           <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-mono font-bold text-[#00F5D4]">
-              <BellRing className="w-4 h-4 animate-bounce" />
-              GMAIL GIẢ LẬP IN-APP • THƯ MỚI!
+            <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+              <BellRing className="w-4 h-4 text-accent" aria-hidden="true" />
+              Thư mới trong hộp thư giả lập
             </div>
             <button
               type="button"
               onClick={() => setToastMail(null)}
-              className="text-slate-400 hover:text-white cursor-pointer"
+              aria-label="Đóng thông báo thư mới"
+              className="text-ink-muted hover:text-ink transition-colors cursor-pointer rounded-md"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
-          <p className="text-xs font-semibold text-white mt-1.5 line-clamp-1">
+          <p className="text-sm font-medium text-ink mt-1.5 line-clamp-1">
             {toastMail.subject}
           </p>
-          <p className="text-[11px] text-slate-400 mt-0.5">Tới: {toastMail.toEmail}</p>
+          <p className="text-xs text-ink-muted mt-0.5">Tới: {toastMail.toEmail}</p>
 
           {toastMail.otpCodeDisplay && (
-            <div className="mt-2.5 flex items-center justify-between bg-slate-950 border border-[#00F5D4]/40 rounded-xl px-3 py-2">
-              <span className="text-xs text-slate-300">Mã OTP 6 số:</span>
+            <div className="mt-2.5 flex items-center justify-between bg-subtle border border-line rounded-xl px-3 py-2">
+              <span className="text-sm text-ink-secondary">Mã OTP</span>
               <div className="flex items-center gap-2">
-                <span className="font-mono text-lg font-black tracking-widest text-[#00F5D4]">
+                <span className="font-code text-lg font-semibold tabular-nums tracking-wider text-ink">
                   {toastMail.otpCodeDisplay}
                 </span>
                 <button
                   type="button"
                   onClick={() => handleCopyOtp(toastMail.otpCodeDisplay!)}
-                  className="px-2 py-1 rounded-lg bg-[#00F5D4]/15 text-[#00F5D4] text-[11px] font-bold hover:bg-[#00F5D4]/25 cursor-pointer"
+                  className="px-2 py-1 rounded-lg border border-line-strong bg-surface text-xs font-medium text-ink hover:bg-subtle transition-colors cursor-pointer"
                 >
-                  {copiedOtp === toastMail.otpCodeDisplay ? "Đã chép!" : "Copy"}
+                  {copiedOtp === toastMail.otpCodeDisplay ? "Đã chép" : "Sao chép"}
                 </button>
               </div>
             </div>
@@ -319,64 +329,65 @@ export function SimulatedGmailWidget() {
               setToastMail(null);
               setIsOpen(true);
             }}
-            className="mt-2.5 w-full py-1.5 rounded-lg bg-[#00F5D4]/15 hover:bg-[#00F5D4]/25 text-[#00F5D4] text-xs font-bold transition cursor-pointer"
+            className="mt-2.5 w-full py-1.5 rounded-lg text-sm font-medium text-accent hover:bg-accent-soft hover:text-accent-ink transition-colors cursor-pointer"
           >
-            Mở xem toàn bộ nội dung Email →
+            Xem toàn bộ nội dung email
           </button>
         </div>
       )}
 
-      {/* Nút Floating góc dưới bên trái màn hình (tránh đè FloatingChemCopilot ở góc phải) */}
+      {/* Nút floating góc dưới bên trái màn hình (tránh đè FloatingChemCopilot ở góc phải) */}
       <button
         type="button"
         onClick={() => {
           setIsOpen((prev) => !prev);
           if (!isOpen) fetchInbox(true);
         }}
-        className="fixed bottom-5 left-5 z-[9100] flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-slate-900/95 hover:bg-slate-800/95 border border-[#00F5D4]/40 shadow-[0_8px_32px_rgba(0,0,0,0.5),0_0_20px_rgba(0,245,212,0.2)] text-slate-100 transition-all hover:scale-[1.03] active:scale-[0.98] cursor-pointer backdrop-blur-xl"
-        title="Mở Hộp thư Gmail Giả lập In-App (Xem OTP & Cảnh báo Bảo mật)"
+        className="fixed bottom-5 left-5 z-[9100] flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-surface hover:bg-subtle text-ink border border-line-strong shadow-sm transition-colors cursor-pointer [color-scheme:light]"
+        title="Mở hộp thư Gmail giả lập (xem OTP và cảnh báo bảo mật)"
       >
         <div className="relative flex items-center justify-center">
-          <Mail className="w-5 h-5 text-[#00F5D4]" />
+          <Mail className="w-5 h-5 text-accent" aria-hidden="true" />
           {unreadCount > 0 && (
-            <span className="absolute -top-2 -right-2.5 min-w-5 h-5 px-1 rounded-full bg-[#FF2A85] text-white text-[10px] font-black flex items-center justify-center shadow-lg shadow-[#FF2A85]/50 animate-pulse">
+            // Badge nền phenol đặc nên dùng chữ trắng
+            <span className="absolute -top-2 -right-2.5 min-w-5 h-5 px-1 rounded-full bg-phenol text-white text-[11px] font-semibold tabular-nums flex items-center justify-center">
               {unreadCount}
             </span>
           )}
         </div>
         <div className="text-left hidden sm:block">
-          <div className="text-xs font-bold tracking-tight text-white">Hộp thư Gmail Giả lập</div>
-          <div className="text-[11px] text-[#00F5D4] font-medium tracking-tight">
-            OTP &amp; Security Alert
+          <div className="text-sm font-semibold text-ink">Hộp thư Gmail giả lập</div>
+          <div className="text-xs text-ink-muted">
+            OTP và cảnh báo bảo mật
           </div>
         </div>
       </button>
 
-      {/* Drawer / Modal Hộp thư Gmail Giả lập neo ở góc dưới bên trái */}
+      {/* Drawer / Modal Hộp thư Gmail giả lập neo ở góc dưới bên trái */}
       {isOpen && (
         <>
           <div
-            className="fixed inset-0 z-[9190] bg-black/70 backdrop-blur-md"
+            className="fixed inset-0 z-[9190] bg-ink/50"
             onClick={() => setIsOpen(false)}
           />
-          <div className="fixed bottom-5 left-5 right-5 sm:right-auto z-[9200] sm:w-[min(calc(100vw-2.5rem),60rem)] h-[82vh] rounded-3xl bg-[#0A0F1D] border border-[#00F5D4]/40 shadow-[0_0_60px_rgba(0,245,212,0.2)] flex flex-col overflow-hidden">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="simulated-gmail-title"
+            className="fixed bottom-5 left-5 right-5 sm:right-auto z-[9200] sm:w-[min(calc(100vw-2.5rem),60rem)] h-[82vh] rounded-3xl bg-surface text-ink border border-line shadow-sm flex flex-col overflow-hidden [color-scheme:light]"
+          >
             {/* Top Bar */}
-            <div className="px-5 py-3.5 bg-slate-900/95 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+            <div className="px-5 py-3.5 bg-surface border-b border-line flex flex-wrap items-center justify-between gap-3 shrink-0">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4] shrink-0">
-                  <Inbox className="w-5 h-5" />
+                <div className="w-9 h-9 rounded-xl bg-accent-soft border border-accent/20 flex items-center justify-center text-accent shrink-0">
+                  <Inbox className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm md:text-base font-extrabold text-white">
-                      Hộp Thư Gmail Giả Lập In-App (ChemVerse Mail Sandbox)
-                    </h3>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 whitespace-nowrap shrink-0">
-                      SMTP + IN-APP SYNC
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-400">
-                    Nhận trực tiếp mã OTP 6 số (Đăng ký / Quên mật khẩu) &amp; Cảnh báo Đăng nhập Thiết bị Lạ khi kiểm thử.
+                  <h3 id="simulated-gmail-title" className="font-display text-base font-semibold text-ink">
+                    Hộp thư Gmail giả lập
+                  </h3>
+                  <p className="text-sm text-ink-secondary">
+                    Nhận mã OTP 6 số (đăng ký, quên mật khẩu) và cảnh báo đăng nhập thiết bị lạ khi kiểm thử.
                   </p>
                 </div>
               </div>
@@ -385,25 +396,26 @@ export function SimulatedGmailWidget() {
                 <button
                   type="button"
                   onClick={() => fetchInbox(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface hover:bg-subtle text-sm font-medium text-ink border border-line-strong transition-colors cursor-pointer"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-[#00F5D4]" : ""}`} />
+                  <RefreshCw className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-accent" : "text-ink-muted"}`} aria-hidden="true" />
                   Làm mới
                 </button>
                 {unreadCount > 0 && (
                   <button
                     type="button"
                     onClick={markAllRead}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 border border-slate-700 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface hover:bg-subtle text-sm font-medium text-ink border border-line-strong transition-colors cursor-pointer"
                   >
-                    <CheckCheck className="w-3.5 h-3.5 text-[#00F5D4]" />
+                    <CheckCheck className="w-3.5 h-3.5 text-ink-muted" aria-hidden="true" />
                     Đánh dấu đã đọc
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
-                  className="p-2 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 border border-slate-700 cursor-pointer"
+                  aria-label="Đóng hộp thư giả lập"
+                  className="p-2 rounded-xl bg-surface hover:bg-subtle text-ink-muted hover:text-ink border border-line-strong transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -411,23 +423,29 @@ export function SimulatedGmailWidget() {
             </div>
 
             {/* Filter Bar */}
-            <div className="px-5 py-2.5 bg-slate-950/80 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
-              <div className="flex flex-wrap items-center gap-1.5">
+            <div className="px-5 py-2.5 bg-subtle border-b border-line flex flex-wrap items-center justify-between gap-2 shrink-0">
+              <div
+                role="tablist"
+                aria-label="Lọc loại thư"
+                className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-surface border border-line"
+              >
                 {(
                   [
                     { id: "ALL", label: "Tất cả thư" },
-                    { id: "OTP", label: "Mã OTP 6 số" },
-                    { id: "SECURITY", label: "Cảnh báo Thiết bị Lạ" },
+                    { id: "OTP", label: "Mã OTP" },
+                    { id: "SECURITY", label: "Cảnh báo thiết bị lạ" },
                   ] as const
                 ).map((tab) => (
                   <button
                     key={tab.id}
                     type="button"
+                    role="tab"
+                    aria-selected={categoryFilter === tab.id}
                     onClick={() => setCategoryFilter(tab.id)}
-                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                    className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
                       categoryFilter === tab.id
-                        ? "bg-[#00F5D4]/20 text-[#00F5D4] border border-[#00F5D4]/40"
-                        : "text-slate-400 hover:text-slate-200 bg-slate-900 border border-slate-800"
+                        ? "bg-accent-soft text-accent-ink"
+                        : "text-ink-secondary hover:text-ink"
                     }`}
                   >
                     {tab.label}
@@ -440,14 +458,15 @@ export function SimulatedGmailWidget() {
                   type="text"
                   value={filterQuery}
                   onChange={(e) => setFilterQuery(e.target.value)}
+                  aria-label="Lọc theo địa chỉ email"
                   placeholder="Lọc theo địa chỉ @gmail.com..."
-                  className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-[#00F5D4]"
+                  className="w-full px-3 py-1.5 rounded-lg bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-accent"
                 />
                 {filterQuery && (
                   <button
                     type="button"
                     onClick={() => setFilterQuery("")}
-                    className="text-[11px] text-slate-400 hover:text-white cursor-pointer"
+                    className="text-sm text-ink-muted hover:text-ink transition-colors cursor-pointer"
                   >
                     Xóa
                   </button>
@@ -458,10 +477,10 @@ export function SimulatedGmailWidget() {
             {/* Main Split View */}
             <div className="flex-1 flex flex-col md:grid md:grid-cols-12 min-h-0">
               {/* Left Email List */}
-              <div className="shrink-0 md:col-span-5 border-b md:border-b-0 md:border-r border-slate-800 overflow-y-auto divide-y divide-slate-800/70 max-h-52 md:max-h-none">
+              <div className="shrink-0 md:col-span-5 border-b md:border-b-0 md:border-r border-line overflow-y-auto divide-y divide-line max-h-52 md:max-h-none bg-surface">
                 {filteredEmails.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-slate-400 space-y-2">
-                    <Sparkles className="w-6 h-6 text-slate-600 mx-auto" />
+                  <div className="p-8 text-center text-sm text-ink-muted space-y-2">
+                    <Inbox className="w-6 h-6 text-ink-muted mx-auto" aria-hidden="true" />
                     <p>Chưa có email nào khớp bộ lọc hiện tại.</p>
                   </div>
                 ) : (
@@ -473,31 +492,32 @@ export function SimulatedGmailWidget() {
                         key={mail.id}
                         type="button"
                         onClick={() => markAsRead(mail)}
-                        className={`w-full text-left p-3.5 transition flex flex-col gap-1 cursor-pointer ${
+                        aria-current={isSelected ? "true" : undefined}
+                        className={`w-full text-left p-3.5 transition-colors flex flex-col gap-1 cursor-pointer border-l-4 ${
                           isSelected
-                            ? "bg-slate-800/90 border-l-4 border-l-[#00F5D4]"
-                            : "hover:bg-slate-900/70"
+                            ? "bg-accent-soft border-l-accent"
+                            : "border-l-transparent hover:bg-subtle"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span
-                            className={`inline-flex items-center gap-1 text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
+                            className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full border ${
                               isAlert
-                                ? "bg-[#FF2A85]/20 text-[#FF2A85] border border-[#FF2A85]/40"
-                                : "bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/30"
+                                ? "bg-phenol-soft text-phenol-ink border-phenol/30"
+                                : "bg-subtle text-ink-secondary border-line"
                             }`}
                           >
                             {isAlert ? (
                               <>
-                                <ShieldAlert className="w-3 h-3" /> SECURITY ALERT
+                                <ShieldAlert className="w-3 h-3" aria-hidden="true" /> Cảnh báo bảo mật
                               </>
                             ) : (
                               <>
-                                <KeyRound className="w-3 h-3" /> {mail.category}
+                                <KeyRound className="w-3 h-3" aria-hidden="true" /> {categoryLabel(mail.category)}
                               </>
                             )}
                           </span>
-                          <span className="text-[10px] text-slate-400 font-mono">
+                          <span className="text-xs text-ink-muted tabular-nums">
                             {new Date(mail.createdAt).toLocaleTimeString("vi-VN", {
                               hour: "2-digit",
                               minute: "2-digit",
@@ -508,21 +528,21 @@ export function SimulatedGmailWidget() {
 
                         <div className="flex items-center gap-2 mt-0.5">
                           {!mail.isRead && (
-                            <span className="w-2 h-2 rounded-full bg-[#00F5D4] shrink-0" />
+                            <span className="w-2 h-2 rounded-full bg-accent shrink-0" aria-label="Chưa đọc" />
                           )}
                           <span
-                            className={`text-xs line-clamp-1 ${
-                              mail.isRead ? "text-slate-300 font-medium" : "text-white font-bold"
+                            className={`text-sm line-clamp-1 ${
+                              mail.isRead ? "text-ink-secondary font-normal" : "text-ink font-semibold"
                             }`}
                           >
                             {mail.subject}
                           </span>
                         </div>
 
-                        <div className="flex items-center justify-between text-[11px] text-slate-400">
+                        <div className="flex items-center justify-between gap-2 text-xs text-ink-muted">
                           <span className="truncate">Tới: {mail.toEmail}</span>
                           {mail.otpCodeDisplay && (
-                            <span className="font-mono font-extrabold text-[#00F5D4] bg-slate-950 px-2 py-0.5 rounded border border-[#00F5D4]/30">
+                            <span className="font-code font-semibold tabular-nums text-ink bg-subtle px-2 py-0.5 rounded border border-line shrink-0">
                               OTP: {mail.otpCodeDisplay}
                             </span>
                           )}
@@ -534,69 +554,72 @@ export function SimulatedGmailWidget() {
               </div>
 
               {/* Right Email Content Preview */}
-              <div className="flex-1 min-h-0 md:col-span-7 overflow-y-auto p-5 bg-slate-950/60 space-y-4">
+              <div className="flex-1 min-h-0 md:col-span-7 overflow-y-auto p-5 bg-canvas space-y-4">
                 {!selectedEmail ? (
-                  <div className="h-full flex items-center justify-center text-sm text-slate-500">
+                  <div className="h-full flex items-center justify-center text-sm text-ink-muted">
                     Chọn một email ở danh sách bên trái để xem nội dung chi tiết.
                   </div>
                 ) : (
                   <>
-                    <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-2">
-                      <h4 className="text-sm md:text-base font-bold text-white">
+                    <div className="p-4 rounded-2xl bg-surface border border-line space-y-2">
+                      <h4 className="text-base font-semibold text-ink">
                         {selectedEmail.subject}
                       </h4>
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-ink-secondary">
                         <div>
                           Người nhận:{" "}
-                          <strong className="text-[#00F5D4] font-mono">
+                          <strong className="font-medium text-ink">
                             {selectedEmail.toEmail}
                           </strong>
                         </div>
-                        <div className="font-mono text-[11px]">
+                        <div className="text-xs text-ink-muted tabular-nums">
                           {new Date(selectedEmail.createdAt).toLocaleString("vi-VN")}
                         </div>
                       </div>
 
-                      {/* Thanh công cụ nhanh cho Mã OTP 6 số */}
+                      {/* Thanh công cụ nhanh cho mã OTP 6 số */}
                       {selectedEmail.otpCodeDisplay && (
-                        <div className="mt-3 pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
-                          <div className="text-xs text-slate-300">
-                            Mã xác thực 6 số trích xuất nhanh:
+                        <div className="mt-3 pt-3 border-t border-line flex flex-wrap items-center justify-between gap-3">
+                          <div className="text-sm text-ink-secondary">
+                            Mã xác thực 6 số
                           </div>
                           <button
                             type="button"
                             onClick={() => handleCopyOtp(selectedEmail.otpCodeDisplay!)}
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#00F5D4] hover:brightness-110 text-slate-950 font-mono font-black text-sm shadow-lg shadow-[#00F5D4]/20 cursor-pointer"
+                            className="btn-primary"
                           >
                             {copiedOtp === selectedEmail.otpCodeDisplay ? (
                               <>
-                                <Check className="w-4 h-4" /> ĐÃ SAO CHÉP: {selectedEmail.otpCodeDisplay}
+                                <Check className="w-4 h-4" aria-hidden="true" /> Đã sao chép
+                                <span className="font-code tabular-nums">{selectedEmail.otpCodeDisplay}</span>
                               </>
                             ) : (
                               <>
-                                <Copy className="w-4 h-4" /> COPY OTP: {selectedEmail.otpCodeDisplay}
+                                <Copy className="w-4 h-4" aria-hidden="true" /> Sao chép
+                                <span className="font-code tabular-nums">{selectedEmail.otpCodeDisplay}</span>
                               </>
                             )}
                           </button>
                         </div>
                       )}
 
-                      {/* Thanh công cụ Khóa khẩn cấp cho Email Cảnh báo Thiết bị Lạ */}
+                      {/* Thanh công cụ khóa khẩn cấp cho email cảnh báo thiết bị lạ */}
                       {parsedEmergencyUrl && (
-                        <div className="mt-3 pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
-                          <div className="text-xs text-rose-300">
-                            Phát hiện đăng nhập trái phép? Kích hoạt khóa khẩn cấp ngay:
+                        <div className="mt-3 pt-3 border-t border-line flex flex-wrap items-center justify-between gap-3">
+                          <div className="text-sm text-phenol-ink">
+                            Không phải bạn đăng nhập? Khóa tài khoản ngay.
                           </div>
+                          {/* Hành động nguy hiểm: nền phenol đặc, chữ trắng */}
                           <button
                             type="button"
                             onClick={() => {
                               setIsOpen(false);
                               router.push(parsedEmergencyUrl);
                             }}
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#FF2A85] to-rose-600 hover:brightness-110 text-white font-bold text-xs shadow-lg shadow-rose-600/30 cursor-pointer"
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-phenol hover:bg-phenol-ink text-white font-semibold text-sm transition-colors cursor-pointer"
                           >
-                            <Lock className="w-3.5 h-3.5" />
-                            Khóa tài khoản &amp; Đổi mật khẩu khẩn cấp
+                            <Lock className="w-3.5 h-3.5" aria-hidden="true" />
+                            Khóa tài khoản và đổi mật khẩu
                           </button>
                         </div>
                       )}
@@ -604,7 +627,7 @@ export function SimulatedGmailWidget() {
 
                     {/* Nội dung HTML chuẩn của thư */}
                     <div
-                      className="rounded-2xl overflow-hidden border border-slate-800"
+                      className="rounded-2xl overflow-hidden border border-line bg-surface"
                       dangerouslySetInnerHTML={{ __html: selectedEmail.htmlContent }}
                     />
                   </>

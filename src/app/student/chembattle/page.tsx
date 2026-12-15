@@ -247,9 +247,9 @@ export default function ChemBattlePage() {
         botScoreRef.current = nextBotScore;
         setPlayerHp(nextHp);
         setBotScore(nextBotScore);
-        setBattleLogs((prev) => [`⚔️ ${config.name} giải đúng! Tấn công -${dmg} HP của bạn!`, ...prev.slice(0, 4)]);
+        setBattleLogs((prev) => [`${config.name} giải đúng, gây -${dmg} HP cho bạn.`, ...prev.slice(0, 4)]);
       } else {
-        setBattleLogs((prev) => [`🛡️ ${config.name} trả lời sai và bị phản phệ!`, ...prev.slice(0, 4)]);
+        setBattleLogs((prev) => [`${config.name} trả lời sai và bị phản phệ.`, ...prev.slice(0, 4)]);
       }
     }, delay);
 
@@ -289,8 +289,8 @@ export default function ChemBattlePage() {
       playBeep(nextStreak >= 3 ? "combo" : "correct");
       setBattleLogs((prev) => [
         nextStreak >= 3
-          ? `🔥 COMBO x${multiplier}! Bạn tung đòn chí mạng -${dmg} HP vào đối thủ!`
-          : `✨ Bạn trả lời ĐÚNG! Gây -${dmg} HP cho đối thủ!`,
+          ? `Combo x${multiplier}: Bạn tung đòn chí mạng -${dmg} HP vào đối thủ.`
+          : `Bạn trả lời đúng, gây -${dmg} HP cho đối thủ.`,
         ...prev.slice(0, 4),
       ]);
     } else {
@@ -302,7 +302,7 @@ export default function ChemBattlePage() {
       const nextPlayerHp = Math.max(0, playerHpRef.current - selfPenalty);
       playerHpRef.current = nextPlayerHp;
       setPlayerHp(nextPlayerHp);
-      setBattleLogs((prev) => [`❌ Bạn trả lời SAI! Bị phản ứng phụ mất -${selfPenalty} HP!`, ...prev.slice(0, 4)]);
+      setBattleLogs((prev) => [`Bạn trả lời sai, bị phản ứng phụ mất -${selfPenalty} HP.`, ...prev.slice(0, 4)]);
     }
 
     if (gameModeRef.current === "pvp" && pvp.roomCodeRef.current) {
@@ -320,7 +320,7 @@ export default function ChemBattlePage() {
         })
         .catch(() => {
           setBattleLogs((prev) => [
-            "⚠️ Chưa gửi được đòn lên máy chủ, đang chờ nhịp đồng bộ kế tiếp...",
+            "Chưa gửi được đòn lên máy chủ, đang chờ nhịp đồng bộ kế tiếp...",
             ...prev.slice(0, 4),
           ]);
         });
@@ -349,10 +349,10 @@ export default function ChemBattlePage() {
 
   const currentQ = matchDeck[currentQIndex % matchDeck.length];
   const activeOpponentName = gameMode === "pvp" ? pvp.opponent?.name || "Bạn học (PVP)" : BOT_CONFIGS[difficulty].name;
-  const activeOpponentAvatar = gameMode === "pvp" ? pvp.opponent?.avatar || "⚡" : BOT_CONFIGS[difficulty].avatar;
+  const activeOpponentAvatar = gameMode === "pvp" ? pvp.opponent?.avatar || "VS" : BOT_CONFIGS[difficulty].avatar;
 
   return (
-    <main className="min-h-screen bg-[#070B14] text-slate-100 p-4 sm:p-6 lg:p-8 pb-24 space-y-6">
+    <main className="min-h-screen bg-canvas text-ink p-4 sm:p-6 lg:p-8 pb-24 space-y-6">
       <BattleHeader
         gameState={gameState}
         gameMode={gameMode}

@@ -79,35 +79,35 @@ export function QuestionEditorForm({
   onSubmit,
 }: QuestionEditorFormProps) {
   return (
-    <section className="lg:col-span-7 min-w-0 lab-glass-card rounded-3xl p-6 border border-[#00F5D4]/30 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
-        <h2 className="text-base font-black text-white flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-[#00F5D4]" />
+    <section className="lg:col-span-7 min-w-0 surface-card p-6 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-line">
+        <h2 className="font-display text-lg font-bold text-ink flex items-center gap-2 tabular-nums">
+          <Sparkles className="w-4 h-4 text-accent shrink-0" />
           <span>
             {editingQuestionId
-              ? `Chỉnh Sửa Câu ${qOrderIndex}`
-              : "Thêm Câu Hỏi Mới Vào Đề Thi"}
+              ? `Chỉnh sửa câu ${qOrderIndex}`
+              : "Thêm câu hỏi mới vào đề thi"}
           </span>
         </h2>
         {editingQuestionId && (
           <button
             type="button"
             onClick={onCancelEdit}
-            className="text-xs text-slate-400 hover:text-white underline cursor-pointer"
+            className="text-sm font-medium text-accent hover:text-accent-hover hover:underline cursor-pointer transition-colors"
           >
-            Hủy sửa &amp; chuyển sang Thêm mới
+            Hủy sửa và chuyển sang thêm mới
           </button>
         )}
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-4 text-xs">
+      <form onSubmit={onSubmit} className="space-y-5 text-sm">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-          <div className="space-y-1">
-            <label className="font-bold text-slate-300 block">Loại câu hỏi</label>
+          <div className="space-y-1.5">
+            <label className="font-medium text-ink block">Loại câu hỏi</label>
             <select
               value={qType}
               onChange={(e) => onTypeChange(e.target.value as QuestionTypeUnion)}
-              className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
+              className="w-full h-10 px-3 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:border-accent focus:outline-none transition-colors"
             >
               <option value="MULTIPLE_CHOICE">Phần I: Trắc nghiệm A/B/C/D</option>
               <option value="TRUE_FALSE_GROUP">Phần II: Đúng/Sai a-d</option>
@@ -115,12 +115,12 @@ export function QuestionEditorForm({
             </select>
           </div>
 
-          <div className="space-y-1">
-            <label className="font-bold text-slate-300 block">Mức độ nhận thức</label>
+          <div className="space-y-1.5">
+            <label className="font-medium text-ink block">Mức độ nhận thức</label>
             <select
               value={qCognitiveLevel}
               onChange={(e) => onCognitiveLevelChange(e.target.value)}
-              className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
+              className="w-full h-10 px-3 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:border-accent focus:outline-none transition-colors"
             >
               <option value="NHAN_BIET">Nhận biết</option>
               <option value="THONG_HIEU">Thông hiểu</option>
@@ -129,32 +129,32 @@ export function QuestionEditorForm({
             </select>
           </div>
 
-          <div className="space-y-1">
-            <label className="font-bold text-slate-300 block">Thứ tự câu</label>
+          <div className="space-y-1.5">
+            <label className="font-medium text-ink block">Thứ tự câu</label>
             <input
               type="number"
               min={1}
               max={100}
               value={qOrderIndex}
               onChange={(e) => onOrderIndexChange(Number(e.target.value))}
-              className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-[#00F5D4] focus:outline-none"
+              className="w-full h-10 px-3 rounded-xl bg-surface border border-line-strong text-sm text-ink tabular-nums focus:border-accent focus:outline-none transition-colors"
             />
           </div>
         </div>
 
         {/* Quick KaTeX Insert Bar */}
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="font-bold text-slate-300">
-              Nội dung câu dẫn (Hỗ trợ KaTeX $\ce{"{...}"}$) *
+            <label className="font-medium text-ink">
+              Nội dung câu dẫn (hỗ trợ KaTeX <code className="text-xs text-accent-ink">$\ce{"{...}"}$</code>) <span className="text-phenol">*</span>
             </label>
-            <div className="flex flex-wrap gap-1">
+            <div className="flex flex-wrap gap-1.5">
               {CHEM_SNIPPETS.map((sn) => (
                 <button
                   key={sn.label}
                   type="button"
                   onClick={() => onAppendSnippet(sn.text)}
-                  className="px-2 py-0.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[10px] font-mono text-[#00F5D4] cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-subtle hover:bg-accent-soft border border-line hover:border-accent/40 text-xs font-code text-accent-ink cursor-pointer transition-colors"
                 >
                   + {sn.label}
                 </button>
@@ -167,21 +167,21 @@ export function QuestionEditorForm({
             value={qStem}
             onChange={(e) => onStemChange(e.target.value)}
             placeholder="VD: Cho phản ứng $\ce{CH3COOC2H5 + NaOH ->[t^\circ] CH3COONa + C2H5OH}$..."
-            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-[#00F5D4] focus:outline-none"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted font-code focus:border-accent focus:outline-none transition-colors"
           />
 
-          {/* LIVE PREVIEW */}
-          <div className="p-3 rounded-xl bg-slate-950/90 border border-slate-800 space-y-1">
-            <div className="text-[10px] font-bold text-[#00F5D4] flex items-center gap-1 uppercase">
-              <Eye className="w-3 h-3" />
-              <span>Live KaTeX Preview:</span>
+          {/* LIVE KATEX PREVIEW ON PAPER-LIKE SURFACE */}
+          <div className="p-4 rounded-2xl bg-canvas border border-line space-y-1.5">
+            <div className="text-xs font-semibold text-accent-ink flex items-center gap-1.5">
+              <Eye className="w-3.5 h-3.5 shrink-0" />
+              <span>Xem trước KaTeX trực tiếp</span>
             </div>
-            <div className="text-sm text-slate-100 overflow-x-auto max-w-full break-words">
+            <div className="text-base text-ink overflow-x-auto max-w-full break-words leading-relaxed">
               {qStem.trim() ? (
                 <ChemFormula content={qStem} />
               ) : (
-                <span className="text-slate-500 italic text-xs">
-                  Nhập công thức hóa học để xem trước trực tiếp...
+                <span className="text-ink-muted italic text-sm">
+                  Nhập nội dung hoặc công thức hóa học để xem trước trực tiếp...
                 </span>
               )}
             </div>
@@ -190,28 +190,30 @@ export function QuestionEditorForm({
 
         {/* MULTIPLE CHOICE FIELDS */}
         {qType === "MULTIPLE_CHOICE" && (
-          <div className="space-y-3 p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
-            <div className="font-bold text-white">4 Phương án lựa chọn &amp; Đáp án đúng</div>
+          <div className="space-y-3 p-4 rounded-2xl bg-subtle border border-line">
+            <div className="font-semibold text-ink">
+              4 phương án lựa chọn và đáp án đúng
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {(["A", "B", "C", "D"] as const).map((optKey) => (
-                <div key={optKey} className="space-y-1">
+                <div key={optKey} className="space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono font-bold text-[#00F5D4]">
+                    <span className="font-semibold text-accent-ink text-xs">
                       Phương án {optKey}
                     </span>
-                    <label className="inline-flex items-center gap-1 cursor-pointer text-[11px]">
+                    <label className="inline-flex items-center gap-1.5 cursor-pointer text-xs">
                       <input
                         type="radio"
                         name="correctOption"
                         checked={qCorrectOption === optKey}
                         onChange={() => onCorrectOptionChange(optKey)}
-                        className="accent-[#00F5D4]"
+                        className="accent-accent"
                       />
                       <span
                         className={
                           qCorrectOption === optKey
-                            ? "text-emerald-400 font-bold"
-                            : "text-slate-400"
+                            ? "text-success-ink font-semibold"
+                            : "text-ink-secondary"
                         }
                       >
                         Đáp án đúng
@@ -224,10 +226,10 @@ export function QuestionEditorForm({
                     value={qOptions[optKey]}
                     onChange={(e) => onOptionChange(optKey, e.target.value)}
                     placeholder={`Nội dung đáp án ${optKey}...`}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white focus:border-[#00F5D4] focus:outline-none"
+                    className="w-full px-3 py-2 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none transition-colors"
                   />
                   {qOptions[optKey].trim() && (
-                    <div className="px-2 py-1 rounded bg-slate-900/60 text-[11px] text-slate-300 overflow-x-auto max-w-full break-words">
+                    <div className="px-3 py-1.5 rounded-lg bg-surface border border-line text-sm text-ink overflow-x-auto max-w-full break-words">
                       <ChemFormula content={qOptions[optKey]} />
                     </div>
                   )}
@@ -239,42 +241,42 @@ export function QuestionEditorForm({
 
         {/* TRUE / FALSE GROUP FIELDS */}
         {qType === "TRUE_FALSE_GROUP" && (
-          <div className="space-y-3 p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
-            <div className="font-bold text-white">
-              4 Mệnh đề Đúng/Sai (a, b, c, d) &amp; Giải thích bẫy lý thuyết
+          <div className="space-y-3 p-4 rounded-2xl bg-subtle border border-line">
+            <div className="font-semibold text-ink">
+              4 mệnh đề Đúng/Sai (a, b, c, d) và giải thích bẫy lý thuyết
             </div>
             <div className="space-y-3">
               {qStatements.map((st, idx) => (
                 <div
                   key={st.key}
-                  className="p-3 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2"
+                  className="p-3.5 rounded-xl bg-surface border border-line space-y-2.5"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono font-bold text-purple-300">
+                    <span className="font-semibold text-accent-ink text-xs">
                       Mệnh đề {st.key})
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="inline-flex items-center gap-1 p-0.5 rounded-lg bg-subtle border border-line">
                       <button
                         type="button"
                         onClick={() => onStatementChange(idx, { isTrue: true })}
-                        className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
                           st.isTrue
-                            ? "bg-emerald-500 text-slate-950"
-                            : "bg-slate-800 text-slate-400"
+                            ? "bg-success text-white"
+                            : "text-ink-secondary hover:text-ink"
                         }`}
                       >
-                        ĐÚNG
+                        Đúng
                       </button>
                       <button
                         type="button"
                         onClick={() => onStatementChange(idx, { isTrue: false })}
-                        className={`px-2.5 py-1 rounded-lg text-[10px] font-bold cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
                           !st.isTrue
-                            ? "bg-rose-500 text-white"
-                            : "bg-slate-800 text-slate-400"
+                            ? "bg-phenol text-white"
+                            : "text-ink-secondary hover:text-ink"
                         }`}
                       >
-                        SAI
+                        Sai
                       </button>
                     </div>
                   </div>
@@ -284,10 +286,10 @@ export function QuestionEditorForm({
                     value={st.text}
                     onChange={(e) => onStatementChange(idx, { text: e.target.value })}
                     placeholder={`Nội dung phát biểu ${st.key})...`}
-                    className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none transition-colors"
                   />
                   {st.text.trim() && (
-                    <div className="px-2 py-1 rounded bg-slate-950/60 text-[11px] text-slate-200 overflow-x-auto max-w-full break-words">
+                    <div className="px-3 py-1.5 rounded-lg bg-canvas border border-line text-sm text-ink overflow-x-auto max-w-full break-words">
                       <ChemFormula content={st.text} />
                     </div>
                   )}
@@ -297,8 +299,8 @@ export function QuestionEditorForm({
                     onChange={(e) =>
                       onStatementChange(idx, { trapExplanation: e.target.value })
                     }
-                    placeholder="Giải thích bẫy lý thuyết / điều kiện phản ứng (tùy chọn)..."
-                    className="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-amber-200"
+                    placeholder="Giải thích bẫy lý thuyết hoặc điều kiện phản ứng (tùy chọn)..."
+                    className="w-full px-3 py-2 rounded-xl bg-warning-soft/50 border border-warning/30 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none transition-colors"
                   />
                 </div>
               ))}
@@ -308,10 +310,10 @@ export function QuestionEditorForm({
 
         {/* SHORT ANSWER FIELDS */}
         {qType === "SHORT_ANSWER" && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
-            <div className="space-y-1">
-              <label className="font-bold text-slate-300 block">
-                Đáp số chuẩn (Số thực) *
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-2xl bg-subtle border border-line">
+            <div className="space-y-1.5">
+              <label className="font-medium text-ink block">
+                Đáp số chuẩn (số thực) <span className="text-phenol">*</span>
               </label>
               <input
                 type="text"
@@ -319,27 +321,27 @@ export function QuestionEditorForm({
                 value={qShortValue}
                 onChange={(e) => onShortValueChange(e.target.value)}
                 placeholder="VD: 12.5 hoặc -12.5"
-                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono"
+                className="w-full px-3 py-2 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted tabular-nums focus:border-accent focus:outline-none transition-colors"
               />
             </div>
-            <div className="space-y-1">
-              <label className="font-bold text-slate-300 block">Dung sai (±)</label>
+            <div className="space-y-1.5">
+              <label className="font-medium text-ink block">Dung sai (±)</label>
               <input
                 type="text"
                 value={qShortTolerance}
                 onChange={(e) => onShortToleranceChange(e.target.value)}
                 placeholder="VD: 0.05 hoặc 0"
-                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white font-mono"
+                className="w-full px-3 py-2 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted tabular-nums focus:border-accent focus:outline-none transition-colors"
               />
             </div>
-            <div className="space-y-1">
-              <label className="font-bold text-slate-300 block">Đơn vị</label>
+            <div className="space-y-1.5">
+              <label className="font-medium text-ink block">Đơn vị</label>
               <input
                 type="text"
                 value={qShortUnit}
                 onChange={(e) => onShortUnitChange(e.target.value)}
                 placeholder="gam, mol, %, mL..."
-                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white"
+                className="w-full px-3 py-2 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none transition-colors"
               />
             </div>
           </div>
@@ -347,38 +349,38 @@ export function QuestionEditorForm({
 
         {/* EXPLANATION & PEDAGOGY */}
         <div className="space-y-2">
-          <label className="font-bold text-slate-300 block">
-            Lời giải chi tiết (Hỗ trợ KaTeX)
+          <label className="font-medium text-ink block">
+            Lời giải chi tiết (hỗ trợ KaTeX)
           </label>
           <textarea
             rows={2}
             value={qExplanation}
             onChange={(e) => onExplanationChange(e.target.value)}
             placeholder="Giải thích các bước tính toán, bảo toàn mol electron..."
-            className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none transition-colors"
           />
           {qExplanation.trim() && (
-            <div className="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-[11px] text-slate-300 overflow-x-auto max-w-full break-words">
+            <div className="p-3 rounded-xl bg-canvas border border-line text-sm text-ink overflow-x-auto max-w-full break-words leading-relaxed">
               <ChemFormula content={qExplanation} />
             </div>
           )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <label className="font-bold text-slate-300 block">
-              Phương pháp Bảo toàn
+          <div className="space-y-1.5">
+            <label className="font-medium text-ink block">
+              Phương pháp bảo toàn
             </label>
             <input
               type="text"
               value={qConservation}
               onChange={(e) => onConservationChange(e.target.value)}
-              placeholder="VD: Bảo toàn electron & Bảo toàn khối lượng"
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+              placeholder="VD: Bảo toàn electron và bảo toàn khối lượng"
+              className="w-full px-3 py-2 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none transition-colors"
             />
           </div>
-          <div className="space-y-1">
-            <label className="font-bold text-slate-300 block">
+          <div className="space-y-1.5">
+            <label className="font-medium text-ink block">
               Lỗi sai thường gặp
             </label>
             <input
@@ -386,7 +388,7 @@ export function QuestionEditorForm({
               value={qMisconception}
               onChange={(e) => onMisconceptionChange(e.target.value)}
               placeholder="VD: Quên nhân hiệu suất H% khi tính khối lượng"
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+              className="w-full px-3 py-2 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none transition-colors"
             />
           </div>
         </div>
@@ -395,15 +397,15 @@ export function QuestionEditorForm({
           <button
             type="submit"
             disabled={savingQuestion}
-            className="px-6 py-2.5 rounded-xl bg-[#00F5D4] hover:brightness-110 text-slate-950 font-black text-xs inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            className="btn-primary"
           >
             <Save className="w-4 h-4" />
             <span>
               {savingQuestion
                 ? "Đang lưu câu hỏi..."
                 : editingQuestionId
-                ? "Cập Nhật Câu Hỏi"
-                : "Thêm Câu Hỏi Vào Đề"}
+                ? "Cập nhật câu hỏi"
+                : "Thêm câu hỏi vào đề"}
             </span>
           </button>
         </div>

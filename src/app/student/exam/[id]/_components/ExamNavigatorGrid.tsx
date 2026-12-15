@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Send } from "lucide-react";
+import { Check, Minus, Send, X } from "lucide-react";
 import { type FullGradingResult } from "@/lib/exam-grading";
 import { type QuestionData } from "../_data/types";
 
@@ -39,25 +39,68 @@ export function ExamNavigatorGrid({
   onOpenConfirm,
 }: ExamNavigatorGridProps) {
   return (
-    <div className="lab-glass-card rounded-3xl p-5 border border-slate-800 space-y-4">
+    <div className="bg-surface rounded-2xl p-5 border border-line space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-          Bảng Câu Hỏi ({totalQuestions} Câu)
-        </h3>
-        <span className="text-xs font-mono text-[#00F5D4] font-bold whitespace-nowrap shrink-0">
+        <h2 className="font-display text-sm font-bold text-ink tabular-nums">
+          Bảng câu hỏi ({totalQuestions} câu)
+        </h2>
+        <span className="text-xs text-accent-ink font-semibold whitespace-nowrap shrink-0 tabular-nums">
           {answeredCount}/{totalQuestions} đã làm
         </span>
+      </div>
+
+      {/* Chú giải trạng thái bằng hình dạng + màu sắc */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-ink-secondary pb-2 border-b border-line">
+        {gradingResult && !answersHidden ? (
+          <>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-4 h-4 rounded bg-success-soft border border-success/40 text-success-ink inline-flex items-center justify-center">
+                <Check className="w-2.5 h-2.5" />
+              </span>
+              Đúng
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-4 h-4 rounded bg-warning-soft border border-warning/40 text-warning-ink inline-flex items-center justify-center">
+                <Minus className="w-2.5 h-2.5" />
+              </span>
+              Đúng một phần
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-4 h-4 rounded bg-phenol-soft border border-phenol/40 text-phenol-ink inline-flex items-center justify-center">
+                <X className="w-2.5 h-2.5" />
+              </span>
+              Chưa đúng
+            </span>
+          </>
+        ) : (
+          <>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-3.5 h-3.5 rounded bg-accent inline-block" />
+              Đang chọn
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-3.5 h-3.5 rounded bg-accent-soft border border-accent/40 text-accent-ink inline-flex items-center justify-center">
+                <Check className="w-2.5 h-2.5" />
+              </span>
+              Đã trả lời
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <span className="w-3.5 h-3.5 rounded bg-subtle border border-line-strong inline-block" />
+              Chưa làm
+            </span>
+          </>
+        )}
       </div>
 
       {/* PHẦN I */}
       {part1Questions.length > 0 && (
         <div className="space-y-2">
-          <div className="text-[11px] font-mono text-[#00F5D4] font-bold flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-semibold text-ink flex flex-wrap items-center justify-between gap-2 tabular-nums">
             <span>
-              PHẦN I (CÂU {part1Questions[0].orderIndex} -{" "}
-              {part1Questions[part1Questions.length - 1].orderIndex}):
+              Phần I (Câu {part1Questions[0].orderIndex} –{" "}
+              {part1Questions[part1Questions.length - 1].orderIndex})
             </span>
-            <span className="text-slate-500 font-normal whitespace-nowrap">0.25đ/câu</span>
+            <span className="text-ink-muted font-normal whitespace-nowrap">0,25đ/câu</span>
           </div>
           <div className="grid grid-cols-6 gap-1.5">
             {part1Questions.map((q) => {
@@ -66,15 +109,22 @@ export function ExamNavigatorGrid({
               const isAnswered = Boolean(part1Answers[String(qNum)]);
               const qResult = gradingResult?.questionResults[qNum];
 
-              let btnColor = "bg-slate-900 text-slate-400 border-slate-800";
+              let btnStyle = "bg-subtle text-ink-secondary border-line hover:border-line-strong";
+              let statusBadge: React.ReactNode = null;
+
               if (gradingResult && !answersHidden) {
-                btnColor = qResult?.isCorrect
-                  ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/50 font-bold"
-                  : "bg-rose-500/20 text-rose-300 border-rose-500/50";
+                if (qResult?.isCorrect) {
+                  btnStyle = "bg-success-soft text-success-ink border-success/40 font-semibold";
+                  statusBadge = <Check className="w-2.5 h-2.5 shrink-0" />;
+                } else {
+                  btnStyle = "bg-phenol-soft text-phenol-ink border-phenol/40 font-semibold";
+                  statusBadge = <X className="w-2.5 h-2.5 shrink-0" />;
+                }
               } else if (isCurrent) {
-                btnColor = "bg-[#00F5D4] text-slate-950 border-[#00F5D4] font-black shadow-md";
+                btnStyle = "bg-accent text-white border-accent font-bold";
               } else if (isAnswered) {
-                btnColor = "bg-slate-800 text-[#00F5D4] border-cyan-500/40 font-bold";
+                btnStyle = "bg-accent-soft text-accent-ink border-accent/40 font-semibold";
+                statusBadge = <Check className="w-2.5 h-2.5 shrink-0" />;
               }
 
               return (
@@ -82,9 +132,13 @@ export function ExamNavigatorGrid({
                   key={q.id}
                   type="button"
                   onClick={() => onSelectQuestion(qNum)}
-                  className={`h-9 rounded-xl border text-xs font-mono transition cursor-pointer flex items-center justify-center ${btnColor}`}
+                  aria-current={isCurrent ? "step" : undefined}
+                  className={`h-9 rounded-xl border text-xs tabular-nums transition-colors cursor-pointer flex items-center justify-center gap-0.5 ${btnStyle} ${
+                    isCurrent && gradingResult ? "ring-2 ring-accent ring-offset-1" : ""
+                  }`}
                 >
-                  {qNum}
+                  <span>{qNum}</span>
+                  {statusBadge}
                 </button>
               );
             })}
@@ -94,13 +148,13 @@ export function ExamNavigatorGrid({
 
       {/* PHẦN II */}
       {part2Questions.length > 0 && (
-        <div className="space-y-2 pt-2 border-t border-slate-800">
-          <div className="text-[11px] font-mono text-[#FF2A85] font-bold flex flex-wrap items-center justify-between gap-2">
+        <div className="space-y-2 pt-3 border-t border-line">
+          <div className="text-xs font-semibold text-ink flex flex-wrap items-center justify-between gap-2 tabular-nums">
             <span>
-              PHẦN II: ĐÚNG / SAI ({part2Questions[0].orderIndex} -{" "}
-              {part2Questions[part2Questions.length - 1].orderIndex}):
+              Phần II: Đúng/Sai ({part2Questions[0].orderIndex} –{" "}
+              {part2Questions[part2Questions.length - 1].orderIndex})
             </span>
-            <span className="text-slate-500 font-normal whitespace-nowrap">Lũy tiến 1.0đ</span>
+            <span className="text-ink-muted font-normal whitespace-nowrap">Lũy tiến 1,0đ</span>
           </div>
           <div className="grid grid-cols-4 gap-1.5">
             {part2Questions.map((q) => {
@@ -111,19 +165,26 @@ export function ExamNavigatorGrid({
               const isFullyAnswered = subsCount >= requiredSubs && requiredSubs > 0;
               const qResult = gradingResult?.questionResults[qNum];
 
-              let btnColor = "bg-slate-900 text-slate-400 border-slate-800";
+              let btnStyle = "bg-subtle text-ink-secondary border-line hover:border-line-strong";
+              let statusBadge: React.ReactNode = null;
+
               if (gradingResult && !answersHidden) {
-                btnColor = qResult?.isCorrect
-                  ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/50 font-bold"
-                  : (qResult?.score || 0) > 0
-                  ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
-                  : "bg-rose-500/20 text-rose-300 border-rose-500/50";
+                if (qResult?.isCorrect) {
+                  btnStyle = "bg-success-soft text-success-ink border-success/40 font-semibold";
+                  statusBadge = <Check className="w-2.5 h-2.5 shrink-0" />;
+                } else if ((qResult?.score || 0) > 0) {
+                  btnStyle = "bg-warning-soft text-warning-ink border-warning/40 font-semibold";
+                  statusBadge = <Minus className="w-2.5 h-2.5 shrink-0" />;
+                } else {
+                  btnStyle = "bg-phenol-soft text-phenol-ink border-phenol/40 font-semibold";
+                  statusBadge = <X className="w-2.5 h-2.5 shrink-0" />;
+                }
               } else if (isCurrent) {
-                btnColor = "bg-[#FF2A85] text-white border-[#FF2A85] font-black shadow-md";
+                btnStyle = "bg-accent text-white border-accent font-bold";
               } else if (isFullyAnswered) {
-                btnColor = "bg-slate-800 text-[#FF2A85] border-[#FF2A85]/40 font-bold";
+                btnStyle = "bg-accent-soft text-accent-ink border-accent/40 font-semibold";
               } else if (subsCount > 0) {
-                btnColor = "bg-slate-900 text-slate-300 border-amber-500/40";
+                btnStyle = "bg-warning-soft text-warning-ink border-warning/40 font-medium";
               }
 
               return (
@@ -131,11 +192,17 @@ export function ExamNavigatorGrid({
                   key={q.id}
                   type="button"
                   onClick={() => onSelectQuestion(qNum)}
-                  className={`h-9 rounded-xl border text-xs font-mono transition cursor-pointer flex flex-col items-center justify-center ${btnColor}`}
+                  aria-current={isCurrent ? "step" : undefined}
+                  className={`h-10 rounded-xl border text-xs tabular-nums transition-colors cursor-pointer flex flex-col items-center justify-center ${btnStyle} ${
+                    isCurrent && gradingResult ? "ring-2 ring-accent ring-offset-1" : ""
+                  }`}
                 >
-                  <span>{qNum}</span>
+                  <span className="inline-flex items-center gap-0.5 leading-none">
+                    {qNum}
+                    {statusBadge}
+                  </span>
                   {!gradingResult && (
-                    <span className="text-[9px] opacity-70">
+                    <span className="text-[10px] opacity-80 leading-none mt-0.5">
                       {subsCount}/{requiredSubs}
                     </span>
                   )}
@@ -148,13 +215,13 @@ export function ExamNavigatorGrid({
 
       {/* PHẦN III */}
       {part3Questions.length > 0 && (
-        <div className="space-y-2 pt-2 border-t border-slate-800">
-          <div className="text-[11px] font-mono text-[#F59E0B] font-bold flex flex-wrap items-center justify-between gap-2">
+        <div className="space-y-2 pt-3 border-t border-line">
+          <div className="text-xs font-semibold text-ink flex flex-wrap items-center justify-between gap-2 tabular-nums">
             <span>
-              PHẦN III: ĐIỀN SỐ ({part3Questions[0].orderIndex} -{" "}
-              {part3Questions[part3Questions.length - 1].orderIndex}):
+              Phần III: Điền số ({part3Questions[0].orderIndex} –{" "}
+              {part3Questions[part3Questions.length - 1].orderIndex})
             </span>
-            <span className="text-slate-500 font-normal whitespace-nowrap">0.25đ/câu</span>
+            <span className="text-ink-muted font-normal whitespace-nowrap">0,25đ/câu</span>
           </div>
           <div className="grid grid-cols-6 gap-1.5">
             {part3Questions.map((q) => {
@@ -163,15 +230,22 @@ export function ExamNavigatorGrid({
               const isAnswered = (part3Answers[String(qNum)] || "").trim().length > 0;
               const qResult = gradingResult?.questionResults[qNum];
 
-              let btnColor = "bg-slate-900 text-slate-400 border-slate-800";
+              let btnStyle = "bg-subtle text-ink-secondary border-line hover:border-line-strong";
+              let statusBadge: React.ReactNode = null;
+
               if (gradingResult && !answersHidden) {
-                btnColor = qResult?.isCorrect
-                  ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/50 font-bold"
-                  : "bg-rose-500/20 text-rose-300 border-rose-500/50";
+                if (qResult?.isCorrect) {
+                  btnStyle = "bg-success-soft text-success-ink border-success/40 font-semibold";
+                  statusBadge = <Check className="w-2.5 h-2.5 shrink-0" />;
+                } else {
+                  btnStyle = "bg-phenol-soft text-phenol-ink border-phenol/40 font-semibold";
+                  statusBadge = <X className="w-2.5 h-2.5 shrink-0" />;
+                }
               } else if (isCurrent) {
-                btnColor = "bg-[#F59E0B] text-slate-950 border-[#F59E0B] font-black shadow-md";
+                btnStyle = "bg-accent text-white border-accent font-bold";
               } else if (isAnswered) {
-                btnColor = "bg-slate-800 text-[#F59E0B] border-amber-500/40 font-bold";
+                btnStyle = "bg-accent-soft text-accent-ink border-accent/40 font-semibold";
+                statusBadge = <Check className="w-2.5 h-2.5 shrink-0" />;
               }
 
               return (
@@ -179,9 +253,13 @@ export function ExamNavigatorGrid({
                   key={q.id}
                   type="button"
                   onClick={() => onSelectQuestion(qNum)}
-                  className={`h-9 rounded-xl border text-xs font-mono transition cursor-pointer flex items-center justify-center ${btnColor}`}
+                  aria-current={isCurrent ? "step" : undefined}
+                  className={`h-9 rounded-xl border text-xs tabular-nums transition-colors cursor-pointer flex items-center justify-center gap-0.5 ${btnStyle} ${
+                    isCurrent && gradingResult ? "ring-2 ring-accent ring-offset-1" : ""
+                  }`}
                 >
-                  {qNum}
+                  <span>{qNum}</span>
+                  {statusBadge}
                 </button>
               );
             })}
@@ -194,10 +272,10 @@ export function ExamNavigatorGrid({
           type="button"
           onClick={onOpenConfirm}
           disabled={submitting}
-          className="w-full mt-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 cursor-pointer disabled:opacity-50"
+          className="btn-primary w-full mt-2 text-sm"
         >
-          <Send className="w-4 h-4" />
-          <span>Nộp Bài &amp; Xem Chấm Điểm AI</span>
+          <Send className="w-4 h-4 shrink-0" />
+          <span>Nộp bài &amp; chấm điểm</span>
         </button>
       )}
     </div>

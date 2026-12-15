@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Swords, Bot, Volume2, VolumeX, Users } from "lucide-react";
+import { AlertTriangle, Swords, Bot, Volume2, VolumeX, Users, X } from "lucide-react";
 import type { GameMode } from "../_data/battle-questions";
 
 interface BattleHeaderProps {
@@ -25,39 +25,39 @@ export function BattleHeader({
 }: BattleHeaderProps) {
   return (
     <>
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-rose-950/70 via-slate-900 to-amber-950/60 border border-rose-500/30 p-6 sm:p-8 shadow-2xl">
+      <div className="surface-card rounded-3xl p-6 sm:p-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/15 border border-rose-500/40 text-rose-400 text-xs font-semibold uppercase tracking-wider">
-              <Swords className="w-4 h-4 animate-bounce" />
-              Đấu Trường Hóa Học Đối Kháng THPT
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-white">
-              ChemBattle{" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-rose-400 to-amber-400">
-                1v1 Live Arena
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">
+                ChemBattle 1v1
+              </h1>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sodium-soft border border-sodium/25 text-sodium-ink text-xs font-semibold">
+                <Swords className="w-3.5 h-3.5 shrink-0" />
+                <span>Đấu trường hóa học THPT</span>
               </span>
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-300">
-              Thi đấu giải nhanh Hóa học 60 giây. Đấu với AI thông minh hoặc Tạo phòng thách đấu trực tiếp cùng bạn bè!
+            </div>
+            <p className="text-sm text-ink-secondary">
+              Thi đấu giải nhanh Hóa học trong 60 giây. Luyện tập với AI hoặc tạo phòng thách đấu trực tiếp cùng bạn học.
             </p>
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto">
+          <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
             <button
+              type="button"
               onClick={onToggleSound}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800/80 border border-slate-700 hover:bg-slate-700 text-xs text-slate-300 transition cursor-pointer"
+              className="btn-secondary text-xs py-2 px-3.5 min-h-10"
               title="Bật/Tắt hiệu ứng âm thanh thi đấu"
             >
               {soundEnabled ? (
                 <>
-                  <Volume2 className="w-4 h-4 text-teal-400" />
-                  <span className="text-teal-400 font-semibold">Âm thanh: Bật</span>
+                  <Volume2 className="w-4 h-4 text-copper shrink-0" />
+                  <span>Âm thanh: Bật</span>
                 </>
               ) : (
                 <>
-                  <VolumeX className="w-4 h-4 text-slate-500" />
-                  <span className="text-slate-400">Âm thanh: Tắt</span>
+                  <VolumeX className="w-4 h-4 text-ink-muted shrink-0" />
+                  <span className="text-ink-muted">Âm thanh: Tắt</span>
                 </>
               )}
             </button>
@@ -65,40 +65,59 @@ export function BattleHeader({
         </div>
 
         {gameState === "lobby" && (
-          <div className="flex flex-wrap gap-2 pt-5 border-t border-slate-800/80 mt-5">
+          <div
+            role="tablist"
+            aria-label="Chế độ thi đấu ChemBattle"
+            className="flex flex-wrap gap-2 pt-5 border-t border-line mt-5"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={gameMode === "bot"}
               onClick={() => onSelectGameMode("bot")}
-              className={`px-4 py-2 rounded-xl font-bold text-xs transition flex items-center gap-2 cursor-pointer ${
+              className={`px-4 py-2 rounded-xl font-semibold text-xs sm:text-sm transition-colors flex items-center gap-2 cursor-pointer border ${
                 gameMode === "bot"
-                  ? "bg-rose-500 text-white shadow-lg shadow-rose-500/30 font-black"
-                  : "bg-slate-800/60 text-slate-400 hover:text-white"
+                  ? "bg-accent text-white border-accent"
+                  : "bg-subtle text-ink-secondary hover:text-ink border-line"
               }`}
             >
-              <Bot className="w-4 h-4" />
-              <span>Đấu Với AI (Luyện Tập)</span>
+              <Bot className="w-4 h-4 shrink-0" />
+              <span>Đấu với AI (Luyện tập)</span>
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={gameMode === "pvp"}
               onClick={() => onSelectGameMode("pvp")}
-              className={`px-4 py-2 rounded-xl font-bold text-xs transition flex items-center gap-2 cursor-pointer ${
+              className={`px-4 py-2 rounded-xl font-semibold text-xs sm:text-sm transition-colors flex items-center gap-2 cursor-pointer border ${
                 gameMode === "pvp"
-                  ? "bg-amber-500 text-slate-950 shadow-lg shadow-amber-500/30 font-black"
-                  : "bg-slate-800/60 text-slate-400 hover:text-white"
+                  ? "bg-accent text-white border-accent"
+                  : "bg-subtle text-ink-secondary hover:text-ink border-line"
               }`}
             >
-              <Users className="w-4 h-4" />
-              <span>Tạo Phòng Đấu 1v1 Với Bạn Học (PVP)</span>
+              <Users className="w-4 h-4 shrink-0" />
+              <span>Tạo phòng đấu 1v1 với bạn học (PVP)</span>
             </button>
           </div>
         )}
       </div>
 
       {roomError && (
-        <div className="max-w-2xl mx-auto p-3.5 rounded-2xl bg-rose-500/20 border border-rose-500 text-rose-300 text-xs font-semibold flex items-center justify-between">
-          <span>⚠️ {roomError}</span>
-          <button onClick={onDismissError} className="text-rose-400 font-bold ml-2">
-            ✕
+        <div
+          role="alert"
+          className="max-w-2xl mx-auto p-3.5 rounded-2xl bg-phenol-soft border border-phenol/30 text-phenol-ink text-sm font-medium flex items-center justify-between gap-3"
+        >
+          <span className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{roomError}</span>
+          </span>
+          <button
+            type="button"
+            onClick={onDismissError}
+            aria-label="Đóng thông báo lỗi"
+            className="p-1 rounded-lg hover:bg-phenol/15 text-phenol-ink cursor-pointer transition-colors"
+          >
+            <X className="w-4 h-4 shrink-0" />
           </button>
         </div>
       )}

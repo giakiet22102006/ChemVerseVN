@@ -1,12 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import { Sparkles, Award } from "lucide-react";
+import { Award, CheckCircle2, AlertTriangle, TrendingUp } from "lucide-react";
 
 export interface ChemicalCompetencies {
-  iupacTheory: number;       // Lý thuyết Danh pháp IUPAC (0 - 100)
-  conservationCalc: number;  // Bài tập Tính toán Bảo toàn (0 - 100)
-  labPractical: number;      // Tư duy Thí nghiệm Thực hành (0 - 100)
+  iupacTheory: number; // Lý thuyết Danh pháp IUPAC (0 - 100)
+  conservationCalc: number; // Bài tập Tính toán Bảo toàn (0 - 100)
+  labPractical: number; // Tư duy Thí nghiệm Thực hành (0 - 100)
   trueFalseHandling: number; // Xử lý câu Đúng/Sai (0 - 100)
 }
 
@@ -18,30 +18,38 @@ interface ChemicalRadarChartProps {
 const AXIS_CONFIG = [
   {
     key: "iupacTheory" as const,
-    label: "Lý Thuyết Danh Pháp IUPAC",
+    label: "Lý thuyết danh pháp IUPAC",
+    shortLabel: "IUPAC",
     sub: "Tên gọi thay thế, nhóm chức, phân loại chất",
-    color: "#00F5D4",
+    color: "#2563EB",
+    inkColor: "#1D4ED8",
     angle: -90, // Top
   },
   {
     key: "conservationCalc" as const,
-    label: "Bài Tập Tính Toán Bảo Toàn",
+    label: "Bài tập tính toán bảo toàn",
+    shortLabel: "Bảo toàn",
     sub: "Bảo toàn e, mol nguyên tố, khối lượng, Faraday",
-    color: "#F59E0B",
+    color: "#D97706",
+    inkColor: "#B45309",
     angle: 0, // Right
   },
   {
     key: "labPractical" as const,
-    label: "Tư Duy Thí Nghiệm Thực Hành",
+    label: "Tư duy thí nghiệm thực hành",
+    shortLabel: "Thí nghiệm",
     sub: "Hiện tượng màu sắc, kết tủa tan, khí bay ra",
-    color: "#10B981",
+    color: "#0D9488",
+    inkColor: "#0F766E",
     angle: 90, // Bottom
   },
   {
     key: "trueFalseHandling" as const,
-    label: "Xử Lý Câu Đúng/Sai (Chống Bẫy)",
+    label: "Xử lý câu Đúng/Sai",
+    shortLabel: "Đúng/Sai",
     sub: "Phát hiện từ khóa gài bẫy, nguyên lý Le Chatelier",
-    color: "#FF2A85",
+    color: "#E11D48",
+    inkColor: "#BE123C",
     angle: 180, // Left
   },
 ];
@@ -57,12 +65,10 @@ export function ChemicalRadarChart({
 }: ChemicalRadarChartProps) {
   const [activeAxis, setActiveAxis] = useState<string | null>(null);
 
-  // SVG dimensions
   const size = 320;
   const center = size / 2;
-  const radius = 110;
+  const radius = 104;
 
-  // Compute point coordinates from angle and value (0-100)
   const getCoordinates = (value: number, angleDegrees: number) => {
     const angleRad = (angleDegrees * Math.PI) / 180;
     const r = (value / 100) * radius;
@@ -71,14 +77,12 @@ export function ChemicalRadarChart({
     return { x, y };
   };
 
-  // Points for polygon
   const polygonPoints = AXIS_CONFIG.map((axis) => {
     const val = competencies[axis.key] || 0;
     const { x, y } = getCoordinates(val, axis.angle);
     return `${x},${y}`;
   }).join(" ");
 
-  // Grid levels (25%, 50%, 75%, 100%)
   const gridLevels = [0.25, 0.5, 0.75, 1.0];
 
   const avgScore = Math.round(
@@ -90,47 +94,68 @@ export function ChemicalRadarChart({
   );
 
   const getRankBadge = (score: number) => {
-    if (score >= 85) return { title: "Xuất Sắc (Rank S)", color: "#00F5D4", bg: "bg-[#00F5D4]/15" };
-    if (score >= 70) return { title: "Thành Thạo (Rank A)", color: "#10B981", bg: "bg-emerald-500/15" };
-    if (score >= 50) return { title: "Khá (Rank B)", color: "#F59E0B", bg: "bg-amber-500/15" };
-    return { title: "Cần Rèn Luyện (Rank C)", color: "#FF2A85", bg: "bg-rose-500/15" };
+    if (score >= 85) {
+      return {
+        title: "Xuất sắc (Hạng S)",
+        badgeClass: "bg-accent-soft text-accent-ink border-accent/25",
+        Icon: Award,
+      };
+    }
+    if (score >= 70) {
+      return {
+        title: "Thành thạo (Hạng A)",
+        badgeClass: "bg-success-soft text-success-ink border-success/25",
+        Icon: CheckCircle2,
+      };
+    }
+    if (score >= 50) {
+      return {
+        title: "Khá (Hạng B)",
+        badgeClass: "bg-warning-soft text-warning-ink border-warning/25",
+        Icon: TrendingUp,
+      };
+    }
+    return {
+      title: "Cần rèn luyện (Hạng C)",
+      badgeClass: "bg-phenol-soft text-phenol-ink border-phenol/25",
+      Icon: AlertTriangle,
+    };
   };
 
   const rank = getRankBadge(avgScore);
+  const RankIcon = rank.Icon;
 
   return (
-    <div className={`lab-glass-card rounded-3xl p-6 border border-slate-800 space-y-6 ${className}`}>
-      {/* Title & Overall Rating */}
+    <div className={`bg-surface rounded-3xl p-6 border border-line space-y-6 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#00F5D4] animate-pulse shrink-0" />
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Award className="w-4 h-4 text-[#00F5D4] shrink-0" />
-              Biểu Đồ Radar: 4 Năng Lực Hóa Học THPT
-            </h3>
-          </div>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Đánh giá năng lực tư duy hóa học đa chiều theo chuẩn GDPT 2018
+          <h3 className="font-display text-lg font-bold text-ink flex items-center gap-2">
+            <Award className="w-5 h-5 text-accent shrink-0" />
+            Biểu đồ radar: 4 năng lực hóa học THPT
+          </h3>
+          <p className="text-sm text-ink-secondary mt-0.5">
+            Đánh giá năng lực tư duy hóa học đa chiều theo chuẩn GDPT 2018.
           </p>
         </div>
 
-        <div className={`px-3 py-1.5 rounded-xl border border-slate-700 ${rank.bg} flex items-center gap-2 shrink-0 whitespace-nowrap`}>
-          <Sparkles className="w-4 h-4 shrink-0" style={{ color: rank.color }} />
-          <span className="text-xs font-mono font-bold" style={{ color: rank.color }}>
+        <div
+          className={`px-3 py-1.5 rounded-xl border flex items-center gap-2 shrink-0 whitespace-nowrap ${rank.badgeClass}`}
+        >
+          <RankIcon className="w-4 h-4 shrink-0" />
+          <span className="text-xs font-semibold tabular-nums">
             {rank.title} • {avgScore}/100
           </span>
         </div>
       </div>
 
-      {/* Radar SVG and Details */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-        {/* SVG Container */}
         <div className="lg:col-span-6 flex justify-center">
           <div className="relative w-full max-w-[320px] flex justify-center">
             <svg
               viewBox="0 0 320 320"
-              className="w-full max-w-[320px] h-auto aspect-square overflow-visible select-none drop-shadow-2xl"
+              role="img"
+              aria-label={`Biểu đồ 4 năng lực hóa học, trung bình ${avgScore} trên 100`}
+              className="w-full max-w-[320px] h-auto aspect-square overflow-visible select-none"
             >
               {/* Concentric Grid Polygons */}
               {gridLevels.map((lvl) => {
@@ -143,11 +168,10 @@ export function ChemicalRadarChart({
                   <polygon
                     key={lvl}
                     points={pts}
-                    fill="none"
-                    stroke="#334155"
-                    strokeWidth={lvl === 1.0 ? "1.5" : "0.75"}
+                    fill={lvl === 1.0 ? "#F8FAFC" : "none"}
+                    stroke={lvl === 1.0 ? "#CBD5E1" : "#E2E8F0"}
+                    strokeWidth={lvl === 1.0 ? "1.5" : "1"}
                     strokeDasharray={lvl === 1.0 ? "none" : "3,3"}
-                    opacity={0.6}
                   />
                 );
               })}
@@ -162,30 +186,44 @@ export function ChemicalRadarChart({
                     y1={center}
                     x2={x}
                     y2={y}
-                    stroke="#475569"
+                    stroke="#CBD5E1"
                     strokeWidth="1"
                     strokeDasharray="2,2"
                   />
                 );
               })}
 
+              {/* Axis Labels */}
+              {AXIS_CONFIG.map((axis) => {
+                const { x, y } = getCoordinates(124, axis.angle);
+                const textAnchor =
+                  axis.angle === 0 ? "start" : axis.angle === 180 ? "end" : "middle";
+                const dy = axis.angle === -90 ? "0" : axis.angle === 90 ? "0.75em" : "0.35em";
+
+                return (
+                  <text
+                    key={`${axis.key}-label`}
+                    x={x}
+                    y={y}
+                    textAnchor={textAnchor}
+                    dy={dy}
+                    fill={activeAxis === axis.key ? "#0F172A" : "#475569"}
+                    fontSize="12"
+                    fontWeight={activeAxis === axis.key ? "700" : "600"}
+                  >
+                    {axis.shortLabel}
+                  </text>
+                );
+              })}
+
               {/* Active Student Score Area */}
               <polygon
                 points={polygonPoints}
-                fill="url(#radarGradient)"
-                stroke="#00F5D4"
+                fill="#2563EB"
+                fillOpacity="0.14"
+                stroke="#2563EB"
                 strokeWidth="2.5"
-                className="transition-all duration-700 ease-out"
               />
-
-              {/* Gradient definition */}
-              <defs>
-                <linearGradient id="radarGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#00F5D4" stopOpacity="0.45" />
-                  <stop offset="50%" stopColor="#8B5CF6" stopOpacity="0.35" />
-                  <stop offset="100%" stopColor="#FF2A85" stopOpacity="0.30" />
-                </linearGradient>
-              </defs>
 
               {/* Vertex Dots */}
               {AXIS_CONFIG.map((axis) => {
@@ -196,25 +234,24 @@ export function ChemicalRadarChart({
                 return (
                   <g
                     key={axis.key}
-                    className="cursor-pointer transition-transform"
+                    className="cursor-pointer"
                     onMouseEnter={() => setActiveAxis(axis.key)}
                     onMouseLeave={() => setActiveAxis(null)}
                   >
                     <circle
                       cx={x}
                       cy={y}
-                      r={isHovered ? 8 : 5}
+                      r={isHovered ? 12 : 8}
                       fill={axis.color}
-                      stroke="#0A0F1D"
-                      strokeWidth="2"
-                      className="transition-all duration-300"
+                      opacity={isHovered ? 0.2 : 0.1}
                     />
                     <circle
                       cx={x}
                       cy={y}
-                      r={isHovered ? 14 : 9}
+                      r={isHovered ? 7 : 5}
                       fill={axis.color}
-                      opacity={isHovered ? 0.35 : 0.15}
+                      stroke="#FFFFFF"
+                      strokeWidth="2"
                     />
                   </g>
                 );
@@ -223,8 +260,7 @@ export function ChemicalRadarChart({
           </div>
         </div>
 
-        {/* Competencies Progress Bars & Detail Cards */}
-        <div className="lg:col-span-6 space-y-3.5">
+        <div className="lg:col-span-6 space-y-3">
           {AXIS_CONFIG.map((axis) => {
             const val = competencies[axis.key] || 0;
             const isHovered = activeAxis === axis.key;
@@ -234,34 +270,35 @@ export function ChemicalRadarChart({
                 key={axis.key}
                 onMouseEnter={() => setActiveAxis(axis.key)}
                 onMouseLeave={() => setActiveAxis(null)}
-                className={`p-3.5 rounded-2xl border transition-all cursor-pointer ${
+                className={`p-3.5 rounded-2xl border transition-colors cursor-pointer ${
                   isHovered
-                    ? "bg-slate-900 border-cyan-500/50 shadow-lg shadow-cyan-500/10"
-                    : "bg-slate-950/60 border-slate-800/80 hover:bg-slate-900/60"
+                    ? "bg-accent-soft/50 border-accent/40"
+                    : "bg-subtle border-line hover:border-line-strong"
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
-                  <span className="font-bold text-slate-200 flex items-center gap-1.5 min-w-0">
+                <div className="flex items-center justify-between gap-2 text-sm mb-1">
+                  <span className="font-semibold text-ink flex items-center gap-2 min-w-0">
                     <span
-                      className="w-2 h-2 rounded-full shrink-0"
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
                       style={{ backgroundColor: axis.color }}
                     />
                     <span className="truncate">{axis.label}</span>
                   </span>
-                  <span className="font-mono font-bold shrink-0 whitespace-nowrap" style={{ color: axis.color }}>
+                  <span
+                    className="font-semibold tabular-nums shrink-0 whitespace-nowrap"
+                    style={{ color: axis.inkColor }}
+                  >
                     {val}%
                   </span>
                 </div>
-                <div className="text-[11px] text-slate-400 mb-2">{axis.sub}</div>
+                <div className="text-xs text-ink-muted mb-2">{axis.sub}</div>
 
-                {/* Progress Track */}
-                <div className="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-800">
+                <div className="w-full h-2 rounded-full bg-surface overflow-hidden border border-line">
                   <div
-                    className="h-full rounded-full transition-all duration-700 ease-out"
+                    className="h-full rounded-full transition-[width] duration-300"
                     style={{
                       width: `${val}%`,
                       backgroundColor: axis.color,
-                      boxShadow: `0 0 8px ${axis.color}80`,
                     }}
                   />
                 </div>

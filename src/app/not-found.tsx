@@ -1,80 +1,82 @@
 import React from "react";
 import Link from "next/link";
-import { Atom, Compass, ArrowRight, Home, BookOpen, Terminal } from "lucide-react";
+import { ArrowRight, BookOpen, Compass, Home, Terminal } from "lucide-react";
+
+const DESTINATIONS = [
+  {
+    href: "/",
+    icon: Home,
+    title: "Trang chủ",
+    description: "Về trang đầu của ChemVerse VN",
+  },
+  {
+    href: "/student/learn",
+    icon: BookOpen,
+    title: "Lộ trình học Hóa 10–12",
+    description: "Chuyên đề theo chuẩn GDPT 2018",
+  },
+  {
+    href: "/tools/periodic-table",
+    icon: Compass,
+    title: "Bảng tuần hoàn",
+    description: "Tra cứu 118 nguyên tố hóa học",
+  },
+  {
+    href: "/docs",
+    icon: Terminal,
+    title: "Tài liệu kỹ thuật và MCP",
+    description: "Dành cho nhà phát triển và AI agent",
+  },
+] as const;
 
 export default function NotFound() {
   return (
     <main className="min-h-[70vh] flex items-center justify-center px-4 sm:px-6 py-16">
-      <div className="max-w-2xl w-full text-center space-y-8 lab-glass-card p-8 sm:p-12 rounded-3xl border border-white/10 shadow-2xl">
-        <div className="w-16 h-16 rounded-2xl bg-[#00F5D4]/15 border border-[#00F5D4]/30 flex items-center justify-center text-[#00F5D4] mx-auto shadow-lg shadow-[#00F5D4]/10">
-          <Atom className="w-8 h-8 animate-spin-slow shrink-0" />
-        </div>
-
-        <div className="space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20">
-            <span>HTTP 404 — Trang Không Tồn Tại</span>
+      <div className="max-w-2xl w-full surface-card rounded-3xl p-6 sm:p-10 space-y-8 text-ink">
+        <div className="space-y-4 text-center">
+          {/* Ô kiểu bảng tuần hoàn (signature): "Z" nhỏ góc trên, ký hiệu lớn, tên bên dưới */}
+          <div
+            aria-hidden="true"
+            className="relative mx-auto w-20 h-20 rounded-2xl border border-line-strong bg-subtle flex flex-col items-center justify-center"
+          >
+            <span className="absolute left-2 top-1.5 text-xs text-ink-muted tabular-nums">404</span>
+            <span className="font-display text-3xl font-semibold text-ink leading-none">?</span>
+            <span className="mt-1 text-[11px] text-ink-muted">Không rõ</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-            Không Tìm Thấy Trang Yêu Cầu
+
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold text-ink text-balance">
+            Không tìm thấy trang
           </h1>
-          <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-lg mx-auto font-normal">
-            Liên kết bạn truy cập có thể đã bị di chuyển, đổi tên hoặc chưa từng tồn tại trên ChemVerse VN. Vui lòng kiểm tra lại địa chỉ URL hoặc điều hướng theo các liên kết bên dưới.
+          <p className="text-base text-ink-secondary leading-relaxed max-w-lg mx-auto">
+            Liên kết có thể đã bị di chuyển, đổi tên hoặc không tồn tại trên ChemVerse VN. Kiểm tra lại địa chỉ URL hoặc chọn một trang bên dưới.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
-          <Link
-            href="/"
-            className="flex items-center gap-3 p-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white transition group"
-          >
-            <Home className="w-5 h-5 text-[#00F5D4] shrink-0 group-hover:scale-110 transition" />
-            <div className="min-w-0">
-              <h2 className="text-sm font-bold">Trang Chủ ChemVerse VN</h2>
-              <p className="text-xs text-slate-400">Về trung tâm hệ thống</p>
-            </div>
-          </Link>
+        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+          {DESTINATIONS.map(({ href, icon: Icon, title, description }) => (
+            <li key={href}>
+              <Link
+                href={href}
+                className="group flex items-center gap-3 p-4 rounded-xl border border-line bg-surface hover:bg-subtle hover:border-line-strong transition-colors"
+              >
+                <Icon className="w-[18px] h-[18px] text-ink-muted group-hover:text-accent shrink-0 transition-colors" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-sm font-semibold text-ink">{title}</h2>
+                  <p className="text-sm text-ink-muted">{description}</p>
+                </div>
+                <ArrowRight className="w-4 h-4 text-ink-muted group-hover:text-accent shrink-0 transition-colors" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
 
-          <Link
-            href="/student/learn"
-            className="flex items-center gap-3 p-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white transition group"
-          >
-            <BookOpen className="w-5 h-5 text-purple-400 shrink-0 group-hover:scale-110 transition" />
-            <div className="min-w-0">
-              <h2 className="text-sm font-bold">Lộ Trình Học Hóa 10-12</h2>
-              <p className="text-xs text-slate-400">Chuyên đề chuẩn GDPT 2018</p>
-            </div>
-          </Link>
-
-          <Link
-            href="/tools/periodic-table"
-            className="flex items-center gap-3 p-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white transition group"
-          >
-            <Compass className="w-5 h-5 text-sky-400 shrink-0 group-hover:scale-110 transition" />
-            <div className="min-w-0">
-              <h2 className="text-sm font-bold">Bảng Tuần Hoàn Tương Tác</h2>
-              <p className="text-xs text-slate-400">Tra cứu 118 nguyên tố hóa học</p>
-            </div>
-          </Link>
-
-          <Link
-            href="/docs"
-            className="flex items-center gap-3 p-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white transition group"
-          >
-            <Terminal className="w-5 h-5 text-amber-400 shrink-0 group-hover:scale-110 transition" />
-            <div className="min-w-0">
-              <h2 className="text-sm font-bold">Tài Liệu Kỹ Thuật &amp; MCP</h2>
-              <p className="text-xs text-slate-400">Dành cho Nhà phát triển &amp; AI</p>
-            </div>
-          </Link>
-        </div>
-
-        <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-xs text-slate-400">
-          <span>Tài nguyên cho AI Agents:</span>
-          <a href="/llms.txt" className="text-[#00F5D4] hover:underline">/llms.txt</a>
-          <span>•</span>
-          <a href="/sitemap.xml" className="text-[#00F5D4] hover:underline">/sitemap.xml</a>
-          <span>•</span>
-          <a href="/.well-known/mcp" className="text-purple-300 hover:underline">/.well-known/mcp</a>
+        <div className="pt-4 border-t border-line flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 text-sm text-ink-muted">
+          <span>Tài nguyên cho AI agent:</span>
+          <a href="/llms.txt" className="font-code text-accent hover:text-accent-hover hover:underline underline-offset-2">/llms.txt</a>
+          <span aria-hidden="true">·</span>
+          <a href="/sitemap.xml" className="font-code text-accent hover:text-accent-hover hover:underline underline-offset-2">/sitemap.xml</a>
+          <span aria-hidden="true">·</span>
+          <a href="/.well-known/mcp" className="font-code text-accent hover:text-accent-hover hover:underline underline-offset-2">/.well-known/mcp</a>
         </div>
       </div>
     </main>

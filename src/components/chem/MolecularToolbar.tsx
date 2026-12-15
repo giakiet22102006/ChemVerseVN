@@ -11,6 +11,7 @@ import {
   Pause,
   BookOpen,
   Hammer,
+  MousePointerClick,
 } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 import {
@@ -35,70 +36,74 @@ export function MolecularTopBar({
   onDisplayModeChange,
 }: MolecularTopBarProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2.5 p-2 bg-slate-900/90 rounded-2xl border border-slate-800">
-      <div className="flex items-center gap-1.5 flex-wrap">
+    <div className="surface-card p-2 flex flex-wrap items-center justify-between gap-2.5">
+      <div
+        role="tablist"
+        aria-label="Chế độ xem phân tử 3D"
+        className="flex items-center gap-1 flex-wrap bg-subtle p-1 rounded-xl border border-line"
+      >
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === "library"}
           onClick={() => onTabChange("library")}
-          className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+          className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors flex items-center gap-1.5 cursor-pointer tabular-nums ${
             activeTab === "library"
-              ? "bg-[#00F5D4] text-slate-950 font-black shadow-lg shadow-[#00F5D4]/20"
-              : "text-slate-400 hover:text-white hover:bg-slate-800/60"
+              ? "bg-accent text-white"
+              : "text-ink-secondary hover:text-ink"
           }`}
         >
           <BookOpen className="w-4 h-4 shrink-0" />
-          <span>Thư Viện ({MOLECULES_LIBRARY.length})</span>
+          <span>Thư viện ({MOLECULES_LIBRARY.length})</span>
         </button>
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeTab === "builder"}
           onClick={() => onTabChange("builder")}
-          className={`px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer ${
+          className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${
             activeTab === "builder"
-              ? "bg-gradient-to-r from-amber-500 to-rose-500 text-slate-950 font-black shadow-lg shadow-amber-500/20"
-              : "text-slate-400 hover:text-white hover:bg-slate-800/60"
+              ? "bg-accent text-white"
+              : "text-ink-secondary hover:text-ink"
           }`}
         >
           <Hammer className="w-4 h-4 shrink-0" />
-          <span>Xưởng Lắp Ghép 3D</span>
+          <span>Xưởng lắp ghép 3D</span>
         </button>
       </div>
 
       {/* Chế độ hiển thị 3D */}
-      <div className="flex flex-wrap items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[11px] sm:text-xs">
-        <button
-          type="button"
-          onClick={() => onDisplayModeChange("ball-stick")}
-          className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
-            displayMode === "ball-stick"
-              ? "bg-slate-800 text-[#00F5D4] shadow-sm font-bold"
-              : "text-slate-400 hover:text-white"
-          }`}
-        >
-          Quả Cầu &amp; Que
-        </button>
-        <button
-          type="button"
-          onClick={() => onDisplayModeChange("space-fill")}
-          className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
-            displayMode === "space-fill"
-              ? "bg-slate-800 text-[#00F5D4] shadow-sm font-bold"
-              : "text-slate-400 hover:text-white"
-          }`}
-        >
-          Mô Hình Đặc
-        </button>
-        <button
-          type="button"
-          onClick={() => onDisplayModeChange("wireframe")}
-          className={`px-2.5 sm:px-3 py-1.5 rounded-lg font-semibold transition cursor-pointer ${
-            displayMode === "wireframe"
-              ? "bg-slate-800 text-[#00F5D4] shadow-sm font-bold"
-              : "text-slate-400 hover:text-white"
-          }`}
-        >
-          Khung Lưới
-        </button>
+      <div
+        role="tablist"
+        aria-label="Kiểu dựng mô hình 3D"
+        className="flex flex-wrap items-center gap-1 bg-subtle p-1 rounded-xl border border-line text-xs"
+      >
+        {(
+          [
+            { key: "ball-stick", label: "Quả cầu & que" },
+            { key: "space-fill", label: "Mô hình đặc" },
+            { key: "wireframe", label: "Khung lưới" },
+          ] as const
+        ).map((mode) => {
+          const active = displayMode === mode.key;
+          return (
+            <button
+              key={mode.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => onDisplayModeChange(mode.key)}
+              className={`px-3 py-1.5 rounded-lg font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                active
+                  ? "bg-surface text-accent-ink border border-line shadow-sm"
+                  : "border border-transparent text-ink-secondary hover:text-ink"
+              }`}
+            >
+              {mode.label}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -129,38 +134,38 @@ export function MolecularCanvasHud({
 }: MolecularCanvasHudProps) {
   return (
     <>
-      {/* Header Info Overlay góc trên trái */}
-      <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-10 space-y-0.5 sm:space-y-1 bg-slate-950/80 backdrop-blur-md p-2.5 sm:p-3.5 rounded-2xl border border-slate-800/80 shadow-xl pointer-events-none max-w-[calc(100%-1.5rem)] sm:max-w-sm">
-        <div className="text-[10px] font-mono uppercase tracking-wider text-[#00F5D4] font-bold truncate">
+      {/* Header Info Overlay góc trên trái (bên trong buồng tối .surface-optical) */}
+      <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-10 space-y-0.5 sm:space-y-1 bg-optical/90 px-3.5 py-2.5 rounded-2xl border border-white/15 pointer-events-none max-w-[calc(100%-1.5rem)] sm:max-w-sm">
+        <div className="text-xs text-sky-300 font-semibold truncate tabular-nums">
           {activeTab === "builder"
-            ? "🛠️ XƯỞNG LẮP GHÉP TỰ DO"
-            : `LỚP ${currentMolecule.grade} • ${
-                CATEGORY_LABELS[currentMolecule.category] || currentMolecule.category.toUpperCase()
+            ? "Xưởng lắp ghép tự do"
+            : `Lớp ${currentMolecule.grade} · ${
+                CATEGORY_LABELS[currentMolecule.category] || currentMolecule.category
               }`}
         </div>
-        <h2 className="text-lg sm:text-2xl font-black text-white flex items-center gap-2 min-w-0">
+        <h2 className="font-display text-lg sm:text-2xl font-bold text-white flex items-center gap-2 min-w-0">
           <span className="truncate">{currentMolecule.name}</span>
         </h2>
-        <div className="text-[11px] sm:text-xs font-mono text-slate-300 font-semibold truncate flex items-center gap-1.5">
+        <div className="text-xs text-optical-ink/85 font-medium truncate flex items-center gap-1.5">
           {currentMolecule.formula === "Trống" ? (
             <span>Trống</span>
           ) : (
             <ChemFormula content={formatMoleculeFormulaTex(currentMolecule.formula)} />
           )}
-          <span>•</span>
+          <span>·</span>
           <span className="truncate">{currentMolecule.iupacName}</span>
         </div>
       </div>
 
       {/* Thanh công cụ nhanh góc dưới trái */}
-      <div className="absolute bottom-3 left-3 sm:bottom-4 sm:left-4 flex items-center gap-1 sm:gap-1.5 bg-slate-900/90 backdrop-blur-md p-1 sm:p-1.5 rounded-2xl border border-slate-800 shadow-xl">
+      <div className="absolute bottom-3 left-3 sm:bottom-4 sm:left-4 flex items-center gap-1 bg-optical/90 p-1.5 rounded-2xl border border-white/15">
         <button
           type="button"
           onClick={onToggleAutoRotate}
-          className={`p-2 rounded-xl transition cursor-pointer ${
+          className={`p-2 rounded-xl transition-colors cursor-pointer ${
             autoRotate
-              ? "bg-[#00F5D4]/20 text-[#00F5D4] border border-[#00F5D4]/40"
-              : "text-slate-400 hover:text-white"
+              ? "bg-accent/30 text-sky-200 border border-sky-400/40"
+              : "border border-transparent text-optical-ink/75 hover:text-white"
           }`}
           title={autoRotate ? "Tạm dừng tự xoay" : "Bật tự xoay 360°"}
         >
@@ -169,7 +174,7 @@ export function MolecularCanvasHud({
         <button
           type="button"
           onClick={onResetView}
-          className="p-2 rounded-xl text-slate-400 hover:text-white transition cursor-pointer"
+          className="p-2 rounded-xl text-optical-ink/75 hover:text-white transition-colors cursor-pointer"
           title="Đặt lại góc nhìn ban đầu"
         >
           <RotateCcw className="w-4 h-4" />
@@ -177,7 +182,7 @@ export function MolecularCanvasHud({
         <button
           type="button"
           onClick={() => onZoom(-1)}
-          className="p-2 rounded-xl text-slate-400 hover:text-white transition cursor-pointer"
+          className="p-2 rounded-xl text-optical-ink/75 hover:text-white transition-colors cursor-pointer"
           title="Phóng to"
         >
           <ZoomIn className="w-4 h-4" />
@@ -185,22 +190,22 @@ export function MolecularCanvasHud({
         <button
           type="button"
           onClick={() => onZoom(1)}
-          className="p-2 rounded-xl text-slate-400 hover:text-white transition cursor-pointer"
+          className="p-2 rounded-xl text-optical-ink/75 hover:text-white transition-colors cursor-pointer"
           title="Thu nhỏ"
         >
           <ZoomOut className="w-4 h-4" />
         </button>
-        <span className="px-2 text-[10px] font-mono text-slate-400 hidden sm:inline">
+        <span className="px-2 text-xs text-optical-ink/75 hidden sm:inline tabular-nums">
           {zoomLevel}x
         </span>
-        <div className="w-px h-4 bg-slate-800 mx-0.5" />
+        <div className="w-px h-4 bg-white/15 mx-0.5" />
         <button
           type="button"
           onClick={onToggleFullscreen}
-          className={`p-2 rounded-xl transition cursor-pointer ${
+          className={`p-2 rounded-xl transition-colors cursor-pointer ${
             isFullscreen
-              ? "bg-[#00F5D4]/20 text-[#00F5D4] border border-[#00F5D4]/40"
-              : "text-slate-400 hover:text-white"
+              ? "bg-accent/30 text-sky-200 border border-sky-400/40"
+              : "border border-transparent text-optical-ink/75 hover:text-white"
           }`}
           title={isFullscreen ? "Thu nhỏ (ESC)" : "Toàn màn hình (Trình chiếu lớp học)"}
         >
@@ -209,8 +214,9 @@ export function MolecularCanvasHud({
       </div>
 
       {/* Chú giải góc dưới phải */}
-      <div className="hidden sm:block absolute bottom-4 right-4 pointer-events-none text-[10px] font-mono text-slate-400 bg-slate-950/80 px-2.5 py-1 rounded-xl border border-slate-800/80">
-        🖱️ Kéo chuột xoay 360° • Click chọn nguyên tử
+      <div className="hidden sm:flex items-center gap-1.5 absolute bottom-4 right-4 pointer-events-none text-xs text-optical-ink/80 bg-optical/90 px-3 py-1.5 rounded-xl border border-white/15">
+        <MousePointerClick className="w-3.5 h-3.5 shrink-0" />
+        <span>Kéo chuột xoay 360° · Nhấn chọn nguyên tử</span>
       </div>
     </>
   );

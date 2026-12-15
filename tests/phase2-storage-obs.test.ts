@@ -396,14 +396,18 @@ test("Phase 2 — Prisma Baseline Migration & Global Error Boundary", async (t) 
     assert.equal(pkg.scripts?.["lint"], "eslint src tests");
   });
 
-  await t.test("global-error.tsx defines dark-themed client error boundary with recovery actions", () => {
+  await t.test("global-error.tsx defines light-themed client error boundary with recovery actions", () => {
     const globalErrorSource = readFileSync(
       path.join(rootDir, "src/app/global-error.tsx"),
       "utf8"
     );
     assert.match(globalErrorSource, /^"use client";/);
-    assert.match(globalErrorSource, /#0A0F1D/);
-    assert.match(globalErrorSource, /#00F5D4/);
+    // global-error nằm ngoài root layout (không có globals.css) nên phải inline hex của
+    // Vibrant Lab Studio: nền canvas #F8FAFC và accent #2563EB.
+    assert.match(globalErrorSource, /#F8FAFC/);
+    assert.match(globalErrorSource, /#2563EB/);
+    // Không còn dùng bảng màu dark-neon cũ.
+    assert.doesNotMatch(globalErrorSource, /#0A0F1D|#00F5D4/i);
     assert.match(globalErrorSource, /Thử tải lại/);
     assert.match(globalErrorSource, /Về trang chủ/);
     assert.match(globalErrorSource, /reset\(\)/);

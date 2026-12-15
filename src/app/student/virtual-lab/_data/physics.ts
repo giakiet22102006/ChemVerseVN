@@ -19,7 +19,7 @@ function getLitmusReading(pH: number): { litmusColor: string; litmusText: string
     return { litmusColor: "#F87171", litmusText: "Acid yếu (Hóa hồng nhạt)" };
   }
   if (pH <= 7.5) {
-    return { litmusColor: "#8B5CF6", litmusText: "Môi trường trung tính (Giữ màu tím)" };
+    return { litmusColor: "#7C3AED", litmusText: "Môi trường trung tính (Giữ màu tím)" };
   }
   if (pH <= 10) {
     return { litmusColor: "#3B82F6", litmusText: "Base yếu (Hóa xanh lam)" };

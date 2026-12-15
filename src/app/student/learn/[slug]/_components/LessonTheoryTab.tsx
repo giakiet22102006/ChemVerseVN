@@ -38,21 +38,22 @@ export function LessonTheoryTab({
       />
 
       {keyEquations.length > 0 && (
-        <div className="rounded-3xl lab-glass-card border border-sky-500/30 p-6 space-y-4 bg-sky-950/10">
-          <h3 className="text-sm font-bold text-sky-300 flex items-center gap-2">
-            <Zap className="w-4 h-4 text-sky-400 shrink-0" />
-            Phương Trình Hóa Học Trọng Tâm Cần Nhớ ({keyEquations.length})
+        <div className="rounded-3xl bg-surface border border-line p-6 space-y-4">
+          <h3 className="font-display text-base font-bold text-ink flex items-center gap-2">
+            <Zap className="w-4 h-4 text-accent shrink-0" />
+            Phương trình hóa học trọng tâm{" "}
+            <span className="tabular-nums">({keyEquations.length})</span>
           </h3>
           <div className="grid grid-cols-1 gap-2.5">
             {keyEquations.map((eq, i) => (
               <div
                 key={i}
-                className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 flex items-center justify-between gap-3 text-xs font-mono"
+                className="p-4 rounded-2xl bg-subtle border border-line flex items-center justify-between gap-3 text-sm text-ink"
               >
                 <div className="min-w-0 overflow-x-auto">
                   <ChemFormula content={`$${eq}$`} />
                 </div>
-                <span className="text-[10px] text-slate-500 font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-800 shrink-0 whitespace-nowrap">
+                <span className="text-xs text-ink-secondary font-semibold px-2.5 py-0.5 rounded-lg bg-surface border border-line shrink-0 whitespace-nowrap tabular-nums">
                   PTPỨ #{i + 1}
                 </span>
               </div>
@@ -62,27 +63,29 @@ export function LessonTheoryTab({
       )}
 
       {iupacGlossary.length > 0 && (
-        <div className="rounded-3xl lab-glass-card border border-purple-500/30 p-6 space-y-4 bg-purple-950/10">
-          <h3 className="text-sm font-bold text-purple-300 flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-purple-400 shrink-0" />
-            Bảng Danh Pháp IUPAC Chuẩn GDPT 2018 Trong Bài
+        <div className="rounded-3xl bg-surface border border-line p-6 space-y-4">
+          <h3 className="font-display text-base font-bold text-ink flex items-center gap-2">
+            <BookOpen className="w-4 h-4 text-accent shrink-0" />
+            Bảng danh pháp IUPAC chuẩn GDPT 2018
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {iupacGlossary.map((term, i) => (
               <div
                 key={i}
-                className="p-3.5 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-1"
+                className="p-4 rounded-2xl bg-subtle border border-line space-y-1.5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold text-[#00F5D4] min-w-0">{term.iupac}</span>
+                  <span className="text-sm font-semibold text-accent-ink min-w-0">
+                    {term.iupac}
+                  </span>
                   {term.pronunciation && (
-                    <span className="text-[10px] font-mono text-purple-300 bg-purple-500/15 px-1.5 py-0.5 rounded border border-purple-500/30 shrink-0 whitespace-nowrap">
+                    <span className="text-xs font-code text-ink-secondary bg-surface px-2 py-0.5 rounded-md border border-line shrink-0 whitespace-nowrap">
                       {term.pronunciation}
                     </span>
                   )}
                 </div>
-                <div className="text-[11px] text-slate-400">
-                  Tên SGK cũ: <span className="line-through text-slate-500">{term.old}</span>
+                <div className="text-xs text-ink-muted">
+                  Tên SGK cũ: <span className="line-through">{term.old}</span>
                 </div>
               </div>
             ))}
@@ -91,21 +94,23 @@ export function LessonTheoryTab({
       )}
 
       {conservationTips.length > 0 && (
-        <div className="rounded-3xl lab-glass-card border border-amber-500/30 p-6 space-y-3 bg-amber-950/10">
-          <h3 className="text-sm font-bold text-amber-300 flex items-center gap-2">
-            <Lightbulb className="w-4 h-4 text-amber-400" />
-            Mẹo Giải Nhanh &amp; 4 Định Luật Bảo Toàn
+        <div className="rounded-3xl bg-surface border border-line p-6 space-y-4">
+          <h3 className="font-display text-base font-bold text-ink flex items-center gap-2">
+            <Lightbulb className="w-4 h-4 text-warning shrink-0" />
+            Mẹo giải nhanh &amp; 4 định luật bảo toàn
           </h3>
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {conservationTips.map((tip, i) => (
               <div
                 key={i}
-                className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 text-xs text-slate-300 flex items-start gap-2.5"
+                className="p-3.5 rounded-2xl bg-warning-soft/50 border border-warning/25 text-sm text-ink flex items-start gap-2.5"
               >
-                <span className="w-5 h-5 rounded-full bg-amber-500/15 text-amber-400 font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-6 h-6 rounded-full bg-surface text-warning-ink border border-warning/30 text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
                   {i + 1}
                 </span>
-                <ChemFormula content={formatChemicalProse(tip)} />
+                <div className="leading-relaxed">
+                  <ChemFormula content={formatChemicalProse(tip)} />
+                </div>
               </div>
             ))}
           </div>

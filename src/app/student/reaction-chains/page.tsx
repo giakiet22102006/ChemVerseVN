@@ -249,7 +249,7 @@ export default function ReactionChainsPage() {
   }, [activeStep, currentChain.mysteryMaskIndex, getMaskedStepEndpoints, isCurrentChainMasked, maskedNode]);
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pb-24 space-y-8">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pb-24 space-y-6 text-ink">
       <ChainHeaderSelector
         totalChainsCount={totalChainsCount}
         organicChainsCount={organicChainsCount}

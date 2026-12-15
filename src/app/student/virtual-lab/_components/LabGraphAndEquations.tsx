@@ -8,7 +8,6 @@ import {
   Info,
   RefreshCw,
   Send,
-  Sparkles,
   TrendingUp,
 } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
@@ -67,19 +66,19 @@ export function LabGraphAndEquations({
 
   return (
     <div className="lg:col-span-6 space-y-4">
-      <div className="lab-glass-card rounded-3xl p-6 sm:p-7 border border-slate-800 space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-          <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-amber-400 shrink-0" />
-            Đồ Thị Biến Thiên Theo Thời Gian Thực
-          </h3>
-          <span className="text-xs font-mono text-amber-400 font-bold whitespace-nowrap">
+      <div className="surface-card rounded-3xl p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+          <h2 className="font-display text-base sm:text-lg font-bold text-ink flex items-center gap-2">
+            <TrendingUp className="w-4 h-4 text-accent shrink-0" />
+            <span>Đồ thị biến thiên theo thời gian thực</span>
+          </h2>
+          <span className="text-xs sm:text-sm text-sodium-ink font-semibold whitespace-nowrap tabular-nums">
             {state.metricValue || `n(kết tủa) = ${state.precipitateMol.toFixed(2)} mol`}
           </span>
         </div>
 
         {/* SVG Dynamic Graph */}
-        <div className="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 flex justify-center">
+        <div className="p-4 rounded-2xl bg-subtle/60 border border-line flex justify-center">
           <svg
             viewBox={`0 0 ${GRAPH_WIDTH} ${GRAPH_HEIGHT}`}
             className="w-full max-w-[380px] h-auto overflow-visible select-none"
@@ -116,20 +115,20 @@ export function LabGraphAndEquations({
             <text
               x={GRAPH_WIDTH - 20}
               y={GRAPH_HEIGHT - GRAPH_PADDING + 20}
-              fill="#94A3B8"
-              fontSize="10"
+              fill="#475569"
+              fontSize="11"
               textAnchor="end"
-              fontFamily="monospace"
+              fontWeight="500"
             >
               {experiment.xAxisLabel || "n(thuốc thử)"}
             </text>
             <text
-              x={8}
-              y={16}
-              fill="#94A3B8"
-              fontSize="10"
+              x={GRAPH_PADDING + 10}
+              y={14}
+              fill="#475569"
+              fontSize="11"
               textAnchor="start"
-              fontFamily="monospace"
+              fontWeight="500"
             >
               {experiment.yAxisLabel || "n(kết tủa)"}
             </text>
@@ -138,9 +137,10 @@ export function LabGraphAndEquations({
             <path
               d={graphSvgPath}
               fill="none"
-              stroke="#38BDF8"
+              stroke="#2563EB"
               strokeWidth="3"
-              className="drop-shadow-lg"
+              strokeLinecap="round"
+              strokeLinejoin="round"
             />
 
             {/* Milestone Points */}
@@ -150,82 +150,81 @@ export function LabGraphAndEquations({
                 cx={toSvgX(pt.x, experiment.reagentMaxMol)}
                 cy={toSvgY(pt.y)}
                 r="4"
-                fill="#38BDF8"
-                stroke="#0A0F1D"
+                fill="#2563EB"
+                stroke="#FFFFFF"
                 strokeWidth="2"
               />
             ))}
 
             {/* Real-time Dynamic Cursor Tracking Point */}
-            <circle
-              cx={currentGraphX}
-              cy={currentGraphY}
-              r="7"
-              fill="#FF2A85"
-              stroke="#FFFFFF"
-              strokeWidth="2"
-              className="transition-all duration-150 animate-pulse"
-            />
             <line
               x1={currentGraphX}
               y1={GRAPH_HEIGHT - GRAPH_PADDING}
               x2={currentGraphX}
               y2={currentGraphY}
-              stroke="#FF2A85"
+              stroke="#E11D48"
               strokeWidth="1.5"
               strokeDasharray="3,3"
+            />
+            <circle
+              cx={currentGraphX}
+              cy={currentGraphY}
+              r="6.5"
+              fill="#E11D48"
+              stroke="#FFFFFF"
+              strokeWidth="2"
             />
           </svg>
         </div>
 
         {/* Current Stage Explanation */}
-        <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2">
-          <div className="text-xs font-bold text-amber-300 flex items-start gap-1.5">
-            <Info className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+        <div className="p-4 rounded-2xl bg-warning-soft/70 border border-warning/25 space-y-2">
+          <div className="text-xs sm:text-sm font-semibold text-warning-ink flex items-start gap-2 tabular-nums">
+            <Info className="w-4 h-4 text-warning shrink-0 mt-0.5" />
             <span>
               Hiện tượng quan sát ở {reagentMol.toFixed(2)} {experiment.reagentUnit || "mol"}{" "}
-              <ChemFormula content={experiment.reagentFormula} className="inline text-white" />:
+              <ChemFormula content={experiment.reagentFormula} className="inline text-ink" />:
             </span>
           </div>
-          <p className="text-xs text-slate-200 leading-relaxed">{state.stageDescription}</p>
+          <p className="text-sm text-ink-secondary leading-relaxed">{state.stageDescription}</p>
         </div>
 
         {/* Chemical & Net Ionic Equations */}
-        <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-3 font-mono text-xs">
+        <div className="p-4 rounded-2xl bg-subtle/70 border border-line space-y-3 text-xs sm:text-sm">
           <div>
-            <span className="text-[#00F5D4] font-bold block mb-1">PHƯƠNG TRÌNH PHÂN TỬ:</span>
-            <div className="text-sm text-white overflow-x-auto py-1">
+            <span className="text-accent-ink font-semibold block mb-1">Phương trình phân tử</span>
+            <div className="text-sm text-ink bg-surface border border-line rounded-xl px-3 py-2 overflow-x-auto">
               <ChemFormula content={state.currentEquation} block />
             </div>
           </div>
 
-          <div className="pt-2 border-t border-slate-800">
-            <span className="text-[#8B5CF6] font-bold block mb-1">PHƯƠNG TRÌNH ION THU GỌN:</span>
-            <div className="text-sm text-white overflow-x-auto py-1">
+          <div>
+            <span className="text-copper-ink font-semibold block mb-1">Phương trình ion thu gọn</span>
+            <div className="text-sm text-ink bg-surface border border-line rounded-xl px-3 py-2 overflow-x-auto">
               <ChemFormula content={netIonicEquation} block />
             </div>
           </div>
         </div>
 
         {/* Virtual Lab AI Tutor Card */}
-        <div className="p-4 rounded-2xl bg-purple-950/30 border border-purple-500/35 space-y-3">
+        <div className="p-4 rounded-2xl bg-accent-soft/60 border border-accent/25 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-purple-300">
-              <Bot className="w-4 h-4 text-[#00F5D4]" />
-              <span>Gia Sư AI Phòng Thí Nghiệm</span>
+            <div className="flex items-center gap-2 text-sm font-semibold text-ink">
+              <Bot className="w-4 h-4 text-accent shrink-0" />
+              <span>Gia sư AI phòng thí nghiệm</span>
             </div>
             <button
               type="button"
               onClick={() => onAskAi()}
               disabled={aiLabLoading}
-              className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-md shadow-purple-600/20"
+              className="btn-primary text-xs py-1.5 px-3 min-h-9"
             >
               {aiLabLoading ? (
-                <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                <RefreshCw className="w-3.5 h-3.5 animate-spin shrink-0" />
               ) : (
-                <Sparkles className="w-3.5 h-3.5" />
+                <Bot className="w-3.5 h-3.5 shrink-0" />
               )}
-              <span>Hỏi Gia sư AI về thí nghiệm này</span>
+              <span>Giải thích thí nghiệm này</span>
             </button>
           </div>
 
@@ -243,13 +242,14 @@ export function LabGraphAndEquations({
               value={aiLabQuestion}
               onChange={(e) => onAiLabQuestionChange(e.target.value)}
               placeholder="Hoặc nhập câu hỏi riêng về thí nghiệm đang chạy..."
+              aria-label="Câu hỏi cho Gia sư AI về thí nghiệm"
               disabled={aiLabLoading}
-              className="flex-1 h-9 min-w-0 px-3 rounded-xl bg-slate-950/80 border border-slate-800 text-white text-xs focus:outline-none focus:border-purple-500 transition disabled:opacity-50"
+              className="flex-1 h-10 min-w-0 px-3 rounded-xl bg-surface border border-line-strong text-ink placeholder:text-ink-muted text-sm focus:outline-none focus:border-accent transition-colors disabled:opacity-50"
             />
             <button
               type="submit"
               disabled={aiLabLoading || !aiLabQuestion.trim()}
-              className="h-9 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-purple-200 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition cursor-pointer shrink-0 whitespace-nowrap"
+              className="btn-secondary h-10 min-h-10 px-3.5 text-xs shrink-0"
             >
               <Send className="w-3.5 h-3.5 shrink-0" />
               <span>Hỏi</span>
@@ -257,15 +257,15 @@ export function LabGraphAndEquations({
           </form>
 
           {aiLabReply && (
-            <div className="p-3.5 rounded-xl bg-slate-950/90 border border-purple-500/30 text-xs text-slate-200 leading-relaxed space-y-2.5">
+            <div className="p-3.5 rounded-xl bg-surface border border-line text-sm text-ink leading-relaxed space-y-2.5">
               <ChemFormula content={aiLabReply} />
               {aiLabActions.length > 0 && (
-                <div className="pt-2 border-t border-slate-800 flex flex-wrap gap-2">
+                <div className="pt-2 border-t border-line flex flex-wrap gap-2">
                   {aiLabActions.map((a, idx) => (
                     <Link
                       key={idx}
                       href={a.href}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#00F5D4]/15 hover:bg-[#00F5D4]/25 border border-[#00F5D4]/40 text-[#00F5D4] text-[11px] font-bold transition"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent-soft hover:bg-accent/15 border border-accent/25 text-accent-ink text-xs font-semibold transition-colors"
                     >
                       <ArrowRight className="w-3 h-3 shrink-0" />
                       <span>{a.label}</span>

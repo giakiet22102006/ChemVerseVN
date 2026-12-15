@@ -3,6 +3,7 @@
 import React, { useRef, useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { m } from "framer-motion";
 import {
   LayoutDashboard,
   GitFork,
@@ -17,78 +18,59 @@ import {
   ChevronRight,
   Swords,
 } from "lucide-react";
+import { TACTILE_SPRING } from "@/components/motion/motion-tokens";
 import { useSessionGuard } from "@/components/security/SessionGuardProvider";
 
 const STUDENT_NAV_ITEMS = [
   {
     href: "/student/dashboard",
     label: "Tổng quan",
-    shortLabel: "Tổng quan",
     icon: LayoutDashboard,
-    color: "#00F5D4",
   },
   {
     href: "/student/molecular-3d",
     label: "Phân tử 3D",
-    shortLabel: "3D Phân tử",
     icon: Atom,
-    color: "#00F5D4",
   },
   {
     href: "/student/chembattle",
     label: "Đấu trường 1v1",
-    shortLabel: "ChemBattle",
     icon: Swords,
-    color: "#F43F5E",
   },
   {
     href: "/student/learn",
     label: "Lộ trình học",
-    shortLabel: "Lộ trình",
     icon: BookOpen,
-    color: "#38BDF8",
   },
   {
     href: "/student/classrooms",
     label: "Lớp học",
-    shortLabel: "Lớp học",
     icon: GraduationCap,
-    color: "#EC4899",
   },
   {
     href: "/student/reaction-chains",
     label: "Chuỗi phản ứng",
-    shortLabel: "Chuỗi PỨ",
     icon: GitFork,
-    color: "#38BDF8",
   },
   {
     href: "/student/exams",
     label: "Thi thử 2025",
-    shortLabel: "Thi thử",
     icon: FileCheck2,
-    color: "#F59E0B",
   },
   {
     href: "/student/virtual-lab",
     label: "Thí nghiệm ảo",
-    shortLabel: "Lab ảo",
     icon: FlaskConical,
-    color: "#10B981",
   },
   {
     href: "/student/ai-tutor",
     label: "Gia sư AI",
-    shortLabel: "Gia sư AI",
     icon: Bot,
-    color: "#8B5CF6",
   },
   {
     href: "/student/profile",
     label: "Tài khoản",
-    shortLabel: "Hồ sơ",
     icon: IdCard,
-    color: "#14B8A6",
   },
 ];
 
@@ -160,76 +142,91 @@ export default function StudentLayout({
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0F1D] text-slate-100 flex flex-col">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col">
       {/* Student Sub-Navigation Bar (ẩn khi đang thi thật hoặc khách vãng lai xem 3D) */}
       {!hideSubNav && (
-        <nav className="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-xl sticky top-16 z-30">
-        <div className="max-w-7xl mx-auto px-1 sm:px-4 lg:px-6 relative flex items-center">
-          {/* Scroll Left Button (if overflow) */}
-          {canScrollLeft && (
-            <button
-              onClick={() => scroll("left")}
-              className="absolute left-1 z-20 w-7 h-7 rounded-full bg-slate-900/95 border border-slate-700 text-teal-400 flex items-center justify-center hover:bg-slate-800 hover:scale-105 transition shadow-xl cursor-pointer"
-              aria-label="Cuộn sang trái"
+        <nav
+          aria-label="Điều hướng cổng học sinh"
+          className="border-b border-line bg-surface sticky top-16 z-30"
+        >
+          <div className="max-w-7xl mx-auto px-1 sm:px-4 lg:px-6 relative flex items-center">
+            {canScrollLeft && (
+              <button
+                type="button"
+                onClick={() => scroll("left")}
+                className="absolute left-1 z-20 w-7 h-7 rounded-full bg-surface border border-line-strong text-ink-secondary flex items-center justify-center hover:bg-subtle hover:text-ink transition-colors shadow-sm cursor-pointer"
+                aria-label="Cuộn sang trái"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+            )}
+
+            <div
+              ref={scrollContainerRef}
+              onScroll={checkScroll}
+              className="w-full overflow-x-auto py-2 scrollbar-none scroll-smooth px-2 sm:px-3"
             >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-          )}
+              {/* Dùng inner wrapper w-max mx-auto thay vì justify-center trên scroll container
+                  để tránh lỗi Flexbox đẩy item đầu tiên vào vùng âm bên trái khi bị tràn */}
+              <div className="flex items-center gap-1 w-max mx-auto">
+                {STUDENT_NAV_ITEMS.map((item) => {
+                  const Icon = item.icon;
+                  const isActive =
+                    pathname === item.href ||
+                    (item.href !== "/student/dashboard" && pathname.startsWith(item.href)) ||
+                    (item.href === "/student/exams" && pathname.startsWith("/student/exam/"));
 
-          {/* Nav Items Container */}
-          <div
-            ref={scrollContainerRef}
-            onScroll={checkScroll}
-            className="w-full flex items-center justify-start xl:justify-center overflow-x-auto py-2 gap-1 scrollbar-none scroll-smooth px-2 sm:px-3"
-          >
-            {STUDENT_NAV_ITEMS.map((item) => {
-              const Icon = item.icon;
-              const isActive =
-                pathname === item.href ||
-                (item.href !== "/student/dashboard" && pathname.startsWith(item.href)) ||
-                (item.href === "/student/exams" && pathname.startsWith("/student/exam/"));
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={isActive ? "page" : undefined}
+                      className={`relative z-0 h-9 inline-flex items-center gap-1.5 px-2.5 rounded-xl text-[13px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                        isActive
+                          ? "text-accent-ink font-semibold border border-transparent"
+                          : "text-ink-secondary hover:text-ink hover:bg-subtle font-medium border border-transparent"
+                      }`}
+                    >
+                      {isActive && (
+                        <m.span
+                          layoutId="student-subnav-bg"
+                          transition={TACTILE_SPRING}
+                          aria-hidden="true"
+                          className="absolute inset-0 rounded-xl bg-accent-soft border border-accent/30 -z-10"
+                        />
+                      )}
+                      <Icon
+                        className={`w-3.5 h-3.5 shrink-0 ${
+                          isActive ? "text-accent" : "text-ink-muted"
+                        }`}
+                      />
+                      <span>{item.label}</span>
+                      {isActive && (
+                        <m.span
+                          layoutId="student-subnav-bar"
+                          transition={TACTILE_SPRING}
+                          aria-hidden="true"
+                          className="absolute bottom-0.5 left-2.5 right-2.5 h-0.5 rounded-full bg-accent"
+                        />
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
 
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`h-8 inline-flex items-center gap-1.5 px-2.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all cursor-pointer ${
-                    isActive
-                      ? "bg-slate-900 border font-bold shadow-sm"
-                      : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60 border border-transparent"
-                  }`}
-                  style={
-                    isActive
-                      ? {
-                          borderColor: `${item.color}70`,
-                          color: item.color,
-                          boxShadow: `0 0 12px ${item.color}20`,
-                        }
-                      : {}
-                  }
-                >
-                  <Icon
-                    className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"
-                    style={{ color: isActive ? item.color : undefined }}
-                  />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
+            {canScrollRight && (
+              <button
+                type="button"
+                onClick={() => scroll("right")}
+                className="absolute right-1 z-20 w-7 h-7 rounded-full bg-surface border border-line-strong text-ink-secondary flex items-center justify-center hover:bg-subtle hover:text-ink transition-colors shadow-sm cursor-pointer"
+                aria-label="Cuộn sang phải"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            )}
           </div>
-
-          {/* Scroll Right Button (if overflow) */}
-          {canScrollRight && (
-            <button
-              onClick={() => scroll("right")}
-              className="absolute right-1 z-20 w-7 h-7 rounded-full bg-slate-900/95 border border-slate-700 text-teal-400 flex items-center justify-center hover:bg-slate-800 hover:scale-105 transition shadow-xl cursor-pointer"
-              aria-label="Cuộn sang phải"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          )}
-        </div>
-      </nav>
+        </nav>
       )}
 
       {/* Main Content Area */}

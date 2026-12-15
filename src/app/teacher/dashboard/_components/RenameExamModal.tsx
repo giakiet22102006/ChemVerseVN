@@ -22,25 +22,26 @@ export function RenameExamModal({
   return (
     <>
       {editingExam && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 animate-fadeIn">
-          <div className="w-full max-w-md p-6 rounded-3xl bg-slate-900 border border-[#00F5D4]/40 shadow-2xl space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="font-bold text-white text-base flex items-center gap-2">
-                <Pencil className="w-4 h-4 text-[#00F5D4]" />
-                Đổi Tên &amp; Ghi Chú Đề Thi
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-sm p-4 animate-panel-in">
+          <div className="w-full max-w-md p-6 rounded-2xl bg-surface border border-line shadow-sm space-y-5">
+            <div className="flex items-center justify-between border-b border-line pb-3">
+              <h3 className="font-display font-bold text-ink text-lg flex items-center gap-2">
+                <Pencil className="w-4 h-4 text-accent" />
+                <span>Đổi tên &amp; ghi chú đề thi</span>
               </h3>
               <button
                 type="button"
                 onClick={() => onChangeEditingExam(null)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+                className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-subtle transition-colors cursor-pointer"
+                aria-label="Đóng cửa sổ"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-4 text-xs">
+            <div className="space-y-4 text-sm">
               <div>
-                <label className="text-slate-300 font-bold block mb-1.5">
+                <label className="text-ink font-medium block mb-1.5">
                   Tiêu đề đề thi mới *
                 </label>
                 <input
@@ -50,14 +51,14 @@ export function RenameExamModal({
                     onChangeEditingExam({ ...editingExam, title: e.target.value })
                   }
                   placeholder="VD: Đề kiểm tra 15 phút Ester - Lớp 12A1"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-line-strong text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent"
                   autoFocus
                 />
               </div>
 
               <div>
-                <label className="text-slate-300 font-bold block mb-1.5">
-                  Mô tả / Ghi chú (Tùy chọn)
+                <label className="text-ink font-medium block mb-1.5">
+                  Mô tả / ghi chú (tùy chọn)
                 </label>
                 <textarea
                   rows={2}
@@ -69,16 +70,16 @@ export function RenameExamModal({
                     })
                   }
                   placeholder="VD: Đề dành riêng cho lớp 12A1 làm trước thứ 6..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4] resize-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-line-strong text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent resize-none"
                 />
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-line">
               <button
                 type="button"
                 onClick={() => onChangeEditingExam(null)}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+                className="btn-secondary !min-h-10 !py-2 !px-4 !text-sm"
               >
                 Hủy bỏ
               </button>
@@ -86,9 +87,9 @@ export function RenameExamModal({
                 type="button"
                 disabled={renameLoading || !editingExam.title.trim()}
                 onClick={onSaveRename}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-[#00F5D4] hover:bg-[#00F5D4]/90 text-slate-950 transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                className="btn-primary !min-h-10 !py-2 !px-4 !text-sm"
               >
-                {renameLoading && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                {renameLoading && <RefreshCw className="w-4 h-4 animate-spin" />}
                 <span>Lưu thay đổi</span>
               </button>
             </div>
@@ -97,8 +98,8 @@ export function RenameExamModal({
       )}
 
       {renameToast && (
-        <div className="fixed bottom-20 right-6 z-50 px-4 py-2.5 rounded-2xl bg-emerald-500 text-slate-950 font-bold text-xs shadow-xl flex items-center gap-2 animate-fadeIn">
-          <CheckCircle2 className="w-4 h-4 text-slate-950 shrink-0" />
+        <div className="fixed bottom-20 right-6 z-50 px-4 py-2.5 rounded-2xl bg-success text-white font-semibold text-sm shadow-sm flex items-center gap-2 animate-panel-in">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>{renameToast}</span>
         </div>
       )}

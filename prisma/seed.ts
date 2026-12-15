@@ -294,7 +294,7 @@ $$\\ce{CH3COCH3 + 3I2 + 4NaOH -> CH3COONa + CHI3 v + 3NaI + 3H2O}$$`,
         "Trọng tâm thi Tốt nghiệp THPT 2025: Danh pháp IUPAC của Ester, phản ứng thủy phân trong môi trường acid/kiềm (xà phòng hóa), chất béo (Triglyceride) và bài toán vận dụng thực tiễn.",
       iupacTermsJson: JSON.stringify([
         { symbol: "-COO-", oldName: "Este", iupacName: "Ester (Ethyl ethanoate / Ethyl acetate)" },
-        { symbol: "(RCOO)3C3H5", oldName: "Chất béo / Триglixerit", iupacName: "Triglyceride / Triacylglycerol" },
+        { symbol: "(RCOO)3C3H5", oldName: "Chất béo / Triglixerit", iupacName: "Triglyceride / Triacylglycerol" },
         { symbol: "C3H5(OH)3", oldName: "Glixerol", iupacName: "Glycerol (Propane-1,2,3-triol)" },
         { symbol: "NaOH", oldName: "Natri hiđroxit", iupacName: "Sodium hydroxide" },
       ]),

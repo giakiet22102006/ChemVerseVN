@@ -42,14 +42,17 @@ export function ExamsTableSection({
 }: ExamsTableSectionProps) {
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-slate-950/80 border border-slate-800 text-xs">
+      <div className="surface-card p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1.5 font-mono">
-            <span className="text-slate-400 whitespace-nowrap">Khối:</span>
+          <div className="flex items-center gap-2">
+            <label htmlFor="admin-exam-grade" className="text-xs font-medium text-ink-secondary whitespace-nowrap">
+              Khối:
+            </label>
             <select
+              id="admin-exam-grade"
               value={gradeFilter}
               onChange={(e) => setGradeFilter(e.target.value)}
-              className="h-9 px-3 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 focus:outline-none focus:border-[#00F5D4]"
+              className="h-10 px-3 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:outline-none focus:border-accent transition-colors"
             >
               <option value="ALL">Tất cả (10, 11, 12)</option>
               <option value="10">Lớp 10</option>
@@ -58,126 +61,136 @@ export function ExamsTableSection({
             </select>
           </div>
 
-          <div className="flex items-center gap-1.5 font-mono">
-            <span className="text-slate-400 whitespace-nowrap">Trạng thái:</span>
+          <div className="flex items-center gap-2">
+            <label htmlFor="admin-exam-published" className="text-xs font-medium text-ink-secondary whitespace-nowrap">
+              Trạng thái:
+            </label>
             <select
+              id="admin-exam-published"
               value={publishedFilter}
               onChange={(e) => setPublishedFilter(e.target.value)}
-              className="h-9 px-3 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 focus:outline-none focus:border-[#00F5D4]"
+              className="h-10 px-3 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:outline-none focus:border-accent transition-colors"
             >
               <option value="ALL">Tất cả trạng thái</option>
-              <option value="TRUE">Đã Duyệt / Công Khai</option>
-              <option value="FALSE">Tạm Khóa / Chờ Duyệt</option>
+              <option value="TRUE">Đã duyệt / Công khai</option>
+              <option value="FALSE">Tạm khóa / Chờ duyệt</option>
             </select>
           </div>
         </div>
 
-        <div className="relative w-full sm:w-56">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <div className="relative w-full sm:w-64">
+          <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             placeholder="Tìm mã đề, tiêu đề..."
             value={examSearch}
             onChange={(e) => setExamSearch(e.target.value)}
-            className="h-9 w-full pl-8 pr-3 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#00F5D4]"
+            className="h-10 w-full pl-9 pr-3 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent transition-colors"
           />
         </div>
       </div>
 
-      <div className="rounded-3xl bg-[#0B1120]/90 border border-slate-800 overflow-hidden shadow-2xl">
+      <div className="surface-card overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[920px] text-left text-xs">
-            <thead className="bg-slate-950/80 text-slate-400 font-mono border-b border-slate-800">
+          <table className="w-full min-w-[920px] text-left text-sm">
+            <thead className="bg-subtle text-ink-secondary text-xs font-medium border-b border-line">
               <tr>
-                <th className="py-3 px-4 whitespace-nowrap">Mã Đề &amp; Tiêu Đề</th>
-                <th className="py-3 px-3 whitespace-nowrap">Khối / Sách</th>
-                <th className="py-3 px-3 whitespace-nowrap">Thời lượng</th>
-                <th className="py-3 px-3 whitespace-nowrap">Tác giả</th>
-                <th className="py-3 px-3 whitespace-nowrap">Số câu &amp; Lượt làm</th>
-                <th className="py-3 px-3 whitespace-nowrap">Điểm TB</th>
-                <th className="py-3 px-3 whitespace-nowrap">Kiểm Duyệt</th>
-                <th className="py-3 px-4 text-right whitespace-nowrap">Thao tác</th>
+                <th className="py-3.5 px-4 whitespace-nowrap">Mã đề &amp; tiêu đề</th>
+                <th className="py-3.5 px-3 whitespace-nowrap">Khối / Sách</th>
+                <th className="py-3.5 px-3 whitespace-nowrap">Thời lượng</th>
+                <th className="py-3.5 px-3 whitespace-nowrap">Tác giả</th>
+                <th className="py-3.5 px-3 whitespace-nowrap">Số câu &amp; lượt làm</th>
+                <th className="py-3.5 px-3 whitespace-nowrap">Điểm TB</th>
+                <th className="py-3.5 px-3 whitespace-nowrap">Kiểm duyệt</th>
+                <th className="py-3.5 px-4 text-right whitespace-nowrap">Thao tác</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60 font-sans">
+            <tbody className="divide-y divide-line">
               {exams.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-500 font-mono">
+                  <td colSpan={8} className="py-12 text-center text-sm text-ink-muted">
                     {loadingExams ? "Đang tải đề thi..." : "Không tìm thấy đề thi nào."}
                   </td>
                 </tr>
               ) : (
                 exams.map((ex) => (
-                  <tr key={ex.id} className="hover:bg-slate-900/40 transition-colors">
+                  <tr key={ex.id} className="hover:bg-subtle/60 transition-colors">
                     <td className="py-3.5 px-4 max-w-sm">
-                      <div
-                        className="font-bold text-white text-[13px] hover:text-[#00F5D4] cursor-pointer"
+                      <button
+                        type="button"
                         onClick={() => onOpenDetail(ex.id)}
+                        className="text-left font-semibold text-ink text-sm hover:text-accent cursor-pointer transition-colors"
                       >
                         {ex.title}
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2 mt-0.5 font-mono text-[11px]">
-                        <span className="text-[#00F5D4] font-bold whitespace-nowrap">{ex.code}</span>
+                      </button>
+                      <div className="flex flex-wrap items-center gap-2 mt-1 text-xs">
+                        <code className="font-code text-accent-ink font-semibold whitespace-nowrap">
+                          {ex.code}
+                        </code>
                         {ex.isAiGenerated && (
-                          <span className="px-1.5 py-0.5 whitespace-nowrap shrink-0 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[9px] flex items-center gap-1">
-                            <Sparkles className="w-2.5 h-2.5 shrink-0" /> AI Socratic
+                          <span className="px-2 py-0.5 whitespace-nowrap shrink-0 rounded-md bg-copper-soft text-copper-ink text-xs font-medium inline-flex items-center gap-1">
+                            <Sparkles className="w-3 h-3 shrink-0" /> AI Socratic
                           </span>
                         )}
                       </div>
                     </td>
 
-                    <td className="py-3.5 px-3 font-mono text-[11px] whitespace-nowrap">
-                      <div className="font-bold text-slate-200">Khối {ex.grade}</div>
-                      <div className="text-slate-400 text-[10px]">{ex.textbookSeries}</div>
+                    <td className="py-3.5 px-3 text-xs whitespace-nowrap tabular-nums">
+                      <div className="font-medium text-ink">Khối {ex.grade}</div>
+                      <div className="text-ink-muted">{ex.textbookSeries}</div>
                     </td>
 
-                    <td className="py-3.5 px-3 font-mono text-[11px] text-slate-300 whitespace-nowrap">
+                    <td className="py-3.5 px-3 text-xs text-ink-secondary tabular-nums whitespace-nowrap">
                       {ex.durationMinutes} phút
                     </td>
 
-                    <td className="py-3.5 px-3 text-[11px]">
+                    <td className="py-3.5 px-3 text-xs">
                       {ex.createdBy ? (
                         <div>
-                          <div className="font-semibold text-slate-200 truncate max-w-[140px]">
+                          <div className="font-medium text-ink truncate max-w-[140px]">
                             {ex.createdBy.fullName}
                           </div>
-                          <div className="text-slate-400 font-mono text-[10px] whitespace-nowrap">
-                            {ex.createdBy.role}
+                          <div className="text-ink-muted whitespace-nowrap">
+                            {ex.createdBy.role === "TEACHER"
+                              ? "Giáo viên"
+                              : ex.createdBy.role === "ADMIN"
+                              ? "Quản trị"
+                              : ex.createdBy.role}
                           </div>
                         </div>
                       ) : (
-                        <span className="text-slate-500 font-mono whitespace-nowrap">Hệ thống</span>
+                        <span className="text-ink-muted whitespace-nowrap">Hệ thống</span>
                       )}
                     </td>
 
-                    <td className="py-3.5 px-3 font-mono text-[11px] whitespace-nowrap">
-                      <div className="text-white font-semibold">{ex.questionCount} câu hỏi</div>
-                      <div className="text-[#00F5D4] text-[10px]">{ex.submissionCount} bài nộp</div>
+                    <td className="py-3.5 px-3 text-xs whitespace-nowrap tabular-nums">
+                      <div className="text-ink font-semibold">{ex.questionCount} câu hỏi</div>
+                      <div className="text-accent-ink">{ex.submissionCount} bài nộp</div>
                     </td>
 
-                    <td className="py-3.5 px-3 font-mono text-[12px] font-bold text-[#F59E0B] whitespace-nowrap">
-                      {ex.avgScore > 0 ? `${ex.avgScore}đ` : "—"}
+                    <td className="py-3.5 px-3 text-sm font-semibold text-sodium-ink tabular-nums whitespace-nowrap">
+                      {ex.avgScore > 0 ? `${ex.avgScore} đ` : "—"}
                     </td>
 
                     <td className="py-3.5 px-3 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => onTogglePublish(ex.id, ex.isPublished, ex.questionCount)}
-                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold whitespace-nowrap shrink-0 cursor-pointer transition ${
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                           ex.isPublished
-                            ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-500/25"
-                            : "bg-amber-500/15 text-amber-400 border border-amber-500/40 hover:bg-amber-500/25"
+                            ? "bg-success-soft text-success-ink border border-success/20 hover:bg-success/15"
+                            : "bg-warning-soft text-warning-ink border border-warning/20 hover:bg-warning/15"
                         }`}
                       >
                         {ex.isPublished ? (
                           <>
-                            <CheckCircle2 className="w-3 h-3 shrink-0" />
-                            <span>CÔNG KHAI</span>
+                            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                            <span>Công khai</span>
                           </>
                         ) : (
                           <>
-                            <Clock className="w-3 h-3 shrink-0" />
-                            <span>{ex.questionCount === 0 ? "NHÁP (0 CÂU)" : "CHỜ DUYỆT"}</span>
+                            <Clock className="w-3.5 h-3.5 shrink-0" />
+                            <span>{ex.questionCount === 0 ? "Nháp (0 câu)" : "Chờ duyệt"}</span>
                           </>
                         )}
                       </button>
@@ -187,28 +200,31 @@ export function ExamsTableSection({
                       <div className="inline-flex items-center gap-1.5">
                         <Link
                           href={`/teacher/questions?examId=${ex.id}`}
-                          className="p-1.5 rounded-lg bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/40 text-purple-300 transition"
+                          className="p-2 rounded-lg bg-accent-soft hover:bg-accent/15 border border-accent/20 text-accent-ink transition-colors"
                           title="Biên tập câu hỏi đề thi"
+                          aria-label="Biên tập câu hỏi"
                         >
-                          <Edit className="w-3.5 h-3.5" />
+                          <Edit className="w-4 h-4" />
                         </Link>
 
                         <button
                           type="button"
                           onClick={() => onOpenDetail(ex.id)}
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition cursor-pointer"
-                          title="Xem chi tiết câu hỏi & bài nộp"
+                          className="p-2 rounded-lg bg-subtle hover:bg-line text-ink-secondary hover:text-ink transition-colors cursor-pointer"
+                          title="Xem chi tiết câu hỏi và bài nộp"
+                          aria-label="Xem chi tiết đề thi"
                         >
-                          <Eye className="w-3.5 h-3.5" />
+                          <Eye className="w-4 h-4" />
                         </button>
 
                         <button
                           type="button"
                           onClick={() => onDeleteExam(ex.id, ex.title)}
-                          className="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 transition cursor-pointer"
+                          className="p-2 rounded-lg bg-phenol-soft hover:bg-phenol/15 border border-phenol/20 text-phenol-ink transition-colors cursor-pointer"
                           title="Xóa đề thi"
+                          aria-label="Xóa đề thi"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
                     </td>

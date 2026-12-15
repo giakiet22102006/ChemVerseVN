@@ -5,21 +5,26 @@ import "./globals.css";
 import { SessionGuardProvider } from "@/components/security/SessionGuardProvider";
 import { TopSecurityNavbar } from "@/components/layout/TopSecurityNavbar";
 import { Footer } from "@/components/layout/Footer";
-import { CosmicChemBackground } from "@/components/effects/CosmicChemBackground";
 import { FloatingChemCopilot } from "@/components/ai/FloatingChemCopilot";
 import { SimulatedGmailWidget } from "@/components/security/SimulatedGmailWidget";
+import { MotionProvider } from "@/components/motion/MotionProvider";
+import { RouteProgressBar } from "@/components/motion/RouteProgressBar";
+import { BrandSplash } from "@/components/motion/BrandSplash";
 
+// Font đồng bộ cho cả UI lẫn tiêu đề: thiết kế riêng cho dấu tiếng Việt nên dấu kép (ằ, ự, ệ) cân đối ở mọi cỡ chữ,
+// đồng thời giảm tải 1 họ webfont giúp cải thiện LCP.
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ["latin", "vietnamese"],
   weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-sans",
+  variable: "--font-be-vietnam",
   display: "swap",
 });
 
+// Chỉ dùng cho khối code / OTP thật nên không preload.
 const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
-  variable: "--font-mono",
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600"],
+  variable: "--font-jetbrains",
   display: "swap",
   preload: false,
 });
@@ -139,6 +144,10 @@ const jsonLdData = {
   ],
 };
 
+// Script khởi động siêu nhẹ (chạy đồng bộ trong <head> trước first paint) để chống nháy FOUC
+// cho màn chào thương hiệu trên Trang chủ `/`. Có CSP nonce + tự gỡ sau 2.2s để không bao giờ kẹt màn.
+const BRAND_SPLASH_BOOTSTRAP = `(function(){try{if(location.pathname==="/"&&!sessionStorage.getItem("chemverse:splash:v1")&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.dataset.brandSplash="pending";setTimeout(function(){if(document.documentElement.dataset.brandSplash==="pending"){delete document.documentElement.dataset.brandSplash;}},2200);}}catch(e){}})();`;
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -149,24 +158,34 @@ export default async function RootLayout({
   const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   return (
-    <html lang="vi" className={`dark ${beVietnamPro.variable} ${jetbrainsMono.variable}`}>
+    <html lang="vi" className={`${beVietnamPro.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <head>
+        {/* Trình duyệt ẩn giá trị nonce khỏi DOM sau khi áp CSP (chống rò nonce qua CSS/attr selector),
+            nên client luôn thấy nonce="" khác với HTML server → React báo hydration mismatch.
+            suppressHydrationWarning chỉ bỏ qua đúng thuộc tính của thẻ này, không ảnh hưởng con khác. */}
         <script
           type="application/ld+json"
           nonce={nonce}
+          suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdData) }}
         />
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: BRAND_SPLASH_BOOTSTRAP }}
+        />
       </head>
-      <body className="min-h-screen benzene-hex-bg text-slate-100 antialiased selection:bg-[#00F5D4]/30 selection:text-white font-sans flex flex-col justify-between">
+      <body className="min-h-screen bg-canvas text-ink antialiased font-sans flex flex-col">
         <SessionGuardProvider>
-          <CosmicChemBackground />
-          <TopSecurityNavbar />
-          <div className="flex-1">
-            {children}
-          </div>
-          <Footer />
-          <FloatingChemCopilot />
-          <SimulatedGmailWidget />
+          <MotionProvider>
+            <BrandSplash />
+            <RouteProgressBar />
+            <TopSecurityNavbar />
+            <div className="flex-1">{children}</div>
+            <Footer />
+            <FloatingChemCopilot />
+            <SimulatedGmailWidget />
+          </MotionProvider>
         </SessionGuardProvider>
       </body>
     </html>

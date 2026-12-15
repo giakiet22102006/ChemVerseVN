@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
+  ArrowLeft,
   CheckCircle2,
   Clock,
   KeyRound,
@@ -192,37 +193,34 @@ function VerifyEmailContent() {
 
   return (
     <main className="max-w-lg mx-auto px-4 pt-12 pb-24">
-      <div className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-[#00F5D4]/35 space-y-6">
-        <div className="text-center space-y-2">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4]">
-            <MailCheck className="w-7 h-7 shrink-0" />
+      <div className="surface-card rounded-3xl p-6 sm:p-8 space-y-6">
+        <div className="text-center space-y-3">
+          <div className="w-12 h-12 mx-auto rounded-xl bg-accent-soft border border-accent/20 flex items-center justify-center text-accent">
+            <MailCheck className="w-6 h-6 shrink-0" aria-hidden="true" />
           </div>
-          <span className="inline-block text-[11px] font-bold px-3 py-0.5 rounded-full bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/30">
-            XÁC THỰC BẢO MẬT GMAIL • HIỆU LỰC 5 PHÚT
-          </span>
-          <h1 className="text-2xl font-black text-white">Kích Hoạt Tài Khoản Học Tập</h1>
-          <p className="text-xs sm:text-sm text-slate-300">
-            Nhập mã OTP 6 số đã được gửi tới hộp thư Gmail của bạn để hoàn tất kích hoạt.
+          <h1 className="font-display text-2xl font-semibold text-ink">Kích hoạt tài khoản</h1>
+          <p className="text-sm text-ink-secondary">
+            Nhập mã OTP 6 số đã được gửi tới hộp thư Gmail của bạn để hoàn tất kích hoạt. Mã có hiệu lực trong 5 phút.
           </p>
         </div>
 
         {errorMsg && (
-          <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-rose-500/15 border border-[#FF2A85]/50 text-xs text-rose-200">
-            <AlertCircle className="w-4 h-4 text-[#FF2A85] shrink-0 mt-0.5" />
+          <div role="alert" className="flex items-start gap-2.5 p-3.5 rounded-xl bg-phenol-soft border border-phenol/30 text-sm text-phenol-ink">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         {successMsg && (
-          <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/50 text-xs text-emerald-200">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+          <div role="status" className="flex items-start gap-2.5 p-3.5 rounded-xl bg-success-soft border border-success/30 text-sm text-success-ink">
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{successMsg}</span>
           </div>
         )}
 
         <form onSubmit={handleVerify} className="space-y-5">
           <div className="space-y-1.5">
-            <label htmlFor="verify-email" className="block text-xs font-semibold text-slate-300">
+            <label htmlFor="verify-email" className="block text-sm font-medium text-ink">
               Địa chỉ @gmail.com
             </label>
             <input
@@ -233,34 +231,34 @@ function VerifyEmailContent() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="tenban@gmail.com"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-[#00F5D4]"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-line-strong text-base text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-accent"
             />
           </div>
 
-          {/* Hộp thông báo bảo mật gửi email */}
-          <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-1.5 text-xs">
-            <div className="flex items-center gap-2 text-slate-200 font-semibold">
-              <MailCheck className="w-4 h-4 text-[#00F5D4] shrink-0" />
+          {/* Hộp thông báo gửi email */}
+          <div className="p-4 rounded-xl bg-subtle border border-line space-y-1.5 text-sm">
+            <div className="flex items-center gap-2 text-ink font-medium">
+              <MailCheck className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
               <span>Mã OTP đã được gửi đến hộp thư Gmail của bạn</span>
             </div>
-            <p className="text-[11px] text-slate-400 leading-relaxed pl-6">
-              Vui lòng kiểm tra hộp thư đến của địa chỉ Gmail trên. Nếu sau 1 phút chưa thấy thư, bạn vui lòng kiểm tra thêm trong thư mục <strong className="text-white">Thư rác (Spam)</strong> hoặc <strong className="text-white">Quảng cáo</strong>.
+            <p className="text-sm text-ink-secondary leading-relaxed pl-6">
+              Kiểm tra hộp thư đến của địa chỉ Gmail trên. Nếu sau 1 phút chưa thấy thư, hãy xem thêm thư mục <strong className="font-semibold text-ink">Thư rác (Spam)</strong> hoặc <strong className="font-semibold text-ink">Quảng cáo</strong>.
             </p>
           </div>
 
           {/* 6 ô nhập OTP */}
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="text-slate-300 font-semibold flex items-center gap-1.5">
-                <KeyRound className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span className="text-ink font-medium flex items-center gap-1.5">
+                <KeyRound className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
                 Mã xác thực 6 chữ số
               </span>
               <span
-                className={`font-mono font-bold flex items-center gap-1 ${
-                  secondsLeft <= 60 ? "text-[#FF2A85]" : "text-[#F59E0B]"
+                className={`tabular-nums font-medium flex items-center gap-1 ${
+                  secondsLeft <= 60 ? "text-phenol-ink" : "text-warning-ink"
                 }`}
               >
-                <Clock className="w-3.5 h-3.5 shrink-0" />
+                <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
                 {secondsLeft > 0 ? `Còn ${formattedTimer}` : "Đã hết hạn (00:00)"}
               </span>
             </div>
@@ -280,23 +278,25 @@ function VerifyEmailContent() {
                   onChange={(e) => handleDigitChange(idx, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(idx, e)}
                   onPaste={handlePaste}
-                  className="w-full min-w-0 h-13 sm:h-14 text-center text-xl sm:text-2xl font-mono font-black rounded-xl bg-slate-950 border-2 border-slate-700 text-[#00F5D4] focus:outline-none focus:border-[#00F5D4] focus:shadow-[0_0_16px_rgba(0,245,212,0.28)] transition"
+                  className="w-full min-w-0 h-12 sm:h-14 text-center text-xl sm:text-2xl font-code font-semibold tabular-nums rounded-xl bg-surface border border-line-strong text-ink transition-colors focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-accent"
                 />
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-1">
-              <span>Còn {remainingAttempts}/5 lần nhập mã</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-ink-muted pt-1">
+              <span className="tabular-nums">Còn {remainingAttempts}/5 lần nhập mã</span>
               <button
                 type="button"
                 disabled={isResending || resendCooldown > 0}
                 onClick={handleResendOtp}
-                className="inline-flex items-center gap-1 text-[#00F5D4] hover:underline disabled:opacity-50 font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1 font-medium text-accent hover:text-accent-hover hover:underline underline-offset-2 disabled:opacity-50 disabled:no-underline cursor-pointer disabled:cursor-not-allowed rounded-md"
               >
-                <RefreshCw className={`w-3 h-3 shrink-0 ${isResending ? "animate-spin" : ""}`} />
-                {resendCooldown > 0
-                  ? `Gửi lại sau ${resendCooldown}s`
-                  : "Gửi lại mã OTP mới"}
+                <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isResending ? "animate-spin" : ""}`} aria-hidden="true" />
+                <span className="tabular-nums">
+                  {resendCooldown > 0
+                    ? `Gửi lại sau ${resendCooldown}s`
+                    : "Gửi lại mã OTP"}
+                </span>
               </button>
             </div>
           </div>
@@ -304,22 +304,23 @@ function VerifyEmailContent() {
           <button
             type="submit"
             disabled={isVerifying}
-            className="w-full py-3.5 rounded-2xl bg-[#00F5D4] hover:brightness-110 disabled:opacity-50 text-slate-950 font-black text-sm shadow-lg shadow-[#00F5D4]/25 flex items-center justify-center gap-2 transition cursor-pointer"
+            className="btn-primary w-full"
           >
             {isVerifying ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
                 Đang kiểm tra mã xác thực...
               </>
             ) : (
-              "Kích Hoạt Tài Khoản & Bắt Đầu Học"
+              "Kích hoạt tài khoản"
             )}
           </button>
         </form>
 
-        <div className="text-center text-xs text-slate-400 border-t border-slate-800 pt-4">
-          <Link href="/auth/login" className="text-slate-300 hover:text-white font-semibold">
-            ← Quay lại trang Đăng nhập
+        <div className="text-center text-sm border-t border-line pt-4">
+          <Link href="/auth/login" className="inline-flex items-center gap-1 font-medium text-ink-secondary hover:text-ink transition-colors">
+            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+            Quay lại trang đăng nhập
           </Link>
         </div>
       </div>
@@ -331,7 +332,7 @@ export default function VerifyEmailPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-lg mx-auto px-4 py-20 text-center text-slate-400 text-sm">
+        <div className="max-w-lg mx-auto px-4 py-20 text-center text-ink-muted text-sm">
           Đang tải giao diện xác thực Gmail...
         </div>
       }

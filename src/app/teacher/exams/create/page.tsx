@@ -59,97 +59,125 @@ function TeacherCreateExamContent() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/teacher/dashboard"
-          className="h-9 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 inline-flex items-center gap-2 text-xs font-bold text-slate-300 hover:text-[#00F5D4] transition whitespace-nowrap"
+          className="h-10 px-3.5 rounded-xl bg-surface hover:bg-subtle border border-line-strong inline-flex items-center gap-2 text-sm font-medium text-ink-secondary hover:text-ink transition-colors whitespace-nowrap"
         >
-          <ArrowLeft className="w-4 h-4 shrink-0" />
-          <span>Quay lại Bảng Điều Khiển Giáo Viên</span>
+          <ArrowLeft className="w-4 h-4 shrink-0 text-ink-muted" />
+          <span>Quay lại bảng điều khiển giáo viên</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/teacher/questions"
-            className="h-9 px-3.5 rounded-xl bg-[#8B5CF6]/15 hover:bg-[#8B5CF6]/25 border border-[#8B5CF6]/40 text-purple-300 text-xs font-bold inline-flex items-center gap-1.5 transition whitespace-nowrap"
+            className="h-10 px-3.5 rounded-xl bg-surface hover:bg-accent-soft border border-line-strong hover:border-accent/40 text-ink hover:text-accent-ink text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
           >
-            <Pencil className="w-3.5 h-3.5 shrink-0" />
-            <span>Trình Biên Tập Câu Hỏi</span>
+            <Pencil className="w-4 h-4 shrink-0 text-accent" />
+            <span>Trình biên tập câu hỏi</span>
           </Link>
           <Link
             href="/teacher/lessons"
-            className="h-9 px-3.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-bold inline-flex items-center gap-1.5 transition whitespace-nowrap"
+            className="h-10 px-3.5 rounded-xl bg-surface hover:bg-subtle border border-line-strong text-ink-secondary hover:text-ink text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
           >
-            <BookOpen className="w-3.5 h-3.5 shrink-0" />
-            <span>Học Liệu GDPT 2018</span>
+            <BookOpen className="w-4 h-4 shrink-0 text-ink-muted" />
+            <span>Học liệu GDPT 2018</span>
           </Link>
         </div>
       </div>
 
-      {/* Hero Header */}
-      <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-[#00F5D4]/35 space-y-5">
+      {/* Hero Header & Segmented Mode Switcher */}
+      <section className="surface-card p-6 sm:p-8 space-y-6">
         <div className="space-y-2">
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40">
-            <Layers className="w-3.5 h-3.5" />
-            STUDIO SOẠN THẢO ĐỀ THI CHUẨN THPT 2025
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-black text-white">
-            Khởi Tạo &amp; Thiết Kế Đề Thi Hóa Học
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-accent-soft text-accent-ink">
+            <Layers className="w-3.5 h-3.5 shrink-0" />
+            <span>Studio soạn thảo đề thi chuẩn THPT 2025</span>
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">
+            Khởi tạo và thiết kế đề thi Hóa học
           </h1>
-          <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
-            Lựa chọn 1 trong 3 phương thức: Soạn thảo thủ công từng câu hỏi với KaTeX Live Preview, Sinh đề tự động bằng Gemini AI theo ma trận 3 phần, hoặc Nhập nhanh từ file Word (.docx) / PDF / JSON.
+          <p className="text-sm text-ink-secondary max-w-3xl leading-relaxed">
+            Chọn một trong ba phương thức: soạn thảo thủ công từng câu hỏi với xem trước KaTeX trực tiếp, sinh đề tự động bằng Gemini AI theo ma trận 3 phần, hoặc nhập nhanh từ tệp Word (.docx), PDF hoặc JSON.
           </p>
         </div>
 
-        {/* 3 Mode Switcher */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+        {/* Calm Segmented Mode Tabs with single Cobalt active indicator */}
+        <div
+          role="tablist"
+          aria-label="Chọn phương thức tạo đề thi"
+          className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-1.5 rounded-2xl bg-subtle border border-line"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={mode === "MANUAL"}
             onClick={() => setMode("MANUAL")}
-            className={`p-4 rounded-2xl border text-left transition cursor-pointer space-y-1 ${
+            className={`p-4 rounded-xl border text-left transition-colors cursor-pointer space-y-1 ${
               mode === "MANUAL"
-                ? "bg-[#00F5D4]/15 border-[#00F5D4] text-white shadow-lg shadow-[#00F5D4]/10"
-                : "bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-700"
+                ? "bg-surface border-accent text-ink shadow-sm"
+                : "bg-transparent border-transparent text-ink-secondary hover:text-ink hover:bg-surface/60"
             }`}
           >
-            <div className="flex items-center gap-2 font-bold text-sm">
-              <Plus className="w-4 h-4 text-[#00F5D4]" />
-              <span>1. Tạo Đề Thủ Công</span>
+            <div className="flex items-center gap-2 font-semibold text-sm">
+              <Plus
+                className={`w-4 h-4 shrink-0 ${
+                  mode === "MANUAL" ? "text-accent" : "text-ink-muted"
+                }`}
+              />
+              <span className={mode === "MANUAL" ? "text-accent-ink" : ""}>
+                1. Tạo đề thủ công
+              </span>
             </div>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-xs text-ink-secondary leading-relaxed">
               Khởi tạo đề nháp và mở trình biên tập từng câu hỏi Phần I, II, III.
             </p>
           </button>
 
           <button
             type="button"
+            role="tab"
+            aria-selected={mode === "AI"}
             onClick={() => setMode("AI")}
-            className={`p-4 rounded-2xl border text-left transition cursor-pointer space-y-1 ${
+            className={`p-4 rounded-xl border text-left transition-colors cursor-pointer space-y-1 ${
               mode === "AI"
-                ? "bg-[#8B5CF6]/20 border-[#8B5CF6] text-white shadow-lg shadow-[#8B5CF6]/10"
-                : "bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-700"
+                ? "bg-surface border-accent text-ink shadow-sm"
+                : "bg-transparent border-transparent text-ink-secondary hover:text-ink hover:bg-surface/60"
             }`}
           >
-            <div className="flex items-center gap-2 font-bold text-sm">
-              <Sparkles className="w-4 h-4 text-purple-400" />
-              <span>2. AI Sinh Đề Ma Trận 2025</span>
+            <div className="flex items-center gap-2 font-semibold text-sm">
+              <Sparkles
+                className={`w-4 h-4 shrink-0 ${
+                  mode === "AI" ? "text-accent" : "text-ink-muted"
+                }`}
+              />
+              <span className={mode === "AI" ? "text-accent-ink" : ""}>
+                2. AI sinh đề ma trận 2025
+              </span>
             </div>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-xs text-ink-secondary leading-relaxed">
               Tự động sinh 28 câu chuẩn IUPAC GDPT 2018 kèm bẫy Đúng/Sai và Bảo toàn.
             </p>
           </button>
 
           <button
             type="button"
+            role="tab"
+            aria-selected={mode === "UPLOAD"}
             onClick={() => setMode("UPLOAD")}
-            className={`p-4 rounded-2xl border text-left transition cursor-pointer space-y-1 ${
+            className={`p-4 rounded-xl border text-left transition-colors cursor-pointer space-y-1 ${
               mode === "UPLOAD"
-                ? "bg-emerald-500/15 border-emerald-400 text-white shadow-lg shadow-emerald-500/10"
-                : "bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-700"
+                ? "bg-surface border-accent text-ink shadow-sm"
+                : "bg-transparent border-transparent text-ink-secondary hover:text-ink hover:bg-surface/60"
             }`}
           >
-            <div className="flex items-center gap-2 font-bold text-sm">
-              <UploadCloud className="w-4 h-4 text-emerald-400" />
-              <span>3. Nhập Từ File (.docx/.pdf)</span>
+            <div className="flex items-center gap-2 font-semibold text-sm">
+              <UploadCloud
+                className={`w-4 h-4 shrink-0 ${
+                  mode === "UPLOAD" ? "text-accent" : "text-ink-muted"
+                }`}
+              />
+              <span className={mode === "UPLOAD" ? "text-accent-ink" : ""}>
+                3. Nhập từ tệp (.docx / .pdf)
+              </span>
             </div>
-            <p className="text-[11px] text-slate-400">
+            <p className="text-xs text-ink-secondary leading-relaxed">
               Bóc tách tự động đề thi sẵn có và kiểm tra cảnh báo đáp án thiếu.
             </p>
           </button>
@@ -174,8 +202,8 @@ export default function TeacherCreateExamPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-12 text-center text-slate-400">
-          Đang tải Studio Tạo Đề...
+        <div className="p-12 text-center text-sm text-ink-muted">
+          Đang tải studio tạo đề...
         </div>
       }
     >

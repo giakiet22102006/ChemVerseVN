@@ -97,6 +97,32 @@ export function UploadExamForm({ onExamCreated }: UploadExamFormProps) {
     e.target.value = "";
   };
 
+  const applyParsedExamResponse = (json: {
+    questions?: ParsedQuestionPreview[];
+    suggestedTitle?: string;
+    title?: string;
+    suggestedGrade?: number;
+    grade?: number;
+    suggestedSeries?: TextbookSeries;
+    textbookSeries?: TextbookSeries;
+    durationMinutes?: number;
+    warnings?: string[];
+    parsedVia?: string;
+  }) => {
+    setParsedQuestions(json.questions || []);
+    const nextTitle = json.suggestedTitle || json.title;
+    if (nextTitle) setUploadTitle(nextTitle);
+    const nextGrade = json.suggestedGrade || json.grade;
+    if (nextGrade) setUploadGrade(nextGrade);
+    const nextSeries = json.suggestedSeries || json.textbookSeries;
+    if (nextSeries) setUploadSeries(nextSeries);
+    if (json.durationMinutes) setUploadDuration(json.durationMinutes);
+    setParseWarnings(Array.isArray(json.warnings) ? json.warnings : []);
+    setUploadBanner(
+      `Đã bóc tách ${json.questions?.length || 0} câu hỏi (${json.parsedVia || "SMART_PARSER"}).`
+    );
+  };
+
   const handleParseUploadedText = async () => {
     if (!uploadRawText.trim()) {
       setUploadError("Vui lòng chọn file hoặc dán nội dung đề thi trước khi phân tích.");
@@ -131,17 +157,7 @@ export function UploadExamForm({ onExamCreated }: UploadExamFormProps) {
         setUploadError(json.error || "Không thể phân tích đề thi.");
         return;
       }
-      setParsedQuestions(json.questions || []);
-      if (json.suggestedTitle || json.title) setUploadTitle(json.suggestedTitle || json.title || "");
-      if (json.suggestedGrade || json.grade) setUploadGrade(json.suggestedGrade || json.grade || 12);
-      if (json.suggestedSeries || json.textbookSeries) {
-        setUploadSeries(json.suggestedSeries || json.textbookSeries || "KNTT");
-      }
-      if (json.durationMinutes) setUploadDuration(json.durationMinutes);
-      setParseWarnings(Array.isArray(json.warnings) ? json.warnings : []);
-      setUploadBanner(
-        `Đã bóc tách ${json.questions?.length || 0} câu hỏi (${json.parsedVia || "SMART_PARSER"}).`
-      );
+      applyParsedExamResponse(json);
     } catch (err: unknown) {
       setUploadError("Lỗi phân tích đề thi: " + getErrorMessage(err));
     } finally {
@@ -185,34 +201,36 @@ export function UploadExamForm({ onExamCreated }: UploadExamFormProps) {
   };
 
   return (
-    <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-emerald-500/35 space-y-5">
+    <section className="surface-card p-6 sm:p-8 space-y-5 animate-panel-in">
       <div className="space-y-1">
-        <h2 className="text-lg font-black text-white flex items-center gap-2">
-          <UploadCloud className="w-5 h-5 text-emerald-400" />
-          <span>Nhập Đề Thi Từ File (.docx, .pdf, .txt, .json)</span>
+        <h2 className="font-display text-xl font-bold text-ink flex items-center gap-2">
+          <UploadCloud className="w-5 h-5 text-copper shrink-0" />
+          <span>Nhập đề thi từ tệp (.docx, .pdf, .txt, .json)</span>
         </h2>
-        <p className="text-xs text-slate-400">
-          Lưu ý: File Word định dạng cũ (.doc) không được hỗ trợ; vui lòng lưu dưới dạng .docx hoặc .pdf.
+        <p className="text-sm text-ink-secondary">
+          Lưu ý: Tệp Word định dạng cũ (.doc) không được hỗ trợ; vui lòng lưu dưới dạng .docx hoặc .pdf.
         </p>
       </div>
 
       {uploadError && (
-        <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200">
+        <div className="p-3.5 rounded-xl bg-phenol-soft border border-phenol/30 text-sm text-phenol-ink font-medium">
           {uploadError}
         </div>
       )}
       {uploadBanner && (
-        <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200">
+        <div className="p-3.5 rounded-xl bg-success-soft border border-success/30 text-sm text-success-ink font-medium">
           {uploadBanner}
         </div>
       )}
       {parseWarnings.length > 0 && (
-        <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/40 text-xs text-amber-200 space-y-1">
-          <div className="font-bold flex items-center gap-1.5">
+        <div className="p-3.5 rounded-xl bg-warning-soft border border-warning/30 text-sm text-warning-ink space-y-1.5">
+          <div className="font-semibold flex items-center gap-1.5">
             <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>Cảnh báo thiếu đáp án ({parseWarnings.length}):</span>
+            <span className="tabular-nums">
+              Cảnh báo thiếu đáp án ({parseWarnings.length}):
+            </span>
           </div>
-          <ul className="list-disc pl-5 text-[11px] space-y-0.5 max-h-28 overflow-y-auto">
+          <ul className="list-disc pl-5 text-xs space-y-0.5 max-h-28 overflow-y-auto">
             {parseWarnings.slice(0, 8).map((w, idx) => (
               <li key={idx}>{w}</li>
             ))}
@@ -222,7 +240,7 @@ export function UploadExamForm({ onExamCreated }: UploadExamFormProps) {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="space-y-4">
-          <div className="relative border-2 border-dashed border-slate-700 hover:border-emerald-400/70 rounded-2xl p-5 text-center bg-slate-950/60">
+          <div className="relative border-2 border-dashed border-line-strong hover:border-accent rounded-2xl p-6 text-center bg-subtle/60 transition-colors">
             <input
               type="file"
               accept=".txt,.json,.docx,.doc,.pdf"
@@ -230,124 +248,143 @@ export function UploadExamForm({ onExamCreated }: UploadExamFormProps) {
               disabled={extracting}
               className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
             />
-            <FileUp className="w-8 h-8 mx-auto text-emerald-400 mb-2" />
-            <div className="text-xs font-bold text-white">
+            <FileUp className="w-8 h-8 mx-auto text-accent mb-2" />
+            <div className="text-sm font-semibold text-ink">
               {extracting
-                ? "Đang trích xuất file..."
-                : uploadFileName || "Chọn hoặc kéo thả file đề thi (.docx, .pdf, .txt, .json)"}
+                ? "Đang trích xuất tệp..."
+                : uploadFileName || "Chọn hoặc kéo thả tệp đề thi (.docx, .pdf, .txt, .json)"}
             </div>
+            <p className="text-xs text-ink-muted mt-1">
+              Hệ thống hỗ trợ nhận diện tự động Phần I, II và III.
+            </p>
           </div>
 
-          <textarea
-            rows={8}
-            value={uploadRawText}
-            onChange={(e) => setUploadRawText(e.target.value)}
-            placeholder="Hoặc dán nội dung đề thi vào đây..."
-            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:border-emerald-400 focus:outline-none"
-          />
+          <div className="space-y-1.5">
+            <label className="text-sm font-medium text-ink block">
+              Nội dung thô của đề thi
+            </label>
+            <textarea
+              rows={8}
+              value={uploadRawText}
+              onChange={(e) => setUploadRawText(e.target.value)}
+              placeholder="Hoặc dán trực tiếp nội dung đề thi vào đây..."
+              className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted font-code focus:border-accent focus:outline-none transition-colors"
+            />
+          </div>
 
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               disabled={parsing || !uploadRawText.trim()}
               onClick={handleParseUploadedText}
-              className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:brightness-110 text-slate-950 font-black text-xs cursor-pointer disabled:opacity-50"
+              className="btn-secondary"
             >
-              {parsing ? "Đang phân tích..." : "Phân Tích Đề Thi"}
+              {parsing ? "Đang phân tích..." : "Phân tích đề thi"}
             </button>
           </div>
         </div>
 
-        <div className="space-y-4 text-xs">
+        <div className="space-y-4 text-sm">
           <div className="space-y-1.5">
-            <label className="font-bold text-slate-300 block">Tiêu đề đề thi</label>
+            <label className="font-medium text-ink block">Tiêu đề đề thi</label>
             <input
               type="text"
               value={uploadTitle}
               onChange={(e) => setUploadTitle(e.target.value)}
-              className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-emerald-400 focus:outline-none"
+              className="w-full h-10 px-3.5 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:border-accent focus:outline-none transition-colors"
             />
           </div>
-          <div className="grid grid-cols-3 gap-2 items-center">
-            <select
-              value={uploadGrade}
-              onChange={(e) => setUploadGrade(Number(e.target.value))}
-              className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-emerald-400 focus:outline-none"
-            >
-              <option value={12}>Lớp 12</option>
-              <option value={11}>Lớp 11</option>
-              <option value={10}>Lớp 10</option>
-            </select>
-            <select
-              value={uploadSeries}
-              onChange={(e) => setUploadSeries(e.target.value as TextbookSeries)}
-              className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-emerald-400 focus:outline-none"
-            >
-              <option value="KNTT">KNTT</option>
-              <option value="CTST">CTST</option>
-              <option value="CD">CD</option>
-            </select>
-            <input
-              type="number"
-              min={10}
-              max={180}
-              value={uploadDuration}
-              onChange={(e) => setUploadDuration(Number(e.target.value))}
-              className="w-full h-10 px-3 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-emerald-400 focus:outline-none"
-            />
+          <div className="grid grid-cols-3 gap-3 items-end">
+            <div className="space-y-1.5">
+              <label className="font-medium text-ink block">Khối lớp</label>
+              <select
+                value={uploadGrade}
+                onChange={(e) => setUploadGrade(Number(e.target.value))}
+                className="w-full h-10 px-3 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:border-accent focus:outline-none transition-colors"
+              >
+                <option value={12}>Lớp 12</option>
+                <option value={11}>Lớp 11</option>
+                <option value={10}>Lớp 10</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="font-medium text-ink block">Bộ sách</label>
+              <select
+                value={uploadSeries}
+                onChange={(e) => setUploadSeries(e.target.value as TextbookSeries)}
+                className="w-full h-10 px-3 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:border-accent focus:outline-none transition-colors"
+              >
+                <option value="KNTT">KNTT</option>
+                <option value="CTST">CTST</option>
+                <option value="CD">CD</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <label className="font-medium text-ink block">Phút</label>
+              <input
+                type="number"
+                min={10}
+                max={180}
+                value={uploadDuration}
+                onChange={(e) => setUploadDuration(Number(e.target.value))}
+                className="w-full h-10 px-3 rounded-xl bg-surface border border-line-strong text-sm text-ink tabular-nums focus:border-accent focus:outline-none transition-colors"
+              />
+            </div>
           </div>
 
           <button
             type="button"
             disabled={publishingUpload || parsedQuestions.length === 0}
             onClick={handlePublishUploadedExam}
-            className="w-full py-3 rounded-xl bg-[#00F5D4] hover:brightness-110 text-slate-950 font-black text-xs cursor-pointer disabled:opacity-50"
+            className="btn-primary w-full tabular-nums"
           >
             {publishingUpload
               ? "Đang lưu đề thi..."
-              : `Lưu & Xuất Bản Đề Thi (${parsedQuestions.length} câu)`}
+              : `Lưu và xuất bản đề thi (${parsedQuestions.length} câu)`}
           </button>
 
           {publishedExam && (
-            <div className="p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 space-y-2">
-              <div className="font-bold text-emerald-300">
-                Đã tạo đề {publishedExam.code} thành công!
+            <div className="p-4 rounded-2xl bg-success-soft border border-success/30 space-y-3">
+              <div className="font-semibold text-success-ink">
+                Đã tạo đề <span className="font-code">{publishedExam.code}</span> thành công.
               </div>
               <div className="flex flex-wrap gap-2">
                 <Link
                   href={`/teacher/questions?examId=${publishedExam.id}`}
-                  className="px-3 py-1.5 rounded-lg bg-[#8B5CF6]/20 border border-[#8B5CF6]/40 text-purple-200 font-bold inline-flex items-center gap-1"
+                  className="btn-secondary !min-h-9 !py-1.5 !px-3 text-xs"
                 >
-                  <Pencil className="w-3 h-3" />
-                  <span>Mở Biên Tập Câu Hỏi</span>
+                  <Pencil className="w-3.5 h-3.5 text-accent" />
+                  <span>Mở biên tập câu hỏi</span>
                 </Link>
                 <Link
                   href={`/student/exam/${publishedExam.id}`}
-                  className="px-3 py-1.5 rounded-lg bg-[#00F5D4] text-slate-950 font-bold inline-flex items-center gap-1"
+                  className="btn-primary !min-h-9 !py-1.5 !px-3 text-xs"
                 >
                   <span>Xem đề thi</span>
-                  <ExternalLink className="w-3 h-3" />
+                  <ExternalLink className="w-3.5 h-3.5" />
                 </Link>
               </div>
             </div>
           )}
 
           {parsedQuestions.length > 0 && (
-            <div className="max-h-60 overflow-y-auto space-y-2 pr-1">
+            <div className="max-h-64 overflow-y-auto space-y-2.5 pr-1">
               {parsedQuestions.slice(0, 6).map((q, i) => (
                 <div
                   key={i}
-                  className="p-3 rounded-xl bg-slate-950 border border-slate-800 space-y-1 overflow-x-auto max-w-full break-words"
+                  className="p-3.5 rounded-xl bg-canvas border border-line space-y-1.5 overflow-x-auto max-w-full break-words"
                 >
-                  <div className="flex items-center justify-between text-[11px] font-mono">
-                    <span className="text-[#00F5D4] font-bold">
+                  <div className="flex items-center justify-between text-xs tabular-nums">
+                    <span className="text-accent-ink font-semibold">
                       Câu {q.orderIndex} (Phần {q.partNumber})
                     </span>
                     {q.missingAnswerKey && (
-                      <span className="text-amber-300 font-bold">Thiếu đáp án</span>
+                      <span className="px-2 py-0.5 rounded-full bg-warning-soft text-warning-ink border border-warning/30 font-medium">
+                        Thiếu đáp án
+                      </span>
                     )}
                   </div>
-                  <div className="text-slate-200">
+                  <div className="text-sm text-ink leading-relaxed">
                     <ChemFormula content={q.stem} />
                   </div>
                 </div>

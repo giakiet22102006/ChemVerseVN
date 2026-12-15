@@ -38,22 +38,23 @@ export function MolecularLibraryPanel({
   onResetFilters,
 }: MolecularLibraryPanelProps) {
   return (
-    <div className="p-3.5 rounded-2xl bg-slate-900/85 border border-slate-800 space-y-3 shadow-lg">
+    <div className="surface-card p-4 space-y-3">
       {/* Smart Search Input */}
       <div className="relative w-full min-w-0">
-        <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <Search className="w-4 h-4 text-ink-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchQueryChange(e.target.value)}
           placeholder="Tìm tên chất, công thức (VD: C6H12O6, alanin...)"
-          className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-[#00F5D4] text-xs text-white placeholder:text-slate-500 outline-none transition"
+          aria-label="Tìm kiếm hợp chất trong thư viện 3D"
+          className="w-full pl-9 pr-8 py-2 rounded-xl bg-surface border border-line-strong focus:border-accent text-sm text-ink placeholder:text-ink-muted outline-none transition-colors"
         />
         {searchQuery && (
           <button
             type="button"
             onClick={() => onSearchQueryChange("")}
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-0.5 rounded-md cursor-pointer"
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink p-0.5 rounded-md cursor-pointer transition-colors"
             title="Xóa từ khóa"
           >
             <X className="w-3.5 h-3.5" />
@@ -62,8 +63,12 @@ export function MolecularLibraryPanel({
       </div>
 
       {/* Grade Filter Pills + Category */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        <div className="flex flex-wrap items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800 text-[11px] min-h-[36px]">
+      <div className="flex flex-wrap items-center gap-2">
+        <div
+          role="tablist"
+          aria-label="Lọc theo lớp"
+          className="flex flex-wrap items-center gap-1 bg-subtle p-1 rounded-xl border border-line text-xs min-h-[36px]"
+        >
           {(
             [
               { value: "all", label: "Tất cả" },
@@ -71,28 +76,34 @@ export function MolecularLibraryPanel({
               { value: 11, label: "Lớp 11" },
               { value: 12, label: "Lớp 12" },
             ] as const
-          ).map((g) => (
-            <button
-              key={String(g.value)}
-              type="button"
-              onClick={() => onSelectGrade(g.value)}
-              className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer whitespace-nowrap shrink-0 ${
-                selectedGrade === g.value
-                  ? "bg-[#00F5D4]/20 text-[#00F5D4] border border-[#00F5D4]/40"
-                  : "border border-transparent text-slate-400 hover:text-white"
-              }`}
-            >
-              {g.label}
-            </button>
-          ))}
+          ).map((g) => {
+            const active = selectedGrade === g.value;
+            return (
+              <button
+                key={String(g.value)}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => onSelectGrade(g.value)}
+                className={`px-2.5 py-1 rounded-lg font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  active
+                    ? "bg-surface text-accent-ink border border-line shadow-sm"
+                    : "border border-transparent text-ink-secondary hover:text-ink"
+                }`}
+              >
+                {g.label}
+              </button>
+            );
+          })}
         </div>
 
-        <div className="flex items-center gap-1.5 h-9 min-h-[36px] bg-slate-950 px-2.5 rounded-xl border border-slate-800 text-[11px] flex-1 min-w-[140px]">
-          <Filter className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
+        <div className="flex items-center gap-1.5 h-9 min-h-[36px] bg-surface px-2.5 rounded-xl border border-line-strong text-xs flex-1 min-w-[140px]">
+          <Filter className="w-3.5 h-3.5 text-ink-muted shrink-0" />
           <select
             value={selectedCategory}
             onChange={(e) => onSelectCategory(e.target.value)}
-            className="h-full bg-slate-950 text-slate-200 font-semibold text-[11px] outline-none cursor-pointer w-full min-w-0"
+            aria-label="Lọc theo phân loại hợp chất"
+            className="h-full bg-surface text-ink font-medium text-xs outline-none cursor-pointer w-full min-w-0"
           >
             {CATEGORY_FILTER_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -103,16 +114,16 @@ export function MolecularLibraryPanel({
         </div>
       </div>
 
-      <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+      <div className="flex items-center justify-between text-xs text-ink-muted tabular-nums">
         <span>
-          Hiển thị <strong className="text-[#00F5D4]">{filteredMolecules.length}</strong> /{" "}
+          Hiển thị <strong className="text-accent-ink font-semibold">{filteredMolecules.length}</strong> /{" "}
           {MOLECULES_LIBRARY.length} hợp chất
         </span>
         {hasActiveFilter && (
           <button
             type="button"
             onClick={onResetFilters}
-            className="px-2 py-0.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-[11px] font-bold transition cursor-pointer"
+            className="px-2.5 py-1 rounded-lg bg-phenol-soft hover:bg-phenol/15 border border-phenol/25 text-phenol-ink text-xs font-semibold transition-colors cursor-pointer"
           >
             Xóa lọc
           </button>
@@ -121,7 +132,7 @@ export function MolecularLibraryPanel({
 
       {/* Molecule Selector List */}
       {filteredMolecules.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5 max-h-48 overflow-y-auto overflow-x-hidden pr-1 pb-1 scrollbar-thin">
+        <div className="flex flex-wrap items-center gap-1.5 max-h-48 overflow-y-auto overflow-x-hidden pr-1 pb-1">
           {filteredMolecules.map((m) => {
             const active = selectedMoleculeId === m.id;
             return (
@@ -129,14 +140,14 @@ export function MolecularLibraryPanel({
                 key={m.id}
                 type="button"
                 onClick={() => onSelectMolecule(m.id)}
-                className={`min-h-[38px] inline-flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer border max-w-full ${
+                className={`min-h-[38px] inline-flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer border max-w-full ${
                   active
-                    ? "bg-[#00F5D4]/15 border-[#00F5D4] text-[#00F5D4] shadow-md shadow-[#00F5D4]/15"
-                    : "bg-slate-950/90 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700"
+                    ? "bg-accent-soft border-accent text-accent-ink"
+                    : "bg-subtle/60 border-line text-ink hover:bg-subtle hover:border-line-strong"
                 }`}
               >
                 <span className="truncate">{m.name}</span>
-                <span className="font-mono text-[10px] px-1.5 py-0.5 rounded-md bg-slate-800 text-slate-300 shrink-0 inline-flex items-center">
+                <span className="text-[11px] px-1.5 py-0.5 rounded-md bg-surface border border-line text-ink-secondary shrink-0 inline-flex items-center">
                   <ChemFormula content={formatMoleculeFormulaTex(m.formula)} />
                 </span>
               </button>
@@ -144,12 +155,12 @@ export function MolecularLibraryPanel({
           })}
         </div>
       ) : (
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-2 p-3 rounded-xl bg-slate-950/80 border border-dashed border-slate-800 text-xs text-slate-400">
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-2 p-3 rounded-xl bg-subtle border border-dashed border-line-strong text-xs text-ink-secondary">
           <span>Không tìm thấy phân tử khớp bộ lọc.</span>
           <button
             type="button"
             onClick={onResetFilters}
-            className="px-3 py-1.5 rounded-lg bg-[#00F5D4]/20 border border-[#00F5D4]/40 text-[#00F5D4] font-bold transition cursor-pointer whitespace-nowrap"
+            className="btn-secondary text-xs py-1.5 px-3 min-h-8"
           >
             Xóa bộ lọc
           </button>
