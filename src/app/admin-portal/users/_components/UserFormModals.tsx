@@ -4,6 +4,9 @@ import React from "react";
 import { Edit3, UserPlus, X } from "lucide-react";
 import type { CreateUserFormState, EditUserFormState, UserItem } from "./types";
 
+const FIELD_CLASS =
+  "h-10 w-full px-3 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent transition-colors";
+
 interface CreateUserModalProps {
   createForm: CreateUserFormState;
   setCreateForm: React.Dispatch<React.SetStateAction<CreateUserFormState>>;
@@ -18,76 +21,89 @@ export function CreateUserModal({
   onClose,
 }: CreateUserModalProps) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
-      <div className="max-w-lg w-full max-h-[90dvh] overflow-y-auto bg-[#0D1322] border border-slate-700 rounded-3xl p-6 shadow-2xl space-y-4">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-3">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40">
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="max-w-lg w-full max-h-[90dvh] overflow-y-auto bg-surface border border-line rounded-3xl p-6 shadow-sm space-y-5"
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-line pb-4">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 shrink-0 rounded-xl bg-[#00F5D4]/20 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4]">
+            <div className="w-9 h-9 shrink-0 rounded-xl bg-accent-soft text-accent-ink flex items-center justify-center">
               <UserPlus className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-black text-white">
-                Tạo Mới Tài Khoản Học Sinh / Giáo Viên
+              <h3 className="font-display text-base font-bold text-ink">
+                Tạo mới tài khoản học sinh / giáo viên
               </h3>
-              <p className="text-[11px] text-slate-400 font-mono">
-                CHỈ CHẤP NHẬN ĐỊA CHỈ @GMAIL.COM HỢP LỆ
+              <p className="text-xs text-ink-muted">
+                Chỉ chấp nhận địa chỉ @gmail.com hợp lệ
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white shrink-0"
+            aria-label="Đóng cửa sổ"
+            className="p-2 rounded-xl hover:bg-subtle text-ink-muted hover:text-ink shrink-0 cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={onSubmit} className="space-y-4 text-xs">
-          <div>
-            <label className="block text-slate-300 font-semibold mb-1">Họ và Tên đầy đủ:</label>
+        <form onSubmit={onSubmit} className="space-y-4 text-sm">
+          <div className="space-y-1.5">
+            <label htmlFor="create-user-fullname" className="block text-xs font-medium text-ink">
+              Họ và tên đầy đủ
+            </label>
             <input
+              id="create-user-fullname"
               type="text"
               required
               placeholder="VD: TS. Nguyễn Hoàng Minh hoặc Lê Minh Khôi"
               value={createForm.fullName}
               onChange={(e) => setCreateForm({ ...createForm, fullName: e.target.value })}
-              className="h-10 w-full px-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
+              className={FIELD_CLASS}
             />
           </div>
 
-          <div>
-            <label className="block text-slate-300 font-semibold mb-1">
-              Địa chỉ Gmail (@gmail.com bắt buộc):
+          <div className="space-y-1.5">
+            <label htmlFor="create-user-email" className="block text-xs font-medium text-ink">
+              Địa chỉ Gmail (@gmail.com bắt buộc)
             </label>
             <input
+              id="create-user-email"
               type="email"
               required
               placeholder="VD: user.chemverse@gmail.com"
               value={createForm.email}
               onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
-              className="h-10 w-full px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:border-[#00F5D4]"
+              className={FIELD_CLASS}
             />
           </div>
 
-          <div>
-            <label className="block text-slate-300 font-semibold mb-1">
-              Mật khẩu ban đầu (tối thiểu 6 ký tự):
+          <div className="space-y-1.5">
+            <label htmlFor="create-user-password" className="block text-xs font-medium text-ink">
+              Mật khẩu ban đầu (tối thiểu 6 ký tự)
             </label>
             <input
+              id="create-user-password"
               type="password"
               required
               placeholder="••••••••"
               value={createForm.password}
               onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
-              className="h-10 w-full px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono focus:outline-none focus:border-[#00F5D4]"
+              className={FIELD_CLASS}
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-slate-300 font-semibold mb-1">Vai trò tài khoản:</label>
+            <div className="space-y-1.5">
+              <label htmlFor="create-user-role" className="block text-xs font-medium text-ink">
+                Vai trò tài khoản
+              </label>
               <select
+                id="create-user-role"
                 value={createForm.role}
                 onChange={(e) =>
                   setCreateForm({
@@ -95,19 +111,22 @@ export function CreateUserModal({
                     role: e.target.value as "STUDENT" | "TEACHER",
                   })
                 }
-                className="h-10 w-full px-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
+                className={FIELD_CLASS}
               >
-                <option value="STUDENT">Học sinh (STUDENT)</option>
-                <option value="TEACHER">Giáo viên (TEACHER)</option>
+                <option value="STUDENT">Học sinh</option>
+                <option value="TEACHER">Giáo viên</option>
               </select>
             </div>
 
-            <div>
-              <label className="block text-slate-300 font-semibold mb-1">Khối lớp GDPT 2018:</label>
+            <div className="space-y-1.5">
+              <label htmlFor="create-user-grade" className="block text-xs font-medium text-ink">
+                Khối lớp GDPT 2018
+              </label>
               <select
+                id="create-user-grade"
                 value={createForm.grade}
                 onChange={(e) => setCreateForm({ ...createForm, grade: Number(e.target.value) })}
-                className="h-10 w-full px-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
+                className={FIELD_CLASS}
               >
                 <option value={10}>Lớp 10</option>
                 <option value={11}>Lớp 11</option>
@@ -116,9 +135,12 @@ export function CreateUserModal({
             </div>
           </div>
 
-          <div>
-            <label className="block text-slate-300 font-semibold mb-1">Bộ sách giáo khoa:</label>
+          <div className="space-y-1.5">
+            <label htmlFor="create-user-series" className="block text-xs font-medium text-ink">
+              Bộ sách giáo khoa
+            </label>
             <select
+              id="create-user-series"
               value={createForm.textbookSeries}
               onChange={(e) =>
                 setCreateForm({
@@ -126,7 +148,7 @@ export function CreateUserModal({
                   textbookSeries: e.target.value as "KNTT" | "CTST" | "CD",
                 })
               }
-              className="h-10 w-full px-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
+              className={FIELD_CLASS}
             >
               <option value="KNTT">Kết nối tri thức với cuộc sống (KNTT)</option>
               <option value="CTST">Chân trời sáng tạo (CTST)</option>
@@ -134,8 +156,8 @@ export function CreateUserModal({
             </select>
           </div>
 
-          <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
-            <label className="flex items-center gap-2 cursor-pointer text-slate-300">
+          <div className="p-3.5 rounded-xl bg-subtle space-y-2.5 text-xs">
+            <label className="flex items-center gap-2 cursor-pointer text-ink">
               <input
                 type="checkbox"
                 checked={createForm.isEmailVerified}
@@ -146,37 +168,30 @@ export function CreateUserModal({
                     sendOtp: !e.target.checked,
                   })
                 }
-                className="w-4 h-4 shrink-0 rounded text-[#00F5D4] focus:ring-0"
+                className="w-4 h-4 shrink-0 rounded"
               />
-              <span>Đánh dấu tài khoản này ĐÃ XÁC THỰC GMAIL ngay lập tức</span>
+              <span>Đánh dấu tài khoản này đã xác thực Gmail ngay lập tức</span>
             </label>
 
             {!createForm.isEmailVerified && (
-              <label className="flex items-center gap-2 cursor-pointer text-amber-300">
+              <label className="flex items-center gap-2 cursor-pointer text-warning-ink">
                 <input
                   type="checkbox"
                   checked={createForm.sendOtp}
                   onChange={(e) => setCreateForm({ ...createForm, sendOtp: e.target.checked })}
-                  className="w-4 h-4 shrink-0 rounded text-amber-400 focus:ring-0"
+                  className="w-4 h-4 shrink-0 rounded"
                 />
                 <span>Tự động phát hành mã OTP 6 số gửi tới hộp thư Gmail</span>
               </label>
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer"
-            >
+          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-line">
+            <button type="button" onClick={onClose} className="btn-secondary text-sm">
               Hủy bỏ
             </button>
-            <button
-              type="submit"
-              className="px-5 py-2 rounded-xl bg-[#00F5D4] hover:brightness-110 text-slate-950 font-black shadow-lg shadow-[#00F5D4]/20 cursor-pointer"
-            >
-              Khởi Tạo Tài Khoản
+            <button type="submit" className="btn-primary text-sm">
+              Khởi tạo tài khoản
             </button>
           </div>
         </form>
@@ -201,45 +216,56 @@ export function EditUserModal({
   onClose,
 }: EditUserModalProps) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
-      <div className="max-w-lg w-full max-h-[90dvh] overflow-y-auto bg-[#0D1322] border border-slate-700 rounded-3xl p-6 shadow-2xl space-y-4">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-3">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40">
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="max-w-lg w-full max-h-[90dvh] overflow-y-auto bg-surface border border-line rounded-3xl p-6 shadow-sm space-y-5"
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-line pb-4">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 shrink-0 rounded-xl bg-[#8B5CF6]/20 border border-[#8B5CF6]/40 flex items-center justify-center text-[#8B5CF6]">
+            <div className="w-9 h-9 shrink-0 rounded-xl bg-accent-soft text-accent-ink flex items-center justify-center">
               <Edit3 className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-black text-white">
-                Chỉnh Sửa Thông Tin &amp; Phân Quyền
+              <h3 className="font-display text-base font-bold text-ink">
+                Chỉnh sửa thông tin và phân quyền
               </h3>
-              <p className="text-[11px] font-mono text-slate-400 truncate">{selectedUser.email}</p>
+              <p className="text-xs text-ink-muted truncate">{selectedUser.email}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white shrink-0"
+            aria-label="Đóng cửa sổ"
+            className="p-2 rounded-xl hover:bg-subtle text-ink-muted hover:text-ink shrink-0 cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={onSubmit} className="space-y-4 text-xs">
-          <div>
-            <label className="block text-slate-300 font-semibold mb-1">Họ và Tên:</label>
+        <form onSubmit={onSubmit} className="space-y-4 text-sm">
+          <div className="space-y-1.5">
+            <label htmlFor="edit-user-fullname" className="block text-xs font-medium text-ink">
+              Họ và tên
+            </label>
             <input
+              id="edit-user-fullname"
               type="text"
               required
               value={editForm.fullName}
               onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })}
-              className="h-10 w-full px-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
+              className={FIELD_CLASS}
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-slate-300 font-semibold mb-1">Phân quyền (Role):</label>
+            <div className="space-y-1.5">
+              <label htmlFor="edit-user-role" className="block text-xs font-medium text-ink">
+                Phân quyền
+              </label>
               <select
+                id="edit-user-role"
                 value={editForm.role}
                 onChange={(e) =>
                   setEditForm({
@@ -247,20 +273,23 @@ export function EditUserModal({
                     role: e.target.value as "STUDENT" | "TEACHER" | "ADMIN",
                   })
                 }
-                className="h-10 w-full px-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
+                className={FIELD_CLASS}
               >
-                <option value="STUDENT">Học sinh (STUDENT)</option>
-                <option value="TEACHER">Giáo viên (TEACHER)</option>
-                <option value="ADMIN">Quản trị viên (ADMIN)</option>
+                <option value="STUDENT">Học sinh</option>
+                <option value="TEACHER">Giáo viên</option>
+                <option value="ADMIN">Quản trị viên</option>
               </select>
             </div>
 
-            <div>
-              <label className="block text-slate-300 font-semibold mb-1">Khối lớp:</label>
+            <div className="space-y-1.5">
+              <label htmlFor="edit-user-grade" className="block text-xs font-medium text-ink">
+                Khối lớp
+              </label>
               <select
+                id="edit-user-grade"
                 value={editForm.grade}
                 onChange={(e) => setEditForm({ ...editForm, grade: Number(e.target.value) })}
-                className="h-10 w-full px-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
+                className={FIELD_CLASS}
               >
                 <option value={10}>Lớp 10</option>
                 <option value={11}>Lớp 11</option>
@@ -269,9 +298,12 @@ export function EditUserModal({
             </div>
           </div>
 
-          <div>
-            <label className="block text-slate-300 font-semibold mb-1">Bộ sách giáo khoa:</label>
+          <div className="space-y-1.5">
+            <label htmlFor="edit-user-series" className="block text-xs font-medium text-ink">
+              Bộ sách giáo khoa
+            </label>
             <select
+              id="edit-user-series"
               value={editForm.textbookSeries}
               onChange={(e) =>
                 setEditForm({
@@ -279,7 +311,7 @@ export function EditUserModal({
                   textbookSeries: e.target.value as "KNTT" | "CTST" | "CD",
                 })
               }
-              className="h-10 w-full px-3 rounded-xl bg-slate-950 border border-slate-700 text-white focus:outline-none focus:border-[#00F5D4]"
+              className={FIELD_CLASS}
             >
               <option value="KNTT">Kết nối tri thức với cuộc sống (KNTT)</option>
               <option value="CTST">Chân trời sáng tạo (CTST)</option>
@@ -287,31 +319,24 @@ export function EditUserModal({
             </select>
           </div>
 
-          <div>
-            <label className="flex items-center gap-2 cursor-pointer text-slate-300">
+          <div className="p-3 rounded-xl bg-subtle">
+            <label className="flex items-center gap-2 cursor-pointer text-xs text-ink">
               <input
                 type="checkbox"
                 checked={editForm.isEmailVerified}
                 onChange={(e) => setEditForm({ ...editForm, isEmailVerified: e.target.checked })}
-                className="w-4 h-4 shrink-0 rounded text-[#00F5D4] focus:ring-0"
+                className="w-4 h-4 shrink-0 rounded"
               />
               <span>Trạng thái Gmail đã xác thực</span>
             </label>
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-800">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold cursor-pointer"
-            >
+          <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-line">
+            <button type="button" onClick={onClose} className="btn-secondary text-sm">
               Hủy
             </button>
-            <button
-              type="submit"
-              className="px-5 py-2 rounded-xl bg-[#8B5CF6] hover:brightness-110 text-white font-black shadow-lg shadow-[#8B5CF6]/20 cursor-pointer"
-            >
-              Lưu Thay Đổi
+            <button type="submit" className="btn-primary text-sm">
+              Lưu thay đổi
             </button>
           </div>
         </form>

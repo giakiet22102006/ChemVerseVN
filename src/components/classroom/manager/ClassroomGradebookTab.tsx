@@ -12,94 +12,102 @@ export function ClassroomGradebookTab({ gradebook }: ClassroomGradebookTabProps)
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
-          <div className="text-xs text-slate-400">Sĩ số lớp học</div>
-          <div className="text-xl font-black text-white mt-1">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="p-4 rounded-2xl bg-subtle/70 border border-line">
+          <div className="text-xs font-medium text-ink-secondary">Sĩ số lớp học</div>
+          <div className="font-display text-xl font-bold text-ink mt-1 tabular-nums">
             {gradebook.approvedMembersCount} chính thức
           </div>
         </div>
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
-          <div className="text-xs text-slate-400">Điểm trung bình lớp</div>
-          <div className="text-xl font-black text-[#00F5D4] mt-1">
-            {gradebook.classAverageScore.toFixed(2)} / 10
+        <div className="p-4 rounded-2xl bg-subtle/70 border border-line">
+          <div className="text-xs font-medium text-ink-secondary">Điểm trung bình lớp</div>
+          <div className="font-display text-xl font-bold text-accent-ink mt-1 tabular-nums">
+            {gradebook.classAverageScore.toFixed(2)}{" "}
+            <span className="text-sm font-sans font-medium text-ink-muted">/ 10</span>
           </div>
         </div>
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
-          <div className="text-xs text-slate-400">Điểm TB cao nhất</div>
-          <div className="text-xl font-black text-amber-400 mt-1">
-            {gradebook.highestStudentAverage.toFixed(2)} / 10
+        <div className="p-4 rounded-2xl bg-subtle/70 border border-line">
+          <div className="text-xs font-medium text-ink-secondary">Điểm TB cao nhất</div>
+          <div className="font-display text-xl font-bold text-success-ink mt-1 tabular-nums">
+            {gradebook.highestStudentAverage.toFixed(2)}{" "}
+            <span className="text-sm font-sans font-medium text-ink-muted">/ 10</span>
           </div>
         </div>
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
-          <div className="text-xs text-slate-400">Tỷ lệ hoàn thành bài giao</div>
-          <div className="text-xl font-black text-purple-300 mt-1">
+        <div className="p-4 rounded-2xl bg-subtle/70 border border-line">
+          <div className="text-xs font-medium text-ink-secondary">Tỷ lệ hoàn thành bài giao</div>
+          <div className="font-display text-xl font-bold text-ink mt-1 tabular-nums">
             {gradebook.overallCompletionRate}%
           </div>
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-slate-800">
-        <table className="w-full min-w-[640px] text-left border-collapse text-xs">
+      <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
+        <table className="w-full min-w-[640px] text-left border-collapse text-sm">
           <thead>
-            <tr className="bg-slate-950/90 text-slate-400 border-b border-slate-800">
-              <th className="py-3 px-4 whitespace-nowrap">Hạng</th>
-              <th className="py-3 px-4 whitespace-nowrap">Học Sinh</th>
+            <tr className="bg-subtle text-ink-secondary border-b border-line text-xs font-semibold">
+              <th className="py-3 px-4 whitespace-nowrap sticky left-0 bg-subtle z-10">Hạng</th>
+              <th className="py-3 px-4 whitespace-nowrap">Học sinh</th>
               {gradebook.assignments.map((a, idx) => (
                 <th key={a.id} className="py-3 px-4 whitespace-nowrap">
-                  <div className="font-bold text-slate-200">
-                    Đề {idx + 1}: {a.examCode}
+                  <div className="font-semibold text-ink tabular-nums">
+                    Đề {idx + 1}: <span className="font-code text-accent-ink">{a.examCode}</span>
                   </div>
-                  <div className="text-[10px] text-slate-400 truncate max-w-[160px]">{a.title}</div>
+                  <div className="text-[11px] font-normal text-ink-muted truncate max-w-[160px]">
+                    {a.title}
+                  </div>
                 </th>
               ))}
-              <th className="py-3 px-4 whitespace-nowrap">Hoàn Thành</th>
-              <th className="py-3 px-4 whitespace-nowrap">Điểm TB</th>
+              <th className="py-3 px-4 whitespace-nowrap text-right">Hoàn thành</th>
+              <th className="py-3 px-4 whitespace-nowrap text-right">Điểm TB</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-800/70 bg-slate-900/60">
+          <tbody className="divide-y divide-line">
             {students.length === 0 ? (
               <tr>
                 <td
                   colSpan={4 + (gradebook.assignments?.length || 0)}
-                  className="py-8 px-4 text-center text-slate-400"
+                  className="py-10 px-4 text-center text-ink-secondary text-sm"
                 >
                   Chưa có dữ liệu điểm số của học sinh trong lớp này.
                 </td>
               </tr>
             ) : (
               students.map((st) => (
-                <tr key={st.studentId} className="hover:bg-slate-800/40 transition">
-                  <td className="py-3 px-4 font-black text-amber-400 whitespace-nowrap">#{st.rank}</td>
+                <tr key={st.studentId} className="hover:bg-subtle/60 transition-colors">
+                  <td className="py-3 px-4 font-display font-bold text-warning-ink whitespace-nowrap tabular-nums sticky left-0 bg-surface">
+                    #{st.rank}
+                  </td>
                   <td className="py-3 px-4 whitespace-nowrap">
-                    <div className="font-bold text-white">{st.fullName}</div>
-                    <div className="text-[11px] text-slate-400 font-mono">{st.email}</div>
+                    <div className="font-semibold text-ink">{st.fullName}</div>
+                    <div className="text-xs text-ink-muted">{st.email}</div>
                   </td>
                   {st.assignmentGrades.map((ag) => (
-                    <td key={ag.assignmentId} className="py-3 px-4 whitespace-nowrap">
+                    <td key={ag.assignmentId} className="py-3 px-4 whitespace-nowrap tabular-nums">
                       {ag.submitted ? (
                         <div>
-                          <span className="font-black text-[#00F5D4] text-sm whitespace-nowrap">
+                          <span className="font-semibold text-accent-ink text-sm whitespace-nowrap">
                             {ag.totalScore?.toFixed(2)} đ
                           </span>
-                          <span className="block text-[10px] text-slate-400 whitespace-nowrap">
+                          <span className="block text-[11px] text-ink-muted whitespace-nowrap">
                             P1: {ag.part1Score} | P2: {ag.part2Score} | P3: {ag.part3Score}
                           </span>
                           {ag.isLate && (
-                            <span className="text-[10px] text-amber-400 font-semibold whitespace-nowrap">
+                            <span className="text-[11px] text-warning-ink font-medium whitespace-nowrap">
                               (Nộp muộn)
                             </span>
                           )}
                         </div>
                       ) : (
-                        <span className="text-slate-500 italic whitespace-nowrap">Chưa nộp</span>
+                        <span className="text-ink-muted text-xs italic whitespace-nowrap">
+                          Chưa nộp
+                        </span>
                       )}
                     </td>
                   ))}
-                  <td className="py-3 px-4 text-slate-300 font-semibold whitespace-nowrap">
+                  <td className="py-3 px-4 text-right text-ink-secondary text-xs font-medium whitespace-nowrap tabular-nums">
                     {st.completedAssignments}/{st.totalAssignments} ({st.completionRate}%)
                   </td>
-                  <td className="py-3 px-4 font-black text-base text-white whitespace-nowrap">
+                  <td className="py-3 px-4 text-right font-display font-bold text-base text-ink whitespace-nowrap tabular-nums">
                     {st.averageScore.toFixed(2)}
                   </td>
                 </tr>

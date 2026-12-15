@@ -23,9 +23,9 @@ export const BOT_CONFIGS: Record<
   BotDifficulty,
   { name: string; speed: number; accuracy: number; avatar: string }
 > = {
-  easy: { name: "Bot Oxygen (Tân binh)", speed: 10, accuracy: 0.65, avatar: "🟢" },
-  medium: { name: "Bot Benzene (Chuyên Hóa)", speed: 7, accuracy: 0.8, avatar: "🟡" },
-  hard: { name: "Bot Kim Cương (Bá Chủ QG)", speed: 4, accuracy: 0.95, avatar: "🔴" },
+  easy: { name: "Bot Oxygen (Tân binh)", speed: 10, accuracy: 0.65, avatar: "O₂" },
+  medium: { name: "Bot Benzene (Chuyên Hóa)", speed: 7, accuracy: 0.8, avatar: "Bz" },
+  hard: { name: "Bot Kim Cương (Bá Chủ QG)", speed: 4, accuracy: 0.95, avatar: "C" },
 };
 
 export function didPlayerWin(

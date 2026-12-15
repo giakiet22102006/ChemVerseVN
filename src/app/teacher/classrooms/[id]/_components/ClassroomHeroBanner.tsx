@@ -21,23 +21,34 @@ export function ClassroomHeroBanner({
   onDownloadCsv,
   onOpenAiAdvisor,
 }: ClassroomHeroBannerProps) {
+  const pendingCount = gradebook?.pendingMembersCount || 0;
+
   return (
-    <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-[#00F5D4]/35 space-y-6">
+    <section className="surface-card p-6 sm:p-8 space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-6">
-        <div className="space-y-2 max-w-3xl">
+        <div className="space-y-2.5 max-w-3xl">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-3 py-1 rounded-full bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40 text-xs font-mono font-bold flex items-center gap-1.5">
-              MÃ LỚP: {classroom.classCode}
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent-soft text-accent-ink border border-accent/20 text-xs font-medium">
+              <span>Mã lớp:</span>
+              <span className="font-code font-semibold tabular-nums">
+                {classroom.classCode}
+              </span>
             </span>
-            <span className="text-xs text-purple-300 font-semibold">
-              Khối {classroom.grade} • Bộ sách {classroom.textbookSeries}
+            <span className="px-2.5 py-1 rounded-full bg-subtle text-ink-secondary text-xs font-medium tabular-nums">
+              Khối {classroom.grade} · Bộ sách {classroom.textbookSeries}
             </span>
-            <span className="text-xs text-slate-400">
-              Phụ trách: {classroom.teacher?.fullName}
-            </span>
+            {classroom.teacher?.fullName && (
+              <span className="text-xs text-ink-muted">
+                Phụ trách: {classroom.teacher.fullName}
+              </span>
+            )}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-white">{classroom.name}</h1>
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink tracking-tight">
+            {classroom.name}
+          </h1>
+
+          <p className="text-sm text-ink-secondary leading-relaxed">
             {classroom.description ||
               "Lớp học trực tuyến ôn tập Hóa học THPT chương trình GDPT 2018."}
           </p>
@@ -48,65 +59,86 @@ export function ClassroomHeroBanner({
           <button
             type="button"
             onClick={onCopyCode}
-            className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-[#00F5D4]/50 text-[#00F5D4] text-xs font-bold flex items-center gap-2 shadow-md cursor-pointer transition"
+            className="btn-secondary text-sm"
             title="Sao chép mã lớp 6 ký tự để gửi cho học sinh"
           >
             {copiedCode ? (
-              <Check className="w-4 h-4 text-emerald-400" />
+              <Check className="w-4 h-4 text-success shrink-0" />
             ) : (
-              <Copy className="w-4 h-4" />
+              <Copy className="w-4 h-4 text-ink-muted shrink-0" />
             )}
             <span>
-              {copiedCode ? "Đã sao chép mã!" : `Sao chép mã lớp: ${classroom.classCode}`}
+              {copiedCode ? (
+                "Đã sao chép mã"
+              ) : (
+                <>
+                  Sao chép mã{" "}
+                  <span className="font-code font-semibold">
+                    {classroom.classCode}
+                  </span>
+                </>
+              )}
             </span>
           </button>
 
           <button
             type="button"
             onClick={onDownloadCsv}
-            className="px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-xs font-bold flex items-center gap-2 cursor-pointer transition"
+            className="btn-secondary text-sm"
           >
-            <Download className="w-4 h-4" />
-            <span>Xuất Bảng Điểm CSV</span>
+            <Download className="w-4 h-4 text-ink-muted shrink-0" />
+            <span>Xuất bảng điểm CSV</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenAiAdvisor}
-            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#00F5D4]/20 to-purple-500/20 hover:from-[#00F5D4]/30 hover:to-purple-500/30 border border-[#00F5D4]/50 text-[#00F5D4] text-xs font-bold flex items-center gap-2 cursor-pointer transition"
+            className="btn-primary text-sm"
           >
-            <Sparkles className="w-4 h-4" />
-            <span>AI Cố Vấn Lớp Học</span>
+            <Sparkles className="w-4 h-4 shrink-0" />
+            <span>AI cố vấn lớp học</span>
           </button>
         </div>
       </div>
 
       {/* Quick Classroom KPI Metrics */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-slate-800/80">
-        <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800">
-          <span className="text-[11px] text-slate-400 block">Sĩ số chính thức</span>
-          <strong className="text-xl font-black text-white">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-6 border-t border-line">
+        <div className="p-4 rounded-xl bg-subtle">
+          <span className="text-xs text-ink-secondary block">
+            Sĩ số chính thức
+          </span>
+          <strong className="font-display text-xl font-bold text-ink tabular-nums mt-1 block">
             {gradebook?.approvedMembersCount || 0} học sinh
           </strong>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800">
-          <span className="text-[11px] text-slate-400 block">Chờ phê duyệt</span>
-          <strong className="text-xl font-black text-amber-400">
-            {gradebook?.pendingMembersCount || 0} yêu cầu
+        <div className="p-4 rounded-xl bg-subtle">
+          <span className="text-xs text-ink-secondary block">
+            Chờ phê duyệt
+          </span>
+          <strong
+            className={`font-display text-xl font-bold tabular-nums mt-1 block ${
+              pendingCount > 0 ? "text-warning-ink" : "text-ink"
+            }`}
+          >
+            {pendingCount} yêu cầu
           </strong>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800">
-          <span className="text-[11px] text-slate-400 block">Điểm trung bình lớp</span>
-          <strong className="text-xl font-black text-[#00F5D4]">
+        <div className="p-4 rounded-xl bg-subtle">
+          <span className="text-xs text-ink-secondary block">
+            Điểm trung bình lớp
+          </span>
+          <strong className="font-display text-xl font-bold text-accent-ink tabular-nums mt-1 block">
             {gradebook?.classAverageScore?.toFixed(2) || "0.00"} / 10
           </strong>
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800">
-          <span className="text-[11px] text-slate-400 block">Tỷ lệ nộp bài tập</span>
-          <strong className="text-xl font-black text-purple-300">
+        <div className="p-4 rounded-xl bg-subtle">
+          <span className="text-xs text-ink-secondary block">
+            Tỷ lệ nộp bài tập
+          </span>
+          <strong className="font-display text-xl font-bold text-copper-ink tabular-nums mt-1 block">
             {gradebook?.overallCompletionRate || 0}%
           </strong>
         </div>

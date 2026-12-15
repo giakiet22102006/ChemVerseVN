@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useId, useState } from "react";
-import { Sparkles } from "lucide-react";
 
 export interface TitrationProgressBarProps {
   answeredCount: number;
@@ -12,248 +11,150 @@ export interface TitrationProgressBarProps {
   className?: string;
 }
 
+type View = "combined" | "burette" | "flask";
+
+const VIEW_LABELS: Record<View, string> = {
+  combined: "Cả hệ",
+  burette: "Buret",
+  flask: "Bình tam giác",
+};
+
+/**
+ * Màu dung dịch trong bình theo hóa học thật:
+ * - dynamic: phenolphthalein không màu trong môi trường acid, chỉ ửng hồng sát điểm tương đương.
+ * - phenolphthalein: hồng đậm dần theo tiến độ.
+ * - copper-sulfate: xanh lam đồng(II) đậm dần.
+ */
+function getFlaskLiquid(themeColor: TitrationProgressBarProps["themeColor"], percentage: number) {
+  if (themeColor === "copper-sulfate") {
+    return { fill: "#0EA5E9", opacity: 0.2 + (percentage / 100) * 0.55 };
+  }
+  if (themeColor === "phenolphthalein") {
+    return { fill: "#E11D48", opacity: 0.15 + (percentage / 100) * 0.6 };
+  }
+  if (percentage >= 100) return { fill: "#E11D48", opacity: 0.6 };
+  if (percentage >= 90) return { fill: "#E11D48", opacity: 0.2 };
+  return { fill: "#CBD5E1", opacity: 0.45 };
+}
+
 export function TitrationProgressBar({
   answeredCount,
   totalQuestions = 28,
-  title = "Tiến độ chuẩn độ bài học / đề thi",
+  title = "Tiến độ làm bài",
   variant = "combined",
   themeColor = "dynamic",
   className = "",
 }: TitrationProgressBarProps) {
-  const [activeTab, setActiveTab] = useState<"combined" | "burette" | "flask">(variant);
+  const [view, setView] = useState<View>(variant);
   const rawClipId = useId();
   const flaskClipId = `flaskClip-${rawClipId.replace(/:/g, "")}`;
 
   const percentage = Math.min(100, Math.max(0, Math.round((answeredCount / Math.max(1, totalQuestions)) * 100)));
   const isEndpointReached = percentage >= 100;
+  const liquid = getFlaskLiquid(themeColor, percentage);
+  const volume = (percentage * 0.5).toFixed(1).replace(".", ",");
 
-  // Tính toán màu sắc dung dịch chuẩn độ
-  const getLiquidStyle = () => {
-    if (themeColor === "phenolphthalein") {
-      // Trong suốt chuyển dần sang hồng cánh sen Phenolphthalein (#FF2A85)
-      const alpha = 0.2 + (percentage / 100) * 0.8;
-      return {
-        background: `linear-gradient(180deg, rgba(255, 42, 133, 0.4) 0%, rgba(255, 42, 133, ${alpha}) 100%)`,
-        glow: isEndpointReached ? "0 0 24px rgba(255, 42, 133, 0.8)" : "0 0 12px rgba(255, 42, 133, 0.4)",
-        primaryColor: "#FF2A85",
-      };
-    }
-
-    if (themeColor === "copper-sulfate") {
-      // Trong suốt chuyển dần sang xanh đồng sunfat (#00F5D4)
-      const alpha = 0.2 + (percentage / 100) * 0.8;
-      return {
-        background: `linear-gradient(180deg, rgba(0, 245, 212, 0.4) 0%, rgba(0, 245, 212, ${alpha}) 100%)`,
-        glow: isEndpointReached ? "0 0 24px rgba(0, 245, 212, 0.8)" : "0 0 12px rgba(0, 245, 212, 0.4)",
-        primaryColor: "#00F5D4",
-      };
-    }
-
-    // Dynamic: Chuyển màu tuần tự theo chuẩn độ Hóa học
-    if (isEndpointReached) {
-      return {
-        background: "linear-gradient(90deg, #00F5D4 0%, #8B5CF6 45%, #FF2A85 100%)",
-        glow: "0 0 28px rgba(255, 42, 133, 0.85)",
-        primaryColor: "#FF2A85",
-      };
-    }
-    if (percentage > 60) {
-      return {
-        background: "linear-gradient(90deg, #00F5D4 0%, #8B5CF6 100%)",
-        glow: "0 0 16px rgba(139, 92, 246, 0.5)",
-        primaryColor: "#8B5CF6",
-      };
-    }
-    return {
-      background: "linear-gradient(90deg, rgba(0, 245, 212, 0.3) 0%, #00F5D4 100%)",
-      glow: "0 0 14px rgba(0, 245, 212, 0.4)",
-      primaryColor: "#00F5D4",
-    };
-  };
-
-  const liquid = getLiquidStyle();
+  // Mực chất lỏng trong bình: dịch chuyển bằng transform (không animate thuộc tính hình học)
+  const flaskFillOffset = 120 - (percentage / 100) * 80;
 
   return (
-    <div className={`lab-glass-card rounded-2xl p-5 border border-cyan-500/30 ${className}`}>
-      {/* Header bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div
-            className="w-3 h-3 rounded-full animate-ping shrink-0"
-            style={{ backgroundColor: liquid.primaryColor }}
-          />
-          <div className="min-w-0">
-            <div className="text-xs font-mono font-bold uppercase tracking-wider text-slate-200 flex flex-wrap items-center gap-1.5">
-              <span>{title}</span>
-              {isEndpointReached && (
-                <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-[#FF2A85]/20 text-[#FF2A85] border border-[#FF2A85]/40 animate-pulse font-mono font-bold shrink-0 whitespace-nowrap">
-                  <Sparkles className="w-3 h-3 shrink-0" /> ĐIỂM TƯƠNG ĐƯƠNG PHENOLPHTHALEIN
-                </span>
-              )}
-            </div>
-            <div className="text-[11px] text-slate-400 font-mono">
-              Chuẩn độ: {answeredCount}/{totalQuestions} câu • Thể tích tương đương: {(percentage * 0.5).toFixed(1)}/50.0 mL
-            </div>
+    <div className={`surface-card p-5 sm:p-6 ${className}`}>
+      <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
+        <div className="min-w-0">
+          <div className="font-medium text-ink">{title}</div>
+          <div className="text-sm text-ink-muted tabular-nums">
+            Đã trả lời {answeredCount}/{totalQuestions} câu · tương đương {volume}/50,0 mL
           </div>
+          {isEndpointReached && (
+            <div className="mt-2 inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-phenol-soft text-phenol-ink">
+              Đã đạt điểm tương đương
+            </div>
+          )}
         </div>
 
-        {/* View Switcher: Combined / Burette / Flask */}
-        <div className="flex flex-wrap items-center gap-2 bg-slate-900/80 p-1 rounded-xl border border-slate-800 text-[11px] font-mono">
-          <button
-            type="button"
-            onClick={() => setActiveTab("combined")}
-            className={`px-2.5 py-1 rounded-lg transition whitespace-nowrap cursor-pointer ${
-              activeTab === "combined"
-                ? "bg-[#00F5D4]/20 text-[#00F5D4] font-bold"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            Hệ thống
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("burette")}
-            className={`px-2.5 py-1 rounded-lg transition whitespace-nowrap cursor-pointer ${
-              activeTab === "burette"
-                ? "bg-[#00F5D4]/20 text-[#00F5D4] font-bold"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            Ống Burette
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("flask")}
-            className={`px-2.5 py-1 rounded-lg transition whitespace-nowrap cursor-pointer ${
-              activeTab === "flask"
-                ? "bg-[#00F5D4]/20 text-[#00F5D4] font-bold"
-                : "text-slate-400 hover:text-white"
-            }`}
-          >
-            Bình Erlenmeyer
-          </button>
+        <div role="group" aria-label="Chế độ hiển thị" className="inline-flex p-1 rounded-xl bg-subtle text-sm">
+          {(Object.keys(VIEW_LABELS) as View[]).map((key) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={view === key}
+              onClick={() => setView(key)}
+              className={`px-3 h-8 rounded-lg whitespace-nowrap transition-colors cursor-pointer ${
+                view === key ? "bg-surface text-ink font-medium shadow-sm" : "text-ink-secondary hover:text-ink"
+              }`}
+            >
+              {VIEW_LABELS[key]}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Main Titration Visual */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-        {/* Visual 1: Thanh chuẩn độ ngang Burette Tube */}
-        <div className={`${activeTab === "flask" ? "hidden" : activeTab === "burette" ? "md:col-span-12" : "md:col-span-9"} space-y-2`}>
-          <div className="relative h-7 w-full rounded-full bg-slate-950/90 border border-slate-700/80 overflow-hidden p-1 shadow-inner">
-            {/* Chất lỏng dâng theo % */}
+        {/* Buret nằm ngang: thanh tiến độ có vạch chia mL */}
+        <div className={`${view === "flask" ? "hidden" : view === "burette" ? "md:col-span-12" : "md:col-span-9"} space-y-2`}>
+          <div
+            className="relative h-6 w-full rounded-full bg-subtle border border-line overflow-hidden"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percentage}
+            aria-label={title}
+          >
             <div
-              className="h-full rounded-full transition-all duration-700 ease-out"
-              style={{
-                width: `${percentage}%`,
-                background: liquid.background,
-                boxShadow: liquid.glow,
-              }}
+              className="absolute inset-y-0 left-0 w-full origin-left rounded-full bg-accent transition-transform duration-500 ease-out"
+              style={{ transform: `scaleX(${percentage / 100})` }}
             />
-
-            {/* Vạch chia thể tích ml của ống Burette */}
-            <div className="absolute inset-0 flex justify-between px-3 items-center pointer-events-none opacity-40">
-              {Array.from({ length: 11 }).map((_, idx) => (
-                <div key={idx} className="flex flex-col items-center">
-                  <div className={`w-[1px] bg-slate-200 ${idx % 2 === 0 ? "h-3" : "h-1.5"}`} />
-                  <span className="text-[11px] leading-none font-mono text-slate-400 select-none">
-                    {idx * 5}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            {/* Giọt nhỏ chuẩn độ nhỏ giọt */}
-            {percentage > 0 && percentage < 100 && (
-              <div
-                className="absolute top-1/2 -translate-y-1/2 transition-all duration-700 pointer-events-none"
-                style={{ left: `calc(${percentage}% - 10px)` }}
-              >
-                <div className="w-2.5 h-2.5 rounded-full bg-white animate-ping opacity-75" />
-              </div>
-            )}
           </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400 px-1">
-            <span>0 mL (Bắt đầu chuẩn độ)</span>
-            <span className="font-bold text-white">
-              Tiến độ: <span style={{ color: liquid.primaryColor }}>{percentage}%</span>
-            </span>
-            <span>50 mL (Điểm tương đương)</span>
+          <div className="flex justify-between px-0.5 text-[11px] text-ink-muted tabular-nums" aria-hidden="true">
+            {Array.from({ length: 11 }).map((_, idx) => (
+              <span key={idx} className={idx % 2 === 0 ? "" : "opacity-0 sm:opacity-100"}>
+                {idx * 5}
+              </span>
+            ))}
+          </div>
+          <div className="flex justify-between text-sm text-ink-secondary">
+            <span>Bắt đầu</span>
+            <span className="font-medium text-ink tabular-nums">{percentage}%</span>
+            <span>Điểm tương đương</span>
           </div>
         </div>
 
-        {/* Visual 2: Bình tam giác Erlenmeyer chứa dung dịch đổi màu */}
-        <div className={`${activeTab === "burette" ? "hidden" : activeTab === "flask" ? "md:col-span-12" : "md:col-span-3"} flex flex-col items-center justify-center p-3 rounded-xl bg-slate-900/60 border border-slate-800`}>
-          <div className="relative w-20 h-24 flex items-end justify-center">
-            {/* SVG Bình tam giác Erlenmeyer */}
-            <svg
-              viewBox="0 0 100 120"
-              className="w-full h-full drop-shadow-md overflow-visible"
-            >
-              <defs>
-                {/* Clip path giới hạn dung dịch trong lòng bình */}
-                <clipPath id={flaskClipId}>
-                  <path d="M 40 10 L 60 10 L 60 40 L 92 110 A 8 8 0 0 1 84 118 L 16 118 A 8 8 0 0 1 8 110 L 40 40 Z" />
-                </clipPath>
-              </defs>
+        {/* Bình tam giác Erlenmeyer: màu dung dịch đổi theo chỉ thị */}
+        <div
+          className={`${view === "burette" ? "hidden" : view === "flask" ? "md:col-span-12" : "md:col-span-3"} flex flex-col items-center justify-center`}
+        >
+          <svg viewBox="0 0 100 120" className="w-20 h-24 overflow-visible" role="img" aria-label="Bình tam giác chứa dung dịch">
+            <defs>
+              <clipPath id={flaskClipId}>
+                <path d="M 40 10 L 60 10 L 60 40 L 92 110 A 8 8 0 0 1 84 118 L 16 118 A 8 8 0 0 1 8 110 L 40 40 Z" />
+              </clipPath>
+            </defs>
 
-              {/* Mực dung dịch dâng lên trong bình tam giác */}
-              <g clipPath={`url(#${flaskClipId})`}>
-                <rect
-                  x="0"
-                  y={120 - (percentage * 100) / 100}
-                  width="100"
-                  height="120"
-                  fill={isEndpointReached ? "#FF2A85" : percentage > 60 ? "#8B5CF6" : "#00F5D4"}
-                  fillOpacity={0.25 + (percentage / 100) * 0.65}
-                  className="transition-all duration-700 ease-out"
-                />
-
-                {/* Bề mặt chất lỏng (Meniscus cong) */}
-                <ellipse
-                  cx="50"
-                  cy={120 - (percentage * 100) / 100}
-                  rx="40"
-                  ry="5"
-                  fill={liquid.primaryColor}
-                  fillOpacity="0.8"
-                />
-
-                {/* Bọt khí sủi tăm trong bình */}
-                {percentage > 15 && (
-                  <>
-                    <circle cx="35" cy="100" r="2.5" fill="#FFFFFF" className="animate-chem-bubble opacity-60" />
-                    <circle cx="65" cy="108" r="3" fill="#FFFFFF" className="animate-chem-bubble opacity-50" style={{ animationDelay: "1s" }} />
-                    <circle cx="50" cy="95" r="2" fill="#FFFFFF" className="animate-chem-bubble opacity-70" style={{ animationDelay: "1.8s" }} />
-                  </>
-                )}
+            <g clipPath={`url(#${flaskClipId})`}>
+              <g className="transition-transform duration-500 ease-out" style={{ transform: `translateY(${flaskFillOffset}px)` }}>
+                <rect x="0" y="0" width="100" height="120" fill={liquid.fill} fillOpacity={liquid.opacity} />
               </g>
+              {percentage > 15 && (
+                <>
+                  <circle cx="35" cy="108" r="2.5" fill="#FFFFFF" className="animate-chem-bubble" />
+                  <circle cx="62" cy="112" r="2" fill="#FFFFFF" className="animate-chem-bubble" style={{ animationDelay: "1s" }} />
+                </>
+              )}
+            </g>
 
-              {/* Thành bình Erlenmeyer thủy tinh mờ */}
-              <path
-                d="M 40 10 L 60 10 L 60 40 L 92 110 A 8 8 0 0 1 84 118 L 16 118 A 8 8 0 0 1 8 110 L 40 40 Z"
-                fill="none"
-                stroke="rgba(0, 245, 212, 0.45)"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              {/* Miệng bình loe nhẹ */}
-              <path
-                d="M 37 10 L 63 10"
-                stroke="rgba(0, 245, 212, 0.7)"
-                strokeWidth="4"
-                strokeLinecap="round"
-              />
-              {/* Vạch chia độ trên bình */}
-              <line x1="38" y1="95" x2="48" y2="95" stroke="rgba(255,255,255,0.4)" strokeWidth="1.5" />
-              <line x1="42" y1="75" x2="50" y2="75" stroke="rgba(255,255,255,0.4)" strokeWidth="1.5" />
-              <line x1="45" y1="55" x2="52" y2="55" stroke="rgba(255,255,255,0.4)" strokeWidth="1.5" />
-            </svg>
-          </div>
-
-          <div className="text-[11px] font-mono text-center text-slate-300 mt-1">
-            Bình Erlenmeyer
+            <path
+              d="M 40 10 L 60 10 L 60 40 L 92 110 A 8 8 0 0 1 84 118 L 16 118 A 8 8 0 0 1 8 110 L 40 40 Z"
+              fill="none"
+              stroke="#94A3B8"
+              strokeWidth="3"
+              strokeLinejoin="round"
+            />
+            <path d="M 36 10 L 64 10" stroke="#64748B" strokeWidth="4" strokeLinecap="round" />
+            <line x1="40" y1="95" x2="50" y2="95" stroke="#94A3B8" strokeWidth="1.5" />
+            <line x1="43" y1="75" x2="51" y2="75" stroke="#94A3B8" strokeWidth="1.5" />
+          </svg>
+          <div className="text-[13px] text-ink-muted mt-1 text-center">
+            {isEndpointReached ? "Dung dịch chuyển hồng" : "Chưa đổi màu"}
           </div>
         </div>
       </div>

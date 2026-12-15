@@ -5,16 +5,15 @@ import Link from "next/link";
 import {
   Activity,
   ArrowUpRight,
-  Atom,
   BookOpen,
+  Check,
   CheckCircle2,
   FileCheck2,
   GraduationCap,
-  Radio,
+  Loader2,
   RefreshCw,
   Shield,
   ShieldAlert,
-  ShieldCheck,
   UserCheck,
   Users,
 } from "lucide-react";
@@ -84,6 +83,259 @@ interface DashboardData {
   }>;
 }
 
+function SessionStatusBadge({ status }: { status: string }) {
+  if (status === "ACTIVE") {
+    return (
+      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-soft text-success-ink font-medium whitespace-nowrap">
+        Đang hoạt động
+      </span>
+    );
+  }
+  if (status === "REVOKED_BY_NEW_DEVICE") {
+    return (
+      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-phenol-soft text-phenol-ink font-medium whitespace-nowrap">
+        Đã thu hồi
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-subtle text-ink-secondary font-medium whitespace-nowrap">
+      {status === "LOGGED_OUT" ? "Đã đăng xuất" : status}
+    </span>
+  );
+}
+
+function DashboardKpiSection({
+  stats,
+  verifiedPercent,
+}: {
+  stats: DashboardData["stats"] | undefined;
+  verifiedPercent: number;
+}) {
+  const students = stats?.users.students;
+  return (
+    <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4">
+      <div className="surface-card p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-medium text-ink-secondary">Học sinh THPT</span>
+          <div className="w-8 h-8 shrink-0 rounded-xl bg-accent-soft text-accent-ink flex items-center justify-center">
+            <GraduationCap className="w-4 h-4" />
+          </div>
+        </div>
+        <div className="font-display text-3xl font-bold text-ink tabular-nums">
+          {students?.total ?? 0}
+        </div>
+        <div className="pt-2.5 border-t border-line flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs text-ink-muted tabular-nums">
+          <span title="Khối 10" className="whitespace-nowrap">
+            K10: <strong className="text-ink font-semibold">{students?.grade10 ?? 0}</strong>
+          </span>
+          <span title="Khối 11" className="whitespace-nowrap">
+            K11: <strong className="text-ink font-semibold">{students?.grade11 ?? 0}</strong>
+          </span>
+          <span title="Khối 12" className="whitespace-nowrap">
+            K12: <strong className="text-accent-ink font-semibold">{students?.grade12 ?? 0}</strong>
+          </span>
+        </div>
+      </div>
+
+      <div className="surface-card p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-medium text-ink-secondary">Giáo viên Hóa học</span>
+          <div className="w-8 h-8 shrink-0 rounded-xl bg-copper-soft text-copper-ink flex items-center justify-center">
+            <UserCheck className="w-4 h-4" />
+          </div>
+        </div>
+        <div className="font-display text-3xl font-bold text-ink tabular-nums">
+          {stats?.users.teachers ?? 0}
+        </div>
+        <div className="pt-2.5 border-t border-line text-xs text-ink-muted flex flex-wrap items-center justify-between gap-2">
+          <span className="whitespace-nowrap">Phân quyền GDPT 2018</span>
+          <span className="text-copper-ink font-medium whitespace-nowrap">Đã xác minh</span>
+        </div>
+      </div>
+
+      <div className="surface-card p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-medium text-ink-secondary">Đã xác thực Gmail</span>
+          <div className="w-8 h-8 shrink-0 rounded-xl bg-success-soft text-success-ink flex items-center justify-center">
+            <CheckCircle2 className="w-4 h-4" />
+          </div>
+        </div>
+        <div className="font-display text-3xl font-bold text-ink tabular-nums flex items-baseline gap-2">
+          <span>{stats?.users.verifiedEmails ?? 0}</span>
+          <span className="text-xs font-sans font-semibold text-success-ink whitespace-nowrap">
+            ({verifiedPercent}%)
+          </span>
+        </div>
+        <div className="pt-2.5 border-t border-line text-xs text-ink-muted flex flex-wrap items-center justify-between gap-2 tabular-nums">
+          <span className="whitespace-nowrap">Chờ OTP: {stats?.users.unverifiedEmails ?? 0}</span>
+          <span className="text-warning-ink font-medium whitespace-nowrap">Băm SHA-256</span>
+        </div>
+      </div>
+
+      <div className="surface-card p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-medium text-ink-secondary">Phiên đang hoạt động</span>
+          <div className="w-8 h-8 shrink-0 rounded-xl bg-accent-soft text-accent-ink flex items-center justify-center">
+            <Activity className="w-4 h-4" />
+          </div>
+        </div>
+        <div className="font-display text-3xl font-bold text-ink tabular-nums">
+          {stats?.security.activeSessions ?? 0}
+        </div>
+        <div className="pt-2.5 border-t border-line text-xs text-ink-muted flex flex-wrap items-center justify-between gap-2">
+          <span className="whitespace-nowrap">Bảo vệ phiên đơn</span>
+          <span className="text-accent-ink font-medium whitespace-nowrap">Thời gian thực</span>
+        </div>
+      </div>
+
+      <div className="surface-card p-5 space-y-3 border-phenol/30 bg-phenol-soft/40">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-sm font-medium text-phenol-ink">Thu hồi phiên (24h)</span>
+          <div className="w-8 h-8 shrink-0 rounded-xl bg-phenol-soft text-phenol-ink flex items-center justify-center">
+            <ShieldAlert className="w-4 h-4" />
+          </div>
+        </div>
+        <div className="font-display text-3xl font-bold text-phenol-ink tabular-nums">
+          {stats?.security.revokedLast24h ?? 0}
+        </div>
+        <div className="pt-2.5 border-t border-phenol/20 text-xs text-phenol-ink flex flex-wrap items-center justify-between gap-2">
+          <span className="whitespace-nowrap">Xung đột thiết bị</span>
+          <span className="font-semibold whitespace-nowrap">Đã thu hồi</span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function DashboardSummaryCards({ stats }: { stats: DashboardData["stats"] | undefined }) {
+  return (
+    <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="surface-card p-6 space-y-4 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-base font-bold text-ink flex items-center gap-2 min-w-0">
+            <FileCheck2 className="w-4 h-4 text-accent shrink-0" />
+            <span>Ngân hàng đề thi THPT 2025</span>
+          </h2>
+          <Link
+            href="/admin-portal/exams"
+            className="text-xs font-medium text-accent hover:text-accent-hover hover:underline inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
+          >
+            Quản lý <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+          </Link>
+        </div>
+
+        <div className="divide-y divide-line text-sm">
+          <div className="flex items-center justify-between gap-2.5 py-2.5">
+            <span className="text-ink-secondary">Tổng số đề thi</span>
+            <span className="font-semibold text-ink tabular-nums whitespace-nowrap">
+              {stats?.exams.total ?? 0} đề
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2.5 py-2.5">
+            <span className="text-ink-secondary">Đã kiểm duyệt &amp; công khai</span>
+            <span className="font-semibold text-success-ink tabular-nums whitespace-nowrap">
+              {stats?.exams.published ?? 0} đề
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2.5 py-2.5">
+            <span className="text-ink-secondary">Số lượt học sinh nộp bài</span>
+            <span className="font-semibold text-accent-ink tabular-nums whitespace-nowrap">
+              {stats?.exams.submissions ?? 0} lượt
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2.5 pt-2.5">
+            <span className="text-ink-secondary">Điểm trung bình hệ thống</span>
+            <span className="font-semibold text-sodium-ink tabular-nums whitespace-nowrap">
+              {stats?.exams.avgScore ?? 0} / 10.0
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="surface-card p-6 space-y-4 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-base font-bold text-ink flex items-center gap-2 min-w-0">
+            <BookOpen className="w-4 h-4 text-copper-ink shrink-0" />
+            <span>Chương trình Hóa học THPT</span>
+          </h2>
+          <Link
+            href="/teacher/lessons"
+            className="text-xs font-medium text-accent hover:text-accent-hover hover:underline inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
+          >
+            3 bộ sách <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+          </Link>
+        </div>
+
+        <div className="divide-y divide-line text-sm">
+          <div className="flex items-center justify-between gap-2.5 py-2.5">
+            <span className="text-ink-secondary">Tổng chuyên đề</span>
+            <span className="font-semibold text-ink tabular-nums whitespace-nowrap">
+              {stats?.curriculum.topics ?? 0} chuyên đề
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2.5 py-2.5">
+            <span className="text-ink-secondary">Bài giảng lý thuyết</span>
+            <span className="font-semibold text-copper-ink tabular-nums whitespace-nowrap">
+              {stats?.curriculum.lessons ?? 0} bài giảng
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2.5 py-2.5">
+            <span className="text-ink-secondary shrink-0">Danh pháp IUPAC</span>
+            <span className="font-medium text-ink text-right min-w-0">
+              Sodium, Potassium, Ester...
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2.5 pt-2.5">
+            <span className="text-ink-secondary shrink-0">Định luật bảo toàn</span>
+            <span className="font-medium text-ink text-right min-w-0">
+              e, Khối lượng, Mol, Điện tích
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div className="surface-card p-6 space-y-4 min-w-0 flex flex-col justify-between">
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-base font-bold text-ink flex items-center gap-2 min-w-0">
+              <Shield className="w-4 h-4 text-phenol-ink shrink-0" />
+              <span>Kiểm soát rủi ro &amp; khẩn cấp</span>
+            </h2>
+          </div>
+
+          <div className="flex items-center justify-between gap-2.5 p-3.5 rounded-xl bg-subtle text-sm">
+            <span className="text-ink-secondary">Tài khoản đang bị khóa</span>
+            <span className="font-semibold text-phenol-ink tabular-nums whitespace-nowrap">
+              {stats?.users.lockedUsers ?? 0} tài khoản
+            </span>
+          </div>
+
+          <div className="p-3.5 rounded-xl bg-phenol-soft border border-phenol/20 text-xs text-phenol-ink leading-relaxed">
+            Tài khoản bị khóa sẽ lập tức bị hủy phiên hoạt động trên toàn bộ thiết bị và cần xác
+            thực OTP khẩn cấp để mở lại.
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2.5 pt-1">
+          <Link
+            href="/admin-portal/users?status=LOCKED"
+            className="flex-1 min-w-[120px] py-2 px-3 rounded-xl bg-surface hover:bg-subtle border border-line-strong text-ink text-center font-medium text-xs whitespace-nowrap transition-colors"
+          >
+            Xem tài khoản bị khóa
+          </Link>
+          <Link
+            href="/admin-portal/security-logs"
+            className="flex-1 min-w-[120px] py-2 px-3 rounded-xl bg-phenol-soft hover:bg-phenol/15 border border-phenol/30 text-phenol-ink text-center font-semibold text-xs whitespace-nowrap transition-colors"
+          >
+            Nhật ký an ninh
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function AdminDashboardContent() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -110,17 +362,17 @@ function AdminDashboardContent() {
 
   useEffect(() => {
     loadData();
-    const timer = setInterval(loadData, 6000); // Tự động làm mới mỗi 6 giây
+    const timer = setInterval(loadData, 6000);
     return () => clearInterval(timer);
   }, [loadData]);
 
   if (loading && !data) {
     return (
-      <div className="py-24 text-center space-y-4">
-        <div className="w-12 h-12 mx-auto rounded-2xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4] animate-spin">
-          <Atom className="w-6 h-6" />
+      <div className="py-24 text-center space-y-3">
+        <div className="w-11 h-11 mx-auto rounded-2xl bg-accent-soft text-accent flex items-center justify-center">
+          <Loader2 className="w-5 h-5 animate-spin" />
         </div>
-        <p className="text-sm text-slate-400">
+        <p className="text-sm text-ink-secondary">
           Đang tải dữ liệu Trung tâm Quản trị ChemVerse VN...
         </p>
       </div>
@@ -128,328 +380,84 @@ function AdminDashboardContent() {
   }
 
   const verifiedPercent = data?.stats.users.total
-    ? Math.round(
-        (data.stats.users.verifiedEmails / data.stats.users.total) * 100
-      )
+    ? Math.round((data.stats.users.verifiedEmails / data.stats.users.total) * 100)
     : 0;
 
   return (
-    <div className="space-y-8 min-w-0 overflow-x-hidden">
+    <div className="space-y-6 min-w-0">
       {loadError && (
-        <div className="p-3.5 rounded-2xl bg-red-500/10 border border-red-500/30 text-xs text-red-300 flex items-center gap-2">
+        <div
+          role="alert"
+          className="p-3.5 rounded-xl bg-phenol-soft border border-phenol/30 text-sm text-phenol-ink flex items-center gap-2.5"
+        >
           <ShieldAlert className="w-4 h-4 shrink-0" />
           <span>{loadError}</span>
         </div>
       )}
-      {/* 1. HERO BANNER CHỦ ĐẠO */}
-      <section className="relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-[#0E1626] via-[#0A0F1D] to-[#160B1F] border border-slate-800 shadow-2xl">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-[#8B5CF6]/10 via-[#00F5D4]/5 to-transparent rounded-full blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-6">
-          <div className="space-y-2 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#8B5CF6]/20 text-purple-300 border border-[#8B5CF6]/40 tracking-wider whitespace-nowrap">
-                <Radio className="w-3.5 h-3.5 text-[#00F5D4] animate-pulse shrink-0" />
-                BẢNG ĐIỀU KHIỂN HỆ THỐNG
-              </span>
-              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                PHIÊN ĐĂNG NHẬP 1 THIẾT BỊ: ACTIVE
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight">
-              Tổng Quan Hoạt Động &amp; Quản Trị Hệ Thống
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-              Theo dõi số liệu người dùng, tiến độ ôn thi THPT 2025 và trạng thái hoạt động của nền tảng theo chuẩn GDPT 2018.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => {
-                setRefreshing(true);
-                loadData();
-              }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-200 whitespace-nowrap shrink-0 transition cursor-pointer"
-            >
-              <RefreshCw
-                className={`w-4 h-4 text-[#00F5D4] shrink-0 ${
-                  refreshing ? "animate-spin" : ""
-                }`}
-              />
-              <span>Cập nhật số liệu</span>
-            </button>
-          </div>
+      {/* 1. Header */}
+      <section className="surface-card rounded-3xl p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1.5 min-w-0">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink tracking-tight">
+            Tổng quan hoạt động và quản trị hệ thống
+          </h1>
+          <p className="text-sm text-ink-secondary max-w-2xl leading-relaxed">
+            Theo dõi số liệu người dùng, tiến độ ôn thi THPT 2025 và trạng thái bảo mật phiên
+            đăng nhập theo chuẩn GDPT 2018.
+          </p>
         </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setRefreshing(true);
+            loadData();
+          }}
+          className="btn-secondary text-sm shrink-0"
+        >
+          <RefreshCw className={`w-4 h-4 text-accent shrink-0 ${refreshing ? "animate-spin" : ""}`} />
+          <span>Cập nhật số liệu</span>
+        </button>
       </section>
 
-      {/* 2. CÁC THẺ THỐNG KÊ BẮT BUỘC (KPI STAT CARDS) */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5 gap-4">
-        {/* Thẻ 1: Tổng số Học sinh (kèm Khối 10, 11, 12) */}
-        <div className="p-5 rounded-3xl bg-[#0B1120]/90 border border-slate-800 shadow-xl space-y-3 relative overflow-hidden group hover:border-[#00F5D4]/40 transition-colors">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-mono text-slate-400 font-bold uppercase">
-              Học Sinh THPT
-            </span>
-            <div className="w-8 h-8 shrink-0 rounded-xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4]">
-              <GraduationCap className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-3xl font-black text-white font-mono">
-            {data?.stats.users.students.total ?? 0}
-          </div>
-          <div className="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] font-mono text-slate-400">
-            <span title="Khối 10" className="whitespace-nowrap">K10: <strong className="text-white">{data?.stats.users.students.grade10 ?? 0}</strong></span>
-            <span title="Khối 11" className="whitespace-nowrap">K11: <strong className="text-white">{data?.stats.users.students.grade11 ?? 0}</strong></span>
-            <span title="Khối 12" className="whitespace-nowrap">K12: <strong className="text-[#00F5D4]">{data?.stats.users.students.grade12 ?? 0}</strong></span>
-          </div>
-        </div>
+      {/* 2. KPI Cards */}
+      <DashboardKpiSection stats={data?.stats} verifiedPercent={verifiedPercent} />
 
-        {/* Thẻ 2: Tổng số Giáo viên */}
-        <div className="p-5 rounded-3xl bg-[#0B1120]/90 border border-slate-800 shadow-xl space-y-3 relative overflow-hidden group hover:border-[#8B5CF6]/40 transition-colors">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-mono text-slate-400 font-bold uppercase">
-              Giáo Viên Hóa Học
-            </span>
-            <div className="w-8 h-8 shrink-0 rounded-xl bg-[#8B5CF6]/15 border border-[#8B5CF6]/40 flex items-center justify-center text-[#8B5CF6]">
-              <UserCheck className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-3xl font-black text-white font-mono">
-            {data?.stats.users.teachers ?? 0}
-          </div>
-          <div className="pt-2 border-t border-slate-800/80 text-[11px] font-mono text-slate-400 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <span className="whitespace-nowrap">Phân quyền GDPT 2018</span>
-            <span className="text-[#8B5CF6] font-bold whitespace-nowrap">100% Phê duyệt</span>
-          </div>
-        </div>
+      {/* 3. Phân bố học liệu, đề thi & Kiểm soát rủi ro */}
+      <DashboardSummaryCards stats={data?.stats} />
 
-        {/* Thẻ 3: Số tài khoản đã xác thực Gmail */}
-        <div className="p-5 rounded-3xl bg-[#0B1120]/90 border border-slate-800 shadow-xl space-y-3 relative overflow-hidden group hover:border-emerald-500/40 transition-colors">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-mono text-slate-400 font-bold uppercase">
-              Đã Xác Thực Gmail
-            </span>
-            <div className="w-8 h-8 shrink-0 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-3xl font-black text-white font-mono flex items-baseline gap-2">
-            <span>{data?.stats.users.verifiedEmails ?? 0}</span>
-            <span className="text-xs font-bold text-emerald-400 whitespace-nowrap">
-              ({verifiedPercent}%)
-            </span>
-          </div>
-          <div className="pt-2 border-t border-slate-800/80 text-[11px] font-mono text-slate-400 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <span className="whitespace-nowrap">Chờ OTP: {data?.stats.users.unverifiedEmails ?? 0}</span>
-            <span className="text-amber-400 font-semibold whitespace-nowrap">Băm SHA-256</span>
-          </div>
-        </div>
-
-        {/* Thẻ 4: Phiên đăng nhập đang hoạt động */}
-        <div className="p-5 rounded-3xl bg-[#0B1120]/90 border border-slate-800 shadow-xl space-y-3 relative overflow-hidden group hover:border-sky-500/40 transition-colors">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-mono text-slate-400 font-bold uppercase">
-              Phiên Đang Hoạt Động
-            </span>
-            <div className="w-8 h-8 shrink-0 rounded-xl bg-sky-500/15 border border-sky-500/40 flex items-center justify-center text-sky-400">
-              <Activity className="w-4 h-4 animate-pulse" />
-            </div>
-          </div>
-          <div className="text-3xl font-black text-white font-mono flex items-center gap-2">
-            <span>{data?.stats.security.activeSessions ?? 0}</span>
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-          </div>
-          <div className="pt-2 border-t border-slate-800/80 text-[11px] font-mono text-slate-400 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <span className="whitespace-nowrap">Bảo vệ phiên đơn</span>
-            <span className="text-sky-400 font-bold whitespace-nowrap">Thời gian thực</span>
-          </div>
-        </div>
-
-        {/* Thẻ 5: Thu hồi phiên do đăng nhập mới trong 24h */}
-        <div className="p-5 rounded-3xl bg-gradient-to-br from-slate-900 to-[#1F0A15] border border-[#FF2A85]/50 shadow-xl space-y-3 relative overflow-hidden group">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-mono text-[#FF2A85] font-black uppercase">
-              Thu Hồi Phiên (24h)
-            </span>
-            <div className="w-8 h-8 shrink-0 rounded-xl bg-[#FF2A85]/20 border border-[#FF2A85]/60 flex items-center justify-center text-[#FF2A85]">
-              <ShieldAlert className="w-4 h-4" />
-            </div>
-          </div>
-          <div className="text-3xl font-black text-[#FF2A85] font-mono">
-            {data?.stats.security.revokedLast24h ?? 0}
-          </div>
-          <div className="pt-2 border-t border-[#FF2A85]/30 text-[11px] font-mono text-rose-300 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-            <span className="whitespace-nowrap">Xung đột thiết bị</span>
-            <span className="font-bold whitespace-nowrap">ĐÃ THU HỒI</span>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. BẢNG PHÂN BỐ & CHỈ SỐ HỌC TẬP THI THỬ 2025 */}
-      <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Cột 1: Thống kê Ngân hàng Đề thi 2025 */}
-        <div className="p-6 rounded-3xl bg-[#0B1120]/90 border border-slate-800 space-y-4 min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2 min-w-0">
-              <FileCheck2 className="w-4 h-4 text-[#F59E0B] shrink-0" />
-              <span>Ngân Hàng Đề Thi THPT 2025</span>
-            </h2>
-            <Link
-              href="/admin-portal/exams"
-              className="text-xs font-mono text-[#00F5D4] hover:underline flex items-center gap-1 shrink-0 whitespace-nowrap"
-            >
-              Quản lý <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
-            </Link>
-          </div>
-
-          <div className="space-y-3 text-xs">
-            <div className="flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-slate-950 border border-slate-800">
-              <span className="text-slate-400 min-w-0">Tổng số đề thi:</span>
-              <span className="font-mono font-bold text-white text-sm shrink-0 whitespace-nowrap">
-                {data?.stats.exams.total ?? 0} đề
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-slate-950 border border-slate-800">
-              <span className="text-slate-400 min-w-0">Đã kiểm duyệt &amp; Công khai:</span>
-              <span className="font-mono font-bold text-emerald-400 shrink-0 whitespace-nowrap">
-                {data?.stats.exams.published ?? 0} đề
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-slate-950 border border-slate-800">
-              <span className="text-slate-400 min-w-0">Số lượt học sinh nộp bài:</span>
-              <span className="font-mono font-bold text-[#00F5D4] shrink-0 whitespace-nowrap">
-                {data?.stats.exams.submissions ?? 0} lượt
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-slate-950 border border-slate-800">
-              <span className="text-slate-400 min-w-0">Điểm trung bình hệ thống:</span>
-              <span className="font-mono font-black text-[#F59E0B] text-sm shrink-0 whitespace-nowrap">
-                {data?.stats.exams.avgScore ?? 0} / 10.0
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Cột 2: Danh mục Chương trình & Bài giảng GDPT 2018 */}
-        <div className="p-6 rounded-3xl bg-[#0B1120]/90 border border-slate-800 space-y-4 min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2 min-w-0">
-              <BookOpen className="w-4 h-4 text-[#8B5CF6] shrink-0" />
-              <span>Chương Trình Hóa Học THPT</span>
-            </h2>
-            <Link
-              href="/teacher/lessons"
-              className="text-xs font-mono text-purple-300 hover:text-[#00F5D4] hover:underline flex items-center gap-1 shrink-0 whitespace-nowrap"
-            >
-              3 Bộ Sách <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
-            </Link>
-          </div>
-
-          <div className="space-y-3 text-xs">
-            <div className="flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-slate-950 border border-slate-800">
-              <span className="text-slate-400 min-w-0">Tổng chuyên đề (Topics):</span>
-              <span className="font-mono font-bold text-white text-sm shrink-0 whitespace-nowrap">
-                {data?.stats.curriculum.topics ?? 0} chuyên đề
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-slate-950 border border-slate-800">
-              <span className="text-slate-400 min-w-0">Bài giảng lý thuyết (Lessons):</span>
-              <span className="font-mono font-bold text-[#8B5CF6] shrink-0 whitespace-nowrap">
-                {data?.stats.curriculum.lessons ?? 0} bài giảng
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-slate-950 border border-slate-800">
-              <span className="text-slate-400 shrink-0">Danh pháp IUPAC mới:</span>
-              <span className="font-mono font-bold text-[#00F5D4] text-right break-words min-w-0">
-                100% Sodium, Potassium, Ester...
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-slate-950 border border-slate-800">
-              <span className="text-slate-400 shrink-0">Định luật Bảo toàn:</span>
-              <span className="font-mono font-bold text-[#F59E0B] text-right break-words min-w-0">
-                e, Khối lượng, Mol, Điện tích
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Cột 3: Tình trạng Khóa tài khoản & Lối tắt tác vụ */}
-        <div className="p-6 rounded-3xl bg-[#0B1120]/90 border border-slate-800 space-y-4 min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2 min-w-0">
-              <Shield className="w-4 h-4 text-[#FF2A85] shrink-0" />
-              <span>Kiểm Soát Rủi Ro &amp; Khẩn Cấp</span>
-            </h2>
-            <span className="text-xs text-rose-400 font-bold shrink-0 whitespace-nowrap">
-              TRẠNG THÁI KHẨN CẤP
-            </span>
-          </div>
-
-          <div className="space-y-3 text-xs">
-            <div className="flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-slate-950 border border-slate-800">
-              <span className="text-slate-400 min-w-0">Tài khoản đang bị khóa:</span>
-              <span className="font-mono font-bold text-rose-400 text-sm shrink-0 whitespace-nowrap">
-                {data?.stats.users.lockedUsers ?? 0} tài khoản
-              </span>
-            </div>
-
-            <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-[11px] text-rose-200 leading-relaxed">
-              Tài khoản bị khóa sẽ lập tức bị hủy phiên hoạt động trên toàn bộ thiết bị và phải thông qua xác thực OTP khẩn cấp để mở lại.
-            </div>
-
-            <div className="pt-1 flex flex-wrap gap-2">
-              <Link
-                href="/admin-portal/users?status=LOCKED"
-                className="flex-1 min-w-[120px] py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-center font-bold text-xs whitespace-nowrap transition"
-              >
-                Xem TK Bị Khóa
-              </Link>
-              <Link
-                href="/admin-portal/security-logs"
-                className="flex-1 min-w-[120px] py-2 px-3 rounded-xl bg-[#FF2A85]/20 hover:bg-[#FF2A85]/30 border border-[#FF2A85]/40 text-[#FF2A85] text-center font-bold text-xs whitespace-nowrap transition"
-              >
-                Nhật Ký An Ninh
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. HOẠT ĐỘNG AN NINH GẦN NHẤT & PHIÊN ĐĂNG NHẬP THỜI GIAN THỰC */}
+      {/* 4. Hoạt động an ninh gần nhất & Tài khoản mới nhất */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Bảng Nhật ký An ninh Gần nhất (8 cols) */}
-        <div className="lg:col-span-8 min-w-0 p-6 rounded-3xl bg-[#0B1120]/90 border border-slate-800 space-y-4">
+        {/* Nhật ký phiên gần đây */}
+        <div className="lg:col-span-8 min-w-0 surface-card p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2 min-w-0">
-              <Activity className="w-4 h-4 text-[#00F5D4] shrink-0" />
-              <span>Nhật Ký Phiên Đăng Nhập Gần Đây</span>
+            <h2 className="font-display text-base font-bold text-ink flex items-center gap-2 min-w-0">
+              <Activity className="w-4 h-4 text-accent shrink-0" />
+              <span>Nhật ký phiên đăng nhập gần đây</span>
             </h2>
             <Link
               href="/admin-portal/security-logs"
-              className="text-xs font-mono text-[#00F5D4] hover:underline flex items-center gap-1 shrink-0 whitespace-nowrap"
+              className="text-xs font-medium text-accent hover:text-accent-hover hover:underline inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
             >
               Xem tất cả <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
             </Link>
           </div>
 
           <div className="w-full max-w-full overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-xs">
-              <thead className="text-slate-400 border-b border-slate-800/80 font-mono">
+            <table className="w-full min-w-[560px] text-left text-sm">
+              <thead className="text-ink-muted border-b border-line text-xs font-medium">
                 <tr>
                   <th className="py-2.5 pr-3 whitespace-nowrap">Thời gian</th>
                   <th className="py-2.5 pr-3 whitespace-nowrap">Tài khoản</th>
                   <th className="py-2.5 pr-3 whitespace-nowrap">Thiết bị &amp; IP</th>
                   <th className="py-2.5 pr-3 whitespace-nowrap">Trạng thái</th>
-                  <th className="py-2.5 text-right whitespace-nowrap">Chiếm quyền bởi</th>
+                  <th className="py-2.5 text-right whitespace-nowrap">Thu hồi bởi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 font-sans">
+              <tbody className="divide-y divide-line">
                 {data?.recentLogs.map((log) => (
-                  <tr key={log.id} className="text-slate-300 hover:bg-slate-900/40">
-                    <td className="py-3 pr-3 font-mono text-[11px] text-slate-400 whitespace-nowrap">
+                  <tr key={log.id} className="hover:bg-subtle/60 transition-colors">
+                    <td className="py-3 pr-3 text-xs text-ink-secondary tabular-nums whitespace-nowrap">
                       {new Date(log.loginAt).toLocaleTimeString("vi-VN", {
                         hour: "2-digit",
                         minute: "2-digit",
@@ -457,37 +465,25 @@ function AdminDashboardContent() {
                       })}
                     </td>
                     <td className="py-3 pr-3 min-w-0">
-                      <div className="font-bold text-white text-[12px] truncate max-w-[160px]">
+                      <div className="font-semibold text-ink text-xs truncate max-w-[160px]">
                         {log.user.fullName}
                       </div>
-                      <div className="text-[11px] font-mono text-slate-400 truncate max-w-[160px]">
+                      <div className="text-xs text-ink-muted truncate max-w-[160px]">
                         {log.user.email}
                       </div>
                     </td>
                     <td className="py-3 pr-3 min-w-0">
-                      <div className="font-semibold text-slate-200 truncate max-w-[160px]">
+                      <div className="font-medium text-ink text-xs truncate max-w-[160px]">
                         {log.deviceName}
                       </div>
-                      <div className="text-[10px] font-mono text-[#F59E0B] whitespace-nowrap">
+                      <div className="text-xs font-code text-ink-muted tabular-nums whitespace-nowrap">
                         {log.ipAddress}
                       </div>
                     </td>
-                    <td className="py-3 pr-3 whitespace-nowrap font-mono text-[10px]">
-                      {log.status === "ACTIVE" ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/40 font-bold whitespace-nowrap">
-                          ● ACTIVE
-                        </span>
-                      ) : log.status === "REVOKED_BY_NEW_DEVICE" ? (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FF2A85]/20 text-[#FF2A85] border border-[#FF2A85]/50 font-bold whitespace-nowrap">
-                          ⚡ REVOKED
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700 whitespace-nowrap">
-                          {log.status === "LOGGED_OUT" ? "Đã đăng xuất" : log.status}
-                        </span>
-                      )}
+                    <td className="py-3 pr-3 whitespace-nowrap text-xs">
+                      <SessionStatusBadge status={log.status} />
                     </td>
-                    <td className="py-3 text-right text-[11px] text-slate-400 max-w-[150px] truncate">
+                    <td className="py-3 text-right text-xs text-ink-muted max-w-[150px] truncate">
                       {log.revokedByDevice || "—"}
                     </td>
                   </tr>
@@ -497,58 +493,62 @@ function AdminDashboardContent() {
           </div>
         </div>
 
-        {/* Bảng Người dùng mới đăng ký (4 cols) */}
-        <div className="lg:col-span-4 min-w-0 p-6 rounded-3xl bg-[#0B1120]/90 border border-slate-800 space-y-4">
+        {/* Tài khoản mới nhất */}
+        <div className="lg:col-span-4 min-w-0 surface-card p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2 min-w-0">
-              <Users className="w-4 h-4 text-sky-400 shrink-0" />
-              <span>Tài Khoản Mới Nhất</span>
+            <h2 className="font-display text-base font-bold text-ink flex items-center gap-2 min-w-0">
+              <Users className="w-4 h-4 text-accent shrink-0" />
+              <span>Tài khoản mới nhất</span>
             </h2>
             <Link
               href="/admin-portal/users"
-              className="text-xs font-mono text-[#00F5D4] hover:underline flex items-center gap-1 shrink-0 whitespace-nowrap"
+              className="text-xs font-medium text-accent hover:text-accent-hover hover:underline inline-flex items-center gap-1 shrink-0 whitespace-nowrap"
             >
               Xem tất cả <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
             </Link>
           </div>
 
-          <div className="space-y-3">
+          <div className="divide-y divide-line">
             {data?.recentUsers.map((u) => (
               <div
                 key={u.id}
-                className="p-3 rounded-2xl bg-slate-950/80 border border-slate-800/80 flex items-center justify-between gap-2.5 text-xs"
+                className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-2.5 text-xs"
               >
                 <div className="min-w-0">
-                  <div className="font-bold text-white flex items-center gap-1.5 min-w-0">
+                  <div className="font-semibold text-ink flex items-center gap-1.5 min-w-0">
                     <span className="truncate">{u.fullName}</span>
                     {u.isLocked && (
-                      <span className="px-1.5 py-0.5 whitespace-nowrap shrink-0 rounded bg-rose-500/20 text-rose-400 text-[9px] font-mono">
-                        LOCKED
+                      <span className="px-1.5 py-0.5 whitespace-nowrap shrink-0 rounded bg-phenol-soft text-phenol-ink text-xs font-medium">
+                        Đang khóa
                       </span>
                     )}
                   </div>
-                  <div className="text-[11px] font-mono text-slate-400 truncate">
-                    {u.email}
-                  </div>
+                  <div className="text-xs text-ink-muted truncate mt-0.5">{u.email}</div>
                 </div>
 
-                <div className="text-right shrink-0">
+                <div className="text-right shrink-0 space-y-1">
                   <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold whitespace-nowrap inline-block ${
+                    className={`px-2 py-0.5 rounded-md text-xs font-medium whitespace-nowrap inline-block tabular-nums ${
                       u.role === "TEACHER"
-                        ? "bg-purple-500/20 text-purple-300 border border-purple-500/30"
+                        ? "bg-copper-soft text-copper-ink"
                         : u.role === "ADMIN"
-                        ? "bg-rose-500/20 text-rose-300 border border-rose-500/30"
-                        : "bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/30"
+                        ? "bg-phenol-soft text-phenol-ink"
+                        : "bg-accent-soft text-accent-ink"
                     }`}
                   >
-                    {u.role === "STUDENT" ? `K${u.grade}` : u.role}
+                    {u.role === "STUDENT"
+                      ? `Khối ${u.grade}`
+                      : u.role === "TEACHER"
+                      ? "Giáo viên"
+                      : "Quản trị"}
                   </span>
-                  <div className="text-[10px] font-mono text-slate-400 mt-1 whitespace-nowrap">
+                  <div className="text-xs whitespace-nowrap">
                     {u.isEmailVerified ? (
-                      <span className="text-emerald-400">✓ Gmail</span>
+                      <span className="inline-flex items-center gap-1 text-success-ink">
+                        <Check className="w-3 h-3 shrink-0" /> Gmail
+                      </span>
                     ) : (
-                      <span className="text-amber-400">Chờ OTP</span>
+                      <span className="text-warning-ink">Chờ OTP</span>
                     )}
                   </div>
                 </div>
@@ -565,8 +565,8 @@ export default function AdminPortalDashboardPage() {
   return (
     <Suspense
       fallback={
-        <div className="py-20 text-center font-mono text-slate-400">
-          Đang khởi động Admin Dashboard...
+        <div className="py-20 text-center text-sm text-ink-muted">
+          Đang khởi động bảng điều khiển quản trị...
         </div>
       }
     >

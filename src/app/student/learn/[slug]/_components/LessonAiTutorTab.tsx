@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Bot, Send, Sparkles } from "lucide-react";
+import { ArrowRight, Bot, Loader2, MessageSquare, Send } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 import { type AiChatMessage } from "../_data/types";
 
@@ -28,37 +28,36 @@ export function LessonAiTutorTab({
   onSendMessage,
 }: LessonAiTutorTabProps) {
   return (
-    <div className="rounded-3xl lab-glass-card border border-purple-500/30 p-6 sm:p-8 space-y-6">
-      <div className="border-b border-slate-800/80 pb-4">
-        <h3 className="text-base font-bold text-white flex items-center gap-2">
-          <Bot className="w-5 h-5 text-purple-400" />
-          Gia Sư Socratic AI Đồng Hành Cùng Bài Học
+    <div className="rounded-3xl bg-surface border border-line p-6 sm:p-8 space-y-6">
+      <div className="border-b border-line pb-4">
+        <h3 className="font-display text-lg font-bold text-ink flex items-center gap-2">
+          <Bot className="w-5 h-5 text-accent shrink-0" />
+          Gia sư Socratic AI theo bài học
         </h3>
-        <p className="text-xs text-slate-400 mt-0.5">
-          Hỏi đáp thắc mắc về bài giảng này. AI sẽ gợi mở từng bước tư duy theo 4 định luật bảo
-          toàn.
+        <p className="text-sm text-ink-secondary mt-0.5">
+          Đặt câu hỏi về bài giảng này. AI gợi mở từng bước tư duy theo 4 định luật bảo toàn.
         </p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[11px] text-slate-400 font-mono">Gợi ý câu hỏi:</span>
+        <span className="text-xs font-medium text-ink-muted">Gợi ý câu hỏi:</span>
         {PROMPT_PRESETS.map((preset, i) => (
           <button
             key={i}
             type="button"
             onClick={() => onSendMessage(preset)}
-            className="text-[11px] px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-purple-300 hover:text-white hover:border-purple-500 transition cursor-pointer"
+            className="text-xs px-3 py-1.5 rounded-xl bg-subtle border border-line text-ink-secondary hover:text-accent-ink hover:border-accent/40 hover:bg-accent-soft/50 transition-colors cursor-pointer font-medium"
           >
             {preset}
           </button>
         ))}
       </div>
 
-      <div className="h-72 overflow-y-auto space-y-3 p-4 rounded-2xl bg-slate-950/90 border border-slate-800 text-xs">
+      <div className="h-72 overflow-y-auto space-y-3 p-4 rounded-2xl bg-subtle border border-line text-sm">
         {messages.length === 0 ? (
-          <div className="h-full flex flex-col items-center justify-center text-center text-slate-500 space-y-2">
-            <Sparkles className="w-6 h-6 text-purple-400/50" />
-            <p>Hãy đặt bất kỳ câu hỏi nào về bài học này để AI giải đáp nhé!</p>
+          <div className="h-full flex flex-col items-center justify-center text-center text-ink-muted space-y-2">
+            <MessageSquare className="w-6 h-6 text-ink-muted" />
+            <p className="text-sm">Đặt câu hỏi về bài học này để gia sư AI hướng dẫn từng bước.</p>
           </div>
         ) : (
           messages.map((msg, i) => (
@@ -69,14 +68,14 @@ export function LessonAiTutorTab({
               <div
                 className={`max-w-[85%] p-3.5 rounded-2xl leading-relaxed ${
                   msg.sender === "user"
-                    ? "bg-[#00F5D4]/15 border border-[#00F5D4]/30 text-white"
-                    : "bg-purple-950/40 border border-purple-500/30 text-slate-200"
+                    ? "bg-accent-soft border border-accent/25 text-ink"
+                    : "bg-surface border border-line text-ink"
                 }`}
               >
-                <div className="font-bold text-[10px] uppercase font-mono mb-1 text-slate-400 flex flex-wrap items-center gap-1.5">
+                <div className="font-semibold text-xs mb-1 text-ink-muted flex flex-wrap items-center gap-1.5">
                   <span>{msg.sender === "user" ? "Bạn" : "Gia sư Socratic AI"}</span>
                   {msg.sender === "ai" && msg.toolsUsed && msg.toolsUsed.length > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 lowercase">
+                    <span className="px-2 py-0.5 rounded-full bg-copper-soft text-copper-ink border border-copper/25 text-[11px] font-medium">
                       tra cứu: {msg.toolsUsed.join(", ")}
                     </span>
                   )}
@@ -85,12 +84,12 @@ export function LessonAiTutorTab({
                   <ChemFormula content={msg.text} />
                 </div>
                 {msg.sender === "ai" && msg.actions && msg.actions.length > 0 && (
-                  <div className="mt-2.5 pt-2 border-t border-purple-500/20 flex flex-wrap gap-1.5">
+                  <div className="mt-2.5 pt-2 border-t border-line flex flex-wrap gap-1.5">
                     {msg.actions.map((a, aIdx) => (
                       <Link
                         key={aIdx}
                         href={a.href}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#00F5D4]/15 hover:bg-[#00F5D4]/25 border border-[#00F5D4]/40 text-[#00F5D4] text-[11px] font-bold transition"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-accent-soft hover:bg-accent/15 border border-accent/25 text-accent-ink text-xs font-semibold transition-colors"
                       >
                         <ArrowRight className="w-3 h-3 shrink-0" />
                         <span>{a.label}</span>
@@ -104,9 +103,9 @@ export function LessonAiTutorTab({
         )}
         {loading && (
           <div className="flex justify-start">
-            <div className="p-3 rounded-2xl bg-purple-950/30 border border-purple-500/20 text-purple-300 text-xs flex items-center gap-2">
-              <Sparkles className="w-3.5 h-3.5 animate-spin" />
-              <span>Gia sư AI đang tư duy và chuẩn bị câu trả lời...</span>
+            <div className="p-3 rounded-2xl bg-surface border border-line text-ink-secondary text-xs flex items-center gap-2">
+              <Loader2 className="w-4 h-4 text-accent animate-spin shrink-0" />
+              <span>Gia sư AI đang phân tích và chuẩn bị câu trả lời...</span>
             </div>
           </div>
         )}
@@ -124,14 +123,14 @@ export function LessonAiTutorTab({
           value={inputText}
           onChange={(e) => onInputChange(e.target.value)}
           placeholder="Nhập thắc mắc của bạn về bài học này..."
-          className="flex-1 h-11 min-w-0 px-4 rounded-xl bg-slate-950/80 border border-slate-800 text-white text-xs focus:outline-none focus:border-purple-500 transition"
+          className="flex-1 h-11 min-w-0 px-4 rounded-xl bg-surface border border-line-strong text-ink text-sm placeholder:text-ink-muted focus:outline-none focus:border-accent transition-colors"
         />
         <button
           type="submit"
           disabled={loading || !inputText.trim()}
-          className="h-11 px-5 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-xs flex items-center gap-1.5 transition cursor-pointer shadow-md shadow-purple-600/20 shrink-0 whitespace-nowrap"
+          className="btn-primary text-sm shrink-0 whitespace-nowrap"
         >
-          <Send className="w-3.5 h-3.5 shrink-0" />
+          <Send className="w-4 h-4 shrink-0" />
           <span>Gửi</span>
         </button>
       </form>

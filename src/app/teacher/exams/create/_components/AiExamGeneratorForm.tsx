@@ -63,31 +63,31 @@ export function AiExamGeneratorForm({ onExamCreated }: AiExamGeneratorFormProps)
   };
 
   return (
-    <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-[#8B5CF6]/40 space-y-6">
+    <section className="surface-card p-6 sm:p-8 space-y-6 animate-panel-in">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-black text-white flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-purple-400" />
-            <span>Sinh Đề Tự Động Bằng AI (Chuẩn Ma Trận 2025)</span>
+        <div className="space-y-1">
+          <h2 className="font-display text-xl font-bold text-ink flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-accent shrink-0" />
+            <span>Sinh đề tự động bằng AI theo ma trận 2025</span>
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Đề sinh ra được lưu trực tiếp vào ngân hàng để thầy/cô tùy chỉnh thêm trong Trình Biên Tập Câu Hỏi.
+          <p className="text-sm text-ink-secondary">
+            Đề sinh ra được lưu trực tiếp vào ngân hàng để thầy/cô tùy chỉnh thêm trong trình biên tập câu hỏi.
           </p>
         </div>
       </div>
 
       {aiError && (
-        <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200">
+        <div className="p-3.5 rounded-xl bg-phenol-soft border border-phenol/30 text-sm text-phenol-ink font-medium">
           {aiError}
         </div>
       )}
 
       <form
         onSubmit={handleGenerateAiExam}
-        className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end text-xs"
+        className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end text-sm"
       >
         <div className="space-y-1.5">
-          <label className="font-bold text-slate-300 block">Khối lớp</label>
+          <label className="font-medium text-ink block">Khối lớp</label>
           <select
             value={aiGrade}
             onChange={(e) => {
@@ -95,7 +95,7 @@ export function AiExamGeneratorForm({ onExamCreated }: AiExamGeneratorFormProps)
               setAiGrade(g);
               setAiTopic(PRESET_TOPICS_BY_GRADE[g]?.[0] || "");
             }}
-            className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#8B5CF6] focus:outline-none"
+            className="w-full h-10 px-3.5 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:border-accent focus:outline-none transition-colors"
           >
             <option value={12}>Lớp 12</option>
             <option value={11}>Lớp 11</option>
@@ -104,11 +104,11 @@ export function AiExamGeneratorForm({ onExamCreated }: AiExamGeneratorFormProps)
         </div>
 
         <div className="space-y-1.5">
-          <label className="font-bold text-slate-300 block">Chuyên đề trọng tâm</label>
+          <label className="font-medium text-ink block">Chuyên đề trọng tâm</label>
           <select
             value={aiTopic}
             onChange={(e) => setAiTopic(e.target.value)}
-            className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#8B5CF6] focus:outline-none"
+            className="w-full h-10 px-3.5 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:border-accent focus:outline-none transition-colors"
           >
             {(PRESET_TOPICS_BY_GRADE[aiGrade] || []).map((t) => (
               <option key={t} value={t}>
@@ -119,11 +119,11 @@ export function AiExamGeneratorForm({ onExamCreated }: AiExamGeneratorFormProps)
         </div>
 
         <div className="space-y-1.5">
-          <label className="font-bold text-slate-300 block">Bộ sách</label>
+          <label className="font-medium text-ink block">Bộ sách</label>
           <select
             value={aiSeries}
             onChange={(e) => setAiSeries(e.target.value as TextbookSeries)}
-            className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#8B5CF6] focus:outline-none"
+            className="w-full h-10 px-3.5 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:border-accent focus:outline-none transition-colors"
           >
             <option value="KNTT">Kết nối tri thức</option>
             <option value="CTST">Chân trời sáng tạo</option>
@@ -132,48 +132,48 @@ export function AiExamGeneratorForm({ onExamCreated }: AiExamGeneratorFormProps)
         </div>
 
         <div className="md:col-span-2 space-y-1.5">
-          <label className="font-bold text-slate-300 block">Tiêu đề đề thi (Tùy chọn)</label>
+          <label className="font-medium text-ink block">Tiêu đề đề thi (tùy chọn)</label>
           <input
             type="text"
             value={aiTitle}
             onChange={(e) => setAiTitle(e.target.value)}
-            placeholder="VD: Đề Luyện Tập Ester Lớp 12A1"
-            className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#8B5CF6] focus:outline-none"
+            placeholder="VD: Đề luyện tập Ester lớp 12A1"
+            className="w-full h-10 px-3.5 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none transition-colors"
           />
         </div>
 
         <div className="grid grid-cols-3 gap-2 items-end">
           <div className="space-y-1.5">
-            <label className="font-bold text-slate-300 block">Phần I</label>
+            <label className="font-medium text-ink block">Phần I</label>
             <input
               type="number"
               min={1}
               max={24}
               value={aiP1}
               onChange={(e) => setAiP1(Number(e.target.value))}
-              className="w-full h-10 px-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-[#8B5CF6] focus:outline-none"
+              className="w-full h-10 px-2.5 rounded-xl bg-surface border border-line-strong text-sm text-ink tabular-nums focus:border-accent focus:outline-none transition-colors"
             />
           </div>
           <div className="space-y-1.5">
-            <label className="font-bold text-slate-300 block">Phần II</label>
+            <label className="font-medium text-ink block">Phần II</label>
             <input
               type="number"
               min={1}
               max={8}
               value={aiP2}
               onChange={(e) => setAiP2(Number(e.target.value))}
-              className="w-full h-10 px-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-[#8B5CF6] focus:outline-none"
+              className="w-full h-10 px-2.5 rounded-xl bg-surface border border-line-strong text-sm text-ink tabular-nums focus:border-accent focus:outline-none transition-colors"
             />
           </div>
           <div className="space-y-1.5">
-            <label className="font-bold text-slate-300 block">Phần III</label>
+            <label className="font-medium text-ink block">Phần III</label>
             <input
               type="number"
               min={1}
               max={10}
               value={aiP3}
               onChange={(e) => setAiP3(Number(e.target.value))}
-              className="w-full h-10 px-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-[#8B5CF6] focus:outline-none"
+              className="w-full h-10 px-2.5 rounded-xl bg-surface border border-line-strong text-sm text-ink tabular-nums focus:border-accent focus:outline-none transition-colors"
             />
           </div>
         </div>
@@ -182,7 +182,7 @@ export function AiExamGeneratorForm({ onExamCreated }: AiExamGeneratorFormProps)
           <button
             type="submit"
             disabled={generatingAi}
-            className="px-6 py-3 rounded-2xl bg-gradient-to-r from-[#8B5CF6] to-purple-500 hover:brightness-110 text-white font-black text-xs inline-flex items-center gap-2 transition cursor-pointer disabled:opacity-50"
+            className="btn-primary"
           >
             {generatingAi ? (
               <>
@@ -192,7 +192,7 @@ export function AiExamGeneratorForm({ onExamCreated }: AiExamGeneratorFormProps)
             ) : (
               <>
                 <Sparkles className="w-4 h-4" />
-                <span>Sinh Đề Thi &amp; Lưu Vào Kho Đề</span>
+                <span>Sinh đề thi và lưu vào kho đề</span>
               </>
             )}
           </button>
@@ -200,16 +200,16 @@ export function AiExamGeneratorForm({ onExamCreated }: AiExamGeneratorFormProps)
       </form>
 
       {aiResult && (
-        <div className="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/35 space-y-3">
+        <div className="p-5 rounded-2xl bg-success-soft border border-success/30 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4" />
+              <div className="text-sm font-semibold text-success-ink flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>Đã sinh thành công: {aiResult.title}</span>
               </div>
-              <div className="text-[11px] text-slate-300 mt-1">
-                {aiResult.questions?.length || 0} câu hỏi • Mã đề:{" "}
-                <strong className="font-mono text-[#00F5D4]">
+              <div className="text-xs text-ink-secondary mt-1 tabular-nums">
+                {aiResult.questions?.length || 0} câu hỏi · Mã đề:{" "}
+                <strong className="font-code text-accent-ink">
                   {aiResult.savedExam?.code || "N/A"}
                 </strong>
               </div>
@@ -218,11 +218,11 @@ export function AiExamGeneratorForm({ onExamCreated }: AiExamGeneratorFormProps)
             {aiResult.savedExam?.id && (
               <Link
                 href={`/teacher/questions?examId=${aiResult.savedExam.id}`}
-                className="px-4 py-2 rounded-xl bg-[#00F5D4] text-slate-950 font-black text-xs inline-flex items-center gap-1.5 hover:brightness-110"
+                className="btn-primary !min-h-10 !py-2 text-sm"
               >
-                <Pencil className="w-3.5 h-3.5" />
-                <span>Mở Trình Biên Tập Câu Hỏi</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <Pencil className="w-4 h-4" />
+                <span>Mở trình biên tập câu hỏi</span>
+                <ArrowRight className="w-4 h-4" />
               </Link>
             )}
           </div>

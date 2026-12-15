@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { AlertTriangle, ArrowLeft, Clock, Lock } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Loader2, Lock } from "lucide-react";
 import { useSessionGuard } from "@/components/security/SessionGuardProvider";
 import { ExamProctorGuard } from "@/components/security/ExamProctorGuard";
 import { TitrationBuretteProgressBar } from "@/components/chem/TitrationBuretteProgressBar";
@@ -35,9 +35,9 @@ export default function ExamTakingPage() {
 
   if (session.loading) {
     return (
-      <div className="max-w-7xl mx-auto px-6 py-24 text-center text-slate-400 text-sm">
-        <Clock className="w-8 h-8 text-[#00F5D4] animate-spin mx-auto mb-3" />
-        Đang khởi tạo phòng thi thử Tốt nghiệp THPT 2025...
+      <div className="max-w-7xl mx-auto px-6 py-24 text-center text-ink-secondary text-sm">
+        <Loader2 className="w-7 h-7 text-accent animate-spin mx-auto mb-3" />
+        Đang khởi tạo phòng thi thử tốt nghiệp THPT 2025...
       </div>
     );
   }
@@ -45,7 +45,7 @@ export default function ExamTakingPage() {
   if (session.error || !session.exam) {
     return (
       <div className="max-w-xl mx-auto px-6 py-20 text-center space-y-4">
-        <div className="p-6 rounded-3xl bg-rose-500/15 border border-[#FF2A85]/50 text-rose-200 text-sm">
+        <div className="p-6 rounded-3xl bg-phenol-soft border border-phenol/30 text-phenol-ink text-sm font-medium">
           {session.error || "Không tìm thấy thông tin đề thi."}
         </div>
         <div className="flex flex-wrap items-center justify-center gap-4">
@@ -54,16 +54,16 @@ export default function ExamTakingPage() {
               href={`/student/exam/${examId}${
                 queryClassroomId ? `?classroomId=${queryClassroomId}` : ""
               }`}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white font-bold"
+              className="btn-secondary text-sm"
             >
-              Xem Lại Bài Đã Nộp
+              Xem lại bài đã nộp
             </Link>
           )}
           <Link
             href="/student/exams"
-            className="inline-flex items-center gap-2 text-xs text-[#00F5D4] font-bold"
+            className="inline-flex items-center gap-2 text-sm text-accent hover:text-accent-hover hover:underline font-semibold"
           >
-            <ArrowLeft className="w-4 h-4" /> Quay lại danh sách đề thi
+            <ArrowLeft className="w-4 h-4 shrink-0" /> Quay lại danh sách đề thi
           </Link>
         </div>
       </div>
@@ -101,15 +101,15 @@ export default function ExamTakingPage() {
       />
 
       {session.submitError && (
-        <div className="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+        <div className="p-4 rounded-2xl bg-phenol-soft border border-phenol/30 text-phenol-ink text-sm flex items-center gap-2.5">
+          <AlertTriangle className="w-4 h-4 text-phenol shrink-0" />
           <span>{session.submitError}</span>
         </div>
       )}
 
       {gradingResult && answersHidden && (
-        <div className="p-4 rounded-2xl bg-amber-500/15 border border-amber-500/35 text-amber-200 text-xs flex items-center gap-2.5">
-          <Lock className="w-4 h-4 text-amber-400 shrink-0" />
+        <div className="p-4 rounded-2xl bg-warning-soft border border-warning/30 text-warning-ink text-sm flex items-center gap-2.5">
+          <Lock className="w-4 h-4 text-warning shrink-0" />
           <span>
             Giáo viên đã cấu hình ẩn đáp án chi tiết và lời giải cho bài kiểm tra này. Em vẫn có
             thể xem điểm số và phần bài làm đã nộp của mình.

@@ -223,53 +223,42 @@ export function GoogleAuthModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md rounded-3xl bg-[#0F172A] border border-slate-700/80 p-6 sm:p-8 shadow-2xl space-y-4 text-left max-h-[92vh] overflow-y-auto">
+    // Overlay + panel bề mặt sáng đặc theo Vibrant Lab Studio.
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/50 [color-scheme:light]">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="google-auth-modal-title"
+        className="relative w-full max-w-md rounded-3xl bg-surface text-ink border border-line p-6 sm:p-8 shadow-sm space-y-4 text-left max-h-[92vh] overflow-y-auto"
+      >
         {/* Nút đóng */}
         <button
           type="button"
           onClick={onClose}
           aria-label="Đóng hộp thoại Google"
-          className="absolute right-4 top-4 p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+          className="absolute right-4 top-4 p-2 rounded-xl text-ink-muted hover:text-ink hover:bg-subtle transition-colors cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* Header với Google Logo */}
         <div className="flex items-center gap-3 pr-10">
-          <div className="w-11 h-11 rounded-2xl bg-white flex items-center justify-center shadow-md shrink-0">
-            <svg className="w-6 h-6" viewBox="0 0 24 24">
-              <path
-                fill="#4285F4"
-                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-              />
-            </svg>
+          <div className="w-11 h-11 rounded-xl bg-surface border border-line flex items-center justify-center shrink-0">
+            <GoogleGlyph className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-lg sm:text-xl font-black text-white">
-              {mode === "login" ? "Đăng Nhập bằng Google" : "Đăng Ký nhanh qua Google"}
+            <h3 id="google-auth-modal-title" className="font-display text-lg sm:text-xl font-semibold text-ink">
+              {mode === "login" ? "Đăng nhập bằng Google" : "Đăng ký nhanh bằng Google"}
             </h3>
-            <p className="text-xs text-slate-400">
-              Kết nối một chạm bảo mật cao cùng ChemVerse VN
+            <p className="text-sm text-ink-secondary">
+              Dùng tài khoản Google để vào ChemVerse VN
             </p>
           </div>
         </div>
 
         {errorMsg && (
-          <div className="flex items-start gap-2.5 p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200">
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+          <div role="alert" className="flex items-start gap-2.5 p-3 rounded-xl bg-phenol-soft border border-phenol/30 text-sm text-phenol-ink">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{errorMsg}</span>
           </div>
         )}
@@ -277,34 +266,42 @@ export function GoogleAuthModal({
         {googleClientId ? (
           <>
             {/* Lựa chọn vai trò: Học sinh hay Giáo viên (áp dụng cho tài khoản đăng ký mới) */}
-            <div className="space-y-2 pt-1 border-t border-slate-800">
-              <label className="block text-xs font-bold text-slate-300">
-                Vai trò của bạn: <span className="text-[#00F5D4]">*</span>
-              </label>
-              <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1.5 pt-4 border-t border-line">
+              <span id="google-role-label" className="block text-sm font-medium text-ink">
+                Vai trò của bạn
+              </span>
+              <div
+                role="radiogroup"
+                aria-labelledby="google-role-label"
+                className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-subtle border border-line"
+              >
                 <button
                   type="button"
+                  role="radio"
+                  aria-checked={role === "STUDENT"}
                   onClick={() => setRole("STUDENT")}
-                  className={`p-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
+                  className={`px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                     role === "STUDENT"
-                      ? "bg-[#00F5D4]/15 border-[#00F5D4] text-[#00F5D4] shadow-md shadow-[#00F5D4]/15"
-                      : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
+                      ? "bg-surface text-ink shadow-sm ring-1 ring-line-strong"
+                      : "text-ink-secondary hover:text-ink"
                   }`}
                 >
-                  <GraduationCap className="w-4 h-4 shrink-0" />
+                  <GraduationCap className={`w-4 h-4 shrink-0 ${role === "STUDENT" ? "text-accent" : "text-ink-muted"}`} aria-hidden="true" />
                   <span>Học sinh THPT</span>
                 </button>
 
                 <button
                   type="button"
+                  role="radio"
+                  aria-checked={role === "TEACHER"}
                   onClick={() => setRole("TEACHER")}
-                  className={`p-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition cursor-pointer ${
+                  className={`px-3 py-2 rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer ${
                     role === "TEACHER"
-                      ? "bg-purple-500/20 border-purple-500 text-purple-300 shadow-md shadow-purple-500/20"
-                      : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
+                      ? "bg-surface text-ink shadow-sm ring-1 ring-line-strong"
+                      : "text-ink-secondary hover:text-ink"
                   }`}
                 >
-                  <School className="w-4 h-4 shrink-0" />
+                  <School className={`w-4 h-4 shrink-0 ${role === "TEACHER" ? "text-accent" : "text-ink-muted"}`} aria-hidden="true" />
                   <span>Giáo viên Hóa</span>
                 </button>
               </div>
@@ -313,29 +310,31 @@ export function GoogleAuthModal({
             {/* Phân nhánh nếu chọn Học sinh: Khối lớp & Bộ sách */}
             {role === "STUDENT" && (
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                    Khối Lớp
+                <div className="space-y-1.5">
+                  <label htmlFor="google-auth-grade" className="block text-sm font-medium text-ink">
+                    Khối lớp
                   </label>
                   <select
+                    id="google-auth-grade"
                     value={grade}
                     onChange={(e) => setGrade(Number(e.target.value))}
-                    className="w-full h-10 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-[#00F5D4]"
+                    className={SELECT_CLASS}
                   >
-                    <option value={12}>Lớp 12 (Ôn thi THPT)</option>
-                    <option value={11}>Lớp 11 (Cân bằng &amp; Hữu cơ)</option>
-                    <option value={10}>Lớp 10 (Cấu tạo nguyên tử)</option>
+                    <option value={12}>Lớp 12 (ôn thi THPT)</option>
+                    <option value={11}>Lớp 11 (cân bằng &amp; hữu cơ)</option>
+                    <option value={10}>Lớp 10 (cấu tạo nguyên tử)</option>
                   </select>
                 </div>
 
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                    Bộ Sách GDPT 2018
+                <div className="space-y-1.5">
+                  <label htmlFor="google-auth-series" className="block text-sm font-medium text-ink">
+                    Bộ sách GDPT 2018
                   </label>
                   <select
+                    id="google-auth-series"
                     value={textbookSeries}
                     onChange={(e) => setTextbookSeries(e.target.value as "KNTT" | "CTST" | "CD")}
-                    className="w-full h-10 px-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-[#00F5D4]"
+                    className={SELECT_CLASS}
                   >
                     <option value="KNTT">Kết nối tri thức</option>
                     <option value="CTST">Chân trời sáng tạo</option>
@@ -345,68 +344,48 @@ export function GoogleAuthModal({
               </div>
             )}
 
-            <div className="space-y-3 pt-2">
+            <div className="space-y-2 pt-2">
               <button
                 type="button"
                 disabled={isSubmitting}
                 onClick={triggerGoogleCloudPopup}
-                className="w-full py-3.5 px-4 rounded-xl bg-white hover:bg-slate-100 disabled:opacity-50 text-slate-950 font-black text-sm shadow-lg shadow-white/10 flex items-center justify-center gap-3 transition cursor-pointer"
+                className="btn-primary w-full"
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 className="w-4 h-4 animate-spin text-slate-950" />
+                    <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
                     <span>Đang kết nối Google...</span>
                   </>
                 ) : (
-                  <>
-                    <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
-                      <path
-                        fill="#4285F4"
-                        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                      />
-                      <path
-                        fill="#34A853"
-                        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                      />
-                      <path
-                        fill="#FBBC05"
-                        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                      />
-                      <path
-                        fill="#EA4335"
-                        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                      />
-                    </svg>
-                    <span>Chọn Tài Khoản Google</span>
-                  </>
+                  <span>Chọn tài khoản Google</span>
                 )}
               </button>
-              <p className="text-[11px] text-center text-slate-400">
+              <p className="text-sm text-center text-ink-muted">
                 Chọn tài khoản Gmail của bạn để tiếp tục vào ChemVerse VN.
               </p>
             </div>
 
-            <p className="text-[11px] text-center text-slate-400 pt-1">
-              * Nếu bạn đã có tài khoản, hệ thống sẽ đăng nhập ngay và bảo toàn toàn bộ dữ liệu của bạn.
+            <p className="text-xs text-center text-ink-muted pt-1">
+              Nếu bạn đã có tài khoản, hệ thống sẽ đăng nhập ngay và giữ nguyên dữ liệu của bạn.
             </p>
           </>
         ) : (
-          <div className="space-y-4 pt-2 border-t border-slate-800">
-            <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-100 space-y-2">
-              <div className="flex items-center gap-2 font-bold text-amber-300">
-                <Info className="w-4 h-4 shrink-0" />
+          <div className="space-y-4 pt-4 border-t border-line">
+            <div className="p-4 rounded-xl bg-warning-soft border border-warning/30 text-sm text-warning-ink space-y-2">
+              <div className="flex items-center gap-2 font-semibold">
+                <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>Google OAuth chưa được cấu hình trên môi trường này</span>
               </div>
-              <p className="text-[12px] leading-relaxed text-slate-300">
+              <p className="leading-relaxed text-ink-secondary">
                 Biến môi trường{" "}
-                <code className="text-[#00F5D4] bg-slate-900 px-1.5 py-0.5 rounded">
+                <code className="font-code text-ink bg-surface border border-line px-1.5 py-0.5 rounded">
                   NEXT_PUBLIC_GOOGLE_CLIENT_ID
                 </code>{" "}
-                chưa được thiết lập nên đăng nhập một chạm Google tạm thời tắt để đảm bảo xác thực chặt chẽ theo chuẩn OAuth.
+                chưa được thiết lập nên đăng nhập bằng Google tạm thời tắt để đảm bảo xác thực chặt chẽ theo chuẩn OAuth.
               </p>
-              <p className="text-[12px] leading-relaxed text-slate-300">
-                Bạn vẫn có thể sử dụng đầy đủ tính năng với{" "}
-                <strong className="text-white">Email Gmail + Mật khẩu &amp; OTP 6 số</strong> an toàn tuyệt đối.
+              <p className="leading-relaxed text-ink-secondary">
+                Bạn vẫn có thể dùng đầy đủ tính năng với{" "}
+                <strong className="font-semibold text-ink">Gmail + mật khẩu và mã OTP 6 số</strong>.
               </p>
             </div>
 
@@ -416,18 +395,18 @@ export function GoogleAuthModal({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="w-full py-2.5 px-4 rounded-xl bg-[#00F5D4] hover:brightness-110 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+                    className="btn-primary w-full text-sm"
                   >
-                    <LogIn className="w-4 h-4 shrink-0" />
-                    <span>Đăng nhập Email + Mật khẩu</span>
+                    <LogIn className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Đăng nhập bằng email</span>
                   </button>
                   <Link
                     href="/auth/register"
                     onClick={onClose}
-                    className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition"
+                    className="btn-secondary w-full text-sm"
                   >
-                    <KeyRound className="w-4 h-4 text-[#00F5D4] shrink-0" />
-                    <span>Đăng ký Email + OTP</span>
+                    <KeyRound className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
+                    <span>Đăng ký bằng email</span>
                   </Link>
                 </>
               ) : (
@@ -435,17 +414,17 @@ export function GoogleAuthModal({
                   <button
                     type="button"
                     onClick={onClose}
-                    className="w-full py-2.5 px-4 rounded-xl bg-[#00F5D4] hover:brightness-110 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 transition cursor-pointer"
+                    className="btn-primary w-full text-sm"
                   >
-                    <KeyRound className="w-4 h-4 shrink-0" />
-                    <span>Đăng ký Email + OTP</span>
+                    <KeyRound className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    <span>Đăng ký bằng email</span>
                   </button>
                   <Link
                     href="/auth/login"
                     onClick={onClose}
-                    className="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition"
+                    className="btn-secondary w-full text-sm"
                   >
-                    <LogIn className="w-4 h-4 text-[#00F5D4] shrink-0" />
+                    <LogIn className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
                     <span>Đã có tài khoản? Đăng nhập</span>
                   </Link>
                 </>
@@ -455,6 +434,33 @@ export function GoogleAuthModal({
         )}
       </div>
     </div>
+  );
+}
+
+const SELECT_CLASS =
+  "w-full px-3 py-2.5 rounded-xl bg-surface border border-line-strong text-sm text-ink transition-colors focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-accent";
+
+// Logo Google 4 màu chính thức (giữ màu thương hiệu, không thuộc token giao diện)
+function GoogleGlyph({ className = "w-5 h-5" }: { className?: string }) {
+  return (
+    <svg className={`${className} shrink-0`} viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+      />
+    </svg>
   );
 }
 
@@ -471,26 +477,9 @@ export function GoogleSignInButton({
     <button
       type="button"
       onClick={onClick}
-      className={`w-full py-3 px-4 rounded-2xl bg-white/95 hover:bg-white text-slate-800 hover:text-slate-950 font-bold text-xs sm:text-sm border border-slate-300 shadow-sm hover:shadow-md transition flex items-center justify-center gap-3 cursor-pointer group ${className}`}
+      className={`btn-secondary w-full gap-3 ${className}`}
     >
-      <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
-        <path
-          fill="#4285F4"
-          d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-        />
-        <path
-          fill="#34A853"
-          d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-        />
-        <path
-          fill="#FBBC05"
-          d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-        />
-        <path
-          fill="#EA4335"
-          d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-        />
-      </svg>
+      <GoogleGlyph />
       <span>
         {mode === "login" ? "Đăng nhập nhanh bằng Google" : "Đăng ký nhanh bằng Google"}
       </span>

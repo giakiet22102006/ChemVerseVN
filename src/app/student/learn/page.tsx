@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useMemo, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import { Sparkles, FlaskConical, Filter, Search, X } from "lucide-react";
+import { Filter, Info, Loader2, Search, X } from "lucide-react";
 import { useSessionGuard } from "@/components/security/SessionGuardProvider";
 import { setActiveGamificationUser } from "@/lib/gamification";
 import { type TextbookSeriesFilter, type TopicItem } from "./_data/types";
@@ -202,30 +202,34 @@ function StudentLearnRoadmapContent() {
       />
 
       {/* Search, Textbook Series & Topic Filter Bar */}
-      <section className="rounded-2xl lab-glass-card border border-slate-800 p-4 sm:p-5 space-y-3">
+      <section className="rounded-2xl bg-surface border border-line p-4 sm:p-5 space-y-3">
         <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
           <div className="relative flex-1 min-w-0">
-            <Search className="w-4 h-4 text-slate-400 shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-ink-muted shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm tên chuyên đề, bài học, từ khóa (VD: Ester, Glucose, Điện phân...)"
-              className="h-11 w-full pl-10 pr-9 rounded-xl bg-slate-950/90 border border-slate-800 focus:border-[#00F5D4] text-xs sm:text-sm text-white placeholder:text-slate-500 outline-none transition"
+              className="h-11 w-full pl-10 pr-9 rounded-xl bg-surface border border-line-strong focus:border-accent text-sm text-ink placeholder:text-ink-muted outline-none transition-colors"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
                 aria-label="Xóa từ khóa tìm kiếm"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink cursor-pointer transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             )}
           </div>
 
-          <div className="flex items-center gap-1 h-11 bg-slate-950/80 p-1 rounded-xl border border-slate-800 overflow-x-auto scrollbar-none shrink-0">
+          <div
+            role="group"
+            aria-label="Lọc theo bộ sách giáo khoa"
+            className="flex items-center gap-1 h-11 bg-subtle p-1 rounded-xl border border-line overflow-x-auto scrollbar-none shrink-0"
+          >
             {SERIES_OPTIONS.map((s) => (
               <button
                 key={s.id}
@@ -235,10 +239,10 @@ function StudentLearnRoadmapContent() {
                   setSelectedSeries(s.id);
                   setSelectedTopicCode("ALL");
                 }}
-                className={`h-9 px-3 rounded-lg text-xs font-bold transition cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center justify-center ${
+                className={`h-9 px-3 rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 inline-flex items-center justify-center ${
                   selectedSeries === s.id
-                    ? "bg-[#00F5D4] text-slate-950 shadow-sm"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-accent text-white"
+                    : "text-ink-secondary hover:text-ink"
                 }`}
               >
                 {s.label}
@@ -246,13 +250,13 @@ function StudentLearnRoadmapContent() {
             ))}
           </div>
 
-          <div className="flex items-center gap-2 h-11 bg-slate-950/90 px-3 rounded-xl border border-slate-800 lg:w-72">
-            <Filter className="w-4 h-4 text-[#00F5D4] shrink-0" />
+          <div className="flex items-center gap-2 h-11 bg-surface px-3 rounded-xl border border-line-strong lg:w-72">
+            <Filter className="w-4 h-4 text-accent shrink-0" />
             <select
               value={selectedTopicCode}
               onChange={(e) => setSelectedTopicCode(e.target.value)}
               aria-label="Lọc theo chuyên đề"
-              className="h-full w-full min-w-0 bg-slate-950 text-xs sm:text-sm text-slate-200 font-semibold outline-none cursor-pointer"
+              className="h-full w-full min-w-0 bg-surface text-sm text-ink font-medium outline-none cursor-pointer"
             >
               <option value="ALL">Tất cả chuyên đề ({seriesTopics.length})</option>
               {seriesTopics.map((t) => (
@@ -267,54 +271,50 @@ function StudentLearnRoadmapContent() {
 
       {/* Danh sách Chuyên đề */}
       {loading ? (
-        <div className="py-20 text-center text-slate-400 text-sm">
-          <FlaskConical className="w-8 h-8 text-[#00F5D4] animate-bounce mx-auto mb-3" />
+        <div className="py-20 text-center text-ink-secondary text-sm">
+          <Loader2 className="w-7 h-7 text-accent animate-spin mx-auto mb-3" />
           Đang tải lộ trình bài học Lớp {selectedGrade}...
         </div>
       ) : loadError ? (
-        <div className="p-12 text-center text-slate-300 bg-rose-950/20 rounded-3xl border border-rose-500/30 space-y-3">
-          <p className="text-sm text-rose-300 font-semibold">{loadError}</p>
+        <div className="p-12 text-center bg-phenol-soft rounded-3xl border border-phenol/30 space-y-3">
+          <p className="text-sm text-phenol-ink font-semibold">{loadError}</p>
           <button
             type="button"
             onClick={() => fetchTopics(selectedGrade)}
-            className="px-4 py-2 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs cursor-pointer"
+            className="btn-primary text-sm"
           >
             Thử tải lại
           </button>
         </div>
       ) : topics.length === 0 ? (
-        <div className="p-12 text-center text-slate-400 bg-slate-900/50 rounded-3xl border border-slate-800 space-y-3">
-          <p className="text-sm">Chưa có bài học nào cho Khối lớp {selectedGrade}.</p>
+        <div className="p-12 text-center text-ink-secondary bg-surface rounded-3xl border border-line space-y-3">
+          <p className="text-sm">Chưa có bài học nào cho khối lớp {selectedGrade}.</p>
           <button
             type="button"
             onClick={() => setSelectedGrade(12)}
-            className="px-4 py-2 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs cursor-pointer"
+            className="btn-primary text-sm"
           >
             Chuyển sang Lớp 12 trọng tâm
           </button>
         </div>
       ) : filteredTopics.length === 0 ? (
-        <div className="p-12 text-center text-slate-400 bg-slate-900/50 rounded-3xl border border-slate-800 space-y-3">
-          <p className="text-sm text-white font-semibold">
+        <div className="p-12 text-center text-ink-secondary bg-surface rounded-3xl border border-line space-y-3">
+          <p className="text-base text-ink font-semibold">
             Không tìm thấy chuyên đề hoặc bài học nào khớp với bộ lọc hiện tại.
           </p>
-          <p className="text-xs text-slate-400">
+          <p className="text-sm text-ink-secondary">
             Thử đổi từ khóa, chọn lại bộ sách giáo khoa hoặc xóa bộ lọc để xem toàn bộ lộ trình Lớp{" "}
             {selectedGrade}.
           </p>
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="px-5 py-2.5 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs cursor-pointer"
-          >
+          <button type="button" onClick={handleResetFilters} className="btn-primary text-sm">
             Xóa bộ lọc
           </button>
         </div>
       ) : (
         <div className="space-y-8">
           {usingCoreFallback && (
-            <div className="p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-xs text-cyan-200 flex items-center gap-2.5">
-              <Sparkles className="w-4 h-4 text-cyan-300 shrink-0" />
+            <div className="p-4 rounded-2xl bg-copper-soft border border-copper/25 text-sm text-copper-ink flex items-center gap-2.5">
+              <Info className="w-4 h-4 text-copper shrink-0" />
               <span>
                 Đang hiển thị khung chuyên đề cốt lõi GDPT 2018 dùng chung của{" "}
                 <strong>Lớp {selectedGrade}</strong> cho bộ sách{" "}
@@ -342,9 +342,9 @@ export default function StudentLearnRoadmapPage() {
   return (
     <Suspense
       fallback={
-        <div className="py-20 text-center text-slate-400 text-sm">
-          <FlaskConical className="w-8 h-8 text-[#00F5D4] animate-bounce mx-auto mb-3" />
-          Đang tải lộ trình học Hóa học...
+        <div className="py-20 text-center text-ink-secondary text-sm">
+          <Loader2 className="w-7 h-7 text-accent animate-spin mx-auto mb-3" />
+          Đang tải lộ trình học hóa học...
         </div>
       }
     >

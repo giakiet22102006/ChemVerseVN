@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Atom,
-  Sparkles,
+  CheckCircle2,
   Layers,
   Compass,
   Award,
@@ -26,24 +26,27 @@ export default function Molecular3DPage() {
     // Tự động hoàn thành nhiệm vụ khám phá 3D khi học sinh vào trang (namespace theo userId)
     const res = completeQuest("quest-3d", user?.id);
     if (!res.alreadyDone && res.reward > 0) {
-      setRewardNotice(`🎉 Chúc mừng bạn đã nhận +${res.reward} XP "Thám Hiểm Phân Tử 3D"!`);
+      setRewardNotice(`Đã nhận +${res.reward} XP từ nhiệm vụ "Thám hiểm phân tử 3D".`);
       const timer = setTimeout(() => setRewardNotice(null), 5000);
       return () => clearTimeout(timer);
     }
   }, [sessionLoading, user?.id]);
 
   return (
-    <main className="min-h-screen bg-[#070B14] text-slate-100 p-3 sm:p-5 pb-24 space-y-4">
+    <main className="min-h-screen bg-canvas text-ink p-3 sm:p-5 pb-24 space-y-5">
       {/* Toast thông báo XP nhận được */}
       {rewardNotice && (
-        <div className="fixed top-20 right-5 z-[60] max-w-sm bg-slate-900/95 border border-[#00F5D4] text-[#00F5D4] px-4 py-3 rounded-2xl shadow-2xl backdrop-blur-xl flex items-center gap-3 animate-in fade-in slide-in-from-top-4">
-          <Sparkles className="w-5 h-5 animate-spin shrink-0" />
-          <span className="font-bold text-xs sm:text-sm leading-snug">{rewardNotice}</span>
+        <div
+          role="status"
+          className="fixed top-20 right-5 z-[60] max-w-sm bg-surface border border-success/40 text-success-ink px-4 py-3 rounded-2xl shadow-sm flex items-center gap-3 animate-panel-in"
+        >
+          <CheckCircle2 className="w-5 h-5 text-success shrink-0" />
+          <span className="font-semibold text-sm leading-snug tabular-nums">{rewardNotice}</span>
           <button
             type="button"
             onClick={() => setRewardNotice(null)}
             aria-label="Đóng thông báo"
-            className="p-1 rounded-lg hover:bg-[#00F5D4]/15 text-[#00F5D4] shrink-0 cursor-pointer transition"
+            className="p-1 rounded-lg hover:bg-success-soft text-success-ink shrink-0 cursor-pointer transition-colors"
           >
             <X className="w-4 h-4 shrink-0" />
           </button>
@@ -51,26 +54,23 @@ export default function Molecular3DPage() {
       )}
 
       {/* Compact Header Strip — ưu tiên tối đa không gian Above-the-Fold cho Canvas 3D */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-teal-950/50 via-slate-900/95 to-indigo-950/40 border border-teal-500/25 px-4 py-3 sm:px-5 sm:py-3.5 shadow-lg">
+      <div className="surface-card px-4 py-3.5 sm:px-5 sm:py-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="hidden sm:flex w-9 h-9 rounded-xl bg-[#00F5D4]/15 border border-[#00F5D4]/30 items-center justify-center shrink-0">
-              <Atom className="w-5 h-5 text-[#00F5D4] shrink-0" />
+            <div className="hidden sm:flex w-10 h-10 rounded-xl bg-copper-soft border border-copper/25 items-center justify-center shrink-0">
+              <Atom className="w-5 h-5 text-copper-ink shrink-0" />
             </div>
             <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-lg sm:text-xl font-black text-white tracking-tight">
-                  Phòng Trưng Bày &amp; Xưởng Lắp Ghép{" "}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#00F5D4] to-cyan-400">
-                    Phân Tử 3D
-                  </span>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h1 className="font-display text-lg sm:text-xl font-bold text-ink tracking-tight">
+                  Phòng trưng bày &amp; xưởng lắp ghép phân tử 3D
                 </h1>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#00F5D4]/10 border border-[#00F5D4]/30 text-[#00F5D4] text-[10px] font-semibold uppercase tracking-wider whitespace-nowrap shrink-0">
+                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-accent-soft border border-accent/20 text-accent-ink text-xs font-semibold whitespace-nowrap shrink-0">
                   WebGL 3D
                 </span>
               </div>
-              <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">
-                Xoay 360°, soi góc VSEPR, lọc nhanh 58 chất THPT 2025 &amp; tự lắp ghép phân tử với AI
+              <p className="text-sm text-ink-secondary line-clamp-2 leading-relaxed mt-0.5">
+                Xoay 360°, quan sát góc VSEPR, lọc nhanh 58 hợp chất THPT 2025 và tự lắp ghép phân tử với AI.
               </p>
             </div>
           </div>
@@ -78,18 +78,18 @@ export default function Molecular3DPage() {
           <div className="flex items-center gap-2 shrink-0">
             <Link
               href="/student/chembattle"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-amber-300 border border-amber-500/30 font-semibold text-xs transition whitespace-nowrap"
+              className="btn-secondary text-xs sm:text-sm py-2 px-3 min-h-10"
             >
-              <Swords className="w-3.5 h-3.5 shrink-0" />
+              <Swords className="w-4 h-4 text-sodium shrink-0" />
               <span>ChemBattle</span>
             </Link>
 
             <Link
               href="/student/virtual-lab"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs transition whitespace-nowrap"
+              className="btn-secondary text-xs sm:text-sm py-2 px-3 min-h-10"
             >
-              <FlaskConical className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
-              <span>Phòng Lab Ảo</span>
+              <FlaskConical className="w-4 h-4 text-copper shrink-0" />
+              <span>Phòng lab ảo</span>
             </Link>
           </div>
         </div>
@@ -98,53 +98,53 @@ export default function Molecular3DPage() {
       {/* 3D Viewer Main Sandbox */}
       <MolecularViewer3D />
 
-      {/* Kiến Thức Nền Tảng & Bí Kíp Thi Tốt Nghiệp THPT */}
+      {/* Kiến thức nền tảng & lưu ý thi THPT */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
-          <div className="flex items-center gap-2.5 text-teal-400 font-bold text-base">
-            <Layers className="w-5 h-5 shrink-0" />
-            <span>Quy Tắc Mô Hình VSEPR</span>
+        <div className="surface-card p-5 space-y-3">
+          <div className="flex items-center gap-2.5 font-display font-bold text-base text-ink">
+            <Layers className="w-5 h-5 text-copper shrink-0" />
+            <span>Quy tắc mô hình VSEPR</span>
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">
-            Thuyết lực đẩy cặp electron vỏ hóa trị (VSEPR) giải thích hình học không gian. Các cặp electron liên kết và electron không liên kết đẩy nhau ra xa nhất để tối thiểu hóa năng lượng tương tác:
+          <p className="text-sm text-ink-secondary leading-relaxed">
+            Thuyết lực đẩy cặp electron vỏ hóa trị (VSEPR) giải thích hình học không gian. Các cặp electron liên kết và không liên kết đẩy nhau ra xa nhất để tối thiểu hóa năng lượng tương tác:
           </p>
-          <ul className="text-xs space-y-1.5 text-slate-400 list-disc list-inside">
-            <li><strong className="text-white">AX₂:</strong> Thẳng 180° (CO₂, BeCl₂)</li>
-            <li><strong className="text-white">AX₃:</strong> Tam giác phẳng 120° (BF₃, SO₃)</li>
-            <li><strong className="text-white">AX₄:</strong> Tứ diện đều 109.5° (CH₄, CCl₄)</li>
-            <li><strong className="text-white">AX₃E:</strong> Chóp tam giác 107° (NH₃)</li>
-            <li><strong className="text-white">AX₂E₂:</strong> Góc gấp khúc 104.5° (H₂O)</li>
+          <ul className="text-sm space-y-1.5 text-ink-secondary list-disc list-inside tabular-nums">
+            <li><strong className="text-ink font-semibold">AX₂:</strong> Thẳng 180° (CO₂, BeCl₂)</li>
+            <li><strong className="text-ink font-semibold">AX₃:</strong> Tam giác phẳng 120° (BF₃, SO₃)</li>
+            <li><strong className="text-ink font-semibold">AX₄:</strong> Tứ diện đều 109.5° (CH₄, CCl₄)</li>
+            <li><strong className="text-ink font-semibold">AX₃E:</strong> Chóp tam giác 107° (NH₃)</li>
+            <li><strong className="text-ink font-semibold">AX₂E₂:</strong> Góc gấp khúc 104.5° (H₂O)</li>
           </ul>
         </div>
 
-        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
-          <div className="flex items-center gap-2.5 text-cyan-400 font-bold text-base">
-            <Compass className="w-5 h-5 shrink-0" />
-            <span>Lai Hóa Orbital Nguyên Tử</span>
+        <div className="surface-card p-5 space-y-3">
+          <div className="flex items-center gap-2.5 font-display font-bold text-base text-ink">
+            <Compass className="w-5 h-5 text-accent shrink-0" />
+            <span>Lai hóa orbital nguyên tử</span>
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">
+          <p className="text-sm text-ink-secondary leading-relaxed">
             Trạng thái lai hóa quyết định trục liên kết σ và mật độ electron xen phủ bên π:
           </p>
-          <ul className="text-xs space-y-1.5 text-slate-400 list-disc list-inside">
-            <li><strong className="text-white">sp³:</strong> 4 liên kết đơn, góc 109.5° (Alkane, Alcohol)</li>
-            <li><strong className="text-white">sp²:</strong> 1 liên kết đôi σ + π, góc 120° (Alkene, Vòng Benzene)</li>
-            <li><strong className="text-white">sp:</strong> 1 liên kết ba σ + 2π, góc 180° (Alkyne, Nitrile)</li>
-            <li><strong className="text-white">sp³d²:</strong> Bát diện 90° trong phức chất [Cu(H₂O)₆]²⁺</li>
+          <ul className="text-sm space-y-1.5 text-ink-secondary list-disc list-inside tabular-nums">
+            <li><strong className="text-ink font-semibold">sp³:</strong> 4 liên kết đơn, góc 109.5° (Alkane, Alcohol)</li>
+            <li><strong className="text-ink font-semibold">sp²:</strong> 1 liên kết đôi σ + π, góc 120° (Alkene, vòng Benzene)</li>
+            <li><strong className="text-ink font-semibold">sp:</strong> 1 liên kết ba σ + 2π, góc 180° (Alkyne, Nitrile)</li>
+            <li><strong className="text-ink font-semibold">sp³d²:</strong> Bát diện 90° trong phức chất [Cu(H₂O)₆]²⁺</li>
           </ul>
         </div>
 
-        <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
-          <div className="flex items-center gap-2.5 text-amber-400 font-bold text-base">
-            <Award className="w-5 h-5 shrink-0" />
-            <span>Bẫy Đề Thi Tốt Nghiệp 2025</span>
+        <div className="surface-card p-5 space-y-3">
+          <div className="flex items-center gap-2.5 font-display font-bold text-base text-ink">
+            <Award className="w-5 h-5 text-warning shrink-0" />
+            <span>Điểm dễ nhầm trong đề thi 2025</span>
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">
-            Các điểm học sinh hay nhầm lẫn trong câu hỏi trắc nghiệm Đúng/Sai:
+          <p className="text-sm text-ink-secondary leading-relaxed">
+            Các chi tiết học sinh thường nhầm lẫn trong câu hỏi trắc nghiệm Đúng/Sai:
           </p>
-          <ul className="text-xs space-y-1.5 text-slate-400 list-disc list-inside">
-            <li><strong className="text-white">Phân cực:</strong> CO₂ có 2 liên kết C=O rất phân cực nhưng phân tử không cực do đối xứng thẳng triệt tiêu mômen lưỡng cực.</li>
-            <li><strong className="text-white">Góc liên kết:</strong> Cặp electron tự do đẩy mạnh hơn cặp liên kết, làm co góc H-O-H của nước xuống 104.5°.</li>
-            <li><strong className="text-white">Glucose:</strong> Dạng mạch vòng pyranose (Haworth) chiếm ưu thế tuyệt đối (&gt;99%) ở dung dịch và tinh thể, không phải mạch hở.</li>
+          <ul className="text-sm space-y-1.5 text-ink-secondary list-disc list-inside tabular-nums">
+            <li><strong className="text-ink font-semibold">Phân cực:</strong> CO₂ có 2 liên kết C=O phân cực nhưng phân tử không phân cực do đối xứng thẳng triệt tiêu mômen lưỡng cực.</li>
+            <li><strong className="text-ink font-semibold">Góc liên kết:</strong> Cặp electron tự do đẩy mạnh hơn cặp liên kết, làm co góc H-O-H của nước xuống 104.5°.</li>
+            <li><strong className="text-ink font-semibold">Glucose:</strong> Dạng mạch vòng pyranose (Haworth) chiếm ưu thế (&gt;99%) trong dung dịch và tinh thể, không phải mạch hở.</li>
           </ul>
         </div>
       </div>

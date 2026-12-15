@@ -3,6 +3,29 @@
 import { useEffect } from "react";
 import Link from "next/link";
 
+/*
+ * global-error render <html> riêng, nằm NGOÀI root layout nên không có globals.css,
+ * font next/font hay token Tailwind. Vì vậy mọi màu Vibrant Lab Studio được inline bằng hex:
+ *   canvas #F8FAFC · surface #FFFFFF · line #E2E8F0 · line-strong #CBD5E1
+ *   ink #0F172A · ink-secondary #475569 · ink-muted #64748B
+ *   accent #2563EB · accent-hover #1D4ED8 · accent-lip #1E40AF · subtle #F1F5F9
+ * Hover/focus/active không thể viết bằng style inline nên dùng một khối <style> nhỏ có scope.
+ */
+const FONT_STACK =
+  '"Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+
+const SCOPED_CSS = `
+.cv-ge-btn{display:inline-flex;flex:1;align-items:center;justify-content:center;min-height:44px;padding:10px 20px;border-radius:12px;font-size:15px;font-weight:600;line-height:20px;text-decoration:none;cursor:pointer;transition:transform 150ms cubic-bezier(0.22,1,0.36,1),background-color 150ms cubic-bezier(0.22,1,0.36,1),box-shadow 150ms cubic-bezier(0.22,1,0.36,1);}
+.cv-ge-primary{background-color:#2563EB;color:#FFFFFF;border:0;box-shadow:0 3px 0 0 #1E40AF;}
+.cv-ge-primary:hover{background-color:#1D4ED8;}
+.cv-ge-primary:active{transform:translateY(2px);box-shadow:0 1px 0 0 #1E40AF;}
+.cv-ge-secondary{background-color:#FFFFFF;color:#0F172A;border:1px solid #CBD5E1;box-shadow:0 3px 0 0 #CBD5E1;}
+.cv-ge-secondary:hover{background-color:#F1F5F9;}
+.cv-ge-secondary:active{transform:translateY(2px);box-shadow:0 1px 0 0 #CBD5E1;}
+.cv-ge-btn:focus-visible{outline:2px solid #2563EB;outline-offset:2px;}
+@media (prefers-reduced-motion: reduce){.cv-ge-btn{transition:none;}}
+`;
+
 export default function GlobalError({
   error,
   reset,
@@ -24,45 +47,94 @@ export default function GlobalError({
   }, [error]);
 
   return (
-    <html lang="vi" className="dark">
+    <html lang="vi" style={{ colorScheme: "light" }}>
+      <head>
+        <style dangerouslySetInnerHTML={{ __html: SCOPED_CSS }} />
+      </head>
       <body
-        style={{ backgroundColor: "#0A0F1D" }}
-        className="min-h-screen bg-[#0A0F1D] text-slate-100 antialiased flex items-center justify-center p-6 font-sans"
+        style={{
+          margin: 0,
+          minHeight: "100vh",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 24,
+          backgroundColor: "#F8FAFC",
+          color: "#0F172A",
+          fontFamily: FONT_STACK,
+          WebkitFontSmoothing: "antialiased",
+        }}
       >
-        <main className="w-full max-w-lg rounded-2xl border border-[#00F5D4]/25 bg-slate-900/85 p-8 shadow-2xl backdrop-blur-md">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#00F5D4]/30 bg-[#00F5D4]/10 px-3.5 py-1 text-xs font-semibold text-[#00F5D4]">
-            <span>ChemVerse VN • Hệ thống Tự phục hồi</span>
-          </div>
-
-          <h1 className="text-2xl font-bold tracking-tight text-white mb-3">
+        <main
+          style={{
+            width: "100%",
+            maxWidth: 512,
+            boxSizing: "border-box",
+            borderRadius: 16,
+            border: "1px solid #E2E8F0",
+            backgroundColor: "#FFFFFF",
+            padding: 32,
+          }}
+        >
+          <h1
+            style={{
+              margin: "0 0 12px",
+              fontSize: 24,
+              lineHeight: "32px",
+              fontWeight: 600,
+              color: "#0F172A",
+            }}
+          >
             Đã xảy ra sự cố hiển thị tạm thời
           </h1>
 
-          <p className="text-sm leading-relaxed text-slate-300 mb-6">
-            Phiên học tập và dữ liệu bài làm của bạn vẫn được bảo vệ an toàn. Vui
-            lòng tải lại giao diện hoặc quay về trang chủ để tiếp tục.
+          <p
+            style={{
+              margin: "0 0 24px",
+              fontSize: 16,
+              lineHeight: "26px",
+              color: "#475569",
+            }}
+          >
+            Phiên học tập và dữ liệu bài làm của bạn vẫn được giữ an toàn. Hãy tải
+            lại giao diện hoặc quay về trang chủ để tiếp tục.
           </p>
 
           {error?.digest && (
-            <div className="mb-6 rounded-lg border border-slate-800 bg-[#0A0F1D]/80 px-3.5 py-2.5 font-mono text-xs text-slate-400">
+            <div
+              style={{
+                margin: "0 0 24px",
+                borderRadius: 12,
+                border: "1px solid #E2E8F0",
+                backgroundColor: "#F1F5F9",
+                padding: "10px 14px",
+                fontSize: 14,
+                color: "#64748B",
+              }}
+            >
               Mã tham chiếu sự cố:{" "}
-              <span className="text-[#00F5D4]">{error.digest}</span>
+              <span
+                style={{
+                  fontFamily: 'ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Consolas, monospace',
+                  color: "#0F172A",
+                }}
+              >
+                {error.digest}
+              </span>
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
             <button
               type="button"
               onClick={() => reset()}
-              className="inline-flex flex-1 items-center justify-center rounded-xl bg-[#00F5D4] px-5 py-3 text-sm font-bold text-[#0A0F1D] transition hover:brightness-110 focus:outline-none focus:ring-2 focus:ring-[#00F5D4]/60 cursor-pointer"
+              className="cv-ge-btn cv-ge-primary"
+              style={{ fontFamily: FONT_STACK }}
             >
               Thử tải lại
             </button>
 
-            <Link
-              href="/"
-              className="inline-flex flex-1 items-center justify-center rounded-xl border border-slate-700 bg-slate-800/70 px-5 py-3 text-sm font-semibold text-slate-100 transition hover:border-[#00F5D4]/50 hover:text-[#00F5D4]"
-            >
+            <Link href="/" className="cv-ge-btn cv-ge-secondary" style={{ fontFamily: FONT_STACK }}>
               Về trang chủ
             </Link>
           </div>

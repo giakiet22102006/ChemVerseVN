@@ -2,6 +2,7 @@
 
 import React from "react";
 import { ChevronRight, X } from "lucide-react";
+import { resolveThemeAccent } from "@/lib/theme-accents";
 import type { TopicItem } from "./types";
 
 interface TopicsGridSectionProps {
@@ -19,101 +20,122 @@ export function TopicsGridSection({
   selectedTopic,
   setSelectedTopic,
 }: TopicsGridSectionProps) {
+  const selectedAccent = selectedTopic ? resolveThemeAccent(selectedTopic.colorAccent) : null;
+
   return (
     <>
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-slate-950/80 border border-slate-800 text-xs">
-          <div className="flex flex-wrap items-center gap-2 font-mono">
-            <span className="text-slate-400 whitespace-nowrap shrink-0">Lọc theo Khối Lớp:</span>
-            <div className="flex flex-wrap items-center gap-1.5">
+        <div className="surface-card p-4 flex flex-wrap items-center justify-between gap-3 text-sm">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-xs font-medium text-ink-secondary whitespace-nowrap shrink-0">
+              Lọc theo khối lớp:
+            </span>
+            <div
+              role="tablist"
+              aria-label="Lọc chuyên đề theo khối lớp"
+              className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-subtle border border-line text-xs font-medium"
+            >
               {["ALL", "10", "11", "12"].map((g) => (
                 <button
                   key={g}
                   type="button"
+                  role="tab"
+                  aria-selected={topicGradeFilter === g}
                   onClick={() => setTopicGradeFilter(g)}
-                  className={`px-3 py-1.5 rounded-lg font-bold transition whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     topicGradeFilter === g
-                      ? "bg-[#8B5CF6] text-white"
-                      : "bg-slate-900 text-slate-400 hover:text-white"
+                      ? "bg-surface text-accent-ink border border-line shadow-sm font-semibold"
+                      : "text-ink-secondary hover:text-ink"
                   }`}
                 >
-                  {g === "ALL" ? "Tất Cả" : `Khối ${g}`}
+                  {g === "ALL" ? "Tất cả" : `Khối ${g}`}
                 </button>
               ))}
             </div>
           </div>
 
-          <span className="text-slate-400 font-mono text-[11px] whitespace-nowrap shrink-0">
-            Hiển thị: <strong>{filteredTopics.length}</strong> chuyên đề
+          <span className="text-xs text-ink-muted tabular-nums whitespace-nowrap shrink-0">
+            Hiển thị: <strong className="text-ink font-semibold">{filteredTopics.length}</strong>{" "}
+            chuyên đề
           </span>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {filteredTopics.map((topic) => (
-            <div
-              key={topic.id}
-              onClick={() => setSelectedTopic(topic)}
-              className="p-5 rounded-3xl bg-[#0B1120]/90 border border-slate-800 hover:border-[#00F5D4]/50 transition-all cursor-pointer space-y-3 group shadow-xl relative overflow-hidden"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono text-slate-400 font-bold">
-                  No. {topic.atomicNumber}
-                </span>
-                <span className="text-[10px] font-mono text-[#00F5D4] font-bold">
-                  {topic.atomicMass}
-                </span>
-              </div>
+          {filteredTopics.map((topic) => {
+            const accent = resolveThemeAccent(topic.colorAccent);
+            return (
+              <button
+                key={topic.id}
+                type="button"
+                onClick={() => setSelectedTopic(topic)}
+                className="surface-card p-5 text-left hover:border-accent transition-colors cursor-pointer space-y-4 flex flex-col justify-between"
+              >
+                <div className="space-y-3 w-full">
+                  <div className="flex items-center justify-between text-xs tabular-nums">
+                    <span className="font-semibold text-ink-muted">Z = {topic.atomicNumber}</span>
+                    <span className="font-medium text-ink-secondary">{topic.atomicMass}</span>
+                  </div>
 
-              <div className="text-center py-2">
-                <div
-                  className="text-4xl font-black font-mono tracking-tight group-hover:scale-110 transition-transform"
-                  style={{ color: topic.colorAccent || "#00F5D4" }}
-                >
-                  {topic.elementSymbol}
+                  <div
+                    className="rounded-xl p-4 text-center"
+                    style={{ backgroundColor: accent.soft }}
+                  >
+                    <div
+                      className="font-display text-3xl font-bold tracking-tight"
+                      style={{ color: accent.ink }}
+                    >
+                      {topic.elementSymbol}
+                    </div>
+                    <div className="text-xs text-ink-secondary mt-1 tabular-nums">
+                      Khối {topic.grade} • {topic.textbookSeries}
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className="text-sm font-semibold text-ink line-clamp-2 leading-snug">
+                      {topic.title}
+                    </h3>
+                    <p className="text-xs text-ink-secondary line-clamp-2 mt-1 leading-relaxed">
+                      {topic.description}
+                    </p>
+                  </div>
                 </div>
-                <div className="text-[10px] font-mono text-slate-400 mt-1 uppercase">
-                  Khối {topic.grade} • {topic.textbookSeries}
+
+                <div className="pt-3 border-t border-line w-full flex items-center justify-between text-xs tabular-nums">
+                  <span className="text-ink-muted">{topic.lessons.length} bài giảng</span>
+                  <span className="text-accent font-medium inline-flex items-center gap-0.5">
+                    Xem bài học <ChevronRight className="w-3.5 h-3.5" />
+                  </span>
                 </div>
-              </div>
-
-              <div>
-                <h3 className="text-xs font-bold text-white line-clamp-2 leading-tight">
-                  {topic.title}
-                </h3>
-                <p className="text-[11px] text-slate-400 line-clamp-2 mt-1">
-                  {topic.description}
-                </p>
-              </div>
-
-              <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[10px] font-mono text-slate-400">
-                <span>{topic.lessons.length} bài giảng</span>
-                <span className="text-[#00F5D4] group-hover:underline flex items-center gap-0.5">
-                  Xem bài học <ChevronRight className="w-3 h-3" />
-                </span>
-              </div>
-            </div>
-          ))}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {selectedTopic && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
-          <div className="max-w-lg w-full max-h-[90dvh] overflow-y-auto bg-[#0D1322] border border-slate-700 rounded-3xl p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-3">
+      {selectedTopic && selectedAccent && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40">
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="max-w-lg w-full max-h-[90dvh] overflow-y-auto bg-surface border border-line rounded-3xl p-6 shadow-sm space-y-5"
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-line pb-4">
               <div className="flex items-center gap-3 min-w-0">
                 <div
-                  className="w-10 h-10 shrink-0 rounded-2xl flex items-center justify-center font-mono font-black text-lg"
+                  className="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center font-display font-bold text-lg"
                   style={{
-                    backgroundColor: `${selectedTopic.colorAccent}20`,
-                    color: selectedTopic.colorAccent,
-                    border: `1px solid ${selectedTopic.colorAccent}50`,
+                    backgroundColor: selectedAccent.soft,
+                    color: selectedAccent.ink,
                   }}
                 >
                   {selectedTopic.elementSymbol}
                 </div>
                 <div className="min-w-0">
-                  <h3 className="text-base font-black text-white">{selectedTopic.title}</h3>
-                  <p className="text-[11px] font-mono text-slate-400">
+                  <h3 className="font-display text-base font-bold text-ink">
+                    {selectedTopic.title}
+                  </h3>
+                  <p className="text-xs text-ink-muted tabular-nums">
                     Khối {selectedTopic.grade} • {selectedTopic.textbookSeries} •{" "}
                     {selectedTopic.atomicMass}
                   </p>
@@ -122,43 +144,46 @@ export function TopicsGridSection({
               <button
                 type="button"
                 onClick={() => setSelectedTopic(null)}
-                className="p-1.5 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-white shrink-0"
+                aria-label="Đóng cửa sổ"
+                className="p-2 rounded-xl hover:bg-subtle text-ink-muted hover:text-ink shrink-0 cursor-pointer transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs text-slate-300 leading-relaxed">{selectedTopic.description}</p>
+            <p className="text-sm text-ink-secondary leading-relaxed">
+              {selectedTopic.description}
+            </p>
 
-            <div className="space-y-2">
-              <div className="text-xs font-mono font-bold text-slate-400 uppercase">
-                Danh sách bài giảng ({selectedTopic.lessons.length} bài):
+            <div className="space-y-2.5">
+              <div className="text-xs font-semibold text-ink tabular-nums">
+                Danh sách bài giảng ({selectedTopic.lessons.length} bài)
               </div>
               <div className="space-y-2 max-h-60 overflow-y-auto">
                 {selectedTopic.lessons.map((lesson, idx) => (
                   <div
                     key={lesson.id}
-                    className="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-xs flex items-center justify-between gap-3"
+                    className="p-3.5 rounded-xl bg-subtle text-xs flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <div className="font-bold text-white">
+                      <div className="font-semibold text-ink">
                         Bài {idx + 1}: {lesson.title}
                       </div>
-                      <div className="text-[10px] text-slate-400 mt-0.5">{lesson.summary}</div>
+                      <div className="text-ink-secondary mt-0.5">{lesson.summary}</div>
                     </div>
-                    <span className="text-[10px] font-mono text-slate-500 shrink-0 whitespace-nowrap">
-                      {lesson.durationMinutes}p
+                    <span className="text-ink-muted tabular-nums shrink-0 whitespace-nowrap">
+                      {lesson.durationMinutes} phút
                     </span>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="pt-2 border-t border-slate-800 text-right">
+            <div className="pt-3 border-t border-line text-right">
               <button
                 type="button"
                 onClick={() => setSelectedTopic(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300"
+                className="btn-secondary text-sm"
               >
                 Đóng
               </button>

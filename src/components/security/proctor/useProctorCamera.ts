@@ -78,7 +78,7 @@ export function useProctorCamera() {
 
       ctx.fillStyle = "rgba(0, 0, 0, 0.6)";
       ctx.fillRect(0, canvas.height - 24, canvas.width, 24);
-      ctx.fillStyle = "#00F5D4";
+      ctx.fillStyle = "#E2E8F0";
       ctx.font = "bold 10px monospace";
       ctx.fillText(new Date().toLocaleTimeString("vi-VN"), 8, canvas.height - 8);
 

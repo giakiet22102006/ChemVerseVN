@@ -29,18 +29,18 @@ export function MysteryChallengeCard({
   onCheckAnswer,
 }: MysteryChallengeCardProps) {
   return (
-    <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-amber-500/50 bg-amber-950/15 space-y-5 animate-in fade-in duration-200">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-500/20 pb-4">
+    <section className="surface-card rounded-3xl p-6 sm:p-8 border-warning/40 bg-warning-soft/30 space-y-5 animate-panel-in">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-warning/25 pb-4">
         <div className="flex items-center gap-3">
-          <span className="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-300 font-mono font-black text-sm">
+          <span className="w-10 h-10 rounded-xl bg-warning-soft border border-warning/35 flex items-center justify-center text-warning-ink font-display font-bold text-sm shrink-0">
             [X]
           </span>
           <div>
-            <h3 className="text-base sm:text-lg font-bold text-white">
-              Thử Thách Giải Mã Ẩn Số [X]
+            <h3 className="font-display text-base sm:text-lg font-bold text-ink">
+              Thử thách giải mã ẩn số [X]
             </h3>
-            <p className="text-xs text-amber-200/80">
-              Xác định chất tại vị trí ({nodeIndex}) dựa vào gợi ý điều kiện phản ứng trong chuỗi
+            <p className="text-sm text-ink-secondary tabular-nums">
+              Xác định chất tại vị trí ({nodeIndex}) dựa vào gợi ý điều kiện phản ứng trong chuỗi.
             </p>
           </div>
         </div>
@@ -48,33 +48,33 @@ export function MysteryChallengeCard({
         <button
           type="button"
           onClick={onClose}
-          className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs text-slate-300 cursor-pointer"
+          className="btn-secondary text-xs py-1.5 px-3 min-h-9"
         >
           Đóng
         </button>
       </div>
 
       {/* Context Clue */}
-      <div className="p-4 rounded-2xl bg-slate-950/90 border border-amber-500/30 flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs sm:text-sm">
+      <div className="p-4 rounded-2xl bg-surface border border-warning/30 flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs sm:text-sm">
         {activeMysteryData.prevNode && (
           <>
-            <span className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold">
+            <span className="px-3 py-1.5 rounded-xl bg-subtle border border-line text-ink font-semibold">
               <ChemFormula content={activeMysteryData.prevNode.formula} />
             </span>
-            <span className="text-amber-300 font-mono text-xs flex items-center gap-1">
-              ➔ ({activeMysteryData.incomingStep?.conditionLabel || "phản ứng"}) ➔
+            <span className="text-warning-ink font-medium text-xs flex items-center gap-1">
+              → ({activeMysteryData.incomingStep?.conditionLabel || "phản ứng"}) →
             </span>
           </>
         )}
-        <span className="px-3.5 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-300 font-black font-mono">
+        <span className="px-3.5 py-1.5 rounded-xl bg-warning-soft border border-warning text-warning-ink font-display font-bold">
           [X]
         </span>
         {activeMysteryData.nextNode && (
           <>
-            <span className="text-amber-300 font-mono text-xs flex items-center gap-1">
-              ➔ ({activeMysteryData.outgoingStep?.conditionLabel || "phản ứng"}) ➔
+            <span className="text-warning-ink font-medium text-xs flex items-center gap-1">
+              → ({activeMysteryData.outgoingStep?.conditionLabel || "phản ứng"}) →
             </span>
-            <span className="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-white font-bold">
+            <span className="px-3 py-1.5 rounded-xl bg-subtle border border-line text-ink font-semibold">
               <ChemFormula content={activeMysteryData.nextNode.formula} />
             </span>
           </>
@@ -90,20 +90,20 @@ export function MysteryChallengeCard({
               key={opt.formula}
               type="button"
               onClick={() => onSelectFormula(opt.formula)}
-              className={`p-3.5 rounded-2xl border text-left transition flex items-center gap-3 cursor-pointer ${
+              className={`p-3.5 rounded-2xl border text-left transition-colors flex items-center gap-3 cursor-pointer ${
                 isSelected
-                  ? "bg-amber-500/20 border-amber-400 text-white shadow-md shadow-amber-500/15"
-                  : "bg-slate-900/90 border-slate-800 text-slate-300 hover:border-slate-600 hover:text-white"
+                  ? "bg-accent-soft border-accent text-ink"
+                  : "bg-surface border-line-strong text-ink hover:bg-subtle"
               }`}
             >
-              <span className="w-6 h-6 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-mono font-bold text-xs shrink-0">
+              <span className="w-6 h-6 rounded-full bg-subtle border border-line flex items-center justify-center font-semibold text-xs text-accent-ink shrink-0">
                 {String.fromCharCode(65 + idx)}
               </span>
-              <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
-                <span className="font-bold text-white">
+              <div className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-semibold text-ink">
                   <ChemFormula content={opt.formula} />
                 </span>
-                <span className="text-slate-400">— {opt.name}</span>
+                <span className="text-ink-secondary">— {opt.name}</span>
               </div>
             </button>
           );
@@ -111,9 +111,9 @@ export function MysteryChallengeCard({
       </div>
 
       {feedback === "wrong" && (
-        <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs font-semibold flex items-center gap-2">
-          <XCircle className="w-4 h-4 text-rose-400 shrink-0" />
-          <span>Chưa chính xác, thử lại nhé!</span>
+        <div className="p-3.5 rounded-xl bg-phenol-soft border border-phenol/30 text-phenol-ink text-sm font-medium flex items-center gap-2">
+          <XCircle className="w-4 h-4 text-phenol shrink-0" />
+          <span>Chưa chính xác, hãy xem kỹ điều kiện phản ứng và thử lại.</span>
         </div>
       )}
 
@@ -124,7 +124,7 @@ export function MysteryChallengeCard({
             onReveal(chainId, nodeIndex);
             onClose();
           }}
-          className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs font-semibold transition cursor-pointer"
+          className="btn-secondary text-xs sm:text-sm py-2 px-4 min-h-10"
         >
           Hé lộ đáp án
         </button>
@@ -132,10 +132,10 @@ export function MysteryChallengeCard({
           type="button"
           disabled={!selectedFormula}
           onClick={onCheckAnswer}
-          className="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-slate-950 font-black text-xs flex items-center gap-1.5 transition cursor-pointer"
+          className="btn-primary text-xs sm:text-sm py-2 px-5 min-h-10"
         >
-          <CheckCircle2 className="w-4 h-4" />
-          <span>Kiểm Tra Đáp Án</span>
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>Kiểm tra đáp án</span>
         </button>
       </div>
     </section>

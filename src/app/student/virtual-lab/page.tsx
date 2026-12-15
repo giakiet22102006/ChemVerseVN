@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Droplets, FlaskConical, RotateCcw, Sliders, Sparkles, Zap } from "lucide-react";
+import { CheckCircle2, Droplets, FlaskConical, RotateCcw, Sliders, Zap } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 import { completeQuest, setActiveGamificationUser } from "@/lib/gamification";
 import { useSessionGuard } from "@/components/security/SessionGuardProvider";
@@ -142,38 +142,38 @@ export default function VirtualLabPage() {
     : state.netIonicEquation;
 
   const apparatusTitle = isElectrolysis
-    ? "Bình Điện Phân Dung Dịch & Nguồn Điện 1 Chiều"
+    ? "Bình điện phân dung dịch & nguồn điện 1 chiều"
     : isGalvanic
-      ? "Mô Hình Pin Điện Hóa Galvani (Zn - Cu)"
+      ? "Mô hình pin điện hóa Galvani (Zn - Cu)"
       : isTitration
-        ? "Hệ Chuẩn Độ Buret & Bình Tam Giác Erlenmeyer"
-        : "Ống Nghiệm Kính Mờ & Nhỏ Giọt Thuốc Thử";
+        ? "Hệ chuẩn độ Buret & bình tam giác Erlenmeyer"
+        : "Ống nghiệm thủy tinh & nhỏ giọt thuốc thử";
 
   const sliderLabel = isElectrolysis
-    ? "Điện Lượng Truyền Qua (Faraday):"
+    ? "Điện lượng truyền qua (Faraday)"
     : isGalvanic
-      ? "Thời Gian Đóng Mạch Phóng Điện:"
+      ? "Thời gian đóng mạch phóng điện"
       : isTitration
-        ? "Thể Tích NaOH Đã Nhỏ Vào:"
-        : "Lượng Thuốc Thử Thêm Vào:";
+        ? "Thể tích NaOH đã nhỏ vào"
+        : "Lượng thuốc thử thêm vào";
 
   const actionButtonText = isElectrolysis
-    ? "Cấp Xung Điện (+0.2 F)"
+    ? "Cấp xung điện (+0.2 F)"
     : isGalvanic
-      ? "Đóng Mạch Phóng Điện (+0.5p)"
+      ? "Đóng mạch phóng điện (+0.5p)"
       : isTitration
-        ? "Nhỏ 1 Giọt NaOH (+1.0 ml)"
-        : `Thêm 1 Giọt (+${(experiment.reagentMaxMol * 0.05).toFixed(
+        ? "Nhỏ 1 giọt NaOH (+1.0 mL)"
+        : `Thêm 1 giọt (+${(experiment.reagentMaxMol * 0.05).toFixed(
             experiment.reagentMaxMol > 50 ? 0 : 1
           )} ${experiment.reagentUnit || "mol"})`;
 
   const fullActionButtonText = isElectrolysis
-    ? "Điện Phân Hoàn Toàn (4.0 F)"
+    ? "Điện phân toàn phần (4.0 F)"
     : isGalvanic
-      ? "Phóng Điện 10 Phút"
+      ? "Phóng điện 10 phút"
       : isTitration
-        ? "Chuẩn Độ Đến Dư"
-        : "Cho Dư Thuốc Thử";
+        ? "Chuẩn độ đến dư"
+        : "Cho dư thuốc thử";
 
   const handleDripOneDrop = () => {
     setIsDripping(true);
@@ -190,11 +190,14 @@ export default function VirtualLabPage() {
   };
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pb-24 space-y-8 relative">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pb-24 space-y-6 relative text-ink">
       {labQuestToast && (
-        <div className="fixed top-20 right-5 z-50 px-4 py-3 rounded-2xl bg-emerald-500/95 border border-emerald-300 text-slate-950 font-black text-xs shadow-2xl flex items-center gap-2 animate-in fade-in">
-          <Sparkles className="w-4 h-4 shrink-0" />
-          <span>Hoàn thành Nhiệm vụ Virtual Lab! +{labQuestToast} XP Nguyên Tố</span>
+        <div
+          role="status"
+          className="fixed top-20 right-5 z-50 px-4 py-3 rounded-2xl bg-surface border border-success/40 text-success-ink font-semibold text-sm shadow-sm flex items-center gap-2.5 animate-panel-in tabular-nums"
+        >
+          <CheckCircle2 className="w-5 h-5 text-success shrink-0" />
+          <span>Hoàn thành nhiệm vụ phòng lab ảo (+{labQuestToast} XP)</span>
         </div>
       )}
 
@@ -210,25 +213,25 @@ export default function VirtualLabPage() {
         }}
       />
 
-      {/* Main Experiment Workbench: Left Apparatus + Right Dynamic Graph */}
+      {/* Main Experiment Workbench: Left Apparatus (Optical Chamber) + Right Dynamic Graph */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-6 space-y-4">
-          <div className="lab-glass-card rounded-3xl p-6 sm:p-7 border border-slate-800 space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div className="surface-card rounded-3xl p-5 sm:p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
               <div>
-                <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
+                <h2 className="font-display text-base sm:text-lg font-bold text-ink flex items-center gap-2">
                   {isElectrolysis || isGalvanic ? (
-                    <Zap className="w-4 h-4 text-amber-400" />
+                    <Zap className="w-4 h-4 text-warning shrink-0" />
                   ) : isTitration ? (
-                    <FlaskConical className="w-4 h-4 text-purple-400" />
+                    <FlaskConical className="w-4 h-4 text-phenol shrink-0" />
                   ) : (
-                    <Droplets className="w-4 h-4 text-[#00F5D4]" />
+                    <Droplets className="w-4 h-4 text-copper shrink-0" />
                   )}
-                  {apparatusTitle}
-                </h3>
-                <span className="text-xs text-slate-400 font-mono">
+                  <span>{apparatusTitle}</span>
+                </h2>
+                <span className="text-xs sm:text-sm text-ink-secondary">
                   Chứa ban đầu:{" "}
-                  <strong className="text-white">
+                  <strong className="text-ink font-semibold">
                     <ChemFormula content={experiment.initialSolution} className="inline-block" />
                   </strong>
                 </span>
@@ -236,9 +239,10 @@ export default function VirtualLabPage() {
               <button
                 type="button"
                 onClick={() => setReagentMol(0)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-slate-300 transition cursor-pointer"
+                className="btn-secondary text-xs py-1.5 px-3 min-h-9"
               >
-                <RotateCcw className="w-3.5 h-3.5 text-[#00F5D4]" /> Đặt Lại
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span>Đặt lại</span>
               </button>
             </div>
 
@@ -271,16 +275,16 @@ export default function VirtualLabPage() {
             />
 
             {/* Reagent Dropper Slider Controls */}
-            <div className="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4">
-              <div className="flex flex-wrap items-start justify-between text-xs gap-2">
-                <span className="font-bold text-slate-200 flex items-center gap-1.5">
-                  <Sliders className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
+            <div className="p-4 rounded-2xl bg-subtle border border-line space-y-4">
+              <div className="flex flex-wrap items-center justify-between text-xs sm:text-sm gap-2">
+                <span className="font-semibold text-ink flex items-center gap-1.5">
+                  <Sliders className="w-4 h-4 text-accent shrink-0" />
                   <span>{sliderLabel}</span>
                 </span>
-                <span className="font-mono text-sm font-bold text-[#00F5D4]">
+                <span className="text-sm font-semibold text-accent-ink tabular-nums">
                   {reagentMol.toFixed(2)} / {experiment.reagentMaxMol.toFixed(1)}{" "}
                   {experiment.reagentUnit || "mol"}{" "}
-                  <ChemFormula content={experiment.reagentFormula} className="inline text-white" />
+                  <ChemFormula content={experiment.reagentFormula} className="inline text-ink" />
                 </span>
               </div>
 
@@ -291,20 +295,21 @@ export default function VirtualLabPage() {
                 step={experiment.reagentMaxMol > 50 ? "1" : "0.05"}
                 value={reagentMol}
                 onChange={(e) => setReagentMol(parseFloat(e.target.value))}
-                className="w-full accent-[#00F5D4] cursor-pointer"
+                aria-label={sliderLabel}
+                className="w-full accent-accent cursor-pointer"
               />
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                 <button
                   type="button"
                   onClick={handleDripOneDrop}
                   disabled={isDripping || reagentMol >= experiment.reagentMaxMol}
-                  className="sm:col-span-2 py-2 px-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer whitespace-nowrap"
+                  className="btn-primary sm:col-span-2 text-xs sm:text-sm py-2 px-3 min-h-10 tabular-nums"
                 >
                   {isElectrolysis || isGalvanic ? (
-                    <Zap className="w-3.5 h-3.5 shrink-0" />
+                    <Zap className="w-4 h-4 shrink-0" />
                   ) : (
-                    <Droplets className="w-3.5 h-3.5 shrink-0" />
+                    <Droplets className="w-4 h-4 shrink-0" />
                   )}
                   <span>{actionButtonText}</span>
                 </button>
@@ -312,7 +317,7 @@ export default function VirtualLabPage() {
                 <button
                   type="button"
                   onClick={() => setReagentMol(experiment.reagentMaxMol)}
-                  className="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition cursor-pointer whitespace-nowrap"
+                  className="btn-secondary text-xs sm:text-sm py-2 px-3 min-h-10"
                 >
                   {fullActionButtonText}
                 </button>

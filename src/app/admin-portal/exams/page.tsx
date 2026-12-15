@@ -2,7 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Edit, FileCheck2, Plus, RefreshCw } from "lucide-react";
+import { ArrowRight, BookOpen, Edit, FileCheck2, Info, Plus, RefreshCw, X } from "lucide-react";
 import type { CreateExamFormState, ExamDetailData, ExamItem, TopicItem } from "./_components/types";
 import { ExamsTableSection } from "./_components/ExamsTableSection";
 import { TopicsGridSection } from "./_components/TopicsGridSection";
@@ -191,19 +191,14 @@ function ExamsManagementContent() {
 
   return (
     <div className="space-y-6 min-w-0">
-      <section className="p-6 rounded-3xl bg-[#0B1120]/90 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#8B5CF6]/20 text-[#8B5CF6] border border-[#8B5CF6]/40 whitespace-nowrap">
-              HỌC LIỆU &amp; KHẢO THÍ
-            </span>
-            <span className="text-xs text-slate-400">NGÂN HÀNG ĐỀ THI CHUẨN GDPT 2018</span>
-          </div>
-          <h1 className="text-2xl font-black text-white mt-1">
-            Quản Trị Ngân Hàng Đề Thi &amp; Học Liệu Hóa Học
+      <section className="surface-card rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="min-w-0 space-y-1">
+          <h1 className="font-display text-2xl font-bold text-ink">
+            Quản trị ngân hàng đề thi và học liệu Hóa học
           </h1>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Kiểm duyệt đề thi do Giáo viên / AI tạo chuẩn cấu trúc THPT 2025 và quản lý 13 chuyên đề GDPT 2018 theo IUPAC mới.
+          <p className="text-sm text-ink-secondary">
+            Kiểm duyệt đề thi chuẩn cấu trúc THPT 2025 và quản lý danh mục chuyên đề GDPT 2018
+            theo danh pháp IUPAC.
           </p>
         </div>
 
@@ -212,40 +207,45 @@ function ExamsManagementContent() {
             <button
               type="button"
               onClick={() => setIsCreateModalOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#00F5D4] hover:brightness-110 text-xs font-black text-slate-950 shadow-lg shadow-[#00F5D4]/20 whitespace-nowrap shrink-0 transition cursor-pointer"
+              className="btn-primary text-sm"
             >
               <Plus className="w-4 h-4 shrink-0" />
-              <span>Khởi Tạo Đề Thi Mới</span>
+              <span>Khởi tạo đề thi mới</span>
             </button>
           )}
 
           <button
             type="button"
             onClick={activeMainTab === "EXAMS" ? loadExams : loadTopics}
-            className="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 shrink-0 transition cursor-pointer"
+            className="btn-secondary text-sm shrink-0"
             title="Làm mới"
           >
             <RefreshCw
-              className={`w-4 h-4 text-[#00F5D4] ${
+              className={`w-4 h-4 text-accent ${
                 loadingExams || loadingTopics ? "animate-spin" : ""
               }`}
             />
+            <span>Làm mới</span>
           </button>
         </div>
       </section>
 
       {actionBanner && (
-        <div className="p-3.5 rounded-2xl bg-[#00F5D4]/15 border border-[#00F5D4]/40 text-xs text-[#00F5D4] font-semibold flex flex-wrap items-center justify-between gap-3">
+        <div
+          role="status"
+          className="p-3.5 rounded-xl bg-accent-soft border border-accent/25 text-sm text-accent-ink font-medium flex flex-wrap items-center justify-between gap-3"
+        >
           <div className="flex flex-wrap items-center gap-2.5">
-            <span>⚡ {actionBanner}</span>
+            <Info className="w-4 h-4 shrink-0" />
+            <span>{actionBanner}</span>
             {createdDraftExamId && (
               <Link
                 href={`/teacher/questions?examId=${createdDraftExamId}`}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#00F5D4] text-slate-950 font-black text-[11px] whitespace-nowrap hover:brightness-110 transition"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-accent text-white font-semibold text-xs whitespace-nowrap hover:bg-accent-hover transition-colors"
               >
-                <Edit className="w-3 h-3 shrink-0" />
-                <span>Soạn Câu Hỏi Ngay</span>
-                <ArrowRight className="w-3 h-3 shrink-0" />
+                <Edit className="w-3.5 h-3.5 shrink-0" />
+                <span>Soạn câu hỏi ngay</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" />
               </Link>
             )}
           </div>
@@ -255,38 +255,47 @@ function ExamsManagementContent() {
               setActionBanner(null);
               setCreatedDraftExamId(null);
             }}
-            className="text-slate-400 hover:text-white font-mono ml-3 shrink-0"
+            aria-label="Đóng thông báo"
+            className="p-1 rounded-lg hover:bg-surface/60 shrink-0 cursor-pointer transition-colors"
           >
-            ✕
+            <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:inline-flex w-full sm:w-auto gap-1.5 p-1 rounded-2xl bg-slate-950/80 border border-slate-800 text-xs font-bold">
+      <div
+        role="tablist"
+        aria-label="Chuyển đổi mục quản trị đề thi và chuyên đề"
+        className="grid grid-cols-1 sm:inline-flex w-full sm:w-auto gap-1 p-1 rounded-xl bg-subtle border border-line text-sm font-medium"
+      >
         <button
           type="button"
+          role="tab"
+          aria-selected={activeMainTab === "EXAMS"}
           onClick={() => setActiveMainTab("EXAMS")}
-          className={`h-10 flex items-center justify-center sm:justify-start gap-2 px-4 rounded-xl transition min-w-0 ${
+          className={`h-10 flex items-center justify-center sm:justify-start gap-2 px-4 rounded-lg transition-colors min-w-0 cursor-pointer tabular-nums ${
             activeMainTab === "EXAMS"
-              ? "bg-slate-800 text-white shadow-md"
-              : "text-slate-400 hover:text-white"
+              ? "bg-surface text-accent-ink border border-line shadow-sm font-semibold"
+              : "text-ink-secondary hover:text-ink"
           }`}
         >
-          <FileCheck2 className="w-4 h-4 text-[#F59E0B] shrink-0" />
-          <span className="truncate">Ngân Hàng Đề Thi THPT 2025 ({exams.length})</span>
+          <FileCheck2 className="w-4 h-4 shrink-0" />
+          <span className="truncate">Ngân hàng đề thi THPT 2025 ({exams.length})</span>
         </button>
 
         <button
           type="button"
+          role="tab"
+          aria-selected={activeMainTab === "TOPICS"}
           onClick={() => setActiveMainTab("TOPICS")}
-          className={`h-10 flex items-center justify-center sm:justify-start gap-2 px-4 rounded-xl transition min-w-0 ${
+          className={`h-10 flex items-center justify-center sm:justify-start gap-2 px-4 rounded-lg transition-colors min-w-0 cursor-pointer tabular-nums ${
             activeMainTab === "TOPICS"
-              ? "bg-[#8B5CF6]/20 text-[#8B5CF6] border border-[#8B5CF6]/40 shadow-md"
-              : "text-slate-400 hover:text-white"
+              ? "bg-surface text-accent-ink border border-line shadow-sm font-semibold"
+              : "text-ink-secondary hover:text-ink"
           }`}
         >
-          <BookOpen className="w-4 h-4 text-[#8B5CF6] shrink-0" />
-          <span className="truncate">Chương Trình &amp; Chuyên Đề GDPT 2018 ({topics.length})</span>
+          <BookOpen className="w-4 h-4 shrink-0" />
+          <span className="truncate">Chương trình &amp; chuyên đề GDPT 2018 ({topics.length})</span>
         </button>
       </div>
 
@@ -343,8 +352,8 @@ export default function ExamsManagementPage() {
   return (
     <Suspense
       fallback={
-        <div className="py-20 text-center text-slate-400 font-mono">
-          Đang tải đề thi &amp; học liệu...
+        <div className="py-20 text-center text-sm text-ink-muted">
+          Đang tải đề thi và học liệu...
         </div>
       }
     >

@@ -63,11 +63,11 @@ describe("Agent Readiness & Ora Audit Fixes", () => {
 
       // Verify HeroFeatureSlider does NOT use H3 immediately under H1
       assert.ok(
-        !heroCode.includes("<h3 className=\"font-extrabold"),
+        !heroCode.includes("<h3"),
         "HeroFeatureSlider must not jump from H1 directly to H3"
       );
       assert.ok(
-        heroCode.includes("<h2 className=\"font-extrabold"),
+        heroCode.includes("<h2 className=\"font-display"),
         "HeroFeatureSlider must use H2 to preserve sequential heading hierarchy"
       );
     });

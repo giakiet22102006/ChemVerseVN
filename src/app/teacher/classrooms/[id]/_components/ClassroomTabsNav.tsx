@@ -29,82 +29,104 @@ export function ClassroomTabsNav({
   pendingMembersCount,
   activeProctorCount,
 }: ClassroomTabsNavProps) {
+  const tabs: {
+    id: ClassroomTab;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    count?: number;
+    badge?: { text: string; tone: "warning" | "phenol" };
+  }[] = [
+    {
+      id: "STREAM",
+      label: "Bảng tin & học liệu",
+      icon: Megaphone,
+      count: announcementsCount,
+    },
+    {
+      id: "ASSIGNMENTS",
+      label: "Bài tập & kiểm tra",
+      icon: FileCheck2,
+      count: assignmentsCount,
+    },
+    {
+      id: "MEMBERS",
+      label: "Thành viên lớp",
+      icon: Users,
+      count: membersCount,
+      badge:
+        pendingMembersCount > 0
+          ? { text: `${pendingMembersCount} chờ`, tone: "warning" }
+          : undefined,
+    },
+    {
+      id: "GRADEBOOK",
+      label: "Bảng điểm & lỗ hổng",
+      icon: FileSpreadsheet,
+    },
+    {
+      id: "PROCTOR",
+      label: "Giám sát thi trực tiếp",
+      icon: Video,
+      badge:
+        activeProctorCount > 0
+          ? { text: `${activeProctorCount} đang thi`, tone: "phenol" }
+          : undefined,
+    },
+  ];
+
   return (
-    <div className="flex items-center gap-2 overflow-x-auto sm:flex-wrap border-b border-slate-800/90 pb-3 scrollbar-none w-full max-w-full">
-      <button
-        type="button"
-        onClick={() => onSelectTab("STREAM")}
-        className={`shrink-0 whitespace-nowrap px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
-          activeTab === "STREAM"
-            ? "bg-[#00F5D4] text-slate-950 shadow-md shadow-[#00F5D4]/20"
-            : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800"
-        }`}
-      >
-        <Megaphone className="w-4 h-4 shrink-0" />
-        <span>1. Bảng Tin &amp; Học Liệu ({announcementsCount})</span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => onSelectTab("ASSIGNMENTS")}
-        className={`shrink-0 whitespace-nowrap px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
-          activeTab === "ASSIGNMENTS"
-            ? "bg-[#00F5D4] text-slate-950 shadow-md shadow-[#00F5D4]/20"
-            : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800"
-        }`}
-      >
-        <FileCheck2 className="w-4 h-4 shrink-0" />
-        <span>2. Bài Tập &amp; Kiểm Tra ({assignmentsCount})</span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => onSelectTab("MEMBERS")}
-        className={`shrink-0 whitespace-nowrap px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
-          activeTab === "MEMBERS"
-            ? "bg-[#00F5D4] text-slate-950 shadow-md shadow-[#00F5D4]/20"
-            : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800"
-        }`}
-      >
-        <Users className="w-4 h-4 shrink-0" />
-        <span>3. Thành Viên Lớp ({membersCount})</span>
-        {pendingMembersCount > 0 && (
-          <span className="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-black">
-            {pendingMembersCount} chờ
-          </span>
-        )}
-      </button>
-
-      <button
-        type="button"
-        onClick={() => onSelectTab("GRADEBOOK")}
-        className={`shrink-0 whitespace-nowrap px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
-          activeTab === "GRADEBOOK"
-            ? "bg-[#00F5D4] text-slate-950 shadow-md shadow-[#00F5D4]/20"
-            : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800"
-        }`}
-      >
-        <FileSpreadsheet className="w-4 h-4 shrink-0" />
-        <span>4. Bảng Điểm &amp; Phân Tích Lỗ Hổng</span>
-      </button>
-
-      <button
-        type="button"
-        onClick={() => onSelectTab("PROCTOR")}
-        className={`shrink-0 whitespace-nowrap px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
-          activeTab === "PROCTOR"
-            ? "bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-md shadow-rose-500/25"
-            : "bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800"
-        }`}
-      >
-        <Video className="w-4 h-4 shrink-0 text-rose-400" />
-        <span>5. Giám Sát Thi Trực Tiếp &amp; Camera</span>
-        {activeProctorCount > 0 && (
-          <span className="px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black animate-pulse">
-            {activeProctorCount} đang thi
-          </span>
-        )}
-      </button>
+    <div
+      role="tablist"
+      aria-label="Khu vực quản lý lớp học"
+      className="flex items-center gap-1 overflow-x-auto border-b border-line w-full max-w-full"
+    >
+      {tabs.map((tab) => {
+        const Icon = tab.icon;
+        const isActive = activeTab === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={isActive}
+            onClick={() => onSelectTab(tab.id)}
+            className={`shrink-0 whitespace-nowrap px-4 py-3 text-sm flex items-center gap-2 border-b-2 -mb-px transition-colors cursor-pointer ${
+              isActive
+                ? "border-accent text-accent-ink font-semibold bg-accent-soft/50 rounded-t-xl"
+                : "border-transparent text-ink-secondary hover:text-ink hover:bg-subtle/70 font-medium rounded-t-xl"
+            }`}
+          >
+            <Icon
+              className={`w-4 h-4 shrink-0 ${
+                isActive ? "text-accent" : "text-ink-muted"
+              }`}
+            />
+            <span>{tab.label}</span>
+            {typeof tab.count === "number" && (
+              <span
+                className={`px-2 py-0.5 rounded-full text-xs tabular-nums ${
+                  isActive
+                    ? "bg-accent-soft text-accent-ink font-semibold"
+                    : "bg-subtle text-ink-muted font-medium"
+                }`}
+              >
+                {tab.count}
+              </span>
+            )}
+            {tab.badge && (
+              <span
+                className={`px-2 py-0.5 rounded-full text-xs font-semibold tabular-nums border ${
+                  tab.badge.tone === "phenol"
+                    ? "bg-phenol-soft text-phenol-ink border-phenol/30"
+                    : "bg-warning-soft text-warning-ink border-warning/30"
+                }`}
+              >
+                {tab.badge.text}
+              </span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -58,55 +58,57 @@ export function ManualExamForm() {
   };
 
   return (
-    <section className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-[#00F5D4]/30 max-w-3xl space-y-5">
+    <section className="surface-card p-6 sm:p-8 space-y-5 animate-panel-in">
       <div className="space-y-1">
-        <h2 className="text-lg font-black text-white flex items-center gap-2">
-          <Pencil className="w-5 h-5 text-[#00F5D4]" />
-          <span>Khởi Tạo Khung Đề Thi Thủ Công</span>
+        <h2 className="font-display text-xl font-bold text-ink flex items-center gap-2">
+          <Pencil className="w-5 h-5 text-accent shrink-0" />
+          <span>Khởi tạo khung đề thi thủ công</span>
         </h2>
-        <p className="text-xs text-slate-400">
-          Đề thi mới được lưu ở trạng thái Nháp (chưa công khai) và tự động mở Trình Biên Tập Câu Hỏi để thầy/cô thêm từng câu.
+        <p className="text-sm text-ink-secondary">
+          Đề thi mới được lưu ở trạng thái nháp (chưa công khai) và tự động mở trình biên tập câu hỏi để thầy/cô thêm từng câu.
         </p>
       </div>
 
       {manualError && (
-        <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200">
+        <div className="p-3.5 rounded-xl bg-phenol-soft border border-phenol/30 text-sm text-phenol-ink font-medium">
           {manualError}
         </div>
       )}
 
-      <form onSubmit={handleCreateManualExam} className="space-y-4 text-xs">
+      <form onSubmit={handleCreateManualExam} className="space-y-4 text-sm">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
           <div className="sm:col-span-2 space-y-1.5">
-            <label className="font-bold text-slate-300 block">Tiêu đề đề thi *</label>
+            <label className="font-medium text-ink block">
+              Tiêu đề đề thi <span className="text-phenol">*</span>
+            </label>
             <input
               type="text"
               required
               value={manualTitle}
               onChange={(e) => setManualTitle(e.target.value)}
-              placeholder="VD: Đề Kiểm Tra Giữa Kỳ I — Ester & Carbohydrate"
-              className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
+              placeholder="VD: Đề kiểm tra giữa kỳ I — Ester và Carbohydrate"
+              className="w-full h-10 px-3.5 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none transition-colors"
             />
           </div>
           <div className="space-y-1.5">
-            <label className="font-bold text-slate-300 block">Mã đề (Tùy chọn)</label>
+            <label className="font-medium text-ink block">Mã đề (tùy chọn)</label>
             <input
               type="text"
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value.toUpperCase())}
               placeholder="Tự sinh nếu để trống"
-              className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-[#00F5D4] focus:outline-none"
+              className="w-full h-10 px-3.5 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted font-code focus:border-accent focus:outline-none transition-colors"
             />
           </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
           <div className="space-y-1.5">
-            <label className="font-bold text-slate-300 block">Khối lớp</label>
+            <label className="font-medium text-ink block">Khối lớp</label>
             <select
               value={manualGrade}
               onChange={(e) => setManualGrade(Number(e.target.value))}
-              className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
+              className="w-full h-10 px-3.5 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:border-accent focus:outline-none transition-colors"
             >
               <option value={12}>Lớp 12 (THPT 2025)</option>
               <option value={11}>Lớp 11 (GDPT 2018)</option>
@@ -114,11 +116,11 @@ export function ManualExamForm() {
             </select>
           </div>
           <div className="space-y-1.5">
-            <label className="font-bold text-slate-300 block">Bộ sách giáo khoa</label>
+            <label className="font-medium text-ink block">Bộ sách giáo khoa</label>
             <select
               value={manualSeries}
               onChange={(e) => setManualSeries(e.target.value as TextbookSeries)}
-              className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
+              className="w-full h-10 px-3.5 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:border-accent focus:outline-none transition-colors"
             >
               <option value="KNTT">Kết nối tri thức (KNTT)</option>
               <option value="CTST">Chân trời sáng tạo (CTST)</option>
@@ -126,45 +128,47 @@ export function ManualExamForm() {
             </select>
           </div>
           <div className="space-y-1.5">
-            <label className="font-bold text-slate-300 block">Thời lượng (phút)</label>
+            <label className="font-medium text-ink block">Thời lượng (phút)</label>
             <input
               type="number"
               min={5}
               max={300}
               value={manualDuration}
               onChange={(e) => setManualDuration(Number(e.target.value))}
-              className="w-full h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-white font-mono focus:border-[#00F5D4] focus:outline-none"
+              className="w-full h-10 px-3.5 rounded-xl bg-surface border border-line-strong text-sm text-ink tabular-nums focus:border-accent focus:outline-none transition-colors"
             />
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <label className="font-bold text-slate-300 block">Mô tả / Hướng dẫn làm bài</label>
+          <label className="font-medium text-ink block">Mô tả hoặc hướng dẫn làm bài</label>
           <textarea
             rows={3}
             value={manualDesc}
             onChange={(e) => setManualDesc(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white focus:border-[#00F5D4] focus:outline-none"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none transition-colors"
           />
         </div>
 
-        <button
-          type="submit"
-          disabled={creatingManual}
-          className="px-6 py-3 rounded-2xl bg-[#00F5D4] hover:brightness-110 text-slate-950 font-black text-xs inline-flex items-center gap-2 transition cursor-pointer disabled:opacity-50"
-        >
-          {creatingManual ? (
-            <>
-              <RefreshCw className="w-4 h-4 animate-spin" />
-              <span>Đang khởi tạo đề nháp...</span>
-            </>
-          ) : (
-            <>
-              <span>Tạo Đề Nháp &amp; Mở Trình Soạn Câu Hỏi</span>
-              <ArrowRight className="w-4 h-4" />
-            </>
-          )}
-        </button>
+        <div className="pt-1">
+          <button
+            type="submit"
+            disabled={creatingManual}
+            className="btn-primary"
+          >
+            {creatingManual ? (
+              <>
+                <RefreshCw className="w-4 h-4 animate-spin" />
+                <span>Đang khởi tạo đề nháp...</span>
+              </>
+            ) : (
+              <>
+                <span>Tạo đề nháp và mở trình soạn câu hỏi</span>
+                <ArrowRight className="w-4 h-4" />
+              </>
+            )}
+          </button>
+        </div>
       </form>
     </section>
   );

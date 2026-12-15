@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ChevronLeft, Search, X } from "lucide-react";
+import { ArrowRight, ChevronLeft, Search, X } from "lucide-react";
 import { CATEGORY_LABELS } from "@/lib/chem-data/elements";
 
 export type DisplayProperty = "mass" | "electronegativity" | "config";
@@ -29,144 +29,146 @@ export function PeriodicFilterHeader({
   setSelectedCategory,
 }: PeriodicFilterHeaderProps) {
   return (
-    <div className="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md pt-5 pb-3">
-      <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+    <div className="border-b border-line bg-surface pt-5 pb-4">
+      <div className="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3 min-w-0">
           <Link
             href="/"
-            className="p-2.5 shrink-0 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white transition"
+            className="p-2.5 shrink-0 rounded-xl bg-subtle hover:bg-line/70 border border-line text-ink-secondary hover:text-ink transition-colors"
             title="Quay lại trang chủ"
           >
             <ChevronLeft className="w-5 h-5 shrink-0" />
           </Link>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black text-white flex flex-wrap items-center gap-2.5">
-              <span>Bảng Tuần Hoàn Các Nguyên Tố Hóa Học</span>
-              <span className="text-xs px-3 py-1 rounded-full bg-[#00F5D4]/15 text-[#00F5D4] border border-[#00F5D4]/40 font-bold tracking-wide whitespace-nowrap">
-                GDPT 2018 • 118 NGUYÊN TỐ
+          <div className="min-w-0">
+            <h1 className="font-display text-xl sm:text-2xl font-bold text-ink flex flex-wrap items-center gap-2.5">
+              <span>Bảng tuần hoàn các nguyên tố hóa học</span>
+              <span className="font-sans text-xs px-3 py-1 rounded-full bg-accent-soft text-accent-ink border border-accent/20 font-semibold whitespace-nowrap tabular-nums">
+                GDPT 2018 · 118 nguyên tố
               </span>
             </h1>
-            <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              Chuẩn hóa Danh pháp IUPAC mới, tích hợp phát âm tiếng Anh chuẩn Web Speech API &amp; Phản ứng đặc trưng THPT.
+            <p className="text-sm text-ink-secondary mt-1">
+              Danh pháp IUPAC mới, phát âm tiếng Anh chuẩn Web Speech API và phản ứng đặc trưng THPT.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <Link
             href="/tools/chem-reference"
-            className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 hover:text-[#00F5D4] transition whitespace-nowrap"
+            className="btn-secondary text-sm py-2 px-4 min-h-10"
           >
-            Xem Bảng Tính Tan &amp; Dãy Điện Hóa →
+            <span>Bảng tính tan &amp; dãy điện hóa</span>
+            <ArrowRight className="w-4 h-4 shrink-0" />
           </Link>
         </div>
       </div>
 
-      {/* Search & Filter Controls */}
-      <div className="max-w-7xl mx-auto px-4 pt-2 pb-3 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="relative flex-1 min-w-[260px] max-w-md">
-          <Search className="w-4 h-4 text-slate-400 shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm theo ký hiệu (Na, Fe), IUPAC (Sodium), tiếng Việt (Natri) hoặc số Z..."
-            className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-white placeholder-slate-400 focus:outline-none focus:border-[#00F5D4] text-xs sm:text-sm font-medium"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
-            >
-              <X className="w-4 h-4 shrink-0" />
-            </button>
-          )}
-        </div>
+      {/* Search & Filter Controls — bố cục wrap thoáng, không cắt placeholder hoặc nút cuối */}
+      <div className="max-w-7xl mx-auto px-4 pt-3 pb-3 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="relative w-full md:flex-1 md:min-w-[300px] lg:max-w-lg">
+            <Search className="w-4 h-4 text-ink-muted shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Tìm ký hiệu (Na, Fe), tên IUPAC, tiếng Việt hoặc số Z..."
+              aria-label="Tìm kiếm nguyên tố hóa học"
+              className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-surface border border-line-strong text-ink placeholder:text-ink-muted focus:outline-none focus:border-accent text-sm"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Xóa từ khóa tìm kiếm"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4 shrink-0" />
+              </button>
+            )}
+          </div>
 
-        {/* Chọn thông số hiển thị */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 text-xs">
-          <span className="text-slate-400 px-2 font-medium whitespace-nowrap">Hiển thị ô:</span>
-          {(
-            [
-              { key: "mass", label: "Khối lượng (Ar)" },
-              { key: "electronegativity", label: "Độ âm điện (χ)" },
-              { key: "config", label: "Cấu hình e" },
-            ] as const
-          ).map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => setDisplayProperty(item.key)}
-              className={`px-3 py-1.5 rounded-lg transition font-semibold whitespace-nowrap cursor-pointer ${
-                displayProperty === item.key
-                  ? "bg-[#00F5D4]/20 text-[#00F5D4] border border-[#00F5D4]/40"
-                  : "border border-transparent text-slate-300 hover:text-white"
-              }`}
+          <div className="flex flex-wrap items-center gap-2.5">
+            {/* Chọn thông số hiển thị */}
+            <div
+              role="tablist"
+              aria-label="Thông số hiển thị trên ô nguyên tố"
+              className="inline-flex flex-wrap items-center gap-1 bg-subtle p-1 rounded-xl border border-line text-xs sm:text-sm"
             >
-              {item.label}
-            </button>
-          ))}
-        </div>
+              <span className="text-ink-muted px-2 font-medium whitespace-nowrap">Hiển thị:</span>
+              {(
+                [
+                  { key: "mass", label: "Khối lượng (Ar)" },
+                  { key: "electronegativity", label: "Độ âm điện (χ)" },
+                  { key: "config", label: "Cấu hình e" },
+                ] as const
+              ).map((item) => {
+                const active = displayProperty === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setDisplayProperty(item.key)}
+                    className={`px-3 py-1.5 rounded-lg transition-colors font-medium whitespace-nowrap shrink-0 cursor-pointer ${
+                      active
+                        ? "bg-surface text-accent-ink border border-line shadow-sm font-semibold"
+                        : "border border-transparent text-ink-secondary hover:text-ink"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
 
-        {/* Lọc Trạng thái */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 text-xs font-semibold">
-          <button
-            type="button"
-            onClick={() => setSelectedState("all")}
-            className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap cursor-pointer ${
-              selectedState === "all"
-                ? "bg-slate-800 text-white border border-slate-700"
-                : "border border-transparent text-slate-400 hover:text-slate-200"
-            }`}
-          >
-            Tất cả thể
-          </button>
-          <button
-            type="button"
-            onClick={() => setSelectedState("solid")}
-            className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap cursor-pointer ${
-              selectedState === "solid"
-                ? "bg-slate-800 text-white border border-slate-700"
-                : "border border-transparent text-slate-400 hover:text-slate-200"
-            }`}
-          >
-            Rắn
-          </button>
-          <button
-            type="button"
-            onClick={() => setSelectedState("liquid")}
-            className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap cursor-pointer ${
-              selectedState === "liquid"
-                ? "bg-cyan-500/20 text-[#00F5D4] border border-cyan-500/40"
-                : "border border-transparent text-slate-400 hover:text-slate-200"
-            }`}
-          >
-            Lỏng (Br, Hg)
-          </button>
-          <button
-            type="button"
-            onClick={() => setSelectedState("gas")}
-            className={`px-3 py-1.5 rounded-lg transition whitespace-nowrap cursor-pointer ${
-              selectedState === "gas"
-                ? "bg-purple-500/20 text-purple-300 border border-purple-500/40"
-                : "border border-transparent text-slate-400 hover:text-slate-200"
-            }`}
-          >
-            Khí
-          </button>
+            {/* Lọc trạng thái thể */}
+            <div
+              role="tablist"
+              aria-label="Lọc theo trạng thái vật lý"
+              className="inline-flex flex-wrap items-center gap-1 bg-subtle p-1 rounded-xl border border-line text-xs sm:text-sm"
+            >
+              {(
+                [
+                  { key: "all", label: "Tất cả thể" },
+                  { key: "solid", label: "Rắn" },
+                  { key: "liquid", label: "Lỏng (Br, Hg)" },
+                  { key: "gas", label: "Khí" },
+                ] as const
+              ).map((item) => {
+                const active = selectedState === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setSelectedState(item.key)}
+                    className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      active
+                        ? "bg-surface text-accent-ink border border-line shadow-sm font-semibold"
+                        : "border border-transparent text-ink-secondary hover:text-ink font-medium"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
 
       {/* Category Legend Bar */}
-      <div className="max-w-7xl mx-auto px-4 pb-2 flex lg:flex-wrap items-center gap-2 overflow-x-auto lg:overflow-x-visible text-xs font-medium scrollbar-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="max-w-7xl mx-auto px-4 pt-1 pb-1 flex lg:flex-wrap items-center gap-2 overflow-x-auto lg:overflow-x-visible text-xs font-medium scrollbar-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <button
           type="button"
           onClick={() => setSelectedCategory("all")}
-          className={`px-3.5 py-1.5 rounded-full whitespace-nowrap transition cursor-pointer border font-semibold ${
+          className={`px-3.5 py-1.5 rounded-full whitespace-nowrap shrink-0 transition-colors cursor-pointer border font-semibold tabular-nums ${
             selectedCategory === "all"
-              ? "bg-[#00F5D4] text-slate-950 border-[#00F5D4] shadow-md shadow-[#00F5D4]/20"
-              : "bg-slate-900/80 text-slate-300 border-slate-800 hover:border-slate-600"
+              ? "bg-accent text-white border-accent"
+              : "bg-surface text-ink-secondary border-line-strong hover:bg-subtle hover:text-ink"
           }`}
         >
           Tất cả 118 nguyên tố
@@ -178,15 +180,12 @@ export function PeriodicFilterHeader({
               key={catKey}
               type="button"
               onClick={() => setSelectedCategory(isSelected ? "all" : catKey)}
-              className={`px-3.5 py-1.5 rounded-full whitespace-nowrap transition cursor-pointer border flex items-center gap-2 font-medium ${
+              className={`px-3 py-1.5 rounded-full whitespace-nowrap shrink-0 transition-colors cursor-pointer border flex items-center gap-2 ${
                 isSelected
-                  ? "text-white font-bold"
-                  : "bg-slate-900/80 text-slate-300 border-slate-800 hover:border-slate-700"
+                  ? `${info.bg} ${info.border} font-semibold`
+                  : "bg-surface text-ink-secondary border-line hover:bg-subtle hover:text-ink font-medium"
               }`}
-              style={{
-                backgroundColor: isSelected ? `${info.color}35` : undefined,
-                borderColor: isSelected ? info.color : undefined,
-              }}
+              style={isSelected ? { color: info.color } : undefined}
             >
               <span
                 className="w-2.5 h-2.5 rounded-full shrink-0"

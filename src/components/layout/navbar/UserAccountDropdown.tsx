@@ -18,6 +18,7 @@ import {
   Swords,
   UploadCloud,
   User,
+  type LucideIcon,
 } from "lucide-react";
 import type { AuthenticatedChemUser } from "@/components/security/SessionGuardProvider";
 
@@ -29,6 +30,17 @@ interface UserAccountDropdownProps {
   dropdownRef: React.RefObject<HTMLDivElement | null>;
   onLogout: () => void;
 }
+
+interface MenuItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  /** Tab dashboard giáo viên cần đồng bộ qua custom event (giữ hành vi cũ) */
+  teacherTab?: string;
+}
+
+const itemClass =
+  "flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-ink hover:bg-subtle transition-colors";
 
 export function UserAccountDropdown({
   user,
@@ -45,222 +57,126 @@ export function UserAccountDropdown({
     }
   };
 
+  const profileHref =
+    user.role === "ADMIN" ? "/admin-portal/users" : user.role === "TEACHER" ? "/teacher/profile" : "/student/profile";
+
+  const roleItems: MenuItem[] =
+    user.role === "STUDENT"
+      ? [
+          { href: "/student/dashboard", label: "Tổng quan học tập", icon: LayoutDashboard },
+          { href: "/student/learn", label: "Lộ trình học", icon: BookOpen },
+          { href: "/student/classrooms", label: "Lớp học", icon: GraduationCap },
+          { href: "/student/exams", label: "Phòng thi 2025", icon: FileCheck2 },
+        ]
+      : user.role === "TEACHER"
+      ? [
+          { href: "/teacher/dashboard?tab=OVERVIEW", label: "Bảng điều khiển", icon: LayoutDashboard, teacherTab: "OVERVIEW" },
+          { href: "/teacher/dashboard?tab=CLASSROOMS", label: "Quản lý lớp học", icon: GraduationCap, teacherTab: "CLASSROOMS" },
+          { href: "/teacher/dashboard?tab=AI_GENERATOR", label: "Soạn đề và tạo đề AI", icon: Sparkles, teacherTab: "AI_GENERATOR" },
+          { href: "/teacher/dashboard?tab=UPLOAD_EXAM", label: "Tải lên đề Word/PDF", icon: UploadCloud, teacherTab: "UPLOAD_EXAM" },
+          { href: "/teacher/dashboard?tab=HEATMAP", label: "Bản đồ nhiệt kiến thức", icon: Flame, teacherTab: "HEATMAP" },
+        ]
+      : [{ href: "/admin-portal/dashboard", label: "Trang quản trị", icon: LayoutDashboard }];
+
+  const teacherLabItems: MenuItem[] = [
+    { href: "/student/virtual-lab", label: "Phòng thí nghiệm ảo", icon: FlaskConical },
+    { href: "/student/molecular-3d", label: "Mô hình phân tử 3D", icon: Box },
+    { href: "/student/chembattle", label: "ChemBattle 1v1", icon: Swords },
+    { href: "/student/exams", label: "Phòng thi 2025", icon: FileCheck2 },
+    { href: "/student/learn", label: "Lộ trình học", icon: BookOpen },
+  ];
+
+  const renderItem = (item: MenuItem) => {
+    const Icon = item.icon;
+    return (
+      <li key={item.href}>
+        <Link
+          href={item.href}
+          onClick={() => (item.teacherTab ? dispatchTeacherTab(item.teacherTab) : setIsOpen(false))}
+          className={itemClass}
+        >
+          <Icon aria-hidden="true" className="w-4 h-4 text-ink-muted shrink-0" />
+          <span>{item.label}</span>
+        </Link>
+      </li>
+    );
+  };
+
   return (
     <div className="relative" ref={dropdownRef}>
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 transition cursor-pointer shadow-sm shrink-0"
+        aria-expanded={isOpen}
+        aria-controls="account-menu"
+        aria-label={`Tài khoản của ${user.fullName}`}
+        className="flex items-center gap-2 h-10 pl-1 pr-2 rounded-xl hover:bg-subtle transition-colors cursor-pointer shrink-0"
       >
-        <div className="w-7 h-7 rounded-lg bg-[#00F5D4]/20 border border-[#00F5D4]/40 flex items-center justify-center text-[#00F5D4] shrink-0 font-bold text-xs">
-          {user.fullName ? user.fullName[0].toUpperCase() : <User className="w-4 h-4" />}
-        </div>
-        <div className="text-left hidden sm:block">
-          <div className="text-xs font-bold text-white max-w-[120px] truncate leading-tight">
+        <span className="w-8 h-8 rounded-lg bg-accent-soft text-accent-ink flex items-center justify-center shrink-0 font-display font-semibold text-sm">
+          {user.fullName ? user.fullName[0].toUpperCase() : <User aria-hidden="true" className="w-4 h-4" />}
+        </span>
+        <span className="text-left hidden sm:block">
+          <span className="block text-sm font-medium text-ink max-w-[140px] truncate leading-tight">
             {user.fullName}
-          </div>
-          <div className="text-[10px] text-slate-400 leading-tight">{roleBadge.label}</div>
-        </div>
+          </span>
+          <span className="block text-xs text-ink-muted leading-tight">{roleBadge.label}</span>
+        </span>
         <ChevronDown
-          className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ${
-            isOpen ? "rotate-180" : ""
-          }`}
+          aria-hidden="true"
+          className={`w-4 h-4 text-ink-muted shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
         />
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-slate-900/98 border border-slate-800 shadow-xl p-2 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-          <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800/80 mb-1">
-            <div className="text-xs font-bold text-white truncate">{user.fullName}</div>
-            <div className="text-[11px] text-slate-300 truncate mt-0.5">{user.email}</div>
-            <div className="mt-2 flex items-center justify-between">
-              <span
-                className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${roleBadge.color}`}
-              >
+        <div
+          id="account-menu"
+          className="absolute right-0 top-full mt-2 w-72 rounded-2xl bg-surface border border-line shadow-lg shadow-slate-900/5 p-2 z-50"
+        >
+          <div className="px-3 py-2.5 mb-1">
+            <div className="text-sm font-semibold text-ink truncate">{user.fullName}</div>
+            <div className="text-[13px] text-ink-muted truncate">{user.email}</div>
+            <div className="mt-2 flex items-center gap-2">
+              <span className={`inline-block px-2 py-0.5 rounded-md text-xs font-medium ${roleBadge.color}`}>
                 {roleBadge.label}
               </span>
               {user.role === "STUDENT" && (
-                <span className="text-[10px] text-slate-300">Lớp {user.grade || 12}</span>
+                <span className="text-xs text-ink-muted tabular-nums">Lớp {user.grade || 12}</span>
               )}
             </div>
           </div>
 
-          <div className="py-1 text-xs space-y-0.5">
-            <Link
-              href={
-                user.role === "ADMIN"
-                  ? "/admin-portal/users"
-                  : user.role === "TEACHER"
-                  ? "/teacher/profile"
-                  : "/student/profile"
-              }
-              onClick={() => setIsOpen(false)}
-              className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-[#00F5D4] hover:text-white hover:bg-slate-800/80 transition font-bold"
-            >
-              <IdCard className="w-4 h-4 text-[#00F5D4] shrink-0" />
-              <span>Thông Tin Tài Khoản</span>
-            </Link>
-
-            {user.role === "STUDENT" && (
-              <>
-                <Link
-                  href="/student/dashboard"
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
-                >
-                  <LayoutDashboard className="w-4 h-4 text-cyan-400 shrink-0" />
-                  <span>Tổng Quan &amp; Báo Cáo</span>
-                </Link>
-                <Link
-                  href="/student/learn"
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
-                >
-                  <BookOpen className="w-4 h-4 text-purple-400 shrink-0" />
-                  <span>Học Theo Lộ Trình</span>
-                </Link>
-                <Link
-                  href="/student/classrooms"
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
-                >
-                  <GraduationCap className="w-4 h-4 text-pink-400 shrink-0" />
-                  <span>Lớp Học Trực Tuyến</span>
-                </Link>
-                <Link
-                  href="/student/exams"
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
-                >
-                  <FileCheck2 className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>Phòng Thi Chuẩn 2025</span>
-                </Link>
-              </>
-            )}
-
-            {user.role === "TEACHER" && (
-              <>
-                <Link
-                  href="/teacher/dashboard?tab=OVERVIEW"
-                  onClick={() => dispatchTeacherTab("OVERVIEW")}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
-                >
-                  <LayoutDashboard className="w-4 h-4 text-purple-400 shrink-0" />
-                  <span>Bảng Điều Khiển GV</span>
-                </Link>
-                <Link
-                  href="/teacher/dashboard?tab=CLASSROOMS"
-                  onClick={() => dispatchTeacherTab("CLASSROOMS")}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
-                >
-                  <GraduationCap className="w-4 h-4 text-[#00F5D4] shrink-0" />
-                  <span>Quản Lý Lớp Học</span>
-                </Link>
-                <Link
-                  href="/teacher/dashboard?tab=AI_GENERATOR"
-                  onClick={() => dispatchTeacherTab("AI_GENERATOR")}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
-                >
-                  <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>Soạn Đề &amp; Tạo Đề AI</span>
-                </Link>
-                <Link
-                  href="/teacher/dashboard?tab=UPLOAD_EXAM"
-                  onClick={() => dispatchTeacherTab("UPLOAD_EXAM")}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
-                >
-                  <UploadCloud className="w-4 h-4 text-[#00F5D4] shrink-0" />
-                  <span>Tải Lên File Đề Thi (Word/PDF)</span>
-                </Link>
-                <Link
-                  href="/teacher/dashboard?tab=HEATMAP"
-                  onClick={() => dispatchTeacherTab("HEATMAP")}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
-                >
-                  <Flame className="w-4 h-4 text-[#FF2A85] shrink-0" />
-                  <span>Bản Đồ Nhiệt Kiến Thức</span>
-                </Link>
-
-                <div className="pt-2 mt-1 border-t border-slate-800/60">
-                  <div className="px-3 py-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    Trải nghiệm học tập &amp; phòng lab
-                  </div>
-                  <Link
-                    href="/student/virtual-lab"
-                    onClick={() => setIsOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
-                  >
-                    <FlaskConical className="w-4 h-4 text-emerald-400 shrink-0" />
-                    <span>Phòng Thí Nghiệm Ảo</span>
-                  </Link>
-                  <Link
-                    href="/student/molecular-3d"
-                    onClick={() => setIsOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
-                  >
-                    <Box className="w-4 h-4 text-cyan-400 shrink-0" />
-                    <span>Mô Hình 3D &amp; Lắp Ghép</span>
-                  </Link>
-                  <Link
-                    href="/student/chembattle"
-                    onClick={() => setIsOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-rose-300 hover:text-white hover:bg-slate-800/80 transition"
-                  >
-                    <Swords className="w-4 h-4 text-rose-400 shrink-0" />
-                    <span>Đấu Trường ChemBattle 1v1</span>
-                  </Link>
-                  <Link
-                    href="/student/exams"
-                    onClick={() => setIsOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-amber-300 hover:text-white hover:bg-slate-800/80 transition"
-                  >
-                    <FileCheck2 className="w-4 h-4 text-amber-400 shrink-0" />
-                    <span>Phòng Thi Chuẩn 2025</span>
-                  </Link>
-                  <Link
-                    href="/student/learn"
-                    onClick={() => setIsOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl text-purple-300 hover:text-white hover:bg-slate-800/80 transition"
-                  >
-                    <BookOpen className="w-4 h-4 text-purple-400 shrink-0" />
-                    <span>Lộ Trình Học &amp; Bài Giảng</span>
-                  </Link>
-                </div>
-              </>
-            )}
-
-            {user.role === "ADMIN" && (
-              <Link
-                href="/admin-portal/dashboard"
-                onClick={() => setIsOpen(false)}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
-              >
-                <LayoutDashboard className="w-4 h-4 text-[#FF2A85] shrink-0" />
-                <span>Trang Quản Trị Hệ Thống</span>
+          <ul className="py-1 border-t border-line">
+            <li>
+              <Link href={profileHref} onClick={() => setIsOpen(false)} className={`${itemClass} font-medium`}>
+                <IdCard aria-hidden="true" className="w-4 h-4 text-accent shrink-0" />
+                <span>Thông tin tài khoản</span>
               </Link>
-            )}
-          </div>
+            </li>
+            {roleItems.map(renderItem)}
+          </ul>
 
-          <div className="pt-1 mt-1 border-t border-slate-800/80">
-            <Link
-              href="/auth/forgot-password"
-              onClick={() => setIsOpen(false)}
-              className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/50 transition text-xs"
-            >
-              <KeyRound className="w-4 h-4 shrink-0" />
-              <span>Đổi Mật Khẩu</span>
+          {user.role === "TEACHER" && (
+            <div className="py-1 border-t border-line">
+              <div className="px-3 pt-1.5 pb-1 text-[13px] font-medium text-ink-muted">Trải nghiệm như học sinh</div>
+              <ul>{teacherLabItems.map(renderItem)}</ul>
+            </div>
+          )}
+
+          <div className="pt-1 border-t border-line">
+            <Link href="/auth/forgot-password" onClick={() => setIsOpen(false)} className={itemClass}>
+              <KeyRound aria-hidden="true" className="w-4 h-4 text-ink-muted shrink-0" />
+              <span>Đổi mật khẩu</span>
             </Link>
-
             <button
               type="button"
               onClick={() => {
                 setIsOpen(false);
                 onLogout();
               }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition text-xs font-semibold cursor-pointer text-left"
+              className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium text-phenol-ink hover:bg-phenol-soft transition-colors cursor-pointer text-left"
             >
-              <LogOut className="w-4 h-4 shrink-0" />
-              <span>Đăng Xuất</span>
+              <LogOut aria-hidden="true" className="w-4 h-4 shrink-0" />
+              <span>Đăng xuất</span>
             </button>
           </div>
         </div>

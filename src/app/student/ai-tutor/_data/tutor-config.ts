@@ -39,37 +39,37 @@ export const SCIENTIST_PERSONAS: ScientistPersona[] = [
     id: "socratic",
     name: "Thầy Socratic",
     role: "Cố vấn tư duy 4 định luật",
-    avatar: "🎓",
-    badgeColor: "border-purple-500/50 bg-purple-500/15 text-purple-300",
-    intro: `Xin chào em! Thầy là **Giáo sư Hóa học Socratic ChemVerse VN** 🧪.
-Thầy có thể giải đáp **TOÀN DIỆN MỌI CHỦ ĐỀ** môn Hóa học THPT (Lớp 10, 11, 12). Em đang thắc mắc bài toán, cơ chế phản ứng hay câu hỏi lý thuyết nào? Hãy nhập ngay bên dưới nhé!`,
+    avatar: "So",
+    badgeColor: "border-accent/30 bg-accent-soft text-accent-ink",
+    intro: `Xin chào em. Thầy là **Giáo sư Hóa học Socratic ChemVerse VN**.
+Thầy có thể giải đáp toàn diện các chủ đề Hóa học THPT (Lớp 10, 11, 12). Em đang thắc mắc bài toán, cơ chế phản ứng hay câu hỏi lý thuyết nào? Hãy nhập ngay bên dưới.`,
   },
   {
     id: "mendeleev",
     name: "Dmitri Mendeleev",
     role: "Cha đẻ Bảng tuần hoàn",
-    avatar: "👴",
-    badgeColor: "border-amber-500/50 bg-amber-500/15 text-amber-300",
-    intro: `Chào bạn trẻ! Ta là **Dmitri Ivanovich Mendeleev** 📜.
-Mọi bí ẩn của hóa học đều vận hành theo **Quy luật Tuần hoàn**. Hãy nói cho ta biết nguyên tố hay phản ứng nào đang làm ngươi băn khoăn, ta sẽ chỉ cho ngươi trật tự hoàn mỹ của tự nhiên!`,
+    avatar: "Md",
+    badgeColor: "border-warning/30 bg-warning-soft text-warning-ink",
+    intro: `Chào bạn trẻ. Ta là **Dmitri Ivanovich Mendeleev**.
+Mọi bí ẩn của hóa học đều vận hành theo **Quy luật Tuần hoàn**. Hãy nói cho ta biết nguyên tố hay phản ứng nào đang làm bạn băn khoăn, ta sẽ chỉ ra trật tự của tự nhiên.`,
   },
   {
     id: "curie",
     name: "Marie Curie",
     role: "Nobel kép & Thực nghiệm",
-    avatar: "👩‍🔬",
-    badgeColor: "border-teal-500/50 bg-teal-500/15 text-teal-300",
-    intro: `Xin chào em! Cô là **Marie Curie** 🔬.
-Khoa học đòi hỏi sự kiên nhẫn phi thường và lòng tôn trọng thực nghiệm. Cô sẽ đồng hành cùng em khám phá cấu trúc hạt nhân, liên kết electron và sự an toàn trong phòng thí nghiệm. Em muốn tìm hiểu điều gì hôm nay?`,
+    avatar: "Mc",
+    badgeColor: "border-copper/30 bg-copper-soft text-copper-ink",
+    intro: `Xin chào em. Cô là **Marie Curie**.
+Khoa học đòi hỏi sự kiên nhẫn và lòng tôn trọng thực nghiệm. Cô sẽ đồng hành cùng em khám phá cấu trúc hạt nhân, liên kết electron và an toàn phòng thí nghiệm. Em muốn tìm hiểu điều gì hôm nay?`,
   },
   {
     id: "chembro",
     name: "Gen Z ChemBro",
-    role: "Học bá chill & Meme hóa",
-    avatar: "⚡",
-    badgeColor: "border-rose-500/50 bg-rose-500/15 text-rose-300",
-    intro: `Hế lô bro! **ChemBro** đây ⚡!
-Hóa học không khó, chỉ tại bro chưa tìm đúng người "bật mood" thôi. Quăng bài tập vào đây, tôi giải thích bằng ví dụ đời sống, meme trà sữa và mách nước né sạch mọi bẫy đề thi THPT 2025!`,
+    role: "Học bá giải thích đời sống",
+    avatar: "Cb",
+    badgeColor: "border-sodium/30 bg-sodium-soft text-sodium-ink",
+    intro: `Chào bro. **ChemBro** đây.
+Hóa học sẽ dễ nhớ hơn nhiều khi gắn với ví dụ đời sống. Đưa bài tập vào đây, tôi sẽ giải thích ngắn gọn và chỉ ra các bẫy hay gặp trong đề thi THPT 2025.`,
   },
 ];
 
@@ -84,9 +84,9 @@ export interface PromptCategory {
 export const PROMPT_CATEGORIES: PromptCategory[] = [
   {
     id: "organic",
-    label: "Hóa Hữu Cơ (12)",
+    label: "Hóa hữu cơ (12)",
     icon: Flame,
-    color: "#F59E0B",
+    color: "#C2410C",
     prompts: [
       "Làm sao phân biệt nhanh Glucose và Fructose bằng phản ứng hóa học?",
       "Phương pháp giải bài toán thủy phân hỗn hợp Ester đơn chức và Ester của Phenol?",
@@ -96,9 +96,9 @@ export const PROMPT_CATEGORIES: PromptCategory[] = [
   },
   {
     id: "metal-elec",
-    label: "Kim Loại & Điện Hóa (12)",
+    label: "Kim loại & điện hóa (12)",
     icon: Zap,
-    color: "#00F5D4",
+    color: "#0F766E",
     prompts: [
       "Thứ tự điện phân tại Cathode (-) và Anode (+) trong dung dịch chứa CuSO₄ và NaCl?",
       "Cách tính sức điện động chuẩn của pin điện hóa Galvani Zn-Cu và ý nghĩa cầu muối?",
@@ -108,9 +108,9 @@ export const PROMPT_CATEGORIES: PromptCategory[] = [
   },
   {
     id: "equilibrium",
-    label: "Cân Bằng & Dung Dịch (11)",
+    label: "Cân bằng & dung dịch (11)",
     icon: Scale,
-    color: "#38BDF8",
+    color: "#1D4ED8",
     prompts: [
       "Nguyên lý Le Chatelier: Khi tăng áp suất hoặc nhiệt độ, cân bằng N₂ + 3H₂ ⇌ 2NH₃ chuyển dịch thế nào?",
       "Cách tính pH của dung dịch đệm và acid/base yếu theo hằng số phân ly Ka, Kb?",
@@ -120,9 +120,9 @@ export const PROMPT_CATEGORIES: PromptCategory[] = [
   },
   {
     id: "general-10",
-    label: "Nguyên Tử & Enthalpy (10)",
+    label: "Nguyên tử & Enthalpy (10)",
     icon: Atom,
-    color: "#8B5CF6",
+    color: "#7E22CE",
     prompts: [
       "Cách viết cấu hình electron của nguyên tử và các ion Fe²⁺, Fe³⁺, Cr³⁺, Cu⁺?",
       "Công thức tính biến thiên Enthalpy chuẩn ΔᵣH° theo nhiệt tạo thành và năng lượng liên kết Eb?",
@@ -132,9 +132,9 @@ export const PROMPT_CATEGORIES: PromptCategory[] = [
   },
   {
     id: "traps-2025",
-    label: "Bẫy Đề Thi Đúng/Sai 2025",
+    label: "Bẫy đề thi Đúng/Sai 2025",
     icon: ShieldAlert,
-    color: "#EC4899",
+    color: "#BE123C",
     prompts: [
       "Chỉ ra các bẫy câu hỏi Đúng/Sai về tính chất của chất béo và xà phòng trong nước cứng?",
       "Các phát biểu lừa về carbohydrate: thủy phân cellulose, phản ứng màu iodine của tinh bột?",
@@ -144,9 +144,9 @@ export const PROMPT_CATEGORIES: PromptCategory[] = [
   },
   {
     id: "conservation",
-    label: "4 Định Luật Bảo Toàn",
+    label: "4 Định luật bảo toàn",
     icon: Compass,
-    color: "#10B981",
+    color: "#15803D",
     prompts: [
       "Làm sao áp dụng bảo toàn electron cho bài toán sắt và oxit sắt tác dụng với HNO₃?",
       "Phương pháp giải nhanh thủy phân ester bằng bảo toàn khối lượng?",

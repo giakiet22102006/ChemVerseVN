@@ -7,7 +7,7 @@ export const ORGANIC_CHAINS: ReactionChain[] = [
     shortTitle: "Tinh Bột ➔ Ester",
     category: "HỮU CƠ",
     grade: 12,
-    colorAccent: "#00F5D4",
+    colorAccent: "#0F766E",
     description: "Chuỗi chuyển hóa hữu cơ kinh điển từ polysaccharide thiên nhiên đến ester thơm và alkane.",
     mysteryMaskIndex: 4,
     nodes: [

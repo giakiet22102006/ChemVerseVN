@@ -141,15 +141,15 @@ function TeacherDashboardContent() {
 
   if (dashboard.loadingOverview) {
     return (
-      <div className="max-w-7xl mx-auto px-6 py-24 text-center text-slate-400 text-sm">
-        <div className="w-10 h-10 border-2 border-[#00F5D4] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-        Đang khởi động Không gian Giảng dạy &amp; Trí tuệ Nhân tạo Hóa học...
+      <div className="max-w-7xl mx-auto px-6 py-24 text-center text-ink-secondary text-sm">
+        <div className="w-9 h-9 border-2 border-accent border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+        Đang khởi động không gian giảng dạy và phân tích Hóa học...
       </div>
     );
   }
 
   return (
-    <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-24 space-y-8 overflow-x-hidden">
+    <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-24 space-y-8 overflow-x-clip">
       <DashboardHeader
         forbiddenPortal={forbiddenPortal}
         data={dashboard.data}
@@ -160,7 +160,7 @@ function TeacherDashboardContent() {
       />
 
       {activeTab === "CLASSROOMS" && (
-        <div className="animate-fadeIn">
+        <div className="animate-panel-in">
           <TeacherClassroomManager />
         </div>
       )}
@@ -271,7 +271,7 @@ function TeacherDashboardContent() {
 export default function TeacherDashboardPage() {
   return (
     <Suspense
-      fallback={<div className="p-12 text-center text-slate-400">Đang tải...</div>}
+      fallback={<div className="p-12 text-center text-ink-secondary text-sm">Đang tải...</div>}
     >
       <TeacherDashboardContent />
     </Suspense>

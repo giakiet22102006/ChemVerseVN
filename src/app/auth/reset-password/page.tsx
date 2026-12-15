@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
+  ArrowLeft,
   CheckCircle2,
   Clock,
   Eye,
@@ -16,6 +17,10 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { notifySimulatedGmailRefresh } from "@/lib/client-device";
+
+// Input chuẩn Vibrant Lab Studio: nền surface, viền line-strong, focus ring accent.
+const INPUT_CLASS =
+  "w-full px-3.5 py-2.5 rounded-xl bg-surface border border-line-strong text-base text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-accent";
 
 function ResetPasswordContent() {
   const router = useRouter();
@@ -206,48 +211,45 @@ function ResetPasswordContent() {
 
   return (
     <main className="max-w-lg mx-auto px-4 pt-10 pb-24">
-      <div className="lab-glass-card rounded-3xl p-6 sm:p-8 border border-[#8B5CF6]/45 space-y-5">
-        <div className="text-center space-y-2">
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-[#8B5CF6]/20 border border-[#8B5CF6]/50 flex items-center justify-center text-purple-300">
-            <Lock className="w-7 h-7 shrink-0" />
+      <div className="surface-card rounded-3xl p-6 sm:p-8 space-y-5">
+        <div className="text-center space-y-3">
+          <div className="w-12 h-12 mx-auto rounded-xl bg-accent-soft border border-accent/20 flex items-center justify-center text-accent">
+            <Lock className="w-6 h-6 shrink-0" aria-hidden="true" />
           </div>
-          <span className="inline-block text-[11px] font-bold px-3 py-0.5 rounded-full bg-[#8B5CF6]/15 text-purple-300 border border-[#8B5CF6]/35">
-            KHÔI PHỤC MẬT KHẨU AN TOÀN
-          </span>
-          <h1 className="text-2xl font-black text-white">
-            {isEmergency ? "Đổi Mật Khẩu Mở Khóa Tài Khoản" : "Thiết Lập Mật Khẩu Mới"}
+          <h1 className="font-display text-2xl font-semibold text-ink">
+            {isEmergency ? "Đổi mật khẩu để mở khóa tài khoản" : "Thiết lập mật khẩu mới"}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-300">
+          <p className="text-sm text-ink-secondary">
             Nhập mã xác thực 6 số gửi về hộp thư Gmail và thiết lập mật khẩu mới cho tài khoản của bạn.
           </p>
         </div>
 
         {isEmergency && (
-          <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200">
-            <ShieldAlert className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+          <div role="status" className="flex items-start gap-2.5 p-3.5 rounded-xl bg-success-soft border border-success/30 text-sm text-success-ink">
+            <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
-              Đã bảo vệ an toàn cho tài khoản của bạn! Vui lòng nhập mã OTP vừa gửi về Gmail để đặt mật khẩu mới và tiếp tục sử dụng.
+              Tài khoản của bạn đã được khóa bảo vệ. Nhập mã OTP vừa gửi về Gmail để đặt mật khẩu mới và tiếp tục sử dụng.
             </span>
           </div>
         )}
 
         {errorMsg && (
-          <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-rose-500/15 border border-[#FF2A85]/50 text-xs text-rose-200">
-            <AlertCircle className="w-4 h-4 text-[#FF2A85] shrink-0 mt-0.5" />
+          <div role="alert" className="flex items-start gap-2.5 p-3.5 rounded-xl bg-phenol-soft border border-phenol/30 text-sm text-phenol-ink">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{errorMsg}</span>
           </div>
         )}
 
         {successMsg && (
-          <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-500/50 text-xs text-emerald-200">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+          <div role="status" className="flex items-start gap-2.5 p-3.5 rounded-xl bg-success-soft border border-success/30 text-sm text-success-ink">
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>{successMsg}</span>
           </div>
         )}
 
         <form onSubmit={handleResetSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="reset-email" className="block text-xs font-semibold text-slate-300">
+            <label htmlFor="reset-email" className="block text-sm font-medium text-ink">
               Tài khoản Gmail
             </label>
             <input
@@ -257,30 +259,34 @@ function ResetPasswordContent() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white font-mono focus:outline-none focus:border-[#8B5CF6]"
+              className={INPUT_CLASS}
             />
           </div>
 
           {/* Thông báo kiểm tra hộp thư Gmail */}
-          <div className="p-4 rounded-2xl bg-slate-950/80 border border-slate-800 space-y-1.5 text-xs">
-            <div className="flex items-center gap-2 text-slate-200 font-semibold">
-              <KeyRound className="w-4 h-4 text-purple-400 shrink-0" />
+          <div className="p-4 rounded-xl bg-subtle border border-line space-y-1.5 text-sm">
+            <div className="flex items-center gap-2 text-ink font-medium">
+              <KeyRound className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
               <span>Mã khôi phục mật khẩu đã được gửi đến Gmail của bạn</span>
             </div>
-            <p className="text-[11px] text-slate-400 leading-relaxed pl-6">
-              Vui lòng kiểm tra hộp thư đến của Gmail. Nếu chưa thấy thư sau ít phút, vui lòng kiểm tra thêm mục <strong className="text-white">Thư rác (Spam)</strong> hoặc <strong className="text-white">Quảng cáo</strong>.
+            <p className="text-sm text-ink-secondary leading-relaxed pl-6">
+              Kiểm tra hộp thư đến của Gmail. Nếu chưa thấy thư sau ít phút, hãy xem thêm mục <strong className="font-semibold text-ink">Thư rác (Spam)</strong> hoặc <strong className="font-semibold text-ink">Quảng cáo</strong>.
             </p>
           </div>
 
           {/* 6 ô mã OTP khôi phục */}
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span className="text-slate-300 font-semibold flex items-center gap-1.5">
-                <KeyRound className="w-3.5 h-3.5 text-purple-300 shrink-0" />
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span className="text-ink font-medium flex items-center gap-1.5">
+                <KeyRound className="w-4 h-4 text-ink-muted shrink-0" aria-hidden="true" />
                 Mã khôi phục 6 số
               </span>
-              <span className="font-mono font-bold text-[#F59E0B] flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5 shrink-0" />
+              <span
+                className={`tabular-nums font-medium flex items-center gap-1 ${
+                  secondsLeft > 0 ? "text-warning-ink" : "text-phenol-ink"
+                }`}
+              >
+                <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
                 {secondsLeft > 0 ? `Còn ${formattedTimer}` : "Đã hết hạn"}
               </span>
             </div>
@@ -300,33 +306,35 @@ function ResetPasswordContent() {
                   onChange={(e) => handleDigitChange(idx, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(idx, e)}
                   onPaste={handlePaste}
-                  className="w-full min-w-0 h-12 sm:h-13 text-center text-xl font-mono font-black rounded-xl bg-slate-950 border-2 border-slate-700 text-purple-300 focus:outline-none focus:border-[#8B5CF6] transition"
+                  className="w-full min-w-0 h-12 text-center text-xl font-code font-semibold tabular-nums rounded-xl bg-surface border border-line-strong text-ink transition-colors focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-accent"
                 />
               ))}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-              <span className={remainingAttempts <= 2 ? "text-[#FF2A85] font-bold" : ""}>
-                Số lần thử còn lại: {remainingAttempts}/5 lần
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-ink-muted">
+              <span className={`tabular-nums ${remainingAttempts <= 2 ? "text-phenol-ink font-semibold" : ""}`}>
+                Số lần thử còn lại: {remainingAttempts}/5
               </span>
               <button
                 type="button"
                 disabled={isResending || resendCooldown > 0}
                 onClick={handleResend}
-                className="inline-flex items-center gap-1 text-purple-300 hover:underline disabled:opacity-50 font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1 font-medium text-accent hover:text-accent-hover hover:underline underline-offset-2 disabled:opacity-50 disabled:no-underline cursor-pointer disabled:cursor-not-allowed rounded-md"
               >
-                <RefreshCw className={`w-3 h-3 shrink-0 ${isResending ? "animate-spin" : ""}`} />
-                {resendCooldown > 0 ? `Gửi lại sau ${resendCooldown}s` : "Cấp mã 6 số mới"}
+                <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isResending ? "animate-spin" : ""}`} aria-hidden="true" />
+                <span className="tabular-nums">
+                  {resendCooldown > 0 ? `Gửi lại sau ${resendCooldown}s` : "Gửi mã mới"}
+                </span>
               </button>
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="reset-new-password" className="block text-xs font-semibold text-slate-300">
+            <label htmlFor="reset-new-password" className="block text-sm font-medium text-ink">
               Mật khẩu mới (tối thiểu 8 ký tự)
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-ink-muted shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
               <input
                 id="reset-new-password"
                 type={showPassword ? "text" : "password"}
@@ -336,13 +344,13 @@ function ResetPasswordContent() {
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-[#8B5CF6]"
+                className={`${INPUT_CLASS} pl-10 pr-10`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink transition-colors cursor-pointer rounded-md"
               >
                 {showPassword ? <EyeOff className="w-4 h-4 shrink-0" /> : <Eye className="w-4 h-4 shrink-0" />}
               </button>
@@ -350,11 +358,11 @@ function ResetPasswordContent() {
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="reset-confirm-password" className="block text-xs font-semibold text-slate-300">
+            <label htmlFor="reset-confirm-password" className="block text-sm font-medium text-ink">
               Xác nhận mật khẩu mới
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-ink-muted shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
               <input
                 id="reset-confirm-password"
                 type={showPassword ? "text" : "password"}
@@ -364,7 +372,7 @@ function ResetPasswordContent() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-[#8B5CF6]"
+                className={`${INPUT_CLASS} pl-10`}
               />
             </div>
           </div>
@@ -372,22 +380,23 @@ function ResetPasswordContent() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#8B5CF6] to-[#FF2A85] hover:brightness-110 disabled:opacity-50 text-white font-black text-sm shadow-lg shadow-purple-600/25 flex items-center justify-center gap-2 transition cursor-pointer"
+            className="btn-primary w-full whitespace-normal text-center"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-                Đang cập nhật mật khẩu &amp; Thu hồi mọi phiên...
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+                Đang cập nhật mật khẩu và thu hồi mọi phiên...
               </>
             ) : (
-              "Xác Nhận Đổi Mật Khẩu & Đăng Xuất Mọi Thiết Bị"
+              "Đổi mật khẩu và đăng xuất mọi thiết bị"
             )}
           </button>
         </form>
 
-        <div className="text-center text-xs text-slate-400 border-t border-slate-800 pt-3">
-          <Link href="/auth/forgot-password" className="hover:text-white font-semibold">
-            ← Yêu cầu gửi lại từ trang Quên mật khẩu
+        <div className="text-center text-sm border-t border-line pt-3">
+          <Link href="/auth/forgot-password" className="inline-flex items-center gap-1 font-medium text-ink-secondary hover:text-ink transition-colors">
+            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
+            Yêu cầu mã mới từ trang Quên mật khẩu
           </Link>
         </div>
       </div>
@@ -399,7 +408,7 @@ export default function ResetPasswordPage() {
   return (
     <Suspense
       fallback={
-        <div className="max-w-lg mx-auto px-4 py-20 text-center text-slate-400 text-sm">
+        <div className="max-w-lg mx-auto px-4 py-20 text-center text-ink-muted text-sm">
           Đang tải giao diện đặt lại mật khẩu...
         </div>
       }

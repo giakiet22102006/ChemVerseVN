@@ -43,7 +43,10 @@ export function MembersTab({
         showToast(json.message || "Đã thêm học sinh vào lớp.");
         await onRefresh();
       } else {
-        showToast(json.error || "Không tìm thấy học sinh với email này.", "error");
+        showToast(
+          json.error || "Không tìm thấy học sinh với email này.",
+          "error"
+        );
       }
     } catch (err: unknown) {
       showToast(
@@ -108,7 +111,8 @@ export function MembersTab({
   };
 
   const handleRemoveMember = async (memberId: string, studentName: string) => {
-    if (!confirm(`Xác nhận xóa học sinh "${studentName}" khỏi lớp học này?`)) return;
+    if (!confirm(`Xác nhận xóa học sinh "${studentName}" khỏi lớp học này?`))
+      return;
     try {
       const res = await fetch(
         `/api/classrooms/${classroomId}/members?memberId=${memberId}`,
@@ -134,28 +138,28 @@ export function MembersTab({
   };
 
   return (
-    <div className="space-y-5 animate-in fade-in duration-150 min-w-0">
+    <div className="space-y-5 animate-panel-in min-w-0">
       {/* Top Bar thêm học sinh & duyệt tất cả */}
-      <div className="flex flex-wrap items-center justify-between gap-4 p-4 rounded-2xl bg-slate-900/90 border border-slate-800 min-w-0">
+      <div className="surface-card p-4 flex flex-wrap items-center justify-between gap-4 min-w-0">
         <form
           onSubmit={handleAddStudent}
-          className="flex flex-wrap items-center gap-2 flex-1 min-w-0 w-full sm:w-auto"
+          className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0 w-full sm:w-auto"
         >
           <input
             type="email"
             required
             value={studentEmail}
             onChange={(e) => setStudentEmail(e.target.value)}
-            placeholder="Thêm học sinh qua địa chỉ @gmail.com..."
-            className="flex-1 min-w-0 h-10 px-3.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:border-[#00F5D4] focus:outline-none"
+            placeholder="Thêm học sinh qua địa chỉ email..."
+            className="flex-1 min-w-[220px] h-11 px-3.5 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none transition-colors"
           />
           <button
             type="submit"
             disabled={addingStudent}
-            className="h-10 px-4 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+            className="btn-primary text-sm shrink-0"
           >
-            <UserPlus className="w-3.5 h-3.5 shrink-0" />
-            <span>{addingStudent ? "Đang thêm..." : "Thêm Vào Lớp"}</span>
+            <UserPlus className="w-4 h-4 shrink-0" />
+            <span>{addingStudent ? "Đang thêm..." : "Thêm vào lớp"}</span>
           </button>
         </form>
 
@@ -163,91 +167,118 @@ export function MembersTab({
           <button
             type="button"
             onClick={() => void handleApproveAll()}
-            className="h-10 px-4 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer hover:brightness-110 shrink-0 whitespace-nowrap"
+            className="h-11 px-4 rounded-xl bg-warning-soft hover:bg-warning/20 text-warning-ink border border-warning/30 font-semibold text-sm inline-flex items-center gap-2 cursor-pointer transition-colors shrink-0 whitespace-nowrap tabular-nums"
           >
             <UserCheck className="w-4 h-4 shrink-0" />
-            <span>Duyệt Tất Cả ({pendingMembersCount} học sinh chờ)</span>
+            <span>Duyệt tất cả ({pendingMembersCount} học sinh chờ)</span>
           </button>
         )}
       </div>
 
       {/* Table danh sách học sinh */}
-      <div className="w-full max-w-full overflow-x-auto rounded-2xl border border-slate-800">
-        <table className="w-full min-w-[640px] text-left border-collapse text-xs">
-          <thead>
-            <tr className="bg-slate-950/90 text-slate-400 border-b border-slate-800">
-              <th className="py-3 px-4 whitespace-nowrap">Họ và Tên Học Sinh</th>
-              <th className="py-3 px-4 whitespace-nowrap">Email Gmail</th>
-              <th className="py-3 px-4 whitespace-nowrap">Khối / Sách</th>
-              <th className="py-3 px-4 whitespace-nowrap">Trạng Thái</th>
-              <th className="py-3 px-4 whitespace-nowrap">Tiến Độ Làm Bài</th>
-              <th className="py-3 px-4 whitespace-nowrap">Điểm TB Lớp</th>
-              <th className="py-3 px-4 text-right whitespace-nowrap">Thao Tác</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-800/70 bg-slate-900/60">
-            {members.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="py-8 px-4 text-center text-slate-400">
-                  Chưa có học sinh nào trong lớp học này. Hãy chia sẻ mã lớp hoặc thêm học sinh bằng Gmail.
-                </td>
+      <div className="surface-card overflow-hidden">
+        <div className="w-full max-w-full overflow-x-auto">
+          <table className="w-full min-w-[680px] text-left border-collapse text-sm">
+            <thead>
+              <tr className="bg-subtle text-ink-secondary border-b border-line text-xs">
+                <th className="py-3 px-4 font-semibold whitespace-nowrap">
+                  Họ và tên học sinh
+                </th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap">
+                  Email
+                </th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap">
+                  Khối / bộ sách
+                </th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap">
+                  Trạng thái
+                </th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap">
+                  Tiến độ làm bài
+                </th>
+                <th className="py-3 px-4 font-semibold whitespace-nowrap">
+                  Điểm TB lớp
+                </th>
+                <th className="py-3 px-4 font-semibold text-right whitespace-nowrap">
+                  Thao tác
+                </th>
               </tr>
-            ) : (
-              members.map((m) => (
-                <tr key={m.id} className="hover:bg-slate-800/40 transition">
-                  <td className="py-3.5 px-4 font-bold text-white whitespace-nowrap">
-                    {m.student.fullName}
-                  </td>
-                  <td className="py-3.5 px-4 text-slate-300 font-mono whitespace-nowrap">
-                    {m.student.email}
-                  </td>
-                  <td className="py-3.5 px-4 text-slate-300 whitespace-nowrap">
-                    Lớp {m.student.grade} • {m.student.textbookSeries}
-                  </td>
-                  <td className="py-3.5 px-4 whitespace-nowrap">
-                    {m.status === "APPROVED" ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold whitespace-nowrap">
-                        <CheckCircle2 className="w-3 h-3 shrink-0" /> Chính thức
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[11px] font-bold whitespace-nowrap">
-                        <Clock className="w-3 h-3 shrink-0" /> Chờ giáo viên duyệt
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-3.5 px-4 text-slate-300 whitespace-nowrap">
-                    {m.stats
-                      ? `${m.stats.completedAssignments}/${m.stats.totalAssignments} đề (${m.stats.completionRate}%)`
-                      : "0 đề"}
-                  </td>
-                  <td className="py-3.5 px-4 font-bold text-[#00F5D4] whitespace-nowrap">
-                    {m.stats ? `${m.stats.averageScore.toFixed(2)} đ` : "—"}
-                  </td>
-                  <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                    <div className="inline-flex items-center gap-2">
-                      {m.status === "PENDING" && (
-                        <button
-                          type="button"
-                          onClick={() => void handleApproveStudent(m.id)}
-                          className="px-3 py-1 rounded-lg bg-[#00F5D4] text-slate-950 font-bold text-[11px] hover:brightness-110 cursor-pointer whitespace-nowrap"
-                        >
-                          Duyệt vào lớp
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => void handleRemoveMember(m.id, m.student.fullName)}
-                        className="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 text-[11px] font-semibold cursor-pointer whitespace-nowrap"
-                      >
-                        Xóa khỏi lớp
-                      </button>
-                    </div>
+            </thead>
+            <tbody className="divide-y divide-line bg-surface">
+              {members.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="py-10 px-4 text-center text-ink-muted"
+                  >
+                    Chưa có học sinh nào trong lớp học này. Hãy chia sẻ mã lớp
+                    hoặc thêm học sinh bằng email.
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                members.map((m) => (
+                  <tr
+                    key={m.id}
+                    className="hover:bg-subtle/60 transition-colors"
+                  >
+                    <td className="py-3.5 px-4 font-semibold text-ink whitespace-nowrap">
+                      {m.student.fullName}
+                    </td>
+                    <td className="py-3.5 px-4 text-ink-secondary whitespace-nowrap">
+                      {m.student.email}
+                    </td>
+                    <td className="py-3.5 px-4 text-ink-secondary whitespace-nowrap tabular-nums">
+                      Lớp {m.student.grade} · {m.student.textbookSeries}
+                    </td>
+                    <td className="py-3.5 px-4 whitespace-nowrap">
+                      {m.status === "APPROVED" ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-success-soft text-success-ink border border-success/30 text-xs font-medium whitespace-nowrap">
+                          <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                          <span>Chính thức</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-warning-soft text-warning-ink border border-warning/30 text-xs font-medium whitespace-nowrap">
+                          <Clock className="w-3.5 h-3.5 shrink-0" />
+                          <span>Chờ giáo viên duyệt</span>
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3.5 px-4 text-ink-secondary whitespace-nowrap tabular-nums">
+                      {m.stats
+                        ? `${m.stats.completedAssignments}/${m.stats.totalAssignments} đề (${m.stats.completionRate}%)`
+                        : "0 đề"}
+                    </td>
+                    <td className="py-3.5 px-4 font-semibold text-accent-ink whitespace-nowrap tabular-nums">
+                      {m.stats ? `${m.stats.averageScore.toFixed(2)} đ` : "—"}
+                    </td>
+                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-2">
+                        {m.status === "PENDING" && (
+                          <button
+                            type="button"
+                            onClick={() => void handleApproveStudent(m.id)}
+                            className="px-3 py-1.5 rounded-lg bg-accent hover:bg-accent-hover text-white font-semibold text-xs transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            Duyệt vào lớp
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void handleRemoveMember(m.id, m.student.fullName)
+                          }
+                          className="px-2.5 py-1.5 rounded-lg bg-phenol-soft hover:bg-phenol/15 text-phenol-ink border border-phenol/30 text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
+                        >
+                          Xóa khỏi lớp
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

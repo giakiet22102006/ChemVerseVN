@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Calendar, Clock } from "lucide-react";
+import { Calendar, Clock, X } from "lucide-react";
 import type { ClassroomAssignment, GradingMethod, ToastState } from "../_types";
 import {
   getErrorMessage,
@@ -19,9 +19,9 @@ interface EditAssignmentModalProps {
 }
 
 const EDIT_DUE_PRESETS = [
-  { days: 3, label: "+3 Ngày" },
-  { days: 7, label: "+7 Ngày (1 tuần)" },
-  { days: 14, label: "+14 Ngày (2 tuần)" },
+  { days: 3, label: "+3 ngày" },
+  { days: 7, label: "+7 ngày (1 tuần)" },
+  { days: 14, label: "+14 ngày (2 tuần)" },
 ];
 
 export function EditAssignmentModal({
@@ -59,7 +59,7 @@ export function EditAssignmentModal({
       });
       const json = (await res.json()) as { ok?: boolean; error?: string };
       if (json.ok) {
-        showToast("Đã cập nhật hạn nộp bài kiểm tra thành công!");
+        showToast("Đã cập nhật hạn nộp bài kiểm tra thành công.");
         onClose();
         await onUpdated();
       } else {
@@ -76,39 +76,50 @@ export function EditAssignmentModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="max-w-md w-full p-6 rounded-3xl bg-slate-900 border border-[#00F5D4]/40 shadow-2xl space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-          <div className="flex items-center gap-2 text-[#00F5D4]">
-            <Clock className="w-5 h-5" />
-            <h3 className="text-base font-bold text-white">
-              Gia Hạn / Sửa Hạn Nộp Bài
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40 backdrop-blur-sm animate-panel-in">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-assignment-modal-title"
+        className="max-w-md w-full p-6 rounded-2xl bg-surface border border-line shadow-lg space-y-4"
+      >
+        <div className="flex items-center justify-between pb-3.5 border-b border-line">
+          <div className="flex items-center gap-2 text-accent">
+            <Clock className="w-5 h-5 shrink-0" />
+            <h3
+              id="edit-assignment-modal-title"
+              className="font-display text-lg font-bold text-ink"
+            >
+              Gia hạn / sửa thiết lập bài giao
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-white cursor-pointer text-sm"
+            aria-label="Đóng"
+            className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-subtle transition-colors cursor-pointer"
           >
-            ✕
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         <form onSubmit={handleUpdateDueDate} className="space-y-4">
           <div>
-            <span className="text-xs text-slate-400 block mb-0.5">
-              Bài kiểm tra:
+            <span className="text-xs text-ink-muted block mb-0.5">
+              Bài kiểm tra
             </span>
-            <div className="text-xs font-bold text-white">{assignment.title}</div>
+            <div className="text-sm font-semibold text-ink">
+              {assignment.title}
+            </div>
           </div>
 
-          <div className="space-y-2 p-3 rounded-2xl bg-slate-950 border border-slate-800">
+          <div className="space-y-2.5 p-4 rounded-xl bg-subtle border border-line">
             <div className="flex flex-wrap items-center justify-between gap-1">
-              <label className="text-xs font-bold text-slate-200 flex flex-wrap items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-[#00F5D4] shrink-0" />
+              <label className="text-sm font-medium text-ink flex items-center gap-1.5">
+                <Calendar className="w-4 h-4 text-accent shrink-0" />
                 <span>Hạn nộp mới *</span>
               </label>
-              <span className="text-[11px] font-mono text-[#00F5D4] font-bold">
+              <span className="text-xs font-semibold text-accent-ink tabular-nums">
                 {newDueDate
                   ? new Date(newDueDate).toLocaleString("vi-VN", {
                       weekday: "short",
@@ -129,8 +140,7 @@ export function EditAssignmentModal({
                 value={newDueDate}
                 onChange={(e) => setNewDueDate(e.target.value)}
                 onClick={(e) => openNativeDatePicker(e.currentTarget)}
-                style={{ colorScheme: "dark" }}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-[#00F5D4] focus:outline-none cursor-pointer pr-10 font-mono hover:border-slate-500 transition"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:border-accent focus:outline-none cursor-pointer pr-10 tabular-nums transition-colors"
               />
               <button
                 type="button"
@@ -139,7 +149,8 @@ export function EditAssignmentModal({
                     .previousElementSibling as HTMLInputElement | null;
                   openNativeDatePicker(input);
                 }}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-[#00F5D4] cursor-pointer"
+                aria-label="Mở lịch chọn ngày giờ"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-ink-muted hover:text-accent cursor-pointer transition-colors"
                 title="Mở lịch chọn ngày giờ"
               >
                 <Calendar className="w-4 h-4" />
@@ -147,10 +158,8 @@ export function EditAssignmentModal({
             </div>
 
             {/* Quick Presets */}
-            <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
-              <span className="text-slate-400 text-[10px] mr-0.5">
-                Gợi ý nhanh:
-              </span>
+            <div className="flex flex-wrap items-center gap-1.5 pt-1">
+              <span className="text-ink-muted text-xs mr-0.5">Gợi ý nhanh:</span>
               {EDIT_DUE_PRESETS.map((preset) => (
                 <button
                   key={preset.days}
@@ -158,7 +167,7 @@ export function EditAssignmentModal({
                   onClick={() =>
                     setNewDueDate(getOffsetEndOfDayString(preset.days))
                   }
-                  className="px-2 py-0.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-[#00F5D4] text-[10px] font-bold cursor-pointer transition"
+                  className="px-2.5 py-1 rounded-lg bg-surface hover:bg-accent-soft border border-line-strong hover:border-accent/30 text-ink-secondary hover:text-accent-ink text-xs font-medium cursor-pointer transition-colors"
                 >
                   {preset.label}
                 </button>
@@ -167,14 +176,14 @@ export function EditAssignmentModal({
           </div>
 
           {/* Cấu hình số lần làm bài */}
-          <div className="space-y-1.5 p-3 rounded-2xl bg-slate-950 border border-slate-800">
-            <label className="text-xs font-bold text-slate-200 block">
-              Số lần làm bài cho phép:
+          <div className="space-y-2 p-4 rounded-xl bg-subtle border border-line">
+            <label className="text-sm font-medium text-ink block">
+              Số lần làm bài cho phép
             </label>
             <select
               value={editMaxAttempts}
               onChange={(e) => setEditMaxAttempts(Number(e.target.value))}
-              className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-[#00F5D4] focus:outline-none cursor-pointer"
+              className="w-full px-3 py-2 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:border-accent focus:outline-none cursor-pointer transition-colors"
             >
               <option value={1}>
                 1 lần duy nhất (Thi chính thức — Khóa làm lại)
@@ -186,36 +195,36 @@ export function EditAssignmentModal({
               <option value={0}>Không giới hạn (Luyện tập tự do)</option>
             </select>
             <div className="pt-1 space-y-1">
-              <label className="text-[11px] font-semibold text-slate-300 block">
-                Cách tính điểm vào Sổ điểm:
+              <label className="text-xs font-medium text-ink-secondary block">
+                Cách tính điểm vào sổ điểm:
               </label>
               <select
                 value={editGradingMethod}
                 onChange={(e) =>
                   setEditGradingMethod(e.target.value as GradingMethod)
                 }
-                className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-[#00F5D4] focus:outline-none cursor-pointer"
+                className="w-full px-3 py-2 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:border-accent focus:outline-none cursor-pointer transition-colors"
               >
-                <option value="HIGHEST">Lấy điểm cao nhất (HIGHEST)</option>
-                <option value="LATEST">Lấy điểm lần nộp cuối (LATEST)</option>
+                <option value="HIGHEST">Lấy điểm cao nhất</option>
+                <option value="LATEST">Lấy điểm lần nộp cuối</option>
               </select>
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2.5 pt-3 border-t border-line">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-700 cursor-pointer"
+              className="btn-secondary text-sm"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={savingDueDate}
-              className="px-5 py-2 rounded-xl bg-[#00F5D4] text-slate-950 font-bold text-xs hover:brightness-110 transition cursor-pointer disabled:opacity-50"
+              className="btn-primary text-sm"
             >
-              {savingDueDate ? "Đang lưu..." : "Lưu Thiết Lập"}
+              {savingDueDate ? "Đang lưu..." : "Lưu thiết lập"}
             </button>
           </div>
         </form>

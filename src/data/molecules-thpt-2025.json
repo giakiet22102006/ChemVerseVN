@@ -2214,7 +2214,7 @@
     "geometry": "Khung đien liên hợp phẳng gắn nhánh methyl tứ diện",
     "bondAngle": "120° trên khung C=C-C=C, 109.5° ở nhóm -CH3",
     "polarity": "Phân cực rất yếu",
-    "description": "Đơn vị cấu trúc cơ sở (mắt xích) của cao su thiên nhiên và các hợp chất terpen. Hệ liên hợp 2 nối đôi C=C giúp phân tử tham gia trùng hợp 1,4 tạo полиisopren.",
+    "description": "Đơn vị cấu trúc cơ sở (mắt xích) của cao su thiên nhiên và các hợp chất terpen. Hệ liên hợp 2 nối đôi C=C giúp phân tử tham gia trùng hợp 1,4 tạo poliisopren.",
     "applications": "Trùng hợp tạo cao su isopren có cấu trúc gần giống cao su thiên nhiên; đơn vị cấu tạo của tinh dầu thực vật.",
     "atoms": [
       {

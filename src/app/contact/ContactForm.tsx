@@ -77,7 +77,7 @@ export function ContactForm() {
 
       setSuccessMessage(
         data.message ||
-          "Cảm ơn bạn đã liên hệ! Ban quản trị ChemVerse VN đã tiếp nhận tin nhắn và sẽ phản hồi qua email trong thời gian sớm nhất."
+          "Cảm ơn bạn đã liên hệ. Ban quản trị ChemVerse VN đã tiếp nhận tin nhắn và sẽ phản hồi qua email trong thời gian sớm nhất."
       );
       setFullName("");
       setEmail("");
@@ -90,15 +90,22 @@ export function ContactForm() {
     }
   };
 
+  const inputClassName =
+    "w-full px-3.5 py-2.5 rounded-xl bg-surface border border-line-strong text-ink text-sm placeholder:text-ink-muted focus:border-accent focus:outline-none transition-colors";
+
   return (
-    <form className="h-full flex-1 flex flex-col justify-between gap-4" onSubmit={handleSubmit} noValidate>
+    <form
+      className="h-full flex-1 flex flex-col justify-between gap-5"
+      onSubmit={handleSubmit}
+      noValidate
+    >
       <div className="space-y-4 flex-1 flex flex-col">
         {errorMessage && (
           <div
             role="alert"
-            className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs sm:text-sm text-rose-200 flex items-start gap-2.5"
+            className="rounded-xl border border-phenol/30 bg-phenol-soft px-4 py-3 text-sm text-phenol-ink flex items-start gap-2.5"
           >
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{errorMessage}</span>
           </div>
         )}
@@ -106,16 +113,16 @@ export function ContactForm() {
         {successMessage && (
           <div
             role="status"
-            className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs sm:text-sm text-emerald-200 flex items-start gap-2.5"
+            className="rounded-xl border border-success/30 bg-success-soft px-4 py-3 text-sm text-success-ink flex items-start gap-2.5"
           >
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{successMessage}</span>
           </div>
         )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label htmlFor="contact-full-name" className="block text-xs font-semibold text-slate-300">
+            <label htmlFor="contact-full-name" className="block text-sm font-medium text-ink">
               Họ và tên của bạn
             </label>
             <input
@@ -130,12 +137,13 @@ export function ContactForm() {
               placeholder="Nhập họ và tên..."
               maxLength={120}
               required
-              className="w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-white/10 text-white text-sm placeholder:text-slate-400 focus:outline-none focus:border-[#00F5D4]"
+              className={inputClassName}
             />
           </div>
+
           <div className="space-y-1.5">
-            <label htmlFor="contact-email" className="block text-xs font-semibold text-slate-300">
-              Địa chỉ Email
+            <label htmlFor="contact-email" className="block text-sm font-medium text-ink">
+              Địa chỉ email
             </label>
             <input
               id="contact-email"
@@ -149,13 +157,13 @@ export function ContactForm() {
               placeholder="tenban@gmail.com"
               maxLength={254}
               required
-              className="w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-white/10 text-white text-sm placeholder:text-slate-400 focus:outline-none focus:border-[#00F5D4]"
+              className={inputClassName}
             />
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="contact-subject" className="block text-xs font-semibold text-slate-300">
+          <label htmlFor="contact-subject" className="block text-sm font-medium text-ink">
             Chủ đề liên hệ
           </label>
           <select
@@ -166,7 +174,7 @@ export function ContactForm() {
               setSubject(e.target.value);
               if (errorMessage) setErrorMessage(null);
             }}
-            className="w-full px-4 py-2.5 rounded-xl bg-slate-800/80 border border-white/10 text-white text-sm focus:outline-none focus:border-[#00F5D4]"
+            className={inputClassName}
           >
             {CONTACT_SUBJECT_OPTIONS.map((opt) => (
               <option key={opt} value={opt}>
@@ -177,7 +185,7 @@ export function ContactForm() {
         </div>
 
         <div className="space-y-1.5 flex-1 flex flex-col">
-          <label htmlFor="contact-message" className="block text-xs font-semibold text-slate-300">
+          <label htmlFor="contact-message" className="block text-sm font-medium text-ink">
             Nội dung chi tiết
           </label>
           <textarea
@@ -192,21 +200,17 @@ export function ContactForm() {
             placeholder="Nhập nội dung bạn cần hỗ trợ (tối thiểu 10 ký tự)..."
             maxLength={3000}
             required
-            className="w-full flex-1 min-h-[120px] px-4 py-2.5 rounded-xl bg-slate-800/80 border border-white/10 text-white text-sm placeholder:text-slate-400 focus:outline-none focus:border-[#00F5D4]"
+            className={`${inputClassName} flex-1 min-h-[120px] resize-y`}
           />
         </div>
       </div>
 
       <div className="pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs text-slate-400">
-          <ShieldCheck className="w-4 h-4 text-[#00F5D4] shrink-0" />
-          <span>Bảo mật dữ liệu 100% theo tiêu chuẩn GDPT</span>
+        <div className="flex items-center gap-2 text-xs text-ink-muted">
+          <ShieldCheck className="w-4 h-4 text-copper-ink shrink-0" />
+          <span>Bảo mật thông tin theo Nghị định 13/2023/NĐ-CP</span>
         </div>
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#00F5D4] to-cyan-400 text-slate-950 font-bold text-sm shadow-md shadow-[#00F5D4]/20 hover:brightness-110 transition cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-        >
+        <button type="submit" disabled={isSubmitting} className="btn-primary">
           {isSubmitting ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin shrink-0" />
@@ -215,7 +219,7 @@ export function ContactForm() {
           ) : (
             <>
               <Send className="w-4 h-4 shrink-0" />
-              <span>Gửi Tin Nhắn</span>
+              <span>Gửi tin nhắn</span>
             </>
           )}
         </button>

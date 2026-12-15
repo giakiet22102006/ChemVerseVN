@@ -11,98 +11,86 @@ import {
   FlaskConical,
   GitFork,
   GraduationCap,
-  Sparkles,
   Swords,
+  Wrench,
 } from "lucide-react";
 
 const QUICK_HUB_CARDS = [
   {
     href: "/student/molecular-3d",
-    title: "Phân Tử 3D WebGL",
-    description: "Xoay 360°, soi góc VSEPR, độ âm điện & lai hóa orbital.",
-    hoverBorder: "hover:border-[#00F5D4]/60",
-    hoverText: "group-hover:text-[#00F5D4]",
-    iconBg: "bg-[#00F5D4]/15 border-[#00F5D4]/30 text-[#00F5D4]",
+    title: "Phân tử 3D WebGL",
+    description: "Xoay 360°, soi góc VSEPR, độ âm điện và lai hóa orbital.",
+    iconBg: "bg-copper-soft text-copper-ink",
     Icon: Atom,
-    spin: true,
   },
   {
     href: "/student/chembattle",
     title: "ChemBattle 1v1",
-    description: "Đấu trường đối kháng 60s, combo streak & săn XP nguyên tố.",
-    hoverBorder: "hover:border-rose-500/60",
-    hoverText: "group-hover:text-rose-300",
-    iconBg: "bg-rose-500/15 border-rose-500/30 text-rose-400",
+    description: "Đấu trường đối kháng 60s, chuỗi combo và tích lũy XP nguyên tố.",
+    iconBg: "bg-sodium-soft text-sodium-ink",
     Icon: Swords,
   },
   {
     href: "/student/classrooms",
-    title: "Lớp Học Online",
-    description: "Mã lớp 6 ký tự, làm đề kiểm tra giao & xem bảng xếp hạng.",
-    hoverBorder: "hover:border-[#00F5D4]/60",
-    hoverText: "group-hover:text-[#00F5D4]",
-    iconBg: "bg-[#00F5D4]/15 border-[#00F5D4]/30 text-[#00F5D4]",
+    title: "Lớp học trực tuyến",
+    description: "Nhập mã lớp 6 ký tự, làm đề kiểm tra giao và xem bảng xếp hạng.",
+    iconBg: "bg-accent-soft text-accent-ink",
     Icon: GraduationCap,
   },
   {
     href: "/student/reaction-chains",
-    title: "Chuỗi Phản Ứng",
-    description: "Sơ đồ chuỗi chuyển hóa hữu cơ/vô cơ, điều kiện xúc tác & hiện tượng.",
-    hoverBorder: "hover:border-sky-500/60",
-    hoverText: "group-hover:text-sky-300",
-    iconBg: "bg-sky-500/15 border-sky-500/30 text-sky-400",
+    title: "Chuỗi phản ứng",
+    description: "Sơ đồ chuyển hóa hữu cơ và vô cơ, điều kiện xúc tác và hiện tượng.",
+    iconBg: "bg-accent-soft text-accent-ink",
     Icon: GitFork,
   },
   {
     href: "/student/exams",
-    title: "Thi Thử 2025",
-    description: "Chuẩn cấu trúc 3 phần Bộ GD&ĐT: Lũy tiến Đúng/Sai & AI Trap Detector.",
-    hoverBorder: "hover:border-amber-500/60",
-    hoverText: "group-hover:text-amber-300",
-    iconBg: "bg-amber-500/15 border-amber-500/30 text-amber-400",
+    title: "Thi thử 2025",
+    description: "Cấu trúc 3 phần Bộ GD&ĐT: trắc nghiệm, đúng/sai lũy tiến và trả lời ngắn.",
+    iconBg: "bg-warning-soft text-warning-ink",
     Icon: FileCheck2,
   },
   {
     href: "/student/virtual-lab",
-    title: "Phòng Lab Ảo",
-    description: "Mô phỏng điện phân, pin Galvani, buret chuẩn độ & kết tủa sinh động.",
-    hoverBorder: "hover:border-emerald-500/60",
-    hoverText: "group-hover:text-emerald-300",
-    iconBg: "bg-emerald-500/15 border-emerald-500/30 text-emerald-400",
+    title: "Phòng lab ảo",
+    description: "Mô phỏng điện phân, pin Galvani, buret chuẩn độ và phản ứng kết tủa.",
+    iconBg: "bg-copper-soft text-copper-ink",
     Icon: FlaskConical,
   },
   {
     href: "/student/ai-tutor",
-    title: "Gia Sư AI",
-    description: "Mendeleev, Curie & ChemBro hướng dẫn giải toán bảo toàn.",
-    hoverBorder: "hover:border-purple-500/60",
-    hoverText: "group-hover:text-purple-300",
-    iconBg: "bg-purple-500/15 border-purple-500/30 text-purple-400",
+    title: "Gia sư AI",
+    description: "Hỗ trợ phân tích phương trình và giải toán bảo toàn theo từng bước.",
+    iconBg: "bg-accent-soft text-accent-ink",
     Icon: Bot,
   },
 ];
 
 export function QuickActionHub() {
   return (
-    <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3.5">
-      {QUICK_HUB_CARDS.map(({ href, title, description, hoverBorder, hoverText, iconBg, Icon, spin }) => (
+    <section
+      aria-label="Lối tắt chức năng học tập"
+      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3.5"
+    >
+      {QUICK_HUB_CARDS.map(({ href, title, description, iconBg, Icon }) => (
         <Link
           key={href}
           href={href}
-          className={`group rounded-2xl p-4 bg-slate-900/95 border border-slate-800 ${hoverBorder} transition-all hover:-translate-y-0.5 flex flex-col shadow-sm`}
+          className="group rounded-2xl p-4 bg-surface border border-line hover:border-accent/40 hover:bg-accent-soft/20 transition-colors flex flex-col"
         >
           <div
-            className={`w-9 h-9 rounded-xl border flex items-center justify-center mb-2.5 group-hover:scale-105 transition shrink-0 ${iconBg}`}
+            className={`w-9 h-9 rounded-xl flex items-center justify-center mb-2.5 shrink-0 ${iconBg}`}
           >
-            <Icon className={`w-5 h-5 shrink-0 ${spin ? "animate-spin-slow" : ""}`} />
+            <Icon className="w-4 h-4 shrink-0" />
           </div>
-          <h3
-            className={`text-sm font-bold text-white ${hoverText} flex items-center justify-between gap-1.5`}
-          >
+          <h3 className="text-sm font-semibold text-ink group-hover:text-accent-ink transition-colors flex items-center justify-between gap-1.5">
             <span>{title}</span>
-            <ArrowRight className="w-3.5 h-3.5 shrink-0 opacity-0 group-hover:opacity-100 transition -translate-x-1 group-hover:translate-x-0" />
+            <ArrowRight className="w-3.5 h-3.5 shrink-0 text-accent opacity-0 group-hover:opacity-100 transition-opacity" />
           </h3>
-          <p className="text-[11px] text-slate-300 mt-1 line-clamp-2">{description}</p>
+          <p className="text-xs text-ink-secondary mt-1 line-clamp-2 leading-relaxed">
+            {description}
+          </p>
         </Link>
       ))}
     </section>
@@ -111,54 +99,54 @@ export function QuickActionHub() {
 
 export function AuxiliaryToolsSection() {
   return (
-    <section className="bg-slate-900/95 border border-slate-800 rounded-3xl p-6 space-y-5 shadow-xl">
+    <section className="bg-surface border border-line rounded-3xl p-6 space-y-5">
       <div>
-        <h3 className="text-base font-bold text-white flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-[#00F5D4] shrink-0" />
-          Công Cụ Ôn Luyện Bổ Trợ Dành Cho Bạn
+        <h3 className="font-display text-lg font-bold text-ink flex items-center gap-2">
+          <Wrench className="w-4 h-4 text-accent shrink-0" />
+          Công cụ ôn luyện bổ trợ
         </h3>
-        <p className="text-xs text-slate-300 mt-1">
-          Tận dụng tối đa các công cụ học tập thông minh trên ChemVerse VN để bứt phá điểm số Hóa học.
+        <p className="text-sm text-ink-secondary mt-1">
+          Tra cứu nhanh bảng tuần hoàn, luyện đề chuẩn cấu trúc và thực hành thí nghiệm mô phỏng.
         </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Link
           href="/student/exams"
-          className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800/80 hover:border-[#00F5D4]/60 transition group space-y-2 flex flex-col"
+          className="p-4 rounded-2xl bg-subtle border border-line hover:border-accent/40 hover:bg-accent-soft/30 transition-colors group space-y-2 flex flex-col"
         >
-          <div className="flex items-center gap-2 text-[#00F5D4] font-bold text-sm">
-            <FileCheck2 className="w-4 h-4 shrink-0" />
-            Ngân Hàng Đề Thi 2025
+          <div className="flex items-center gap-2 text-ink group-hover:text-accent-ink font-semibold text-sm transition-colors">
+            <FileCheck2 className="w-4 h-4 text-accent shrink-0" />
+            Ngân hàng đề thi 2025
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">
-            Trắc nghiệm 4 lựa chọn, Đúng/Sai đa ý và Trả lời ngắn bám sát cấu trúc đề minh họa mới nhất.
+          <p className="text-xs text-ink-secondary leading-relaxed">
+            Trắc nghiệm 4 lựa chọn, Đúng/Sai đa ý và Trả lời ngắn bám sát cấu trúc đề minh họa.
           </p>
         </Link>
 
         <Link
           href="/student/virtual-lab"
-          className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800/80 hover:border-purple-400/60 transition group space-y-2 flex flex-col"
+          className="p-4 rounded-2xl bg-subtle border border-line hover:border-accent/40 hover:bg-accent-soft/30 transition-colors group space-y-2 flex flex-col"
         >
-          <div className="flex items-center gap-2 text-purple-300 font-bold text-sm">
-            <FlaskConical className="w-4 h-4 shrink-0" />
-            Phòng Thí Nghiệm Ảo
+          <div className="flex items-center gap-2 text-ink group-hover:text-accent-ink font-semibold text-sm transition-colors">
+            <FlaskConical className="w-4 h-4 text-copper shrink-0" />
+            Phòng thí nghiệm ảo
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">
-            Mô phỏng phản ứng chuẩn độ acid-base, kết tủa và ăn mòn điện hóa trực quan, sinh động.
+          <p className="text-xs text-ink-secondary leading-relaxed">
+            Mô phỏng phản ứng chuẩn độ acid-base, tạo kết tủa và ăn mòn điện hóa trực quan.
           </p>
         </Link>
 
         <Link
           href="/tools/periodic-table"
-          className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800/80 hover:border-amber-400/60 transition group space-y-2 flex flex-col"
+          className="p-4 rounded-2xl bg-subtle border border-line hover:border-accent/40 hover:bg-accent-soft/30 transition-colors group space-y-2 flex flex-col"
         >
-          <div className="flex items-center gap-2 text-amber-300 font-bold text-sm">
-            <BookOpen className="w-4 h-4 shrink-0" />
-            Bảng Tuần Hoàn &amp; Độ Tan
+          <div className="flex items-center gap-2 text-ink group-hover:text-accent-ink font-semibold text-sm transition-colors">
+            <BookOpen className="w-4 h-4 text-accent shrink-0" />
+            Bảng tuần hoàn &amp; Độ tan
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">
-            Tra cứu nhanh cấu hình electron, độ âm điện Pauling, bán kính nguyên tử và màu sắc kết tủa.
+          <p className="text-xs text-ink-secondary leading-relaxed">
+            Tra cứu cấu hình electron, độ âm điện Pauling, bán kính nguyên tử và màu sắc kết tủa.
           </p>
         </Link>
       </div>

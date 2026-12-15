@@ -178,23 +178,32 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
       : "";
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
-      <div className="lab-glass-card max-w-5xl w-full rounded-3xl p-4 sm:p-6 border border-amber-500/40 space-y-5 my-auto max-h-[92vh] flex flex-col bg-slate-950 text-slate-100 shadow-2xl">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="export-exam-modal-title"
+      className="fixed inset-0 z-50 bg-ink/40 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 overflow-y-auto"
+    >
+      <div className="bg-surface max-w-5xl w-full rounded-3xl p-4 sm:p-6 border border-line space-y-5 my-auto max-h-[92vh] flex flex-col text-ink shadow-sm">
         {/* Modal Top Bar (No Print) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3 no-print">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3 no-print">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-amber-500/15 text-amber-400 border border-amber-500/30">
+            <div className="p-2 rounded-xl bg-accent-soft text-accent border border-accent/20">
               <FileText className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                <span>Xuất &amp; In Đề Thi Chuẩn Bộ GD&amp;ĐT 2025</span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+              <h2
+                id="export-exam-modal-title"
+                className="font-display text-base sm:text-lg font-bold text-ink flex items-center gap-2"
+              >
+                <span>Xuất &amp; in đề thi chuẩn Bộ GD&amp;ĐT 2025</span>
+                <span className="px-2 py-0.5 rounded-md text-xs font-code font-semibold bg-accent-soft text-accent-ink border border-accent/20">
                   {exam.code}
                 </span>
               </h2>
-              <p className="text-xs text-slate-400">
-                Định dạng chuẩn văn bản thi THPT của Bộ GD&amp;ĐT: {totalCount} câu, {exam.durationMinutes} phút.
+              <p className="text-xs text-ink-secondary tabular-nums">
+                Định dạng chuẩn văn bản thi THPT của Bộ GD&amp;ĐT: {totalCount} câu,{" "}
+                {exam.durationMinutes} phút.
               </p>
             </div>
           </div>
@@ -202,7 +211,7 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white transition cursor-pointer"
+            className="p-2 rounded-xl bg-subtle hover:bg-line/70 text-ink-secondary hover:text-ink transition-colors cursor-pointer"
             aria-label="Đóng"
           >
             <X className="w-5 h-5" />
@@ -210,48 +219,54 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
         </div>
 
         {/* Export Configuration Controls (No Print) */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 no-print text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end p-4 rounded-2xl bg-subtle border border-line no-print text-xs">
           <div>
-            <label className="block text-[11px] font-bold text-slate-300 mb-1">
-              Đơn vị phát hành / Trường:
+            <label
+              htmlFor="export-school-name"
+              className="block text-xs font-semibold text-ink mb-1.5"
+            >
+              Đơn vị phát hành / Trường
             </label>
             <input
+              id="export-school-name"
               type="text"
               value={schoolName}
               onChange={(e) => setSchoolName(e.target.value)}
-              className="w-full h-9 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-medium focus:border-cyan-400 outline-none text-xs"
+              className="w-full h-10 px-3 rounded-xl bg-surface border border-line-strong text-ink font-medium focus:border-accent outline-none text-xs transition-colors"
               placeholder="VD: TRƯỜNG THPT CHUYÊN LÊ HỒNG PHONG"
             />
           </div>
 
           <div>
-            <label className="block text-[11px] font-bold text-slate-300 mb-1">
-              Tên kỳ thi / Tiêu đề:
+            <label
+              htmlFor="export-exam-name"
+              className="block text-xs font-semibold text-ink mb-1.5"
+            >
+              Tên kỳ thi / Tiêu đề
             </label>
             <input
+              id="export-exam-name"
               type="text"
               value={examName}
               onChange={(e) => setExamName(e.target.value)}
-              className="w-full h-9 px-3 rounded-xl bg-slate-950 border border-slate-700 text-white font-medium focus:border-cyan-400 outline-none text-xs"
+              className="w-full h-10 px-3 rounded-xl bg-surface border border-line-strong text-ink font-medium focus:border-accent outline-none text-xs transition-colors"
             />
           </div>
 
           <div className="flex flex-col justify-end">
-            <span className="block text-[11px] font-bold text-slate-300 mb-1">
-              Chế độ bản in:
-            </span>
-            <div className="h-9 flex items-center gap-1.5 p-1 rounded-xl bg-slate-950 border border-slate-700">
+            <span className="block text-xs font-semibold text-ink mb-1.5">Chế độ bản in</span>
+            <div className="h-10 flex items-center gap-1 p-1 rounded-xl bg-surface border border-line-strong">
               <button
                 type="button"
                 onClick={() => setIncludeAnswers(false)}
-                className={`flex-1 h-7 px-2 rounded-lg font-bold text-[11px] transition cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap ${
+                className={`flex-1 h-8 px-2 rounded-lg font-semibold text-xs transition-colors cursor-pointer flex items-center justify-center gap-1 whitespace-nowrap ${
                   !effectiveIncludeAnswers
-                    ? "bg-amber-500 text-slate-950 shadow-sm"
-                    : "text-slate-400 hover:text-white"
+                    ? "bg-accent text-white"
+                    : "text-ink-secondary hover:text-ink"
                 }`}
               >
-                <GraduationCap className="w-3 h-3 shrink-0" />
-                <span>Bản Học Sinh</span>
+                <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+                <span>Bản học sinh</span>
               </button>
               <button
                 type="button"
@@ -264,27 +279,27 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
                     ? "Hiển thị đáp án & hướng dẫn giải chi tiết"
                     : "Đáp án đang được bảo mật (chưa mở khóa)"
                 }
-                className={`flex-1 h-7 px-2 rounded-lg font-bold text-[11px] transition flex items-center justify-center gap-1 whitespace-nowrap ${
+                className={`flex-1 h-8 px-2 rounded-lg font-semibold text-xs transition-colors flex items-center justify-center gap-1 whitespace-nowrap ${
                   !hasAnswerKeys
-                    ? "text-slate-600 cursor-not-allowed opacity-60"
+                    ? "text-ink-muted cursor-not-allowed opacity-60"
                     : effectiveIncludeAnswers
-                    ? "bg-emerald-500 text-slate-950 shadow-sm cursor-pointer"
-                    : "text-slate-400 hover:text-white cursor-pointer"
+                    ? "bg-accent text-white cursor-pointer"
+                    : "text-ink-secondary hover:text-ink cursor-pointer"
                 }`}
               >
                 {hasAnswerKeys ? (
-                  <Sparkles className="w-3 h-3 shrink-0" />
+                  <Sparkles className="w-3.5 h-3.5 shrink-0" />
                 ) : (
-                  <Lock className="w-3 h-3 shrink-0" />
+                  <Lock className="w-3.5 h-3.5 shrink-0" />
                 )}
-                <span>Bản Giáo Viên (Có Đáp Án)</span>
+                <span>Bản giáo viên</span>
               </button>
             </div>
           </div>
         </div>
 
         {/* Printable Preview Container */}
-        <div className="flex-1 overflow-y-auto rounded-2xl bg-white text-black p-6 sm:p-10 shadow-inner border border-slate-200 selection:bg-cyan-100 selection:text-black">
+        <div className="flex-1 overflow-y-auto rounded-2xl bg-white text-black p-6 sm:p-10 border border-line-strong selection:bg-accent-soft selection:text-black">
           <div
             id="exam-printable-content"
             className="exam-print-container font-serif text-[13px] leading-relaxed max-w-4xl mx-auto space-y-6"
@@ -649,28 +664,29 @@ export function ExamExportModal({ exam, onClose }: ExamExportModalProps) {
         </div>
 
         {/* Modal Bottom Action Bar (No Print) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800 no-print">
-          <div className="text-xs text-slate-400">
-            Mẹo: Để lưu thành file PDF, nhấn nút <strong className="text-white">In Đề Thi (A4)</strong> sau đó chọn <strong className="text-white">&quot;Save as PDF / Lưu dưới dạng PDF&quot;</strong>.
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-line no-print">
+          <div className="text-xs text-ink-secondary">
+            Mẹo: Để lưu thành file PDF, nhấn <strong className="text-ink">In đề thi (A4)</strong>{" "}
+            rồi chọn <strong className="text-ink">&quot;Save as PDF / Lưu dưới dạng PDF&quot;</strong>.
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <button
               type="button"
               onClick={handleExportWord}
-              className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-bold transition cursor-pointer flex items-center gap-1.5"
+              className="btn-secondary !min-h-10 !py-2 !px-4 text-xs"
             >
-              <FileDown className="w-4 h-4 text-cyan-400" />
-              <span>Tải File Word (.doc)</span>
+              <FileDown className="w-4 h-4 text-accent shrink-0" />
+              <span>Tải file Word (.doc)</span>
             </button>
 
             <button
               type="button"
               onClick={handlePrint}
-              className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 text-xs font-black transition cursor-pointer flex items-center gap-2 shadow-lg shadow-amber-500/20"
+              className="btn-primary !min-h-10 !py-2 !px-4 text-xs"
             >
-              <Printer className="w-4 h-4" />
-              <span>In Đề Thi (A4 Chuẩn) / Lưu PDF</span>
+              <Printer className="w-4 h-4 shrink-0" />
+              <span>In đề thi (A4) / Lưu PDF</span>
             </button>
           </div>
         </div>
