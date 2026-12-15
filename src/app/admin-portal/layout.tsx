@@ -10,12 +10,12 @@ import {
   Globe,
   GraduationCap,
   LogOut,
-  Shield,
   ShieldAlert,
   ShieldCheck,
   Users,
 } from "lucide-react";
 import { useSessionGuard } from "@/components/security/SessionGuardProvider";
+import { BrandTile } from "@/components/layout/BrandTile";
 
 interface AdminPortalLayoutProps {
   children: React.ReactNode;
@@ -74,9 +74,7 @@ export default function AdminPortalLayout({ children }: AdminPortalLayoutProps) 
               href="/admin-portal/dashboard"
               className="flex items-center gap-2.5 min-w-0"
             >
-              <div className="w-9 h-9 rounded-xl bg-accent-soft text-accent-ink flex items-center justify-center shrink-0">
-                <Shield className="w-4 h-4" />
-              </div>
+              <BrandTile size="md" />
               <div className="min-w-0">
                 <div className="font-display text-sm font-bold text-ink flex items-center gap-2 whitespace-nowrap">
                   <span className="truncate">ChemVerse VN</span>

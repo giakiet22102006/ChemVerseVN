@@ -16,50 +16,51 @@ export default function Icon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#0A0F1D",
-          borderRadius: "8px",
-          border: "1.5px solid rgba(0, 245, 212, 0.7)",
+          background: "transparent",
         }}
       >
         <svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
+          width="32"
+          height="32"
+          viewBox="0 0 64 64"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
-          {/* Orbital ellipse 1 (Neon Mint #00F5D4) */}
-          <ellipse
-            cx="12"
-            cy="12"
-            rx="9.5"
-            ry="4.2"
-            transform="rotate(-30 12 12)"
-            stroke="#00F5D4"
-            strokeWidth="1.6"
+          <defs>
+            <linearGradient id="iconHex" x1="12" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#3272F6" />
+              <stop offset="48%" stopColor="#2563EB" />
+              <stop offset="100%" stopColor="#1B3FA8" />
+            </linearGradient>
+            <linearGradient id="iconLiq" x1="22" y1="35" x2="42" y2="48" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#2DD4BF" />
+              <stop offset="55%" stopColor="#14B8A6" />
+              <stop offset="100%" stopColor="#0D9488" />
+            </linearGradient>
+            <linearGradient id="iconSpark" x1="33" y1="10" x2="38" y2="16" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FBBF24" />
+              <stop offset="100%" stopColor="#F97316" />
+            </linearGradient>
+          </defs>
+          {/* Huy hiệu lục giác Benzen Cobalt */}
+          <path
+            d="M26.5 5.2Q32 2 37.5 5.2L52.5 13.8Q58 17 58 23.4V40.6Q58 47 52.5 50.2L37.5 58.8Q32 62 26.5 58.8L11.5 50.2Q6 47 6 40.6V23.4Q6 17 11.5 13.8Z"
+            fill="url(#iconHex)"
           />
-          {/* Orbital ellipse 2 (Electric Purple #A855F7) */}
-          <ellipse
-            cx="12"
-            cy="12"
-            rx="9.5"
-            ry="4.2"
-            transform="rotate(30 12 12)"
-            stroke="#A855F7"
-            strokeWidth="1.6"
+          {/* Bình tam giác khoảng âm */}
+          <rect x="24.2" y="18.2" width="15.6" height="3.6" rx="1.8" fill="#FFFFFF" />
+          <path
+            d="M26.8 20.8V25.4C26.8 27.3 26.1 28.9 25.0 30.8L17.2 43.4C15.4 46.4 17.2 49.4 20.7 49.4H43.3C46.8 49.4 48.6 46.4 46.8 43.4L39.0 30.8C37.9 28.9 37.2 27.3 37.2 25.4V20.8H26.8Z"
+            fill="#FFFFFF"
           />
-          {/* Orbital ellipse 3 (Vertical Axis) */}
-          <ellipse
-            cx="12"
-            cy="12"
-            rx="4.2"
-            ry="9.5"
-            stroke="#38BDF8"
-            strokeWidth="1.4"
+          {/* Sóng dung dịch Copper Teal */}
+          <path
+            d="M24.2 37.0C27.6 35.1 30.8 36.4 33.4 38.1C36.2 39.9 38.8 39.6 40.8 38.4L44.2 44.0C45.2 45.6 44.1 46.8 42.3 46.8H21.7C19.9 46.8 18.8 45.6 19.8 44.0L24.2 37.0Z"
+            fill="url(#iconLiq)"
           />
-          {/* Glowing Chemistry Nucleus Center */}
-          <circle cx="12" cy="12" r="2.8" fill="#00F5D4" />
-          <circle cx="12" cy="12" r="1.3" fill="#FFFFFF" />
+          {/* Bọt phản ứng nhấn nhẹ để rõ nét ở kích thước tab 16px */}
+          <circle cx="30.6" cy="33.4" r="2.2" fill="#14B8A6" />
+          <circle cx="35.6" cy="12.4" r="3.2" fill="url(#iconSpark)" />
         </svg>
       </div>
     ),

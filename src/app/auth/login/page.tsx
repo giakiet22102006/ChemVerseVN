@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
-  Atom,
   CheckCircle2,
   ClipboardList,
   Eye,
@@ -25,6 +24,7 @@ import {
 } from "@/lib/client-device";
 import { useSessionGuard } from "@/components/security/SessionGuardProvider";
 import { GoogleAuthModal, GoogleSignInButton } from "@/components/auth/GoogleAuthModal";
+import { BrandTile } from "@/components/layout/BrandTile";
 
 function LoginContent() {
   const router = useRouter();
@@ -118,9 +118,7 @@ function LoginContent() {
         <section className="order-2 lg:order-1 lg:col-span-5 space-y-6 min-w-0">
           <div className="space-y-4">
             <Link href="/" className="inline-flex items-center gap-2.5 rounded-xl">
-              <span className="w-10 h-10 shrink-0 rounded-xl bg-accent-soft border border-accent/20 flex items-center justify-center text-accent">
-                <Atom className="w-5 h-5 shrink-0" aria-hidden="true" />
-              </span>
+              <BrandTile size="md" />
               <span className="font-display text-xl font-semibold text-ink">
                 ChemVerse <span className="text-accent">VN</span>
               </span>
