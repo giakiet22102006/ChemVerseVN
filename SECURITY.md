@@ -38,7 +38,7 @@ Nếu bạn phát hiện lỗ hổng bảo mật (ví dụ: lộ đáp án đề
 
 Thay vào đó, hãy:
 
-1. Mở báo cáo riêng tư qua tính năng **GitHub Security Advisories** (**Security -> Advisories -> Report a vulnerability**) trên repository `giakiet22102006/ChemVerseVN`, hoặc liên hệ trực tiếp maintainer (`@giakiet22102006`).
+1. Mở báo cáo riêng tư qua tính năng **GitHub Security Advisories** (**Security -> Advisories -> Report a vulnerability**) trên repository `giakietdev/ChemVerseVN`, hoặc liên hệ trực tiếp maintainer (`@giakietdev`).
 2. Mô tả tối thiểu gồm:
    - Đường dẫn / endpoint / cổng bị ảnh hưởng (`Student`, `Teacher`, `Admin`, `MCP/API`).
    - Các bước tái hiện chi tiết (PoC / request mẫu đã ẩn thông tin cá nhân).

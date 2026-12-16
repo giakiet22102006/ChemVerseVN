@@ -15,7 +15,7 @@ Tài liệu này giúp nhà tuyển dụng, Tech Lead hoặc kỹ sư kiểm duy
 
 ### Cách B — Chạy Local bằng Docker Compose (PostgreSQL 16 + Next.js Standalone)
 ```bash
-git clone https://github.com/giakiet22102006/ChemVerseVN.git
+git clone https://github.com/giakietdev/ChemVerseVN.git
 cd ChemVerseVN
 cp .env.example .env
 docker compose up -d --build
