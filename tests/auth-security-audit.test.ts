@@ -244,7 +244,13 @@ describe("Auth & Security Audit Regression Suite", () => {
         path.join(process.cwd(), "src/app/teacher/lessons/page.tsx"),
         "utf-8"
       );
-      assert.ok(lessonsPage.includes('auth.user.role !== "ADMIN"'));
+      assert.equal(lessonsPage.includes("updateLessonAction"), false);
+
+      const adminLessonsRoute = fs.readFileSync(
+        path.join(process.cwd(), "src/app/api/admin/lessons/route.ts"),
+        "utf-8"
+      );
+      assert.ok(adminLessonsRoute.includes('requireAuthenticatedApi(req, ["ADMIN"])'));
 
       const sseRoute = fs.readFileSync(
         path.join(process.cwd(), "src/app/api/auth/session/stream/route.ts"),
