@@ -255,12 +255,159 @@ export const DEFAULT_DAILY_QUESTS: DailyQuest[] = [
   },
 ];
 
+export const DEFAULT_STARTING_XP = 0;
+
+export type XpSourceType =
+  | "LESSON_COMPLETE"
+  | "EXAM_SUBMIT"
+  | "DAILY_QUEST"
+  | "CHEMBATTLE";
+
+export const XP_REWARDS = {
+  LESSON_COMPLETE: 60,
+  EXAM_SUBMIT_BASE: 50,
+  EXAM_SUBMIT_PER_POINT: 10,
+  EXAM_SUBMIT_MAX: 150,
+  CHEMBATTLE_MATCH_MAX: 120,
+} as const;
+
+export const DAILY_XP_CAPS = {
+  EXAM_SUBMIT: 400,
+  CHEMBATTLE: 300,
+} as const;
+
+export interface ElementProgress {
+  currentElement: ChemElementBadge;
+  nextElement: ChemElementBadge | null;
+  level: number;
+  progressPercent: number;
+  xpInCurrentTier: number;
+  xpNeededForNextTier: number;
+  currentRank: AlchemistRank;
+}
+
+export interface GamificationSnapshot {
+  xp: number;
+  currentStreak: number;
+  longestStreak: number;
+  lastStudyDate: string | null;
+  todayDateKey: string;
+  dailyQuests: DailyQuest[];
+  elementProgress: ElementProgress;
+  completedLessonSlugs: string[];
+  completedLessonCount: number;
+}
+
+const VIETNAM_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Ho_Chi_Minh",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/**
+ * Chuẩn hóa ngày học tập theo múi giờ Việt Nam (Asia/Ho_Chi_Minh) -> "YYYY-MM-DD",
+ * đảm bảo đồng nhất giữa server UTC (Vercel/Docker) và đồng hồ học sinh Việt Nam.
+ */
+export function getVietnamDateKey(now: Date = new Date()): string {
+  return VIETNAM_DATE_FORMATTER.format(now);
+}
+
+/**
+ * Trừ đúng 1 ngày lịch từ khóa ngày "YYYY-MM-DD" bằng số học UTC thuần (không lệch DST/TZ).
+ */
+export function getPreviousVietnamDateKey(dateKey: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey.trim());
+  if (!match) {
+    throw new Error(`Invalid Vietnam date key: ${dateKey}`);
+  }
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const prev = new Date(Date.UTC(year, month - 1, day) - 86_400_000);
+  const y = prev.getUTCFullYear();
+  const m = String(prev.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(prev.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function buildDailyQuestsWithCompletions(
+  completedQuestIds: Iterable<string>
+): DailyQuest[] {
+  const completedSet = new Set(completedQuestIds);
+  return DEFAULT_DAILY_QUESTS.map((quest) => ({
+    ...quest,
+    completed: completedSet.has(quest.id),
+  }));
+}
+
+export function computeNextStreak(
+  prev: {
+    currentStreak: number;
+    longestStreak: number;
+    lastStudyDate: string | null;
+  },
+  todayKey: string
+): {
+  currentStreak: number;
+  longestStreak: number;
+  lastStudyDate: string;
+} {
+  const safeCurrent = Math.max(0, Math.floor(prev.currentStreak || 0));
+  const safeLongest = Math.max(0, Math.floor(prev.longestStreak || 0));
+
+  if (prev.lastStudyDate === todayKey) {
+    const currentStreak = Math.max(1, safeCurrent);
+    return {
+      currentStreak,
+      longestStreak: Math.max(safeLongest, currentStreak),
+      lastStudyDate: todayKey,
+    };
+  }
+
+  const yesterdayKey = getPreviousVietnamDateKey(todayKey);
+  if (prev.lastStudyDate === yesterdayKey) {
+    const currentStreak = safeCurrent + 1;
+    return {
+      currentStreak,
+      longestStreak: Math.max(safeLongest, currentStreak),
+      lastStudyDate: todayKey,
+    };
+  }
+
+  return {
+    currentStreak: 1,
+    longestStreak: Math.max(safeLongest, 1),
+    lastStudyDate: todayKey,
+  };
+}
+
+export function calculateExamSubmitXp(totalScore: number): number {
+  const safeScore = Number.isFinite(totalScore) ? Math.max(0, totalScore) : 0;
+  return Math.min(
+    XP_REWARDS.EXAM_SUBMIT_MAX,
+    XP_REWARDS.EXAM_SUBMIT_BASE + Math.round(safeScore * XP_REWARDS.EXAM_SUBMIT_PER_POINT)
+  );
+}
+
+export function calculateBattleXp(correctCount: number, maxCombo: number): number {
+  const safeCorrect = Number.isFinite(correctCount) ? Math.floor(correctCount) : 0;
+  const safeCombo = Number.isFinite(maxCombo) ? Math.floor(maxCombo) : 0;
+  const clampedCorrect = Math.min(20, Math.max(0, safeCorrect));
+  const clampedCombo = Math.min(20, Math.max(0, safeCombo));
+  return Math.min(
+    XP_REWARDS.CHEMBATTLE_MATCH_MAX,
+    clampedCorrect * 10 + clampedCombo * 5
+  );
+}
+
 const XP_STORAGE_PREFIX = "chemverse_student_xp_v1";
 const QUESTS_STORAGE_PREFIX = "chemverse_student_quests_v1";
 const ACTIVE_UID_STORAGE_KEY = "chemverse_active_gamification_uid";
 
 let activeGamificationUserId: string | null = null;
 
+/** @deprecated Legacy localStorage gamification helper; will be removed in Wave 2 DB sync. */
 export function setActiveGamificationUser(userId?: string | null): void {
   const clean = userId?.trim() || null;
   activeGamificationUserId = clean;
@@ -277,6 +424,7 @@ export function setActiveGamificationUser(userId?: string | null): void {
   }
 }
 
+/** @deprecated Legacy localStorage gamification helper; will be removed in Wave 2 DB sync. */
 export function resolveGamificationUserId(explicitUserId?: string): string {
   if (explicitUserId && explicitUserId.trim()) {
     return explicitUserId.trim();
@@ -297,14 +445,17 @@ export function resolveGamificationUserId(explicitUserId?: string): string {
   return "guest";
 }
 
+/** @deprecated Legacy localStorage gamification helper; will be removed in Wave 2 DB sync. */
 export function getXpStorageKey(userId?: string): string {
   return `${XP_STORAGE_PREFIX}_${resolveGamificationUserId(userId)}`;
 }
 
+/** @deprecated Legacy localStorage gamification helper; will be removed in Wave 2 DB sync. */
 export function getQuestsStorageKey(userId?: string): string {
   return `${QUESTS_STORAGE_PREFIX}_${resolveGamificationUserId(userId)}`;
 }
 
+/** @deprecated Use getVietnamDateKey() for timezone-safe server/client date keys. */
 export function getTodayDateString(now: Date = new Date()): string {
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");
@@ -312,6 +463,7 @@ export function getTodayDateString(now: Date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
+/** @deprecated Legacy localStorage gamification helper; will be removed in Wave 2 DB sync. */
 export function getStudentXp(userId?: string): number {
   if (typeof window === "undefined") return 350;
   try {
@@ -328,6 +480,7 @@ export function getStudentXp(userId?: string): number {
   }
 }
 
+/** @deprecated Legacy localStorage gamification helper; will be removed in Wave 2 DB sync. */
 export function addStudentXp(amount: number, userId?: string): number {
   if (typeof window === "undefined") return 350;
   try {
@@ -346,15 +499,7 @@ export function addStudentXp(amount: number, userId?: string): number {
   }
 }
 
-export function getElementProgress(xp: number): {
-  currentElement: ChemElementBadge;
-  nextElement: ChemElementBadge | null;
-  level: number;
-  progressPercent: number;
-  xpInCurrentTier: number;
-  xpNeededForNextTier: number;
-  currentRank: AlchemistRank;
-} {
+export function getElementProgress(xp: number): ElementProgress {
   let currentIdx = 0;
   for (let i = 0; i < KEYSTONE_ELEMENTS.length; i++) {
     if (xp >= KEYSTONE_ELEMENTS[i].minXp) {
@@ -405,6 +550,7 @@ function buildFreshQuests(): DailyQuest[] {
   return DEFAULT_DAILY_QUESTS.map((q) => ({ ...q, completed: false }));
 }
 
+/** @deprecated Legacy localStorage gamification helper; use buildDailyQuestsWithCompletions + DB API. */
 export function getDailyQuests(userId?: string, todayOverride?: string): DailyQuest[] {
   const today = todayOverride || getTodayDateString();
   if (typeof window === "undefined") return buildFreshQuests();
@@ -436,6 +582,7 @@ export function getDailyQuests(userId?: string, todayOverride?: string): DailyQu
   }
 }
 
+/** @deprecated Legacy localStorage gamification helper; use POST /api/student/gamification/quest. */
 export function completeQuest(
   questId: string,
   userId?: string,

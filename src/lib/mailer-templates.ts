@@ -257,3 +257,64 @@ export function buildContactInquiryEmailHtml(params: {
   </div>
   `;
 }
+
+/**
+ * Template HTML Vibrant Lab Studio (Light Theme) cho Email Phản hồi Liên hệ từ Quản trị viên
+ */
+export function buildContactReplyEmailHtml(params: {
+  fullName: string;
+  subject: string;
+  originalMessage: string;
+  replyMessage: string;
+  adminName: string;
+  repliedAt: string;
+}): string {
+  const safeFullName = escapeHtml(params.fullName);
+  const safeSubject = escapeHtml(params.subject);
+  const safeOriginalMessage = escapeHtml(params.originalMessage).replace(/\r?\n/g, "<br/>");
+  const safeReplyMessage = escapeHtml(params.replyMessage).replace(/\r?\n/g, "<br/>");
+  const safeAdminName = escapeHtml(params.adminName);
+  const safeRepliedAt = escapeHtml(params.repliedAt);
+
+  return `
+  <div style="font-family:'Be Vietnam Pro','Segoe UI',Inter,Roboto,sans-serif;background-color:#F8FAFC;color:#0F172A;padding:24px;max-width:620px;margin:0 auto;">
+    <div style="background-color:#FFFFFF;border:1px solid #E2E8F0;border-top:4px solid #1D4ED8;border-radius:16px;padding:28px;">
+      <div style="border-bottom:1px solid #E2E8F0;padding-bottom:16px;margin-bottom:20px;">
+        <span style="display:inline-block;background-color:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0.5px;">
+          CHEMVERSE VN • PHẢN HỒI HỖ TRỢ
+        </span>
+        <h2 style="color:#0F172A;margin:10px 0 0 0;font-size:19px;line-height:1.4;">Re: ${safeSubject}</h2>
+      </div>
+
+      <p style="font-size:14px;line-height:1.6;color:#475569;margin:0 0 14px 0;">
+        Xin chào <strong style="color:#0F172A;">${safeFullName}</strong>,
+      </p>
+      <p style="font-size:14px;line-height:1.6;color:#475569;margin:0 0 16px 0;">
+        Đội ngũ quản trị <strong style="color:#0F172A;">ChemVerse VN</strong> đã tiếp nhận và phản hồi yêu cầu liên hệ của bạn như sau:
+      </p>
+
+      <div style="background-color:#EFF6FF;border:1px solid #BFDBFE;border-left:4px solid #1D4ED8;padding:16px 18px;border-radius:10px;font-size:14px;line-height:1.65;color:#0F172A;margin:16px 0;">
+        ${safeReplyMessage}
+      </div>
+
+      <div style="background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:12px 16px;margin:16px 0;font-size:12.5px;line-height:1.65;color:#64748B;">
+        <div><strong style="color:#475569;">Người phản hồi:</strong> <span style="color:#0F172A;font-weight:600;">${safeAdminName}</span></div>
+        <div><strong style="color:#475569;">Thời gian phản hồi:</strong> <span style="color:#475569;">${safeRepliedAt}</span></div>
+      </div>
+
+      <div style="background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:14px 16px;margin-top:18px;">
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.6px;color:#64748B;margin-bottom:8px;">
+          NỘI DUNG LIÊN HỆ BAN ĐẦU CỦA BẠN
+        </div>
+        <div style="font-size:13px;line-height:1.6;color:#475569;">
+          ${safeOriginalMessage}
+        </div>
+      </div>
+
+      <p style="font-size:12px;color:#64748B;margin:20px 0 0 0;border-top:1px solid #E2E8F0;padding-top:12px;">
+        ChemVerse VN — Nền tảng Học tập, Ôn tập &amp; Luyện thi Môn Hóa học THPT (GDPT 2018 &amp; Cấu trúc Đề thi 2025).
+      </p>
+    </div>
+  </div>
+  `;
+}

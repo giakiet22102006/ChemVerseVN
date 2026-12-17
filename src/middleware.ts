@@ -65,6 +65,8 @@ const KNOWN_STATIC_ROUTES = new Set([
   "/admin-portal/users",
   "/admin-portal/classrooms",
   "/admin-portal/exams",
+  "/admin-portal/curriculum",
+  "/admin-portal/contacts",
   "/admin-portal/security-logs",
   "/.well-known/mcp",
   "/.well-known/mcp.json",

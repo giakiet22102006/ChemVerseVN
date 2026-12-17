@@ -26,10 +26,13 @@
     "start": "next start",
     "lint": "eslint src tests",
     "test": "tsx --test tests/**/*.test.ts",
+    "test:e2e": "playwright test",
+    "cli": "node bin/chemverse.js",
     "db:push": "prisma db push",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:migrate:status": "prisma migrate status",
     "db:seed": "tsx prisma/seed.ts",
+    "db:seed:curriculum": "tsx prisma/seed-curriculum.ts",
     "db:setup": "prisma generate && prisma db push && tsx prisma/seed.ts",
     "create-admin": "tsx scripts/create-admin.ts"
   },
@@ -54,6 +57,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/postcss": "^4.1.0",
     "@types/node": "^22.13.10",
     "@types/nodemailer": "^6.4.17",
