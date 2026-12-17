@@ -2,9 +2,18 @@ import { describe, it, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { SignJWT } from "jose";
 import { NextRequest } from "next/server";
-import { getJwtSecret, isPlaceholderJwtSecret } from "../src/lib/auth-shared";
-import { getCanonicalAppUrl, verifyTeacherInviteCode } from "../src/lib/auth";
+import {
+  getJwtSecret,
+  isPlaceholderJwtSecret,
+  verifyChemSessionTokenEdge,
+} from "../src/lib/auth-shared";
+import {
+  getCanonicalAppUrl,
+  signChemSessionToken,
+  verifyTeacherInviteCode,
+} from "../src/lib/auth";
 import { apiErrorResponse } from "../src/lib/api-error";
 import {
   redactEmergencyLockTokenInUrl,
@@ -57,6 +66,89 @@ describe("Auth & Security Audit Regression Suite", () => {
 
       env.JWT_SECRET = "a9f8e7d6c5b4a392817263544536271890abcdef1234567890abcdef12345678";
       assert.equal(getJwtSecret(), env.JWT_SECRET);
+    });
+
+    it("verifies valid HS256 tokens and rejects expired, non-HS256, incomplete, or prod-misconfigured tokens in verifyChemSessionTokenEdge", async () => {
+      const env = process.env as Record<string, string | undefined>;
+      const validSecret = "edge-jwt-test-secret-0123456789abcdef0123456789abcdef";
+      env.JWT_SECRET = validSecret;
+      env.NODE_ENV = "test";
+
+      const validToken = await signChemSessionToken({
+        userId: "u-edge-1",
+        email: "student.edge@gmail.com",
+        fullName: "Edge Student",
+        role: "STUDENT",
+        grade: 12,
+        sessionId: "sess-edge-1",
+        deviceFingerprint: "fp-edge-1",
+      });
+
+      const verified = await verifyChemSessionTokenEdge(validToken);
+      assert.ok(verified);
+      assert.equal(verified.userId, "u-edge-1");
+      assert.equal(verified.sessionId, "sess-edge-1");
+      assert.equal(verified.role, "STUDENT");
+      assert.equal(verified.email, "student.edge@gmail.com");
+
+      // Reject HS384 (alg enforcement: HS256 only)
+      const secretBytes = new TextEncoder().encode(validSecret);
+      const hs384Token = await new SignJWT({
+        userId: "u-edge-1",
+        email: "student.edge@gmail.com",
+        role: "STUDENT",
+        sessionId: "sess-edge-1",
+      })
+        .setProtectedHeader({ alg: "HS384" })
+        .setIssuedAt()
+        .setExpirationTime("1h")
+        .sign(secretBytes);
+      assert.equal(await verifyChemSessionTokenEdge(hs384Token), null);
+
+      // Reject expired HS256 token
+      const expiredToken = await new SignJWT({
+        userId: "u-edge-1",
+        email: "student.edge@gmail.com",
+        role: "STUDENT",
+        sessionId: "sess-edge-1",
+      })
+        .setProtectedHeader({ alg: "HS256" })
+        .setIssuedAt(Math.floor(Date.now() / 1000) - 7200)
+        .setExpirationTime(Math.floor(Date.now() / 1000) - 60)
+        .sign(secretBytes);
+      assert.equal(await verifyChemSessionTokenEdge(expiredToken), null);
+
+      // Reject token missing required claims or with invalid role
+      const missingClaimToken = await new SignJWT({
+        userId: "u-edge-1",
+        email: "student.edge@gmail.com",
+        role: "STUDENT",
+      })
+        .setProtectedHeader({ alg: "HS256" })
+        .setIssuedAt()
+        .setExpirationTime("1h")
+        .sign(secretBytes);
+      assert.equal(await verifyChemSessionTokenEdge(missingClaimToken), null);
+
+      const badRoleToken = await new SignJWT({
+        userId: "u-edge-1",
+        email: "student.edge@gmail.com",
+        role: "SUPERADMIN",
+        sessionId: "sess-edge-1",
+      })
+        .setProtectedHeader({ alg: "HS256" })
+        .setIssuedAt()
+        .setExpirationTime("1h")
+        .sign(secretBytes);
+      assert.equal(await verifyChemSessionTokenEdge(badRoleToken), null);
+
+      // Fail-closed in production when JWT_SECRET is missing or placeholder
+      env.NODE_ENV = "production";
+      delete env.JWT_SECRET;
+      assert.equal(await verifyChemSessionTokenEdge(validToken), null);
+
+      env.JWT_SECRET = "REPLACE_WITH_64_CHAR_RANDOM_SECRET";
+      assert.equal(await verifyChemSessionTokenEdge(validToken), null);
     });
   });
 

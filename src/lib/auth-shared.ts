@@ -1,8 +1,10 @@
 /**
- * CHEMVERSE VN — EDGE & CLIENT SAFE AUTH CONSTANTS + WEBCRYPTO JWT VERIFIER
+ * CHEMVERSE VN — EDGE & CLIENT SAFE AUTH CONSTANTS + JOSE WEBCRYPTO JWT VERIFIER
  * Tách biệt hoàn toàn khỏi Node.js `crypto` để chạy siêu nhẹ trên Next.js Edge Middleware
  * và Client Components mà không kéo theo polyfill dư thừa.
  */
+
+import { jwtVerify } from "jose/jwt/verify";
 
 export const SESSION_COOKIE_NAME = "chemverse_session";
 export const OTP_EXPIRY_MINUTES = 5;
@@ -159,17 +161,6 @@ export function getPortalHomeByRole(role: ChemUserRole): string {
   }
 }
 
-function base64UrlToUint8Array(base64Url: string): Uint8Array {
-  const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-  const padded = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
-  const binary = atob(padded);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
-}
-
 const PLACEHOLDER_JWT_SECRET_PATTERN =
   /^(replace[_-]?with|change[_-]?me|placeholder|your[_-]?secret|dev[_-]?secret|test[_-]?secret|secret|example)/i;
 
@@ -208,53 +199,37 @@ export function getJwtSecret(): string {
   return secret;
 }
 
+const VALID_CHEM_ROLES = new Set<ChemUserRole>(["STUDENT", "TEACHER", "ADMIN"]);
+
 export async function verifyChemSessionTokenEdge(
   token: string
 ): Promise<ChemSessionPayload | null> {
   try {
-    const parts = token.split(".");
-    if (parts.length !== 3) return null;
-    const [headerB64, payloadB64, signatureB64] = parts;
-
-    // Enforce HS256 algorithm to prevent alg confusion / alg:none downgrade attacks
-    const headerJson = new TextDecoder().decode(base64UrlToUint8Array(headerB64));
-    const header = JSON.parse(headerJson) as { alg?: unknown };
-    if (header?.alg !== "HS256") return null;
-
-    const secret = getJwtSecret();
-    const encoder = new TextEncoder();
-
-    const cryptoKey = await globalThis.crypto.subtle.importKey(
-      "raw",
-      encoder.encode(secret),
-      { name: "HMAC", hash: "SHA-256" },
-      false,
-      ["verify"]
-    );
-
-    const signatureBytes = base64UrlToUint8Array(signatureB64);
-    const dataBytes = encoder.encode(`${headerB64}.${payloadB64}`);
-
-    const isValidSig = await globalThis.crypto.subtle.verify(
-      "HMAC",
-      cryptoKey,
-      signatureBytes.buffer as ArrayBuffer,
-      dataBytes
-    );
-    if (!isValidSig) return null;
-
-    const payloadJson = new TextDecoder().decode(base64UrlToUint8Array(payloadB64));
-    const payload = JSON.parse(payloadJson) as ChemSessionPayload;
-
-    if (payload.exp && Date.now() / 1000 >= payload.exp) {
+    if (!token || typeof token !== "string") {
       return null;
     }
 
-    if (!payload.userId || !payload.sessionId || !payload.role || !payload.email) {
+    const secretBytes = new TextEncoder().encode(getJwtSecret());
+
+    // Enforce HS256 via jose WebCrypto verifier (safe across Edge VM realms on Node 20 & 24)
+    const { payload } = await jwtVerify(token, secretBytes, {
+      algorithms: ["HS256"],
+    });
+
+    if (
+      typeof payload.userId !== "string" ||
+      !payload.userId ||
+      typeof payload.sessionId !== "string" ||
+      !payload.sessionId ||
+      typeof payload.role !== "string" ||
+      !VALID_CHEM_ROLES.has(payload.role as ChemUserRole) ||
+      typeof payload.email !== "string" ||
+      !payload.email
+    ) {
       return null;
     }
 
-    return payload;
+    return payload as unknown as ChemSessionPayload;
   } catch {
     return null;
   }
