@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 import { prisma } from "@/lib/prisma";
 import { captureServerException } from "@/lib/observability";
+import { scheduleBackgroundTask } from "@/lib/background";
+import {
+  sanitizeNestedSnapshot,
+  serializeBoundedJson,
+  truncateString,
+} from "@/lib/payload-bounds";
 import {
   askSocraticChemistryTutor,
   checkAiRateLimit,
@@ -16,6 +22,34 @@ import { balanceRedoxReaction, FAMOUS_REDOX_REACTIONS } from "@/lib/chem-redox";
 export const dynamic = "force-dynamic";
 
 const MAX_MESSAGE_LENGTH = 2000;
+const MAX_PAGE_CONTEXT_JSON_BYTES = 8192;
+const MAX_EQUATION_LENGTH = 300;
+const MAX_COMPOUND_LENGTH = 100;
+const ACTIVE_PROCTOR_WINDOW_MS = 5 * 60 * 1000;
+
+async function hasActiveExamSessionForUser(userId: string, now: Date = new Date()): Promise<boolean> {
+  const proctorCutoff = new Date(now.getTime() - ACTIVE_PROCTOR_WINDOW_MS);
+  const [activeAttempt, activeProctor] = await Promise.all([
+    prisma.examAttempt.findFirst({
+      where: {
+        userId,
+        status: "IN_PROGRESS",
+        expiresAt: { gt: now },
+      },
+      select: { id: true },
+    }),
+    prisma.liveProctorSession.findFirst({
+      where: {
+        studentId: userId,
+        status: "ACTIVE",
+        updatedAt: { gt: proctorCutoff },
+      },
+      select: { id: true },
+    }),
+  ]);
+
+  return Boolean(activeAttempt || activeProctor);
+}
 
 function parseJsonArray<T>(raw: string | null | undefined): T[] {
   if (!raw) return [];
@@ -58,14 +92,16 @@ function sanitizeClientSnapshot(rawSnapshot: unknown): Record<string, unknown> |
   if (!rawSnapshot || typeof rawSnapshot !== "object" || Array.isArray(rawSnapshot)) {
     return undefined;
   }
-  const sanitized: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(rawSnapshot as Record<string, unknown>).slice(0, 20)) {
-    if (typeof v === "string") sanitized[k] = v.slice(0, 200);
-    else if (typeof v === "number" || typeof v === "boolean" || v === null) sanitized[k] = v;
-    else if (Array.isArray(v)) sanitized[k] = v.slice(0, 12);
-    else if (typeof v === "object") sanitized[k] = v;
+  const sanitized = sanitizeNestedSnapshot(rawSnapshot, {
+    maxDepth: 3,
+    maxKeys: 20,
+    maxArrayLength: 12,
+    maxStringLength: 200,
+  });
+  if (!sanitized || typeof sanitized !== "object" || Array.isArray(sanitized)) {
+    return undefined;
   }
-  return sanitized;
+  return sanitized as Record<string, unknown>;
 }
 
 async function resolveExamReviewContext(
@@ -159,7 +195,7 @@ async function resolveVerifiedStudentPageContext(
 }
 
 async function handleRedoxMode(equation: unknown): Promise<NextResponse> {
-  const rawEquation = typeof equation === "string" ? equation.trim() : "";
+  const rawEquation = truncateString(equation, MAX_EQUATION_LENGTH);
   if (!rawEquation) {
     return NextResponse.json(
       { ok: false, error: "Vui lòng nhập phương trình hoặc chất tham gia phản ứng cần cân bằng." },
@@ -197,8 +233,10 @@ async function handleReactionChainMode(params: {
   validPersona: ScientistPersonaId;
   actor: { id: string; role: "STUDENT" | "TEACHER" | "ADMIN"; grade: number; textbookSeries: string; fullName: string };
 }): Promise<NextResponse> {
-  const { startCompound, targetCompound, validPersona, actor } = params;
-  const prompt = `Bạn là chuyên gia Hóa học THPT ChemVerse VN. Hãy thiết kế lộ trình chuỗi phản ứng chuyển hóa hóa học từ "${startCompound || "CH4"}" đến "${targetCompound || "Ester"}" theo chuẩn Chương trình GDPT 2018 (Lớp 10, 11, 12).
+  const { validPersona, actor } = params;
+  const safeStartCompound = truncateString(params.startCompound, MAX_COMPOUND_LENGTH) || "CH4";
+  const safeTargetCompound = truncateString(params.targetCompound, MAX_COMPOUND_LENGTH) || "Ester";
+  const prompt = `Bạn là chuyên gia Hóa học THPT ChemVerse VN. Hãy thiết kế lộ trình chuỗi phản ứng chuyển hóa hóa học từ "${safeStartCompound}" đến "${safeTargetCompound}" theo chuẩn Chương trình GDPT 2018 (Lớp 10, 11, 12).
 Quy tắc:
 1. Trình bày từng giai đoạn chuyển hóa: Giai đoạn 1, Giai đoạn 2, Giai đoạn 3...
 2. Mỗi giai đoạn nêu rõ:
@@ -215,8 +253,8 @@ Quy tắc:
     ok: true,
     mode: "reaction-chain",
     replyText: result.replyText,
-    startCompound,
-    targetCompound,
+    startCompound: safeStartCompound,
+    targetCompound: safeTargetCompound,
   });
 }
 
@@ -299,7 +337,9 @@ export async function GET(req: NextRequest) {
       messages: [...latestConversation.messages].reverse().map(formatMessageRecord),
     });
   } catch (error) {
-    void captureServerException(error, { route: "GET /api/student/ai-tutor" });
+    scheduleBackgroundTask(() =>
+      captureServerException(error, { route: "GET /api/student/ai-tutor" })
+    );
     return NextResponse.json(
       { ok: false, error: "Lỗi tải lịch sử Gia sư AI." },
       { status: 500 }
@@ -356,6 +396,29 @@ export async function POST(req: NextRequest) {
   const auth = await requireAuthenticatedApi(req, ["STUDENT", "TEACHER", "ADMIN"]);
   if (!auth.ok) {
     return auth.response;
+  }
+
+  // P1-1 Anti-Cheat: Chặn Gia sư AI trên cả 3 chế độ (chat, redox, reaction-chain) khi học sinh đang làm bài thi
+  try {
+    const isBlockedDuringExam = await hasActiveExamSessionForUser(auth.user.id);
+    if (isBlockedDuringExam) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "AI_TUTOR_BLOCKED_DURING_EXAM",
+          error: "Gia sư AI tạm khóa trong thời gian bạn đang làm bài kiểm tra.",
+        },
+        { status: 403 }
+      );
+    }
+  } catch (error) {
+    scheduleBackgroundTask(() =>
+      captureServerException(error, { route: "POST /api/student/ai-tutor#exam-lock-check" })
+    );
+    return NextResponse.json(
+      { ok: false, error: "Không thể kiểm tra trạng thái phòng thi lúc này." },
+      { status: 500 }
+    );
   }
 
   const rateLimit = await checkAiRateLimit(auth.user.id, 20, 60000);
@@ -443,12 +506,32 @@ export async function POST(req: NextRequest) {
         content: m.content,
       }));
 
+    let boundedPageContextJson: string | null = null;
+    if (pageContext) {
+      const boundedCtx = serializeBoundedJson(pageContext, MAX_PAGE_CONTEXT_JSON_BYTES);
+      if (boundedCtx.ok) {
+        boundedPageContextJson = boundedCtx.json;
+      } else {
+        const fallbackCtx = serializeBoundedJson(
+          {
+            route: pageContext.route,
+            entityType: pageContext.entityType,
+            entityId: pageContext.entityId,
+            title: pageContext.title,
+            summary: pageContext.summary,
+          },
+          MAX_PAGE_CONTEXT_JSON_BYTES
+        );
+        boundedPageContextJson = fallbackCtx.ok ? fallbackCtx.json : null;
+      }
+    }
+
     await prisma.aiMessage.create({
       data: {
         conversationId: activeConversationId,
         sender: "user",
         content: trimmedMessage,
-        pageContextJson: pageContext ? JSON.stringify(pageContext) : null,
+        pageContextJson: boundedPageContextJson,
       },
     });
 
@@ -484,7 +567,9 @@ export async function POST(req: NextRequest) {
       interactionId: null,
     });
   } catch (error) {
-    void captureServerException(error, { route: "POST /api/student/ai-tutor" });
+    scheduleBackgroundTask(() =>
+      captureServerException(error, { route: "POST /api/student/ai-tutor" })
+    );
     return NextResponse.json(
       { ok: false, error: "Không thể xử lý yêu cầu Gia sư AI lúc này. Vui lòng thử lại sau." },
       { status: 500 }

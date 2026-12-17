@@ -62,6 +62,8 @@ function parseStoredExamDraft(raw: string, exam: ExamData): ParsedExamDraft | nu
 
 interface UseExamDraftStorageOptions {
   examId: string;
+  userId?: string | null;
+  assignmentId?: string | null;
   exam: ExamData | null;
   loading: boolean;
   hasGradingResult: boolean;
@@ -72,8 +74,20 @@ interface UseExamDraftStorageOptions {
   onHydrate: (draft: ParsedExamDraft) => void;
 }
 
+export function buildExamDraftStorageKey(params: {
+  userId?: string | null;
+  examId: string;
+  assignmentId?: string | null;
+}): string {
+  const safeUser = params.userId?.trim() || "anon";
+  const safeAssignment = params.assignmentId?.trim() || "practice";
+  return `chemverse_exam_draft_${safeUser}_${params.examId}_${safeAssignment}`;
+}
+
 export function useExamDraftStorage({
   examId,
+  userId,
+  assignmentId,
   exam,
   loading,
   hasGradingResult,
@@ -83,7 +97,7 @@ export function useExamDraftStorage({
   activeQuestionNumber,
   onHydrate,
 }: UseExamDraftStorageOptions) {
-  const draftKey = `chemverse_exam_draft_${examId}`;
+  const draftKey = buildExamDraftStorageKey({ userId, examId, assignmentId });
   const draftHydratedRef = useRef<boolean>(false);
   const onHydrateRef = useRef(onHydrate);
   onHydrateRef.current = onHydrate;
@@ -95,7 +109,7 @@ export function useExamDraftStorage({
     draftHydratedRef.current = false;
     setHasRestoredDraft(false);
     setLastDraftSavedAt(null);
-  }, [examId]);
+  }, [draftKey]);
 
   const markDraftHydrated = useCallback(() => {
     draftHydratedRef.current = true;

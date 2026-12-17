@@ -1,12 +1,25 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { apiFetch } from "@/lib/api-client";
 import { type FullGradingResult } from "@/lib/exam-grading";
+import { useSessionGuard } from "@/components/security/SessionGuardProvider";
 import { type ExamData, type ProctoringLogEntry } from "../_data/types";
 import { useExamDraftStorage, type ExamAnswerMaps } from "./useExamDraftStorage";
 import { useExamTimerAndBroadcast } from "./useExamTimerAndBroadcast";
+
+interface ExamAttemptMeta {
+  id: string;
+  startedAt: string;
+  expiresAt: string;
+  remainingSeconds: number;
+  serverNow: string;
+}
+
+type ExamDataWithAttempt = ExamData & {
+  attempt?: ExamAttemptMeta | null;
+};
 
 interface UseExamSessionOptions {
   examId: string;
@@ -72,9 +85,13 @@ export function useExamSession({
   queryAssignmentId,
 }: UseExamSessionOptions) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { user } = useSessionGuard();
+  const effectiveAssignmentId = queryAssignmentId ?? searchParams.get("assignmentId");
   const [activeClassroomId, setActiveClassroomId] = useState<string | null>(queryClassroomId);
+  const [activeAttemptId, setActiveAttemptId] = useState<string | null>(null);
 
-  const [exam, setExam] = useState<ExamData | null>(null);
+  const [exam, setExam] = useState<ExamDataWithAttempt | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -110,6 +127,8 @@ export function useExamSession({
     clearDraft,
   } = useExamDraftStorage({
     examId,
+    userId: user?.id ?? null,
+    assignmentId: effectiveAssignmentId,
     exam,
     loading,
     hasGradingResult: Boolean(gradingResult),
@@ -138,15 +157,15 @@ export function useExamSession({
       const effectiveMode = overrideMode !== undefined ? overrideMode : modeParam;
       if (effectiveMode) qs.set("mode", effectiveMode);
       if (queryClassroomId) qs.set("classroomId", queryClassroomId);
-      if (queryAssignmentId) qs.set("assignmentId", queryAssignmentId);
+      if (effectiveAssignmentId) qs.set("assignmentId", effectiveAssignmentId);
       const qStr = qs.toString();
       return `/api/student/exams/${examId}${qStr ? `?${qStr}` : ""}`;
     },
-    [examId, modeParam, queryClassroomId, queryAssignmentId]
+    [examId, modeParam, queryClassroomId, effectiveAssignmentId]
   );
 
   const applyLoadedExam = useCallback(
-    (loadedExam: ExamData, effectiveMode: string | null) => {
+    (loadedExam: ExamDataWithAttempt, effectiveMode: string | null) => {
       setExam(loadedExam);
       if (!queryClassroomId && loadedExam.assignedClassroomId) {
         setActiveClassroomId(loadedExam.assignedClassroomId);
@@ -166,6 +185,7 @@ export function useExamSession({
         setGradingResult(sub.gradingResult);
         setViolationsCount(sub.violationsCount ?? 0);
         setIntegrityScore(sub.integrityScore ?? 100);
+        setActiveAttemptId(null);
         setTimerRunning(false);
         setTimeLeftSeconds(0);
         setActiveQuestionNumber(firstOrderIdx);
@@ -180,7 +200,13 @@ export function useExamSession({
       setViolationsCount(0);
       setIntegrityScore(100);
       setProctoringLog([]);
-      setTimeLeftSeconds((loadedExam.durationMinutes || 50) * 60);
+      setActiveAttemptId(loadedExam.attempt?.id ?? null);
+      const initialRemaining =
+        typeof loadedExam.attempt?.remainingSeconds === "number" &&
+        Number.isFinite(loadedExam.attempt.remainingSeconds)
+          ? Math.max(0, Math.round(loadedExam.attempt.remainingSeconds))
+          : (loadedExam.durationMinutes || 50) * 60;
+      setTimeLeftSeconds(initialRemaining);
       setTimerRunning(true);
       setActiveQuestionNumber(firstOrderIdx);
     },
@@ -197,7 +223,7 @@ export function useExamSession({
       setError(null);
       setSubmitError(null);
 
-      const res = await apiFetch<{ ok?: boolean; error?: string; exam?: ExamData }>(
+      const res = await apiFetch<{ ok?: boolean; error?: string; exam?: ExamDataWithAttempt }>(
         buildExamApiUrl(overrideMode),
         { signal: controller.signal }
       );
@@ -246,7 +272,8 @@ export function useExamSession({
     integrityScore,
     violationsCount,
     activeClassroomId,
-    assignmentId: queryAssignmentId,
+    assignmentId: effectiveAssignmentId,
+    attemptId: activeAttemptId,
     gradingResult,
   });
   latestExamStateRef.current = {
@@ -260,7 +287,8 @@ export function useExamSession({
     integrityScore,
     violationsCount,
     activeClassroomId,
-    assignmentId: queryAssignmentId,
+    assignmentId: effectiveAssignmentId,
+    attemptId: activeAttemptId,
     gradingResult,
   };
 
@@ -281,11 +309,11 @@ export function useExamSession({
     if (modeParam !== "retake") return;
     const nextQs = new URLSearchParams();
     if (queryClassroomId) nextQs.set("classroomId", queryClassroomId);
-    if (queryAssignmentId) nextQs.set("assignmentId", queryAssignmentId);
+    if (effectiveAssignmentId) nextQs.set("assignmentId", effectiveAssignmentId);
     const qsStr = nextQs.toString();
     skipNextParamLoadRef.current = true;
     router.replace(`/student/exam/${examId}${qsStr ? `?${qsStr}` : ""}`);
-  }, [examId, modeParam, queryAssignmentId, queryClassroomId, router]);
+  }, [examId, modeParam, effectiveAssignmentId, queryClassroomId, router]);
 
   const handleSubmitExam = useCallback(
     async (isAuto: boolean = false) => {
@@ -318,6 +346,7 @@ export function useExamSession({
               proctoringLog: state.proctoringLog,
               classroomId: state.activeClassroomId,
               assignmentId: state.assignmentId,
+              attemptId: state.attemptId,
             }),
           }
         );
@@ -439,7 +468,7 @@ export function useExamSession({
     const nextQs = new URLSearchParams();
     nextQs.set("mode", "retake");
     if (queryClassroomId) nextQs.set("classroomId", queryClassroomId);
-    if (queryAssignmentId) nextQs.set("assignmentId", queryAssignmentId);
+    if (effectiveAssignmentId) nextQs.set("assignmentId", effectiveAssignmentId);
 
     if (modeParam !== "retake") {
       skipNextParamLoadRef.current = true;

@@ -192,7 +192,7 @@ export function ClassroomTabsPanel({
                     </div>
 
                     <Link
-                      href={`/student/exam/${asg.examId}?classroomId=${classroomId}`}
+                      href={`/student/exam/${asg.examId}?classroomId=${classroomId}&assignmentId=${asg.id}`}
                       className={
                         !canRetake && isSubmitted
                           ? "btn-secondary text-sm shrink-0"

@@ -55,6 +55,138 @@ const ASSIGNMENT_SELECT = {
   title: true,
 } as const;
 
+export const EXAM_SUBMIT_GRACE_SECONDS = 60;
+
+export interface ServerAttemptTiming {
+  elapsedSeconds: number;
+  remainingSeconds: number;
+  isExpired: boolean;
+  isBeyondGrace: boolean;
+}
+
+export interface ExamAttemptPayload {
+  id: string;
+  startedAt: string;
+  expiresAt: string;
+  remainingSeconds: number;
+  serverNow: string;
+}
+
+export function computeServerAttemptTiming(params: {
+  startedAt: Date;
+  expiresAt: Date;
+  now: Date;
+  graceSeconds?: number;
+}): ServerAttemptTiming {
+  const graceSeconds = params.graceSeconds ?? EXAM_SUBMIT_GRACE_SECONDS;
+  const nowMs = params.now.getTime();
+  const startedMs = params.startedAt.getTime();
+  const expiresMs = params.expiresAt.getTime();
+
+  const elapsedSeconds = Math.max(0, Math.round((nowMs - startedMs) / 1000));
+  const remainingSeconds = Math.max(0, Math.ceil((expiresMs - nowMs) / 1000));
+  const isExpired = nowMs > expiresMs;
+  const isBeyondGrace = nowMs > expiresMs + graceSeconds * 1000;
+
+  return {
+    elapsedSeconds,
+    remainingSeconds,
+    isExpired,
+    isBeyondGrace,
+  };
+}
+
+export function buildExamSubmissionScopeWhere(params: {
+  examId: string;
+  userId: string;
+  assignmentId: string | null;
+}): { examId: string; userId: string; assignmentId: string | null } {
+  return {
+    examId: params.examId,
+    userId: params.userId,
+    assignmentId: params.assignmentId ?? null,
+  };
+}
+
+export async function getOrCreateExamAttempt(params: {
+  examId: string;
+  userId: string;
+  classroomId: string | null;
+  assignmentId: string | null;
+  durationMinutes: number;
+  now?: Date;
+}): Promise<ExamAttemptPayload> {
+  const now = params.now ?? new Date();
+  const assignmentId = params.assignmentId ?? null;
+  const classroomId = params.classroomId ?? null;
+  const durationMs = Math.max(1, params.durationMinutes || 50) * 60 * 1000;
+
+  const existing = await prisma.examAttempt.findFirst({
+    where: {
+      userId: params.userId,
+      examId: params.examId,
+      assignmentId,
+      status: "IN_PROGRESS",
+    },
+    orderBy: { startedAt: "desc" },
+  });
+
+  if (existing && existing.expiresAt.getTime() > now.getTime()) {
+    const timing = computeServerAttemptTiming({
+      startedAt: existing.startedAt,
+      expiresAt: existing.expiresAt,
+      now,
+    });
+    return {
+      id: existing.id,
+      startedAt: existing.startedAt.toISOString(),
+      expiresAt: existing.expiresAt.toISOString(),
+      remainingSeconds: timing.remainingSeconds,
+      serverNow: now.toISOString(),
+    };
+  }
+
+  if (existing && existing.expiresAt.getTime() <= now.getTime()) {
+    await prisma.examAttempt.updateMany({
+      where: {
+        userId: params.userId,
+        examId: params.examId,
+        assignmentId,
+        status: "IN_PROGRESS",
+        expiresAt: { lte: now },
+      },
+      data: { status: "EXPIRED" },
+    });
+  }
+
+  const expiresAt = new Date(now.getTime() + durationMs);
+  const created = await prisma.examAttempt.create({
+    data: {
+      examId: params.examId,
+      userId: params.userId,
+      classroomId,
+      assignmentId,
+      status: "IN_PROGRESS",
+      startedAt: now,
+      expiresAt,
+    },
+  });
+
+  const timing = computeServerAttemptTiming({
+    startedAt: created.startedAt,
+    expiresAt: created.expiresAt,
+    now,
+  });
+
+  return {
+    id: created.id,
+    startedAt: created.startedAt.toISOString(),
+    expiresAt: created.expiresAt.toISOString(),
+    remainingSeconds: timing.remainingSeconds,
+    serverNow: now.toISOString(),
+  };
+}
+
 export function canTeacherAccessExam(params: {
   role: string;
   userId: string;

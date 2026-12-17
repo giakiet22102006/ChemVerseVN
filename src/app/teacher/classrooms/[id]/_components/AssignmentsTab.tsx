@@ -200,7 +200,7 @@ export function AssignmentsTab({
                     </button>
 
                     <Link
-                      href={`/student/exam/${asg.examId}?classroomId=${resolvedClassroomId}`}
+                      href={`/student/exam/${asg.examId}?classroomId=${resolvedClassroomId}&assignmentId=${asg.id}`}
                       className="h-8 px-3 inline-flex items-center gap-1.5 rounded-lg bg-surface hover:bg-subtle border border-line-strong text-xs font-semibold text-ink transition-colors whitespace-nowrap"
                     >
                       <span>Xem đề</span>

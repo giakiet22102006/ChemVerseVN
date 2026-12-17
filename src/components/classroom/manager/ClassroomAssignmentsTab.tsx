@@ -368,7 +368,7 @@ export function ClassroomAssignmentsTab({
                 </div>
 
                 <Link
-                  href={`/student/exam/${asg.examId}`}
+                  href={`/student/exam/${asg.examId}?classroomId=${classroomId}&assignmentId=${asg.id}`}
                   className="text-xs font-semibold text-accent-ink hover:underline flex items-center gap-1"
                 >
                   <span>Xem đề thi</span>

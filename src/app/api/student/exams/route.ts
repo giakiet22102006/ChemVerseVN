@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 import { captureServerException } from "@/lib/observability";
+import { scheduleBackgroundTask } from "@/lib/background";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +53,9 @@ export async function GET(req: NextRequest) {
       exams,
     });
   } catch (error) {
-    void captureServerException(error, { route: "GET /api/student/exams" });
+    scheduleBackgroundTask(() =>
+      captureServerException(error, { route: "GET /api/student/exams" })
+    );
     return NextResponse.json(
       { ok: false, error: "Không thể tải danh sách đề thi." },
       { status: 500 }

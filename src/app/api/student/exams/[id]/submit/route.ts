@@ -2,19 +2,28 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 import { captureServerException, logStructuredEvent } from "@/lib/observability";
+import { scheduleBackgroundTask } from "@/lib/background";
+import { serializeBoundedJson } from "@/lib/payload-bounds";
+import { deleteProctorSnapshots } from "@/lib/proctor-storage";
 import {
   gradeFullExam,
   sanitizeGradingResultForHiddenAnswers,
   type FullGradingResult,
 } from "@/lib/exam-grading";
 import {
+  buildExamSubmissionScopeWhere,
   computeCanViewExamAnswers,
+  computeServerAttemptTiming,
+  EXAM_SUBMIT_GRACE_SECONDS,
   reconcileProctoringMetrics,
   resolveStudentExamAccess,
   type ResolvedAssignmentInfo,
 } from "@/lib/student-exam-access";
 
 export const dynamic = "force-dynamic";
+
+const MAX_ANSWERS_JSON_BYTES = 65_536;
+const MAX_PROCTORING_LOG_JSON_BYTES = 32_768;
 
 class MaxAttemptsReachedError extends Error {
   readonly maxAttempts: number;
@@ -24,24 +33,42 @@ class MaxAttemptsReachedError extends Error {
   }
 }
 
+class AttemptExpiredError extends Error {
+  constructor() {
+    super("EXAM_ATTEMPT_EXPIRED");
+  }
+}
+
+class AttemptAlreadySubmittedError extends Error {
+  constructor() {
+    super("EXAM_ATTEMPT_ALREADY_SUBMITTED");
+  }
+}
+
 function buildSubmissionData(params: {
   examId: string;
   userId: string;
-  answers: unknown;
+  classroomId: string | null;
+  assignmentId: string | null;
+  startedAt: Date;
+  answersJson: string;
   rawGradingResult: FullGradingResult;
-  timeSpentSeconds: unknown;
+  timeSpentSeconds: number;
   violationsCount: number;
   integrityScore: number;
-  proctoringLog: unknown;
+  proctoringLogJson: string | null;
 }) {
-  const safeTimeSpent = Number.isFinite(Number(params.timeSpentSeconds))
-    ? Math.max(0, Math.round(Number(params.timeSpentSeconds)))
+  const safeTimeSpent = Number.isFinite(params.timeSpentSeconds)
+    ? Math.max(0, Math.round(params.timeSpentSeconds))
     : 0;
 
   return {
     examId: params.examId,
     userId: params.userId,
-    answersJson: JSON.stringify(params.answers || {}),
+    classroomId: params.classroomId,
+    assignmentId: params.assignmentId,
+    startedAt: params.startedAt,
+    answersJson: params.answersJson,
     part1Score: params.rawGradingResult.part1Score,
     part2Score: params.rawGradingResult.part2Score,
     part3Score: params.rawGradingResult.part3Score,
@@ -52,7 +79,7 @@ function buildSubmissionData(params: {
     timeSpentSeconds: safeTimeSpent,
     violationsCount: params.violationsCount,
     integrityScore: params.integrityScore,
-    proctoringLogJson: params.proctoringLog ? JSON.stringify(params.proctoringLog) : null,
+    proctoringLogJson: params.proctoringLogJson,
     misconceptionAnalysis: JSON.stringify({
       strengths: params.rawGradingResult.socraticAdvice.strengths,
       misconceptions: params.rawGradingResult.trapsDetected.map(
@@ -119,13 +146,44 @@ export async function POST(
     const body = await req.json();
     const {
       answers,
-      timeSpentSeconds = 0,
       violationsCount = 0,
       integrityScore = 100,
       proctoringLog,
       classroomId: bodyClassroomId,
       assignmentId: bodyAssignmentId,
+      attemptId: bodyAttemptId,
     } = body;
+
+    const boundedAnswers = serializeBoundedJson(answers || {}, MAX_ANSWERS_JSON_BYTES);
+    if (!boundedAnswers.ok) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "PAYLOAD_TOO_LARGE",
+          error: "Dữ liệu bài làm vượt quá giới hạn dung lượng cho phép (64KB).",
+        },
+        { status: 413 }
+      );
+    }
+
+    let boundedProctoringLogJson: string | null = null;
+    if (proctoringLog !== undefined && proctoringLog !== null) {
+      const boundedLog = serializeBoundedJson(proctoringLog, MAX_PROCTORING_LOG_JSON_BYTES);
+      if (!boundedLog.ok) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: "PAYLOAD_TOO_LARGE",
+            error: "Nhật ký giám sát vượt quá giới hạn dung lượng cho phép (32KB).",
+          },
+          { status: 413 }
+        );
+      }
+      boundedProctoringLogJson = boundedLog.json;
+    }
+
+    const attemptIdParam =
+      typeof bodyAttemptId === "string" && bodyAttemptId.trim() ? bodyAttemptId.trim() : null;
 
     const { classroomParam, assignmentIdParam } = extractSubmitContextParams(
       req,
@@ -162,9 +220,14 @@ export async function POST(
       return access.response;
     }
 
-    const { assignmentInfo: targetAssignment, showAnswerAfterSubmit } = access;
+    const {
+      assignedClassroomId,
+      assignmentInfo: targetAssignment,
+      showAnswerAfterSubmit,
+    } = access;
     const isTeacherOrAdmin = auth.user.role === "TEACHER" || auth.user.role === "ADMIN";
     const examIdentifiers = Array.from(new Set([exam.id, exam.code, id]));
+    const scopedAssignmentId = targetAssignment?.id ?? null;
 
     // Chấm điểm chuẩn THPT 2025 với progressive scoring & AI Trap Detector
     const rawGradingResult = gradeFullExam(exam.questions, answers || {});
@@ -174,6 +237,8 @@ export async function POST(
       where: {
         examId: { in: examIdentifiers },
         studentId: auth.user.id,
+        ...(assignedClassroomId ? { classroomId: assignedClassroomId } : {}),
+        ...(scopedAssignmentId ? { assignmentId: scopedAssignmentId } : {}),
       },
       select: {
         violationsCount: true,
@@ -189,58 +254,159 @@ export async function POST(
       serverSessions: serverProctorSessions,
     });
 
-    const submissionData = buildSubmissionData({
+    const submissionScopeWhere = buildExamSubmissionScopeWhere({
       examId: exam.id,
       userId: auth.user.id,
-      answers,
-      rawGradingResult,
-      timeSpentSeconds,
-      violationsCount: reconciledProctoring.violationsCount,
-      integrityScore: reconciledProctoring.integrityScore,
-      proctoringLog,
+      assignmentId: scopedAssignmentId,
     });
 
-    // P0-6: Khóa advisory theo (examId, userId) trong $transaction để triệt tiêu TOCTOU race trên maxAttempts
-    const lockKey = `${exam.id}:${auth.user.id}`;
-    const { submission, pastSubmissionsCount } = await prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+    // P0-6 + P1-1: Khóa advisory theo (examId, assignmentId|practice, userId) trong $transaction
+    const lockKey = `${exam.id}:${scopedAssignmentId ?? "practice"}:${auth.user.id}`;
+    const maxAllowedDurationSeconds = (exam.durationMinutes || 50) * 60 + EXAM_SUBMIT_GRACE_SECONDS;
 
-      const existingCount = await tx.examSubmission.count({
-        where: { examId: exam.id, userId: auth.user.id },
+    const { submission, pastSubmissionsCount, attemptStartedAt } = await prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+
+        const existingCount = await tx.examSubmission.count({
+          where: submissionScopeWhere,
+        });
+
+        if (
+          !isTeacherOrAdmin &&
+          targetAssignment &&
+          targetAssignment.maxAttempts > 0 &&
+          existingCount >= targetAssignment.maxAttempts
+        ) {
+          throw new MaxAttemptsReachedError(targetAssignment.maxAttempts);
+        }
+
+        const activeAttempt = attemptIdParam
+          ? await tx.examAttempt.findFirst({
+              where: {
+                id: attemptIdParam,
+                userId: auth.user.id,
+                examId: exam.id,
+                assignmentId: scopedAssignmentId,
+              },
+            })
+          : await tx.examAttempt.findFirst({
+              where: {
+                userId: auth.user.id,
+                examId: exam.id,
+                assignmentId: scopedAssignmentId,
+                status: "IN_PROGRESS",
+              },
+              orderBy: { startedAt: "desc" },
+            });
+
+        let serverTimeSpentSeconds = 0;
+        let startedAt = now;
+
+        if (activeAttempt) {
+          if (activeAttempt.status === "SUBMITTED") {
+            throw new AttemptAlreadySubmittedError();
+          }
+
+          const timing = computeServerAttemptTiming({
+            startedAt: activeAttempt.startedAt,
+            expiresAt: activeAttempt.expiresAt,
+            now,
+            graceSeconds: EXAM_SUBMIT_GRACE_SECONDS,
+          });
+
+          if (!isTeacherOrAdmin && timing.isBeyondGrace) {
+            await tx.examAttempt.update({
+              where: { id: activeAttempt.id },
+              data: { status: "EXPIRED" },
+            });
+            throw new AttemptExpiredError();
+          }
+
+          startedAt = activeAttempt.startedAt;
+          serverTimeSpentSeconds = Math.min(timing.elapsedSeconds, maxAllowedDurationSeconds);
+        }
+
+        const submissionData = buildSubmissionData({
+          examId: exam.id,
+          userId: auth.user.id,
+          classroomId: assignedClassroomId,
+          assignmentId: scopedAssignmentId,
+          startedAt,
+          answersJson: boundedAnswers.json,
+          rawGradingResult,
+          timeSpentSeconds: serverTimeSpentSeconds,
+          violationsCount: reconciledProctoring.violationsCount,
+          integrityScore: reconciledProctoring.integrityScore,
+          proctoringLogJson: boundedProctoringLogJson,
+        });
+
+        const created = await tx.examSubmission.create({ data: submissionData });
+
+        if (activeAttempt) {
+          await tx.examAttempt.update({
+            where: { id: activeAttempt.id },
+            data: {
+              status: "SUBMITTED",
+              submittedAt: now,
+              submissionId: created.id,
+            },
+          });
+        }
+
+        return {
+          submission: created,
+          pastSubmissionsCount: existingCount,
+          attemptStartedAt: startedAt,
+        };
+      }
+    );
+
+    // Cập nhật trạng thái phiên giám sát trực tiếp thành SUBMITTED (không ghi đè DISQUALIFIED)
+    // đồng thời thu hồi & xóa ảnh snapshot Blob ngay lập tức
+    const proctorScopeWhere = {
+      examId: { in: examIdentifiers },
+      studentId: auth.user.id,
+      ...(assignedClassroomId ? { classroomId: assignedClassroomId } : {}),
+      ...(scopedAssignmentId ? { assignmentId: scopedAssignmentId } : {}),
+      status: { notIn: ["SUBMITTED", "DISQUALIFIED"] },
+      createdAt: { gte: new Date(attemptStartedAt.getTime() - 60_000) },
+    };
+
+    try {
+      const activeProctorRows = await prisma.liveProctorSession.findMany({
+        where: proctorScopeWhere,
+        select: { id: true, latestSnapshot: true },
       });
 
-      if (
-        !isTeacherOrAdmin &&
-        targetAssignment &&
-        targetAssignment.maxAttempts > 0 &&
-        existingCount >= targetAssignment.maxAttempts
-      ) {
-        throw new MaxAttemptsReachedError(targetAssignment.maxAttempts);
+      if (activeProctorRows.length > 0) {
+        const snapshotUrls = activeProctorRows
+          .map((row) => row.latestSnapshot)
+          .filter((u): u is string => typeof u === "string" && u.length > 0);
+
+        await prisma.liveProctorSession.updateMany({
+          where: {
+            id: { in: activeProctorRows.map((row) => row.id) },
+            status: { notIn: ["SUBMITTED", "DISQUALIFIED"] },
+          },
+          data: {
+            status: "SUBMITTED",
+            cameraActive: false,
+            latestSnapshot: null,
+            teacherAction: null,
+            teacherMessage: null,
+          },
+        });
+
+        if (snapshotUrls.length > 0) {
+          scheduleBackgroundTask(() => deleteProctorSnapshots(snapshotUrls));
+        }
       }
-
-      const created = await tx.examSubmission.create({ data: submissionData });
-      return { submission: created, pastSubmissionsCount: existingCount };
-    });
-
-    // Cập nhật trạng thái phiên giám sát trực tiếp thành SUBMITTED & xóa lệnh cũ
-    await prisma.liveProctorSession
-      .updateMany({
-        where: {
-          examId: { in: examIdentifiers },
-          studentId: auth.user.id,
-        },
-        data: {
-          status: "SUBMITTED",
-          cameraActive: false,
-          teacherAction: null,
-          teacherMessage: null,
-        },
-      })
-      .catch((e) =>
-        logStructuredEvent("error", "student_exam_submit_proctor_session_update_failed", {
-          error: e instanceof Error ? e.message : String(e),
-        })
-      );
+    } catch (e) {
+      logStructuredEvent("error", "student_exam_submit_proctor_session_update_failed", {
+        error: e instanceof Error ? e.message : String(e),
+      });
+    }
 
     const canViewAnswers = computeCanViewExamAnswers({
       role: auth.user.role,
@@ -286,7 +452,31 @@ export async function POST(
       );
     }
 
-    void captureServerException(error, { route: "POST /api/student/exams/[id]/submit" });
+    if (error instanceof AttemptExpiredError) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "EXAM_ATTEMPT_EXPIRED",
+          error: "Thời gian làm bài thi đã hết quá thời hạn ân hạn nộp bài.",
+        },
+        { status: 403 }
+      );
+    }
+
+    if (error instanceof AttemptAlreadySubmittedError) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "EXAM_ATTEMPT_ALREADY_SUBMITTED",
+          error: "Lượt làm bài này đã được nộp trước đó.",
+        },
+        { status: 409 }
+      );
+    }
+
+    scheduleBackgroundTask(() =>
+      captureServerException(error, { route: "POST /api/student/exams/[id]/submit" })
+    );
     return NextResponse.json(
       { ok: false, error: "Không thể xử lý bài nộp lúc này. Vui lòng thử lại sau." },
       { status: 500 }

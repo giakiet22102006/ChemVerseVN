@@ -144,6 +144,7 @@ export async function computeClassroomMisconceptions(
       },
       assignments: {
         select: {
+          id: true,
           examId: true,
           exam: {
             select: {
@@ -178,12 +179,16 @@ export async function computeClassroomMisconceptions(
   for (const m of classroom.members) {
     memberJoinedAtMap.set(m.studentId, m.joinedAt.getTime());
   }
-  const assignmentByExamId = new Map(
-    classroom.assignments.map((a) => [a.examId, a])
-  );
+  const assignmentById = new Map(classroom.assignments.map((a) => [a.id, a]));
+  const assignmentsByExamId = new Map<string, typeof classroom.assignments>();
+  for (const a of classroom.assignments) {
+    const list = assignmentsByExamId.get(a.examId);
+    if (list) list.push(a);
+    else assignmentsByExamId.set(a.examId, [a]);
+  }
 
   const studentIds = classroom.members.map((m) => m.studentId);
-  const examIds = classroom.assignments.map((a) => a.examId);
+  const examIds = Array.from(new Set(classroom.assignments.map((a) => a.examId)));
 
   const submissions = await prisma.examSubmission.findMany({
     where: {
@@ -194,6 +199,7 @@ export async function computeClassroomMisconceptions(
       id: true,
       userId: true,
       examId: true,
+      assignmentId: true,
       answersJson: true,
       submittedAt: true,
     },
@@ -205,29 +211,43 @@ export async function computeClassroomMisconceptions(
     return [];
   }
 
-  // Khử trùng lặp & cô lập theo thời điểm học sinh tham gia lớp (hoặc đề do GV tạo)
-  const latestSubmissionsMap = new Map<string, (typeof submissions)[0]>();
+  // P1-1: Ưu tiên bài nộp gắn đúng assignmentId của lớp, fallback legacy (assignmentId === null && submittedAt >= joinedAt)
+  const latestSubmissionsMap = new Map<
+    string,
+    { sub: (typeof submissions)[0]; asg: (typeof classroom.assignments)[0] }
+  >();
+
+  // Pass 1: Explicit assignmentId matches within this classroom
   for (const sub of submissions) {
-    const asg = assignmentByExamId.get(sub.examId);
+    if (!sub.assignmentId) continue;
+    const asg = assignmentById.get(sub.assignmentId);
     if (!asg) continue;
-
-    const isTeacherOwnedExam = asg.exam.createdById === classroom.teacherId;
-    const joinedAtMs = memberJoinedAtMap.get(sub.userId) ?? Number.MAX_SAFE_INTEGER;
-    if (!isTeacherOwnedExam && sub.submittedAt.getTime() < joinedAtMs) {
-      continue;
-    }
-
-    const compositeKey = `${sub.userId}::${sub.examId}`;
+    const compositeKey = `${sub.userId}::${asg.id}`;
     if (!latestSubmissionsMap.has(compositeKey)) {
-      latestSubmissionsMap.set(compositeKey, sub);
+      latestSubmissionsMap.set(compositeKey, { sub, asg });
+    }
+  }
+
+  // Pass 2: Legacy fallback (assignmentId === null) when no explicit submission exists for that assignment
+  for (const sub of submissions) {
+    if (sub.assignmentId !== null) continue;
+    const matchingAssignments = assignmentsByExamId.get(sub.examId) || [];
+    for (const asg of matchingAssignments) {
+      const compositeKey = `${sub.userId}::${asg.id}`;
+      if (latestSubmissionsMap.has(compositeKey)) continue;
+
+      const isTeacherOwnedExam = asg.exam.createdById === classroom.teacherId;
+      const joinedAtMs = memberJoinedAtMap.get(sub.userId) ?? Number.MAX_SAFE_INTEGER;
+      if (!isTeacherOwnedExam && sub.submittedAt.getTime() < joinedAtMs) {
+        continue;
+      }
+
+      latestSubmissionsMap.set(compositeKey, { sub, asg });
     }
   }
 
   const statsMap = new Map<string, ClassroomMisconceptionStat>();
-  for (const sub of latestSubmissionsMap.values()) {
-    const asg = assignmentByExamId.get(sub.examId);
-    if (!asg) continue;
-
+  for (const { sub, asg } of latestSubmissionsMap.values()) {
     const parsedAnswers = parseJsonSafe<ParsedAnswersPayload>(sub.answersJson, {});
     accumulatePart2Misconceptions(asg.exam, asg.exam.questions, parsedAnswers.part2 || {}, statsMap);
     accumulatePart1Misconceptions(asg.exam, asg.exam.questions, parsedAnswers.part1 || {}, statsMap);

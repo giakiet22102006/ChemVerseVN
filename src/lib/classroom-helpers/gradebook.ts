@@ -120,12 +120,41 @@ export interface GradebookSubmissionInput {
   id: string;
   userId: string;
   examId: string;
+  classroomId?: string | null;
+  assignmentId?: string | null;
   part1Score: number;
   part2Score: number;
   part3Score: number;
   totalScore: number;
   timeSpentSeconds: number | null;
   submittedAt: Date;
+}
+
+/**
+ * Cô lập bài nộp cho từng bài tập giao:
+ * - Ưu tiên các bài nộp có `assignmentId === assignmentId`
+ * - Giữ tương thích ngược (legacy fallback): bài nộp cũ có `assignmentId === null`
+ *   nộp sau thời điểm học sinh vào lớp (hoặc đề do chính GV sở hữu)
+ * - Loại bỏ hoàn toàn bài nộp gắn `assignmentId` của bài tập khác
+ */
+export function filterSubmissionsForAssignment(
+  rawSubList: GradebookSubmissionInput[],
+  params: {
+    assignmentId: string;
+    joinedAtMs: number;
+    isTeacherOwnedExam: boolean;
+  }
+): GradebookSubmissionInput[] {
+  const explicit = rawSubList.filter((s) => s.assignmentId === params.assignmentId);
+  if (explicit.length > 0) {
+    return explicit;
+  }
+  return rawSubList.filter((s) => {
+    if (s.assignmentId !== undefined && s.assignmentId !== null) {
+      return false;
+    }
+    return params.isTeacherOwnedExam || s.submittedAt.getTime() >= params.joinedAtMs;
+  });
 }
 
 /**
@@ -187,10 +216,12 @@ export function buildClassroomGradebookSummary(
           classroom.teacherId && assignment.exam.createdById === classroom.teacherId
         );
         const joinedAtMs = member.joinedAt.getTime();
-        // P0-3: Chỉ tính các bài nộp kể từ thời điểm học sinh tham gia lớp (hoặc đề do chính GV sở hữu)
-        const subList = isTeacherOwnedExam
-          ? rawSubList
-          : rawSubList.filter((s) => s.submittedAt.getTime() >= joinedAtMs);
+        // P0-3 + P1-1: Ưu tiên bài nộp gắn đúng assignmentId, fallback legacy (assignmentId === null && submittedAt >= joinedAt)
+        const subList = filterSubmissionsForAssignment(rawSubList, {
+          assignmentId: assignment.id,
+          joinedAtMs,
+          isTeacherOwnedExam,
+        });
         const sub = selectSubmissionByGradingMethod(subList, assignment.gradingMethod);
         const attemptsCount = subList.length;
         if (sub) {
@@ -429,6 +460,8 @@ export async function computeClassroomGradebooksBatch(
             id: true,
             userId: true,
             examId: true,
+            classroomId: true,
+            assignmentId: true,
             part1Score: true,
             part2Score: true,
             part3Score: true,

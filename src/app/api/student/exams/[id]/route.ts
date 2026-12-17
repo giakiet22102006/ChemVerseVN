@@ -2,13 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 import { captureServerException, logStructuredEvent } from "@/lib/observability";
+import { scheduleBackgroundTask } from "@/lib/background";
 import {
   gradeFullExam,
   sanitizeGradingResultForHiddenAnswers,
   type QuestionGradingInput,
 } from "@/lib/exam-grading";
 import {
+  buildExamSubmissionScopeWhere,
   computeCanViewExamAnswers,
+  getOrCreateExamAttempt,
   resolveStudentExamAccess,
 } from "@/lib/student-exam-access";
 
@@ -214,13 +217,19 @@ export async function GET(
     }
 
     const { assignedClassroomId, assignmentInfo, showAnswerAfterSubmit } = access;
+    const scopedAssignmentId = assignmentInfo?.id ?? null;
+    const submissionScopeWhere = buildExamSubmissionScopeWhere({
+      examId: exam.id,
+      userId: auth.user.id,
+      assignmentId: scopedAssignmentId,
+    });
 
     const [attemptsCount, latestSubmissionRaw] = await Promise.all([
       prisma.examSubmission.count({
-        where: { examId: exam.id, userId: auth.user.id },
+        where: submissionScopeWhere,
       }),
       prisma.examSubmission.findFirst({
-        where: { examId: exam.id, userId: auth.user.id },
+        where: submissionScopeWhere,
         orderBy: { submittedAt: "desc" },
       }),
     ]);
@@ -232,6 +241,22 @@ export async function GET(
       now,
     });
     const isRetakeMode = mode === "retake";
+
+    const isTakingExam =
+      !isOverdueLocked &&
+      ((!latestSubmissionRaw && (maxAttempts === 0 || attemptsCount < maxAttempts)) ||
+        (isRetakeMode && canRetake));
+
+    const attempt = isTakingExam
+      ? await getOrCreateExamAttempt({
+          examId: exam.id,
+          userId: auth.user.id,
+          classroomId: assignedClassroomId,
+          assignmentId: scopedAssignmentId,
+          durationMinutes: exam.durationMinutes,
+          now,
+        })
+      : null;
 
     const canViewAnswers = computeCanViewExamAnswers({
       role: auth.user.role,
@@ -272,6 +297,7 @@ export async function GET(
         canViewAnswers,
         showAnswerAfterSubmit,
         isOverdueLocked,
+        attempt,
         latestSubmission,
         submissions:
           !isRetakeMode && latestSubmissionRaw
@@ -293,7 +319,9 @@ export async function GET(
       },
     });
   } catch (error) {
-    void captureServerException(error, { route: "GET /api/student/exams/[id]" });
+    scheduleBackgroundTask(() =>
+      captureServerException(error, { route: "GET /api/student/exams/[id]" })
+    );
     return NextResponse.json(
       { ok: false, error: "Không thể tải nội dung đề thi. Vui lòng thử lại sau." },
       { status: 500 }
