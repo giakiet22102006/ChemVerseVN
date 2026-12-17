@@ -14,7 +14,7 @@
 | **Backend & Realtime** | Next.js API Routes + SSE + Upstash Redis REST | Xác thực HS256 JWT (WebCrypto trên Edge), Server-Sent Events (SSE) & Heartbeat khóa phiên 1 thiết bị tức thời, rate limiting phân tán qua Upstash Redis REST (fail-open local fallback). |
 | **Database & ORM** | PostgreSQL 16 + Prisma 6 ORM | **16 models, 6 enums** quản lý chặt chẽ qua versioned SQL migrations (`prisma/migrations/`), hỗ trợ Docker Compose & cloud PostgreSQL (Neon/Supabase). |
 | **Mail Service** | Nodemailer (Gmail SMTP) + In-App Simulator (Opt-in) | Gửi OTP 6 số & cảnh báo bảo mật qua SMTP thực tế. Hộp thư giả lập In-App mặc định tắt trên Production (`ALLOW_SIMULATED_EMAIL="false"`), chỉ bật khi demo/test cục bộ. |
-| **AI Engine** | Google Gemini API (`@google/genai`) | Sử dụng **`gemini-2.5-flash`** (fallback **`gemini-2.5-flash-lite`**) qua Models API cho Gia sư Socratic (4 Định luật Bảo toàn), phân tích bẫy Đúng/Sai và sinh đề tự động chuẩn ma trận 2025. |
+| **AI Engine** | Google Gemini API (`@google/genai` `2.31.0`) | Sử dụng **`gemini-2.5-flash`** (cấu hình qua `GEMINI_MODEL`, fallback **`gemini-2.5-flash-lite`**) qua Models API cho Gia sư Socratic (4 Định luật Bảo toàn), phân tích bẫy Đúng/Sai và sinh đề tự động chuẩn ma trận 2025. |
 | **Verification & CI** | Node Test Runner (`tsx --test`) + GitHub Actions | **102+ automated unit/integration tests** (25+ suites), `tsc --noEmit`, ESLint và production standalone build (`next build`). |
 
 ---
@@ -108,8 +108,8 @@ Giao diện **ChemVerse VN** đi theo hướng **Light-first Molecular Lab** (ch
 ChemVerseVN/
 ├── PROJECT_SPEC.md                  # Tài liệu kiến trúc tổng thể & đặc tả kỹ thuật
 ├── README.md                        # Tổng quan dự án, UI showcase & hướng dẫn chạy nhanh
-├── package.json                     # Dependencies (pinned @google/genai, Node >=20) & scripts
-├── Dockerfile & docker-compose.yml  # Multi-stage node:22-alpine standalone + PostgreSQL 16
+├── package.json                     # Dependencies (pinned @google/genai 2.31.0, Node >=20) & scripts
+├── Dockerfile & docker-compose.yml  # Multi-stage standalone build + PostgreSQL 16 + migrate/seed services
 ├── .github/workflows/ci.yml         # CI: prisma generate, tsc, eslint, 102+ tests, next build
 ├── bin/chemverse.js                 # Official CLI (`npx chemverse-vn`)
 ├── prisma/
@@ -118,17 +118,17 @@ ChemVerseVN/
 │   └── seed.ts                      # Dữ liệu mẫu Hóa học THPT chuẩn IUPAC & Đề thi mẫu 2025
 ├── src/
 │   ├── middleware.ts                # Edge Nonce CSP, Upstash rate limit, RBAC, MCP & Markdown negotiation
-│   ├── app/                         # 41 trang & 58 API routes (Student, Teacher, Admin, REST v1, MCP)
+│   ├── app/                         # 41 trang & 54 API routes (Student, Teacher, Admin, REST v1, MCP)
 │   ├── components/                  # ChemFormula (KaTeX+mhchem), 3D Viewer, Exam UI, Proctoring, SessionGuard
 │   └── lib/                         # prisma, auth, auth-shared, redis, proctor-storage, exam-grading, chem-redox, gemini, observability
 └── tests/                           # 102+ automated unit/integration tests across 25+ suites
 ```
 
-### Lệnh chạy Migration chuẩn trong Docker
+### Lệnh chạy Migration & Seed chuẩn trong Docker
 
 ```bash
+# Tự động chạy dịch vụ `migrate` (`prisma migrate deploy`) trước khi khởi động `app`:
 docker compose up -d --build
-docker compose exec app npx prisma migrate deploy
-# Chỉ chạy seed trên CSDL local trống mới khởi tạo:
-docker compose exec app npm run db:seed
+# Chỉ chạy seed trên CSDL local trống mới khởi tạo (opt-in profile):
+docker compose --profile seed run --rm seed
 ```

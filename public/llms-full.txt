@@ -53,8 +53,8 @@ chemverse element Fe
 - **Base URL**: `https://chem-verse-vn.vercel.app/api/v1`
 - **Versioning Policy**: Versioned via URL path (`/api/v1/`). Deprecation notifications are announced at least 180 days in advance via `Sunset` and `Deprecation` headers (RFC 8594).
 - **Rate Limiting**: Rate limits are enforced and communicated through standard headers:
-  - `RateLimit-Limit: 120`
-  - `RateLimit-Remaining: 119`
+  - `RateLimit-Limit: 180`
+  - `RateLimit-Remaining: 179`
   - `RateLimit-Reset: 60`
   - When exceeded: HTTP 429 Too Many Requests with `Retry-After: 60`.
 - **Typed Error Model**: All errors conform to RFC 9457 `application/problem+json` and `ErrorResponse`:

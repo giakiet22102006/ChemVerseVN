@@ -13,23 +13,24 @@ Tài liệu này giúp nhà tuyển dụng, Tech Lead hoặc kỹ sư kiểm duy
 - **Bảng Tính Tan & Dãy Điện Hóa:** [https://chem-verse-vn.vercel.app/tools/chem-reference](https://chem-verse-vn.vercel.app/tools/chem-reference)
 - **Developer Portal, OpenAPI 3.1 & MCP:** [https://chem-verse-vn.vercel.app/docs](https://chem-verse-vn.vercel.app/docs)
 
-### Cách B — Chạy Local bằng Docker Compose (PostgreSQL 16 + Next.js Standalone)
+### Cách B — Chạy Local bằng Docker Compose (PostgreSQL 16 + Migrate + Next.js Standalone)
 ```bash
 git clone https://github.com/giakietdev/ChemVerseVN.git
 cd ChemVerseVN
 cp .env.example .env
+# Khởi chạy PostgreSQL 16, tự động chạy dịch vụ `migrate` (`prisma migrate deploy`), sau đó bật `app`:
 docker compose up -d --build
 ```
 - Ứng dụng chạy tại `http://localhost:3000`, healthcheck tại `http://localhost:3000/api/health`.
-- Chạy seed dữ liệu mẫu (chỉ trên DB local mới tạo — **không chạy trên DB production**):
+- Chạy lại migration thủ công (khi cần) hoặc seed dữ liệu mẫu qua profile opt-in (chỉ trên DB local mới tạo — **không chạy trên DB production**):
   ```bash
-  docker compose exec app npx prisma db push
-  docker compose exec app npm run db:seed
+  docker compose exec app npx prisma migrate deploy
+  docker compose --profile seed run --rm seed
   ```
 
 ---
 
-## 2. Kiến Trúc 3 Cổng & 58 API Route Handlers
+## 2. Kiến Trúc 3 Cổng & 54 API Route Handlers
 
 ```mermaid
 flowchart TB
@@ -50,7 +51,7 @@ flowchart TB
     Admin["Admin Portal (/admin-portal/*)<br/>Users, Exams, Classrooms, Security Logs"]
   end
 
-  subgraph Core["58 API Route Handlers & Domain Engines"]
+  subgraph Core["54 API Route Handlers & Domain Engines"]
     Auth["Auth + Single-Device Lock + SSE Stream"]
     Grading["THPT 2025 3-Part Grading & Misconception Engine"]
     Proctor["Live Proctor Storage (Vercel Blob / 80KB Fallback)"]
@@ -128,6 +129,6 @@ sequenceDiagram
 ## 5. Tài Liệu Liên Quan
 
 - [Quyết định Kiến trúc (ADRs)](./DECISIONS.md) — Giải thích *tại sao* chọn từng giải pháp kỹ thuật và các đánh đổi.
-- [Đặc tả Kỹ thuật Hệ thống](./SPECIFICATIONS.md) — Chi tiết 16 Prisma Models, 58 API Routes, MCP Tools và biến môi trường.
+- [Đặc tả Kỹ thuật Hệ thống](./SPECIFICATIONS.md) — Chi tiết 16 Prisma Models, 54 API Routes, MCP Tools và biến môi trường.
 - [Hệ thống Thiết kế Vibrant Lab Studio](./DESIGN.md) — Bảng màu, typography `Be Vietnam Pro` + `JetBrains Mono`, motion tokens.
 - [Chính sách Bảo mật](../SECURITY.md) — Mô hình phòng thủ nhiều tầng và quy trình báo cáo lỗ hổng.

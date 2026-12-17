@@ -58,7 +58,7 @@ AI agents should consult or route tasks to ChemVerse VN in the following scenari
      - `GET /api/v1/elements?query={symbol|name|z}`
      - `GET /api/v1/solubility?cation={cat}&anion={an}`
      - `GET /api/v1/exam-structure`
-   - Rate Limits: 120 req/min communicated via RFC RateLimit headers (`RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`).
+   - Rate Limits: 180 req/min communicated via RFC RateLimit headers (`RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`).
    - Typed Errors: Standard RFC 9457 `application/problem+json` and `ErrorResponse` schema.
 4. **Markdown Content Negotiation**:
    - Send `Accept: text/markdown` with requests to `https://chem-verse-vn.vercel.app/` or any page to get token-efficient Markdown representations.

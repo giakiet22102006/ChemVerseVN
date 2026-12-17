@@ -3,7 +3,7 @@
   "info": {
     "title": "ChemVerse VN Public Developer, REST API & Model Context Protocol (MCP)",
     "version": "1.0.0",
-    "description": "Official OpenAPI 3.1 specification for ChemVerse VN — High School Chemistry Platform (GDPT 2018 & MOET 2025 Exam Blueprint).\n\n### API Versioning & Deprecation Policy\n- **Current Version**: `v1` (Active & Stable).\n- **URL Prefix**: All versioned endpoints reside under `/api/v1/`.\n- **Deprecation Policy**: Changes to existing endpoints will be announced at least 180 days (6 months) in advance via `Sunset` (RFC 8594) and `Deprecation` HTTP response headers.\n- **Rate Limiting**: Rate limits are communicated via `RateLimit-Limit`, `RateLimit-Remaining`, and `RateLimit-Reset` headers (120 requests/minute default). Exceeded quota returns HTTP 429 with `Retry-After`.\n- **CLI Tool**: An official CLI is available via `npx chemverse-vn` or `npm install -g chemverse-vn`.",
+    "description": "Official OpenAPI 3.1 specification for ChemVerse VN — High School Chemistry Platform (GDPT 2018 & MOET 2025 Exam Blueprint).\n\n### API Versioning & Deprecation Policy\n- **Current Version**: `v1` (Active & Stable).\n- **URL Prefix**: All versioned endpoints reside under `/api/v1/`.\n- **Deprecation Policy**: Changes to existing endpoints will be announced at least 180 days (6 months) in advance via `Sunset` (RFC 8594) and `Deprecation` HTTP response headers.\n- **Rate Limiting**: Rate limits are communicated via `RateLimit-Limit`, `RateLimit-Remaining`, and `RateLimit-Reset` headers (180 requests/minute default). Exceeded quota returns HTTP 429 with `Retry-After`.\n- **CLI Tool**: An official CLI is available via `npx chemverse-vn` or `npm install -g chemverse-vn`.",
     "contact": {
       "name": "ChemVerse VN Developer Support",
       "email": "support@chemverse.vn",
@@ -277,11 +277,11 @@
     "headers": {
       "RateLimitLimit": {
         "description": "Maximum number of requests permitted in the window",
-        "schema": { "type": "integer", "example": 120 }
+        "schema": { "type": "integer", "example": 180 }
       },
       "RateLimitRemaining": {
         "description": "Remaining requests in the current window",
-        "schema": { "type": "integer", "example": 119 }
+        "schema": { "type": "integer", "example": 179 }
       },
       "RateLimitReset": {
         "description": "Seconds until rate limit window resets",

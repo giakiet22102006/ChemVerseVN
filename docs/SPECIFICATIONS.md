@@ -1,6 +1,6 @@
 # Đặc Tả Kỹ Thuật Hệ Thống (System Specifications) — ChemVerse VN
 
-Tài liệu này mô tả đặc tả kỹ thuật đầy đủ của nền tảng học tập, thí nghiệm ảo 3D và luyện thi Hóa học THPT **ChemVerse VN** (chuẩn Chương trình GDPT 2018 & Đề thi Tốt nghiệp THPT từ năm 2025), bao gồm Tech Stack, Mô hình Dữ liệu PostgreSQL/Prisma, Ma trận 58 API Route Handlers, Pipeline Bảo mật, Giao thức AI Agent (MCP/OpenAPI/CLI) và Cấu hình Biến Môi Trường.
+Tài liệu này mô tả đặc tả kỹ thuật đầy đủ của nền tảng học tập, thí nghiệm ảo 3D và luyện thi Hóa học THPT **ChemVerse VN** (chuẩn Chương trình GDPT 2018 & Đề thi Tốt nghiệp THPT từ năm 2025), bao gồm Tech Stack, Mô hình Dữ liệu PostgreSQL/Prisma, Ma trận 54 API Route Handlers, Pipeline Bảo mật, Giao thức AI Agent (MCP/OpenAPI/CLI) và Cấu hình Biến Môi Trường.
 
 ---
 
@@ -15,7 +15,7 @@ Tài liệu này mô tả đặc tả kỹ thuật đầy đủ của nền tả
 | **3D & Công thức Hóa** | Three.js + KaTeX (`mhchem`) | `^0.186.1` / `^0.16.21` | Mô hình phân tử 3D WebGL, hiển thị phương trình hóa học `\ce{...}` |
 | **ORM & Database** | Prisma ORM + PostgreSQL | `6.6.0` / PG `16` | 16 Models, 6 Enums, Versioned Migrations (`migrate deploy`) |
 | **Auth & Crypto** | `jose` (HS256) + WebCrypto `crypto.subtle` + `bcryptjs` + `nodemailer` | `^6.0.10` / `^3.0.2` | Single-Device Session Lock, OTP SHA-256 `timingSafeEqual`, Emergency Lock |
-| **AI & Document Parser** | `@google/genai` + `mammoth` + `pdf-parse` | `latest` / `^1.13.0` / `^2.4.5` | Gia sư Socratic, Sinh đề THPT 2025, Trích xuất đề từ `.docx` / `.pdf` |
+| **AI & Document Parser** | `@google/genai` + `mammoth` + `pdf-parse` | `2.31.0` / `^1.13.0` / `^2.4.5` | Gia sư Socratic, Sinh đề THPT 2025, Trích xuất đề từ `.docx` / `.pdf` |
 | **Infra & Observability** | Upstash Redis REST + Vercel Blob REST + Sentry Envelope | Zero-SDK Native `fetch` | Distributed Rate Limit, Cross-Lambda SSE Revocation, Proctoring Storage, Logging |
 | **Quality & Testing** | ESLint 9 + `tsx --test` (`node:test`) | `^9.39.5` / `^4.19.3` | 11 file test, 25 suites, 102 test cases tự động trên GitHub Actions CI |
 | **Container & Hosting** | Docker Multi-stage (`node:22-alpine`) + Docker Compose + Vercel | — | Non-root user `nextjs`, `HEALTHCHECK /api/health`, Auto-Deploy từ `main` |
@@ -47,18 +47,18 @@ File nguồn: [`prisma/schema.prisma`](../prisma/schema.prisma). Schema gồm **
 
 ---
 
-## 3. Ma Trận 58 API Route Handlers
+## 3. Ma Trận 54 API Route Handlers
 
 Toàn bộ API nội bộ được bảo vệ 2 tầng (Edge Middleware + DB Session Guard); nhóm API công khai v1 & MCP được mô tả đầy đủ trong [`public/openapi.json`](../public/openapi.json).
 
 | Phân hệ API | Số route | Các nhóm endpoint chính | Xác thực & Bảo vệ |
 | --- | :---: | --- | --- |
-| **Auth & Session Security** | 13 | `/api/auth/{register,login,google,logout,verify-email,resend-otp,forgot-password,reset-password,emergency-lock}`, `/api/auth/session/{validate,heartbeat,stream,simulate-concurrent-login}` | Strict rate limit (`20 req/phút` cho POST), OTP SHA-256 `timingSafeEqual`, Single-Device Lock + SSE + Redis revocation |
-| **Classroom & Live Proctoring** | 11 | `/api/classrooms`, `/api/classrooms/join`, `/api/classrooms/[id]/{route,announcements,assignments,assignments/[assignmentId],gradebook,leaderboard,members,members/import,proctoring}` | `requireAuthenticatedApi`, kiểm tra tư cách giáo viên/học sinh thuộc lớp (chống IDOR), Vercel Blob snapshot offload |
-| **Admin Portal** | 10 | `/api/admin/{dashboard,topics,security,security/simulate-concurrent-login,security-logs}`, `/api/admin/exams[/{id}]`, `/api/admin/users[/{id},/{id}/actions]` | Chỉ cho phép `role === "ADMIN"` cả ở Edge Middleware lẫn DB Session Guard |
+| **Auth & Session Security** | 12 | `/api/auth/{register,login,google,logout,verify-email,resend-otp,forgot-password,reset-password,emergency-lock}`, `/api/auth/session/{validate,heartbeat,stream}` | Strict rate limit (`20 req/phút` cho POST), OTP SHA-256 `timingSafeEqual`, Single-Device Lock + SSE + Redis revocation |
+| **Classroom & Live Proctoring** | 10 | `/api/classrooms`, `/api/classrooms/join`, `/api/classrooms/[id]/{route,announcements,assignments,gradebook,members,members/import,proctoring,proctoring/snapshot}` | `requireAuthenticatedApi`, kiểm tra tư cách giáo viên/học sinh thuộc lớp (chống IDOR), Vercel Blob snapshot offload & proxy |
+| **Admin Portal** | 8 | `/api/admin/{dashboard,topics,security-logs}`, `/api/admin/exams[/{id}]`, `/api/admin/users[/{id},/{id}/actions]` | Chỉ cho phép `role === "ADMIN"` cả ở Edge Middleware lẫn DB Session Guard |
 | **Student Learning, Exam & AI** | 8 | `/api/student/{profile,ai-tutor,chembattle/room}`, `/api/student/lessons[/{slug}]`, `/api/student/exams[/{id},/{id}/submit]` | `STUDENT`/`TEACHER`/`ADMIN`; lọc sạch đáp án khi tải đề; chấm điểm server-side; AI anti-cheat context verification |
 | **Teacher Studio & Parser** | 7 | `/api/teacher/{overview,profile,analytics,my-exams,upload-exam,ai-assistant}`, `/api/teacher/exams/[id]` | Chỉ `TEACHER`/`ADMIN`; kiểm tra quyền sở hữu đề thi; parse `.docx`/`.pdf` thành đề 2025 |
-| **Public REST v1 & MCP** | 4 | `GET /api/v1/elements`, `GET /api/v1/solubility`, `GET /api/v1/exam-structure`, `POST /api/v1/mcp` | Công khai cho Developer & AI Agents; RFC `RateLimit-*` headers; RFC 9457 `application/problem+json` |
+| **Public REST v1 & MCP** | 4 | `GET /api/v1/elements`, `GET /api/v1/solubility`, `GET /api/v1/exam-structure`, `POST /api/v1/mcp` | Công khai cho Developer & AI Agents; RFC `RateLimit-*` (`180 req/phút`); RFC 9457 `application/problem+json` |
 | **AI Exam Gen & System** | 5 | `/api/ai/generate-exam`, `/api/health`, `/api/contact`, `/api/mcp` (alias), `/api/simulated-emails` | `/api/ai/generate-exam` yêu cầu `TEACHER`/`ADMIN`; `/api/simulated-emails` khóa theo cờ `ALLOW_SIMULATED_EMAIL` |
 
 ---
@@ -85,10 +85,14 @@ Toàn bộ API nội bộ được bảo vệ 2 tầng (Edge Middleware + DB Ses
 | --- | :---: | --- |
 | `DATABASE_URL` | Có | Chuỗi kết nối PostgreSQL 16 (Neon / Supabase / Docker) |
 | `JWT_SECRET` | Có | Khóa bí mật ký & xác thực HS256 JWT (tối thiểu 32 ký tự; fail-fast nếu thiếu ở production) |
+| `APP_URL` / `NEXT_PUBLIC_APP_URL` | Tùy chọn | URL gốc của ứng dụng (tạo liên kết khóa khẩn cấp trong email & metadata công khai) |
+| `TEACHER_INVITE_CODE` | Tùy chọn | Mã mời bắt buộc khi tự đăng ký tài khoản `TEACHER` (để trống nếu tắt tự đăng ký giáo viên) |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Tùy chọn | Client ID của Google Identity Services để kích hoạt nút Đăng nhập bằng Google |
 | `ALLOWED_EMAIL_DOMAINS` | Tùy chọn | Giới hạn tên miền đăng ký (mặc định `gmail.com`, hỗ trợ đa tên miền như `gmail.com,*.edu.vn`) |
 | `ALLOW_SIMULATED_EMAIL` | Tùy chọn | Bật hộp thư giả lập in-app khi test local (`false` trên production) |
+| `ALLOW_CLOUD_DB_RESEED` | Tùy chọn | Cờ an toàn chặn chạy lại `prisma/seed.ts` lên CSDL Cloud ngoài ý muốn (mặc định `false`) |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `MAIL_FROM` | Tùy chọn | Gửi email OTP & cảnh báo đăng nhập thiết bị lạ qua SMTP thực |
-| `GEMINI_API_KEY` | Tùy chọn | Kích hoạt Gia sư AI Socratic, sinh đề 2025 và phân tích đề thông minh |
+| `GEMINI_API_KEY` / `GEMINI_MODEL` | Tùy chọn | Kích hoạt Gia sư AI Socratic, sinh đề 2025 và tùy chọn model Gemini (mặc định `gemini-2.5-flash`) |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Tùy chọn | Distributed Rate Limit & Cross-Lambda SSE Session Revocation (tự fallback RAM nếu trống) |
 | `BLOB_READ_WRITE_TOKEN` | Tùy chọn | Lưu ảnh giám sát phòng thi trên Vercel Blob (tự fallback `80 KB` inline nếu trống) |
 | `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` | Tùy chọn | Gửi báo lỗi production qua Sentry HTTP Envelope không cần SDK ngoài |

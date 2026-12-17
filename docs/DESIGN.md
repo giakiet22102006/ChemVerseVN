@@ -112,10 +112,4 @@ Utility: `bg-sodium`, `text-sodium-ink`, `bg-sodium-soft` (tương tự cho các
 - **Phòng thi (`/student/exam/[id]`):** hạ nhịp tối đa — nền `surface`, không màu trang trí, chỉ `accent` cho câu đang chọn và màu phản ứng cho trạng thái đúng/sai sau khi nộp.
 - **In đề A4 (`@media print`):** giữ nguyên stylesheet in hiện có (đen trắng, Times New Roman).
 - **Buồng tối:** canvas WebGL 3D, bể phản ứng lab ảo, khối code `/docs` dùng `.surface-optical`.
-
-## 9. Chuyển đổi cuốn chiếu (tạm thời)
-
-- `src/components/layout/SurfaceScope.tsx` bọc nội dung các route **chưa** chuyển đổi trong `data-surface="legacy-dark"` để giữ contrast cũ.
-- Khi một nhóm route chuyển xong, gỡ prefix của nhóm đó khỏi `LEGACY_DARK_PREFIXES`.
-- Các class legacy trong khối `LEGACY` của `globals.css` (`.lab-glass-card*`, `.glass-reflection`, `.solid-surface*`) bị xóa khi danh sách prefix rỗng.
-- Bảng màu chuyên đề lưu trong DB (`Topic.colorAccent` với mã neon cũ) được chuẩn hóa ở tầng hiển thị qua `src/lib/theme-accents.ts` — không sửa DB.
+- **Chuẩn hóa màu chuyên đề từ DB:** bảng màu chuyên đề lưu trong DB (`Topic.colorAccent` với mã cũ) được chuẩn hóa ở tầng hiển thị qua `src/lib/theme-accents.ts` mà không cần sửa DB.

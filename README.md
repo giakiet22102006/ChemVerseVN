@@ -49,7 +49,7 @@
 
 ## Key Highlights
 
-- **Platform Scale & Quality:** **41 pages · 58 APIs · 16 Prisma models · 102+ tests** across 3 isolated RBAC portals (Student, Teacher, Admin) plus open chemistry utilities.
+- **Platform Scale & Quality:** **41 pages · 54 APIs · 16 Prisma models · 102+ tests** across 3 isolated RBAC portals (Student, Teacher, Admin) plus open chemistry utilities.
 - **Interactive 3D Chemistry & IUPAC Reference:** **58 VSEPR 3D molecules** (Three.js), **118-element IUPAC periodic table**, virtual titration lab, KaTeX (`mhchem`), and exact rational-number Gaussian redox balancer.
 - **THPT 2025 3-Part Exam Engine & Socratic AI:** Automated 3-part grading (MCQ, progressive True/False groups with trap detection, numeric short-answer), `.docx`/`.pdf` smart parser, and role-scoped Gemini Socratic AI tutor.
 - **Exam Integrity & 128-bit Nonce CSP:** **Single-Device Session Lock** (WebCrypto HS256 + SSE/Upstash Redis multi-instance kick-out + 1-click lock), **Live Proctoring** (integrity score, `WARNING`/`FORCE_SUBMIT`, Vercel Blob snapshots), and per-request **128-bit Nonce CSP**.
@@ -62,7 +62,7 @@
 ```mermaid
 flowchart LR
     Client["Browser (3D WebGL / KaTeX) & CLI (npx chemverse-vn)"] --> Edge["Edge Middleware<br/>128-bit Nonce CSP · WebCrypto JWT · Redis Rate Limit · MCP Rewrite"]
-    Edge --> App["Next.js 15 App Router<br/>41 Pages · 58 APIs (Student / Teacher / Admin / v1 MCP)"]
+    Edge --> App["Next.js 15 App Router<br/>41 Pages · 54 APIs (Student / Teacher / Admin / v1 MCP)"]
     App --> Engines["Domain Engines<br/>THPT 2025 Grading · Redox · Socratic AI · Live Proctoring"]
     App --> DB[("PostgreSQL 16 + Prisma 6<br/>16 Models · 6 Enums")]
     App --> Redis[("Upstash Redis REST<br/>Single-Device Lock & SSE Kick-Out")]
@@ -76,11 +76,13 @@ flowchart LR
 ```bash
 git clone https://github.com/giakietdev/ChemVerseVN.git
 cd ChemVerseVN && cp .env.example .env
+# Starts PostgreSQL 16, runs versioned `prisma migrate deploy` via the `migrate` service, then boots Next.js:
 docker compose up -d --build
-docker compose exec app npx prisma migrate deploy && docker compose exec app npm run db:seed
+# Optional (fresh local DB only): seed sample GDPT 2018 data via opt-in profile:
+docker compose --profile seed run --rm seed
 ```
 
-Open `http://localhost:3000` (health check: `GET /api/health`) or query directly via CLI: `npx chemverse-vn element Fe`. *(Only run `db:seed` on a fresh local database.)*
+Open `http://localhost:3000` (health check: `GET /api/health`) or query directly via CLI: `npx chemverse-vn element Fe`. *(Only run the `seed` profile on a fresh local database.)*
 
 ---
 
@@ -89,7 +91,7 @@ Open `http://localhost:3000` (health check: `GET /api/health`) or query directly
 | Document | Description |
 | :--- | :--- |
 | [**Reviewer Guide**](./docs/REVIEWER_GUIDE.md) | 10-minute walkthrough of 3 portals, Single-Device Session Lock, and THPT 2025 grading |
-| [**System Specifications**](./docs/SPECIFICATIONS.md) | 16 Prisma models, 58 APIs, MCP tools/resources, and environment variables |
+| [**System Specifications**](./docs/SPECIFICATIONS.md) | 16 Prisma models, 54 APIs, MCP tools/resources, and environment variables |
 | [**Architectural Decisions (10 ADRs)**](./docs/DECISIONS.md) | Trade-offs for zero-SDK cloud primitives, SSE session revocation, and exact redox math |
 | [**Design System (`Vibrant Lab Studio`)**](./docs/DESIGN.md) | Visual tokens, typography, 3D hero stage, and motion architecture |
 | [**OpenAPI 3.1**](./public/openapi.json) · [**Agent Context (`/llms.txt`)**](./public/llms.txt) | Machine-readable API specification and AI agent discovery guide |

@@ -24,7 +24,7 @@
 <!-- Paste actual command outputs or screenshots — never claim tests pass without running them. -->
 - [ ] `npx tsc --noEmit` passes
 - [ ] `npm run lint` passes
-- [ ] `npm run test` passes (102+ tests)
+- [ ] `npm test` passes (Node 24 CI)
 - [ ] `npm run build` passes
 - [ ] Manual / browser smoke tested on Desktop & Mobile (if UI-facing)
 
