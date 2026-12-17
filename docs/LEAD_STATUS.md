@@ -1,8 +1,8 @@
 # ChemVerse VN — Project Lead Status (Single Source of Truth)
 
-> **Cập nhật lần cuối:** 2026-12-17 | **Baseline Git:** `main` @ `9b52360` *(cập nhật sau rollout Milestone 1; chỉ còn duy nhất nhánh `main` và workspace chính)*
+> **Cập nhật lần cuối:** 2026-12-17 | **Baseline Git:** `main` @ `cbc4ecf` *(Milestone 1 hoàn tất 100% cả code, docs, Git cleanup và hạ tầng Production; chỉ còn duy nhất nhánh `main` và workspace chính)*
 > **Mục tiêu chiến lược đã chốt:** **Chuẩn bị pilot / triển khai cho lớp học & trường THPT thật** (ưu tiên độ ổn định phòng máy, bảo mật tài khoản, quyền riêng tư học sinh và anti-cheat phòng thi).
-> **Ưu tiên hiện tại:** **Milestone 1 (Pha 1)** — Đã hoàn tất 100% code hardening (`P0-1`..`P0-5`, `P1-1`..`P1-3`, `P2-1`..`P2-3`), áp dụng migration Neon Production (`3/3`), bật Private Vercel Blob + `TEACHER_INVITE_CODE` + Vercel Web Analytics; chỉ còn **1 bước xác nhận checkout Upstash Redis (`chemverse-redis`, `sin1`) trên trình duyệt** để hoàn tất 100% `P1-4`, sau đó chuyển sang **Milestone 2 (Pha 2)**.
+> **Ưu tiên hiện tại:** **Milestone 1 (Pha 1) — ĐÃ HOÀN TẤT 100% & LIVE PRODUCTION** (`P0-1`..`P0-5`, `P1-1`..`P1-4`, `P2-1`..`P2-3`, Neon `3/3` migrations, Private Vercel Blob `sin1`, Upstash Redis `chemverse-redis` Free `ap-southeast-1`, `TEACHER_INVITE_CODE`, Vercel Web Analytics). Sẵn sàng chuyển sang **Milestone 2 (Pha 2)**.
 
 ---
 
@@ -25,7 +25,7 @@
 ## 2. Hiện Trạng Hạ Tầng Production (Đã Kiểm Chứng Qua Vercel MCP & CLI)
 
 - **Dự án Vercel:** `chem-verse-vn` (`prj_ciHKqA3qkwFt2VR3SQAwrpHnWvCG`), Team `Kiet` (`kiet-8033`), Domain `https://chem-verse-vn.vercel.app`, Region `sin1` (Singapore), Runtime `LAMBDAS`, Node `24.x` *(CI đã đồng bộ lên Node `24` trong `62cdf1a`)*.
-- **Deploy Production mới nhất trước commit docs này:** `dpl_GiUFGPqnrJYewisj8bFLRrGsndaE` (`READY`, `main` @ `c826ea1`) — sẽ tự build lại bản có Private Blob header fix (`9b52360`) ngay khi push commit này.
+- **Deploy Production đã kiểm chứng:** `dpl_AeBf5ephfbLR84ByU9ASiykXamQv` (`READY`, `https://chem-verse-vn.vercel.app`) — `/api/health` HTTP `200` (`database: connected`, `186ms`), distributed rate-limit counter giảm đơn điệu `179 → 178 → 177 → 176` qua 3 Vercel instance khác nhau (`ww4jt`, `th7z5`, `g82xq`), `0` runtime errors/warnings.
 - **Database:** **Neon PostgreSQL** (`neondb`, `ap-southeast-1`) — đã baseline `20250101000000_init_baseline` và apply sạch `20261215000000_audit_indexes_and_lock_flag` + `20261217000000_exam_attempts_and_assignment_scope`.
 - **Biến môi trường & Tích hợp ĐÃ CÓ trên Vercel Production:**
   - [x] `DATABASE_URL` (Production, secret)
@@ -36,8 +36,8 @@
   - [x] **`BLOB_READ_WRITE_TOKEN` (Private Vercel Blob):** Đã tạo Private store `chemverse-proctor-private` (`store_UWyhpdCjWkQuVQfU`, `access: "private"`, `region: "sin1"`) sau khi `P0-2` lên Production, đã smoke test `PUT`/`GET`/`DELETE` thật qua `src/lib/proctor-storage.ts` (`9b52360`).
   - [x] **`TEACHER_INVITE_CODE`:** Đã cấp trên Production dạng Secret (`fail-closed` an toàn). *Sếp/user đổi lại thành mã mời giáo viên mong muốn trong Vercel Dashboard → Settings → Environment Variables trước khi phát cho trường pilot.*
   - [x] **Vercel Web Analytics:** Đã bật (`enabledAt: 1797479800873`).
-- **Biến môi trường / Tích hợp CÒN THIẾU trên Vercel Production:**
-  - [ ] **`UPSTASH_REDIS` (`KV_REST_API_URL` / `KV_REST_API_TOKEN` hoặc `UPSTASH_REDIS_REST_*`):** Vercel CLI yêu cầu xác nhận checkout trình duyệt 1 lần cho `chemverse-redis` (`sin1`, `upstash/upstash-kv`). Code (`c826ea1`) đã hỗ trợ sẵn fallback `KV_REST_API_*`; hiện app fail-open an toàn về in-memory cho tới khi user bấm link checkout + redeploy 1 lần.
+  - [x] **`UPSTASH_REDIS_REST_URL` (`encrypted`) & `UPSTASH_REDIS_REST_TOKEN` (`sensitive`):** Tạo trực tiếp trên Upstash Console gói **Free** (`chemverse-redis`, `ap-southeast-1`, 0đ không cần Visa), gắn cho `Production` + `Preview`, đã redeploy (`dpl_AeBf5ephfbLR84ByU9ASiykXamQv`) và xác minh distributed rate-limit chạy đồng bộ qua 3 instance Vercel khác nhau với `0` lỗi/cảnh báo.
+- **Biến môi trường TÙY CHỌN trên Vercel Production:**
   - [ ] **`SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN`:** Tùy chọn — bổ sung khi user tạo dự án Sentry.
   - [ ] **`APP_URL` / `NEXT_PUBLIC_APP_URL`:** Tùy chọn — hiện fallback an toàn về `https://chem-verse-vn.vercel.app`; chỉ bắt buộc khi gắn custom domain trường.
 
@@ -66,12 +66,12 @@
   - `session/stream/route.ts` `maxDuration = 60`, graceful `event: recycle` sau 45–50s + `retry: 5000`, bỏ DB poll khi Redis bật; xóa cookie chết khi terminal error; bọc fire-and-forget qua `scheduleBackgroundTask` (`after()`).
 - [x] **P1-3: API Rate Limit, Validation, Enumeration & Dọn Bảng Log** — `60e8127`, `f7f0279`, `975b50f`
   - `checkAiRateLimit` cho `generate-exam` (5/m) & `upload-exam` parse (10/m), mặc định `isPublished: false`, `crypto.randomInt` + `P2002` retry cho `examCode`, validate admin/assignment input, anti-enumeration auth, retention 6h (`src/lib/retention.ts`) và không ghi OTP ra `SimulatedEmail` trên Production.
-- [ ] **P1-4: Kết nối & Cấu hình Hạ tầng Production cho Pilot** *(4/5 xong — chỉ còn bước bấm checkout Upstash Redis trên trình duyệt)*
+- [x] **P1-4: Kết nối & Cấu hình Hạ tầng Production cho Pilot** *(hoàn tất 5/5 & kiểm chứng live 2026-12-17)*
   - [x] Áp dụng 3/3 Prisma migrations lên Neon Production (`npx prisma migrate status` = up to date).
   - [x] Tạo Private Vercel Blob store `chemverse-proctor-private` (`sin1`) sau khi `P0-2` live và smoke test `PUT/GET/DELETE` thành công.
   - [x] Cấu hình `TEACHER_INVITE_CODE` (Secret trên Production) & bật **Vercel Web Analytics** (`enabledAt` đã xác nhận).
   - [x] Đồng bộ Node `24` giữa GitHub Actions CI và Vercel (`62cdf1a`).
-  - [ ] Hoàn tất 1-click checkout Upstash Redis (`chemverse-redis`, `sin1`) trên Vercel Dashboard + redeploy 1 lần *(và bổ sung `SENTRY_DSN` nếu muốn)*.
+  - [x] Tạo Upstash Redis Free (`chemverse-redis`, `ap-southeast-1`) trên Upstash Console, gắn `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` lên Vercel (`Production` + `Preview`), redeploy `dpl_AeBf5ephfbLR84ByU9ASiykXamQv` và xác minh live distributed rate-limit (`179→178→177→176` xuyên 3 instance, `0` runtime errors).
 
 #### Nhóm P2 (Gộp trong Pha 1 — Đồng bộ Docs, Hygiene & Dọn Git)
 - [x] **P2-1: Đồng bộ toàn bộ Tài liệu & Env Spec** — `5f6c310`, `62cdf1a`
@@ -100,3 +100,4 @@
 | 2026-12-17 | Chốt mục tiêu sản phẩm: **Chuẩn bị pilot / triển khai cho lớp học & trường THPT thật**. | Ảnh hưởng trực tiếp đến mức độ ưu tiên: NAT phòng máy, bảo mật Auth, quyền riêng tư webcam, anti-cheat server-side và hạ tầng Redis/Blob trở thành P0. |
 | 2026-12-17 | Chốt lộ trình **Pha 1 trước** (Vá P0/P1 + nối hạ tầng Production + đồng bộ Docs + dọn Git) rồi mới sang **Pha 2** (Nội dung 9/13 chuyên đề, DB progress/XP, CMS, MCP/CLI, Playwright). | Đảm bảo nền móng chịu tải & an toàn cho lớp học thật trước khi mở rộng tính năng và học liệu. |
 | 2026-12-17 | Khóa 4 quyết định Pha 1: mặc định `isPublished: false` cho đề AI/upload; xóa ảnh webcam Blob ngay khi `SUBMITTED`; bật Vercel Web Analytics + Private Blob `sin1` sau khi `P0-2` live; thêm fallback `KV_REST_API_*` & header `x-vercel-blob-access: private`. | Đảm bảo riêng tư học sinh THPT, tương thích chuẩn Vercel Marketplace/Private Blob và tránh rơi về inline base64 hoặc in-memory ngoài ý muốn. |
+| 2026-12-17 | Dùng Upstash Console Free Tier trực tiếp (`chemverse-redis`, `ap-southeast-1`) thay vì Vercel Marketplace Paid Upstash. | Team đã hết slot Free Upstash trên Vercel Marketplace (dành cho `tuyen-dung-it`); tạo trực tiếp trên Upstash Console giữ chi phí 0đ không cần thẻ Visa, tách biệt hoàn toàn blast-radius & quota `500K commands/tháng`. |
