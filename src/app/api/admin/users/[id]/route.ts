@@ -164,6 +164,30 @@ export async function PUT(
     const { fullName, role, grade, textbookSeries, isEmailVerified, isLocked } =
       parseAdminUserUpdateBody(body);
 
+    if (fullName !== undefined && (fullName.length < 1 || fullName.length > 120)) {
+      return NextResponse.json(
+        { ok: false, error: "Họ và tên phải có độ dài từ 1 đến 120 ký tự." },
+        { status: 400 }
+      );
+    }
+
+    if (grade !== undefined && (!Number.isInteger(grade) || ![10, 11, 12].includes(grade))) {
+      return NextResponse.json(
+        { ok: false, error: "Khối lớp phải là số nguyên thuộc {10, 11, 12}." },
+        { status: 400 }
+      );
+    }
+
+    if (
+      textbookSeries !== undefined &&
+      !["KNTT", "CTST", "CD"].includes(String(textbookSeries))
+    ) {
+      return NextResponse.json(
+        { ok: false, error: "Bộ sách giáo khoa không hợp lệ (chỉ chấp nhận KNTT, CTST, CD)." },
+        { status: 400 }
+      );
+    }
+
     if (role !== undefined && !Object.values(Role).includes(role)) {
       return NextResponse.json(
         { ok: false, error: "Vai trò (role) không hợp lệ." },
@@ -194,7 +218,8 @@ export async function PUT(
 
     const roleChanged = role !== undefined && role !== existing.role;
     const lockChanged = isLocked !== undefined && isLocked !== existing.isLocked;
-    const shouldRevokeSession = roleChanged || lockChanged || isLocked === true;
+    const shouldRevokeSession =
+      roleChanged || lockChanged || isLocked === true || isEmailVerified === false;
     const now = new Date();
 
     const updated = await prisma.$transaction(async (tx) => {
@@ -224,6 +249,36 @@ export async function PUT(
             status: SessionStatus.LOGGED_OUT,
             logoutAt: now,
             revokedByDevice: `Admin (${auth.user.email}) thay đổi quyền/trạng thái tài khoản`,
+          },
+        });
+      }
+
+      if (isLocked === true) {
+        const lockNote = `Admin (${auth.user.email}) khóa tài khoản qua trang quản trị`;
+        await tx.verificationToken.deleteMany({
+          where: { userId: id },
+        });
+        await tx.sessionLog.upsert({
+          where: { sessionId: `pwreset-${id}` },
+          update: {
+            loginAt: now,
+            logoutAt: now,
+            ipAddress: "Admin Action",
+            status: SessionStatus.LOGGED_OUT,
+            revokedByDevice: lockNote,
+          },
+          create: {
+            userId: id,
+            sessionId: `pwreset-${id}`,
+            deviceName: "Admin Portal",
+            browser: "Security Console",
+            os: "ChemVerse Guard",
+            ipAddress: "Admin Action",
+            loginAt: now,
+            logoutAt: now,
+            status: SessionStatus.LOGGED_OUT,
+            alertSent: true,
+            revokedByDevice: lockNote,
           },
         });
       }

@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
 import { VerificationTokenType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { apiErrorResponse } from "@/lib/api-error";
+import { evaluateDistributedRateLimit } from "@/lib/redis";
 import {
   generateSixDigitOtp,
   hashOtpCode,
@@ -37,6 +39,18 @@ export async function POST(req: NextRequest) {
       redirectTo: `/auth/reset-password?email=${encodeURIComponent(email)}`,
     };
 
+    // Chống Account Enumeration: áp dụng cooldown Redis theo sha256(email) TRƯỚC khi truy vấn DB
+    // và luôn trả về 200 trung tính để không phân biệt email đã đăng ký hay chưa.
+    const emailHash = crypto.createHash("sha256").update(email).digest("hex");
+    const cooldownDecision = await evaluateDistributedRateLimit({
+      bucketKey: `otp-cooldown:forgot:${emailHash}`,
+      limit: 1,
+      windowSeconds: 60,
+    });
+    if (!cooldownDecision.allowed) {
+      return NextResponse.json(neutralSuccessPayload);
+    }
+
     const user = await prisma.user.findUnique({ where: { email } });
 
     // Chống Account Enumeration: luôn trả về 200 trung tính nếu email chưa đăng ký
@@ -44,7 +58,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(neutralSuccessPayload);
     }
 
-    // Chống spam gửi mã khôi phục liên tục (tối thiểu 60 giây giữa các lần yêu cầu)
+    // Chống spam gửi mã khôi phục liên tục (tối thiểu 60 giây giữa các lần yêu cầu) — trả 200 trung tính
     const latestResetToken = await prisma.verificationToken.findFirst({
       where: {
         userId: user.id,
@@ -54,18 +68,7 @@ export async function POST(req: NextRequest) {
     });
 
     if (latestResetToken && Date.now() - latestResetToken.createdAt.getTime() < 60_000) {
-      const waitSec = Math.ceil(
-        (60_000 - (Date.now() - latestResetToken.createdAt.getTime())) / 1000
-      );
-      return NextResponse.json(
-        {
-          ok: false,
-          code: "RESET_COOLDOWN",
-          error: `Vui lòng đợi ${waitSec} giây trước khi yêu cầu mã khôi phục mật khẩu mới.`,
-          retryAfterSeconds: waitSec,
-        },
-        { status: 429 }
-      );
+      return NextResponse.json(neutralSuccessPayload);
     }
 
     const otpCode = generateSixDigitOtp();

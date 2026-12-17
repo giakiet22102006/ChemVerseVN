@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { apiErrorResponse } from "@/lib/api-error";
 import {
   generateSixDigitOtp,
+  getAllowedEmailDomainsLabel,
   hashOtpCode,
   isValidGmailAddress,
   normalizeGmail,
@@ -108,6 +109,9 @@ export async function GET(req: NextRequest) {
   }
 }
 
+const VALID_GRADES = new Set([10, 11, 12]);
+const VALID_TEXTBOOK_SERIES = new Set<string>(["KNTT", "CTST", "CD"]);
+
 function parseCreateAdminUserBody(body: Record<string, unknown>) {
   const fullName = String(body.fullName || "").trim();
   const rawEmail = String(body.email || "").trim();
@@ -115,19 +119,18 @@ function parseCreateAdminUserBody(body: Record<string, unknown>) {
   const role = Object.values(Role).includes(body.role as Role)
     ? (body.role as Role)
     : Role.STUDENT;
-  const grade = Number(body.grade || 12);
-  const textbookSeries = Object.values(TextbookSeries).includes(
-    body.textbookSeries as TextbookSeries
-  )
-    ? (body.textbookSeries as TextbookSeries)
-    : TextbookSeries.KNTT;
+  const grade = body.grade !== undefined && body.grade !== null && body.grade !== "" ? Number(body.grade) : 12;
+  const rawSeries =
+    body.textbookSeries !== undefined && body.textbookSeries !== null && body.textbookSeries !== ""
+      ? String(body.textbookSeries).trim().toUpperCase()
+      : "KNTT";
   return {
     fullName,
     rawEmail,
     rawPassword,
     role,
     grade,
-    textbookSeries,
+    rawSeries,
     isEmailVerified: Boolean(body.isEmailVerified),
     sendOtp: Boolean(body.sendOtp),
   };
@@ -151,21 +154,39 @@ export async function POST(req: NextRequest) {
       rawPassword,
       role,
       grade,
-      textbookSeries,
+      rawSeries,
       isEmailVerified,
       sendOtp,
     } = parseCreateAdminUserBody(body);
 
-    if (!fullName) {
+    if (!fullName || fullName.length > 120) {
       return NextResponse.json(
-        { ok: false, error: "Họ và tên không được để trống." },
+        { ok: false, error: "Họ và tên phải có độ dài từ 1 đến 120 ký tự." },
         { status: 400 }
       );
     }
 
+    if (!Number.isInteger(grade) || !VALID_GRADES.has(grade)) {
+      return NextResponse.json(
+        { ok: false, error: "Khối lớp phải là số nguyên thuộc {10, 11, 12}." },
+        { status: 400 }
+      );
+    }
+
+    if (!VALID_TEXTBOOK_SERIES.has(rawSeries)) {
+      return NextResponse.json(
+        { ok: false, error: "Bộ sách giáo khoa không hợp lệ (chỉ chấp nhận KNTT, CTST, CD)." },
+        { status: 400 }
+      );
+    }
+    const textbookSeries = rawSeries as TextbookSeries;
+
     if (!isValidGmailAddress(rawEmail)) {
       return NextResponse.json(
-        { ok: false, error: "Địa chỉ email phải có đuôi @gmail.com hợp lệ." },
+        {
+          ok: false,
+          error: `Địa chỉ email không hợp lệ. Hệ thống hiện chấp nhận: ${getAllowedEmailDomainsLabel()}.`,
+        },
         { status: 400 }
       );
     }

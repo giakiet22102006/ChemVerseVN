@@ -147,6 +147,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (user.isLocked && user.lockedByAdmin) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "ACCOUNT_LOCKED_BY_ADMIN",
+          error:
+            "Tài khoản này đang bị Quản trị viên khóa và không thể kích hoạt luồng khóa khẩn cấp tự mở khóa. Vui lòng liên hệ Quản trị viên.",
+        },
+        { status: 403 }
+      );
+    }
+
     const tokenDigest = crypto.createHash("sha256").update(token).digest("hex");
     const fallbackSentinelSessionId = `emlock-used-${tokenDigest.slice(0, 32)}`;
     const tokenIatSec = (verified as EmergencyLockPayload & { iat?: number }).iat;
@@ -209,8 +221,8 @@ export async function POST(req: NextRequest) {
           });
         }
 
-        await tx.user.update({
-          where: { id: user.id },
+        const lockUpdate = await tx.user.updateMany({
+          where: { id: user.id, lockedByAdmin: false },
           data: {
             isLocked: true,
             lockedByAdmin: false,
@@ -218,6 +230,9 @@ export async function POST(req: NextRequest) {
             activeDeviceFingerprint: null,
           },
         });
+        if (lockUpdate.count === 0) {
+          throw new Error("ACCOUNT_LOCKED_BY_ADMIN");
+        }
 
         await tx.sessionLog.updateMany({
           where: {
@@ -250,6 +265,17 @@ export async function POST(req: NextRequest) {
         });
       });
     } catch (txErr) {
+      if (txErr instanceof Error && txErr.message === "ACCOUNT_LOCKED_BY_ADMIN") {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: "ACCOUNT_LOCKED_BY_ADMIN",
+            error:
+              "Tài khoản này đang bị Quản trị viên khóa và không thể kích hoạt luồng khóa khẩn cấp tự mở khóa. Vui lòng liên hệ Quản trị viên.",
+          },
+          { status: 403 }
+        );
+      }
       const isDuplicateSentinel =
         txErr instanceof Prisma.PrismaClientKnownRequestError && txErr.code === "P2002";
       if (

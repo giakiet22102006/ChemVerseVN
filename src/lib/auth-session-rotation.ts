@@ -25,6 +25,9 @@ export interface RotateSingleDeviceSessionParams {
   now?: Date;
   isGoogleLogin?: boolean;
   markEmailVerified?: boolean;
+  replacePasswordHash?: string;
+  overrideFullName?: string;
+  clearVerificationTokens?: boolean;
 }
 
 export interface RotateSingleDeviceSessionResult {
@@ -42,8 +45,16 @@ export interface RotateSingleDeviceSessionResult {
 export async function rotateSingleDeviceSession(
   params: RotateSingleDeviceSessionParams
 ): Promise<RotateSingleDeviceSessionResult> {
-  const { user, deviceMeta, newSessionId, isGoogleLogin = false, markEmailVerified = false } =
-    params;
+  const {
+    user,
+    deviceMeta,
+    newSessionId,
+    isGoogleLogin = false,
+    markEmailVerified = false,
+    replacePasswordHash,
+    overrideFullName,
+    clearVerificationTokens = false,
+  } = params;
   const now = params.now ?? new Date();
   const loginTimeStr = formatVietnamDateTime(now);
   const hadPreviousActiveSession = Boolean(
@@ -101,10 +112,19 @@ export async function rotateSingleDeviceSession(
       where: { id: user.id },
       data: {
         ...(markEmailVerified ? { isEmailVerified: true } : {}),
+        ...(replacePasswordHash ? { passwordHash: replacePasswordHash } : {}),
+        ...(overrideFullName ? { fullName: overrideFullName } : {}),
         activeSessionId: newSessionId,
         activeDeviceFingerprint: deviceMeta.deviceFingerprint,
       },
     }),
+    ...(clearVerificationTokens
+      ? [
+          prisma.verificationToken.deleteMany({
+            where: { userId: user.id },
+          }),
+        ]
+      : []),
   ]);
 
   if (hadPreviousActiveSession) {

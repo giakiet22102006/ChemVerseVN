@@ -3,6 +3,7 @@ import { VerificationTokenType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { apiErrorResponse } from "@/lib/api-error";
 import {
+  getAllowedEmailDomainsLabel,
   isValidGmailAddress,
   MAX_OTP_ATTEMPTS,
   normalizeGmail,
@@ -31,16 +32,7 @@ async function handleFailedOtpAttempt(tokenId: string): Promise<NextResponse> {
 
   if (attemptUpdate.count === 0) {
     await prisma.verificationToken.deleteMany({ where: { id: tokenId } });
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "OTP_MAX_ATTEMPTS",
-        error:
-          "Bạn đã nhập sai quá 5 lần cho phép. Mã OTP đã bị hủy để chống dò mã, vui lòng yêu cầu mã mới.",
-        remainingAttempts: 0,
-      },
-      { status: 429 }
-    );
+    return GENERIC_INVALID_OTP_RESPONSE();
   }
 
   const refreshed = await prisma.verificationToken.findUnique({
@@ -48,30 +40,11 @@ async function handleFailedOtpAttempt(tokenId: string): Promise<NextResponse> {
     select: { attempts: true },
   });
   const currentAttempts = refreshed?.attempts ?? MAX_OTP_ATTEMPTS;
-  const remaining = Math.max(0, MAX_OTP_ATTEMPTS - currentAttempts);
-  if (remaining === 0) {
+  if (currentAttempts >= MAX_OTP_ATTEMPTS) {
     await prisma.verificationToken.deleteMany({ where: { id: tokenId } });
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "OTP_MAX_ATTEMPTS",
-        error:
-          "Nhập sai 5/5 lần! Mã OTP hiện tại đã bị vô hiệu hóa để bảo vệ tài khoản. Vui lòng gửi lại mã mới.",
-        remainingAttempts: 0,
-      },
-      { status: 429 }
-    );
   }
 
-  return NextResponse.json(
-    {
-      ok: false,
-      code: "INVALID_OTP",
-      error: `Mã OTP không chính xác. Bạn còn ${remaining}/${MAX_OTP_ATTEMPTS} lần thử.`,
-      remainingAttempts: remaining,
-    },
-    { status: 400 }
-  );
+  return GENERIC_INVALID_OTP_RESPONSE();
 }
 
 export async function POST(req: NextRequest) {
@@ -85,7 +58,7 @@ export async function POST(req: NextRequest) {
         {
           ok: false,
           code: "GMAIL_REQUIRED",
-          error: "Địa chỉ email phải có định dạng @gmail.com hợp lệ.",
+          error: `Địa chỉ email không hợp lệ. Hệ thống hiện chấp nhận: ${getAllowedEmailDomainsLabel()}.`,
         },
         { status: 400 }
       );
@@ -120,16 +93,7 @@ export async function POST(req: NextRequest) {
 
     if (tokenRecord.attempts >= MAX_OTP_ATTEMPTS) {
       await prisma.verificationToken.deleteMany({ where: { id: tokenRecord.id } });
-      return NextResponse.json(
-        {
-          ok: false,
-          code: "OTP_MAX_ATTEMPTS",
-          error:
-            "Bạn đã nhập sai quá 5 lần cho phép. Mã OTP đã bị hủy để chống dò mã, vui lòng yêu cầu mã mới.",
-          remainingAttempts: 0,
-        },
-        { status: 429 }
-      );
+      return GENERIC_INVALID_OTP_RESPONSE();
     }
 
     if (tokenRecord.expiresAt.getTime() < Date.now()) {
@@ -163,15 +127,7 @@ export async function POST(req: NextRequest) {
       });
     } catch (txErr) {
       if (txErr instanceof Error && txErr.message === "OTP_CONSUMED_OR_LOCKED") {
-        return NextResponse.json(
-          {
-            ok: false,
-            code: "OTP_MAX_ATTEMPTS",
-            error: "Mã OTP đã hết hạn, đã được sử dụng hoặc vượt quá số lần thử cho phép.",
-            remainingAttempts: 0,
-          },
-          { status: 429 }
-        );
+        return GENERIC_INVALID_OTP_RESPONSE();
       }
       throw txErr;
     }

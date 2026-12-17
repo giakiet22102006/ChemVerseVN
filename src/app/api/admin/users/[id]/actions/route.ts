@@ -77,6 +77,7 @@ async function handleLockUser(
   now: Date,
   timeStr: string
 ): Promise<NextResponse> {
+  const lockNote = `Admin (${adminEmail}) khóa tài khoản khẩn cấp`;
   await prisma.$transaction([
     prisma.user.update({
       where: { id: targetUser.id },
@@ -95,7 +96,33 @@ async function handleLockUser(
       data: {
         status: SessionStatus.REVOKED_BY_NEW_DEVICE,
         logoutAt: now,
-        revokedByDevice: `Admin (${adminEmail}) khóa tài khoản khẩn cấp`,
+        revokedByDevice: lockNote,
+      },
+    }),
+    prisma.verificationToken.deleteMany({
+      where: { userId: targetUser.id },
+    }),
+    prisma.sessionLog.upsert({
+      where: { sessionId: `pwreset-${targetUser.id}` },
+      update: {
+        loginAt: now,
+        logoutAt: now,
+        ipAddress: "Admin Action",
+        status: SessionStatus.LOGGED_OUT,
+        revokedByDevice: lockNote,
+      },
+      create: {
+        userId: targetUser.id,
+        sessionId: `pwreset-${targetUser.id}`,
+        deviceName: "Admin Portal",
+        browser: "Security Console",
+        os: "ChemVerse Guard",
+        ipAddress: "Admin Action",
+        loginAt: now,
+        logoutAt: now,
+        status: SessionStatus.LOGGED_OUT,
+        alertSent: true,
+        revokedByDevice: lockNote,
       },
     }),
   ]);
@@ -244,6 +271,7 @@ async function handleSetNewPassword(
     prisma.sessionLog.upsert({
       where: { sessionId: `pwreset-${targetUser.id}` },
       update: {
+        loginAt: now,
         logoutAt: now,
         ipAddress: "Admin Action",
         status: SessionStatus.LOGGED_OUT,

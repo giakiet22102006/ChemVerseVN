@@ -50,16 +50,7 @@ async function handleFailedResetOtpAttempt(tokenId: string): Promise<NextRespons
 
   if (attemptUpdate.count === 0) {
     await prisma.verificationToken.deleteMany({ where: { id: tokenId } });
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "OTP_MAX_ATTEMPTS",
-        error:
-          "Bạn đã nhập sai quá 5 lần! Mã khôi phục đã bị hủy để chống dò mã brute-force. Vui lòng yêu cầu mã mới.",
-        remainingAttempts: 0,
-      },
-      { status: 429 }
-    );
+    return GENERIC_INVALID_OTP_RESPONSE();
   }
 
   const refreshed = await prisma.verificationToken.findUnique({
@@ -67,30 +58,11 @@ async function handleFailedResetOtpAttempt(tokenId: string): Promise<NextRespons
     select: { attempts: true },
   });
   const currentAttempts = refreshed?.attempts ?? MAX_OTP_ATTEMPTS;
-  const remaining = Math.max(0, MAX_OTP_ATTEMPTS - currentAttempts);
-  if (remaining === 0) {
+  if (currentAttempts >= MAX_OTP_ATTEMPTS) {
     await prisma.verificationToken.deleteMany({ where: { id: tokenId } });
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "OTP_MAX_ATTEMPTS",
-        error:
-          "Nhập sai 5/5 lần! Hệ thống đã khóa mã khôi phục này để chống tấn công brute-force. Vui lòng yêu cầu mã mới.",
-        remainingAttempts: 0,
-      },
-      { status: 429 }
-    );
   }
 
-  return NextResponse.json(
-    {
-      ok: false,
-      code: "INVALID_OTP",
-      error: `Mã khôi phục 6 số không đúng. Bạn còn ${remaining}/${MAX_OTP_ATTEMPTS} lần thử.`,
-      remainingAttempts: remaining,
-    },
-    { status: 400 }
-  );
+  return GENERIC_INVALID_OTP_RESPONSE();
 }
 
 export async function POST(req: NextRequest) {
@@ -143,16 +115,7 @@ export async function POST(req: NextRequest) {
 
     if (tokenRecord.attempts >= MAX_OTP_ATTEMPTS) {
       await prisma.verificationToken.deleteMany({ where: { id: tokenRecord.id } });
-      return NextResponse.json(
-        {
-          ok: false,
-          code: "OTP_MAX_ATTEMPTS",
-          error:
-            "Bạn đã nhập sai quá 5 lần! Mã khôi phục đã bị hủy để chống dò mã brute-force. Vui lòng yêu cầu mã mới.",
-          remainingAttempts: 0,
-        },
-        { status: 429 }
-      );
+      return GENERIC_INVALID_OTP_RESPONSE();
     }
 
     if (tokenRecord.expiresAt.getTime() < Date.now()) {
@@ -195,8 +158,8 @@ export async function POST(req: NextRequest) {
           throw new Error("OTP_CONSUMED_OR_LOCKED");
         }
 
-        await tx.user.update({
-          where: { id: user.id },
+        const userUpdate = await tx.user.updateMany({
+          where: { id: user.id, lockedByAdmin: false },
           data: {
             passwordHash: newPasswordHash,
             activeSessionId: null,
@@ -206,6 +169,9 @@ export async function POST(req: NextRequest) {
             isEmailVerified: true,
           },
         });
+        if (userUpdate.count === 0) {
+          throw new Error("ACCOUNT_LOCKED_BY_ADMIN");
+        }
 
         await tx.sessionLog.updateMany({
           where: {
@@ -222,6 +188,7 @@ export async function POST(req: NextRequest) {
         await tx.sessionLog.upsert({
           where: { sessionId: `pwreset-${user.id}` },
           update: {
+            loginAt: now,
             logoutAt: now,
             ipAddress: clientIp,
             status: SessionStatus.LOGGED_OUT,
@@ -250,16 +217,19 @@ export async function POST(req: NextRequest) {
         });
       });
     } catch (txErr) {
-      if (txErr instanceof Error && txErr.message === "OTP_CONSUMED_OR_LOCKED") {
+      if (txErr instanceof Error && txErr.message === "ACCOUNT_LOCKED_BY_ADMIN") {
         return NextResponse.json(
           {
             ok: false,
-            code: "OTP_MAX_ATTEMPTS",
-            error: "Mã khôi phục đã hết hạn, đã được sử dụng hoặc vượt quá số lần thử cho phép.",
-            remainingAttempts: 0,
+            code: "ADMIN_LOCKED",
+            error:
+              "Tài khoản này đang bị Quản trị viên khóa và không thể tự mở khóa qua Quên mật khẩu. Vui lòng liên hệ Quản trị viên.",
           },
-          { status: 429 }
+          { status: 403 }
         );
+      }
+      if (txErr instanceof Error && txErr.message === "OTP_CONSUMED_OR_LOCKED") {
+        return GENERIC_INVALID_OTP_RESPONSE();
       }
       throw txErr;
     }

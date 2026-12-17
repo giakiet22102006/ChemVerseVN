@@ -8,6 +8,7 @@ import { apiErrorResponse } from "@/lib/api-error";
 import {
   ChemUserRole,
   extractDeviceMetadata,
+  getAllowedEmailDomainsLabel,
   getPortalHomeByRole,
   isValidGmailAddress,
   normalizeGmail,
@@ -111,7 +112,8 @@ async function verifyGoogleIdToken(
     const payload = await verifyRes.json();
     const audMatch =
       payload?.aud === expectedClientId || payload?.azp === expectedClientId;
-    const notExpired = !payload?.exp || Number(payload.exp) * 1000 > Date.now();
+    const expSeconds = Number(payload?.exp);
+    const notExpired = Number.isFinite(expSeconds) && expSeconds * 1000 > Date.now();
     const isVerified = payload.email_verified === "true" || payload.email_verified === true;
 
     if (!audMatch || !notExpired) {
@@ -320,7 +322,7 @@ export async function POST(req: NextRequest) {
         {
           ok: false,
           code: "GMAIL_REQUIRED",
-          error: "Hệ thống ChemVerse VN chỉ chấp nhận tài khoản Google có đuôi @gmail.com hợp lệ.",
+          error: `Hệ thống ChemVerse VN hiện chấp nhận tài khoản Google thuộc miền: ${getAllowedEmailDomainsLabel()}.`,
         },
         { status: 400 }
       );
@@ -366,12 +368,23 @@ export async function POST(req: NextRequest) {
           {
             ok: false,
             code: "ACCOUNT_LOCKED",
-            error:
-              "Tài khoản Gmail này đang bị KHÓA BẢO MẬT khẩn cấp. Vui lòng mở khóa qua email hoặc liên hệ quản trị viên.",
+            error: user.lockedByAdmin
+              ? "Tài khoản đã bị Quản trị viên tạm khóa. Vui lòng liên hệ Quản trị viên để được mở khóa."
+              : "Tài khoản này đang bị KHÓA BẢO MẬT khẩn cấp. Vui lòng mở khóa qua email hoặc liên hệ quản trị viên.",
           },
           { status: 403 }
         );
       }
+
+      // Chống OAuth Pre-Account Takeover: nếu tài khoản đăng ký bằng mật khẩu chưa xác thực email,
+      // xoay vòng passwordHash ngẫu nhiên, cập nhật tên chính chủ từ Google và xóa toàn bộ OTP chờ xử lý.
+      const isUnverifiedPreTakeoverRisk = !user.isEmailVerified;
+      const rotatedPasswordHash = isUnverifiedPreTakeoverRisk
+        ? await bcrypt.hash(crypto.randomBytes(32).toString("hex"), 10)
+        : undefined;
+      const sanitizedGoogleName = identity.name.trim();
+      const overrideFullName =
+        isUnverifiedPreTakeoverRisk && sanitizedGoogleName ? sanitizedGoogleName : undefined;
 
       await rotateSingleDeviceSession({
         user,
@@ -380,7 +393,14 @@ export async function POST(req: NextRequest) {
         now,
         isGoogleLogin: true,
         markEmailVerified: true,
+        replacePasswordHash: rotatedPasswordHash,
+        overrideFullName,
+        clearVerificationTokens: isUnverifiedPreTakeoverRisk,
       });
+
+      if (overrideFullName) {
+        user = { ...user, fullName: overrideFullName };
+      }
     }
 
     const role = user.role as ChemUserRole;

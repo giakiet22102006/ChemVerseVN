@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
 import { VerificationTokenType } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { apiErrorResponse } from "@/lib/api-error";
+import { evaluateDistributedRateLimit } from "@/lib/redis";
 import {
   generateSixDigitOtp,
+  getAllowedEmailDomainsLabel,
   hashOtpCode,
   isValidGmailAddress,
   normalizeGmail,
@@ -13,6 +16,7 @@ import {
   buildPasswordResetOtpEmailHtml,
   buildRegisterOtpEmailHtml,
   dispatchChemVerseEmail,
+  isSimulatedInboxAllowed,
   signSimRegInboxCookie,
   SIM_REG_COOKIE_NAME,
 } from "@/lib/mailer";
@@ -28,7 +32,7 @@ export async function POST(req: NextRequest) {
         {
           ok: false,
           code: "GMAIL_REQUIRED",
-          error: "Địa chỉ email phải có đuôi @gmail.com hợp lệ.",
+          error: `Địa chỉ email không hợp lệ. Hệ thống hiện chấp nhận: ${getAllowedEmailDomainsLabel()}.`,
         },
         { status: 400 }
       );
@@ -42,9 +46,21 @@ export async function POST(req: NextRequest) {
 
     const neutralPayload = {
       ok: true,
-      message: `Nếu địa chỉ Gmail ${email} hợp lệ và đủ điều kiện, mã OTP 6 chữ số mới đã được gửi tới hộp thư của bạn (hiệu lực trong ${OTP_EXPIRY_MINUTES} phút).`,
+      message: `Nếu địa chỉ email ${email} hợp lệ và đủ điều kiện, mã OTP 6 chữ số mới đã được gửi tới hộp thư của bạn (hiệu lực trong ${OTP_EXPIRY_MINUTES} phút).`,
       expiresInSeconds: OTP_EXPIRY_MINUTES * 60,
     };
+
+    // Chống Account Enumeration: áp dụng cooldown Redis theo sha256(email) TRƯỚC khi truy vấn DB
+    // và luôn trả về 200 trung tính thay vì 429 có phân biệt tồn tại tài khoản.
+    const emailHash = crypto.createHash("sha256").update(email).digest("hex");
+    const cooldownDecision = await evaluateDistributedRateLimit({
+      bucketKey: `otp-cooldown:resend:${tokenType}:${emailHash}`,
+      limit: 1,
+      windowSeconds: 15,
+    });
+    if (!cooldownDecision.allowed) {
+      return NextResponse.json(neutralPayload);
+    }
 
     const user = await prisma.user.findUnique({ where: { email } });
     // Chống Account Enumeration: không tiết lộ email chưa tồn tại hoặc đã xác thực
@@ -52,22 +68,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(neutralPayload);
     }
 
-    // Chống spam gửi lại liên tục (cách nhau tối thiểu 15 giây)
+    // Chống spam gửi lại liên tục (cách nhau tối thiểu 15 giây) — trả 200 trung tính
     const latestToken = await prisma.verificationToken.findFirst({
       where: { userId: user.id, type: tokenType },
       orderBy: { createdAt: "desc" },
     });
 
     if (latestToken && Date.now() - latestToken.createdAt.getTime() < 15_000) {
-      const waitSec = Math.ceil((15_000 - (Date.now() - latestToken.createdAt.getTime())) / 1000);
-      return NextResponse.json(
-        {
-          ok: false,
-          code: "RESEND_COOLDOWN",
-          error: `Vui lòng đợi ${waitSec} giây trước khi yêu cầu gửi lại mã OTP mới.`,
-        },
-        { status: 429 }
-      );
+      return NextResponse.json(neutralPayload);
     }
 
     const otpCode = generateSixDigitOtp();
@@ -128,7 +136,11 @@ export async function POST(req: NextRequest) {
 
     const response = NextResponse.json(neutralPayload);
 
-    if (!user.isEmailVerified && tokenType === VerificationTokenType.REGISTER_VERIFY) {
+    if (
+      isSimulatedInboxAllowed() &&
+      !user.isEmailVerified &&
+      tokenType === VerificationTokenType.REGISTER_VERIFY
+    ) {
       response.cookies.set(SIM_REG_COOKIE_NAME, signSimRegInboxCookie(user.email), {
         httpOnly: true,
         sameSite: "lax",

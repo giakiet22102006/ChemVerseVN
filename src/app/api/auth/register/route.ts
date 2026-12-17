@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { apiErrorResponse } from "@/lib/api-error";
 import {
   generateSixDigitOtp,
+  getAllowedEmailDomainsLabel,
   hashOtpCode,
   isValidGmailAddress,
   normalizeGmail,
@@ -14,6 +15,7 @@ import {
 import {
   buildRegisterOtpEmailHtml,
   dispatchChemVerseEmail,
+  isSimulatedInboxAllowed,
   signSimRegInboxCookie,
   SIM_REG_COOKIE_NAME,
 } from "@/lib/mailer";
@@ -52,7 +54,7 @@ export async function POST(req: NextRequest) {
         {
           ok: false,
           code: "GMAIL_REQUIRED",
-          error: "Hệ thống ChemVerse VN chỉ chấp nhận địa chỉ email đuôi @gmail.com hợp lệ.",
+          error: `Hệ thống ChemVerse VN hiện chấp nhận địa chỉ email: ${getAllowedEmailDomainsLabel()}.`,
         },
         { status: 400 }
       );
@@ -109,12 +111,13 @@ export async function POST(req: NextRequest) {
 
     // Chống Pre-Account Takeover & Account Enumeration:
     // - Không bao giờ ghi đè passwordHash/role/fullName của tài khoản chưa xác thực đã tồn tại.
-    // - Trả về phản hồi trung tính giống luồng tạo mới để không rò rỉ email đã đăng ký.
+    // - Chạy dummy bcrypt.hash để cân bằng thời gian phản hồi, tránh timing oracle.
     if (existingUser) {
+      await bcrypt.hash(password, 10);
       return NextResponse.json(
         {
           ok: true,
-          message: `Nếu địa chỉ Gmail ${email} chưa được kích hoạt, mã OTP 6 chữ số đã được gửi tới hộp thư của bạn. Mã có hiệu lực trong ${OTP_EXPIRY_MINUTES} phút.`,
+          message: `Nếu địa chỉ email ${email} chưa được kích hoạt, mã OTP 6 chữ số đã được gửi tới hộp thư của bạn. Mã có hiệu lực trong ${OTP_EXPIRY_MINUTES} phút.`,
           email,
           expiresInSeconds: OTP_EXPIRY_MINUTES * 60,
           redirectTo: `/auth/verify-email?email=${encodeURIComponent(email)}`,
@@ -186,13 +189,15 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
 
-    response.cookies.set(SIM_REG_COOKIE_NAME, signSimRegInboxCookie(user.email), {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: 600,
-    });
+    if (isSimulatedInboxAllowed()) {
+      response.cookies.set(SIM_REG_COOKIE_NAME, signSimRegInboxCookie(user.email), {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 600,
+      });
+    }
 
     return response;
   } catch (err) {

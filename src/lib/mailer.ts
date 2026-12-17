@@ -263,32 +263,39 @@ export async function dispatchChemVerseEmail(params: {
     : undefined;
 
   const allowSimulated = isSimulatedInboxAllowed();
-  const redactedStorage = allowSimulated
-    ? null
-    : redactOtpForSimulatedStorage({
-        subject: params.subject,
-        htmlContent: params.htmlContent,
-        otpCodeDisplay: params.otpCodeDisplay,
+  const isOtpCategory =
+    params.category === "REGISTER_OTP" || params.category === "RESET_PASSWORD_OTP";
+
+  // 1. Khi hộp thư giả lập bị tắt (VD: Production), bỏ qua ghi bảng SimulatedEmail cho OTP
+  // để tránh lưu bản ghi dư thừa; vẫn giữ SECURITY_NEW_DEVICE_ALERT làm audit trail (đã che token).
+  let simulatedMail = null;
+  if (allowSimulated || !isOtpCategory) {
+    const redactedStorage = allowSimulated
+      ? null
+      : redactOtpForSimulatedStorage({
+          subject: params.subject,
+          htmlContent: params.htmlContent,
+          otpCodeDisplay: params.otpCodeDisplay,
+          category: params.category,
+        });
+
+    const storedHtmlContent = redactEmergencyLockTokensInHtml(
+      redactedStorage ? redactedStorage.htmlContent : params.htmlContent
+    );
+
+    simulatedMail = await prisma.simulatedEmail.create({
+      data: {
+        userId: params.userId ?? null,
+        toEmail: normalizedToEmail,
+        subject: redactedStorage ? redactedStorage.subject : params.subject,
         category: params.category,
-      });
-
-  const storedHtmlContent = redactEmergencyLockTokensInHtml(
-    redactedStorage ? redactedStorage.htmlContent : params.htmlContent
-  );
-
-  // 1. Lưu vào bảng SimulatedEmail: luôn che plaintext emergencyLockToken, và che OTP khi Production tắt hộp thư giả lập
-  const simulatedMail = await prisma.simulatedEmail.create({
-    data: {
-      userId: params.userId ?? null,
-      toEmail: normalizedToEmail,
-      subject: redactedStorage ? redactedStorage.subject : params.subject,
-      category: params.category,
-      otpCodeDisplay: redactedStorage ? null : (params.otpCodeDisplay ?? null),
-      htmlContent: storedHtmlContent,
-      deviceMetaJson: normalizedDeviceMeta ? JSON.stringify(normalizedDeviceMeta) : null,
-      isRead: false,
-    },
-  });
+        otpCodeDisplay: redactedStorage ? null : (params.otpCodeDisplay ?? null),
+        htmlContent: storedHtmlContent,
+        deviceMetaJson: normalizedDeviceMeta ? JSON.stringify(normalizedDeviceMeta) : null,
+        isRead: false,
+      },
+    });
+  }
 
   // 2. Gửi email nội dung gốc (không che OTP / emergencyLockToken) qua Gmail SMTP thực tế nếu đã cấu hình
   await sendSmtpEmailIfConfigured({

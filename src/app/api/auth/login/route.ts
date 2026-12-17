@@ -20,10 +20,12 @@ import {
 import {
   buildRegisterOtpEmailHtml,
   dispatchChemVerseEmail,
+  isSimulatedInboxAllowed,
   signSimRegInboxCookie,
   SIM_REG_COOKIE_NAME,
 } from "@/lib/mailer";
 import { rotateSingleDeviceSession } from "@/lib/auth-session-rotation";
+import { evaluateDistributedRateLimit } from "@/lib/redis";
 
 async function handleUnverifiedLoginResponse(user: {
   id: string;
@@ -90,13 +92,15 @@ async function handleUnverifiedLoginResponse(user: {
     { status: 403 }
   );
 
-  unverifiedResponse.cookies.set(SIM_REG_COOKIE_NAME, signSimRegInboxCookie(user.email), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: 600,
-  });
+  if (isSimulatedInboxAllowed()) {
+    unverifiedResponse.cookies.set(SIM_REG_COOKIE_NAME, signSimRegInboxCookie(user.email), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 600,
+    });
+  }
 
   return unverifiedResponse;
 }
@@ -127,6 +131,26 @@ export async function POST(req: NextRequest) {
     }
 
     const email = normalizeGmail(rawEmail);
+    const emailHash = crypto.createHash("sha256").update(email).digest("hex");
+    const emailRateDecision = await evaluateDistributedRateLimit({
+      bucketKey: `login:email:${emailHash}`,
+      limit: 10,
+      windowSeconds: 300,
+    });
+    if (!emailRateDecision.allowed) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "RATE_LIMIT_EXCEEDED",
+          error: `Bạn đã thử đăng nhập quá nhiều lần cho tài khoản này. Vui lòng thử lại sau ${emailRateDecision.resetSeconds} giây.`,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(emailRateDecision.resetSeconds) },
+        }
+      );
+    }
+
     const user = await prisma.user.findUnique({ where: { email } });
 
     if (!user) {
