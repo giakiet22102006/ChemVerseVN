@@ -80,6 +80,7 @@ model User {
   sessionLogs            SessionLog[]
   createdExams           Exam[]                  @relation("TeacherCreatedExams")
   examSubmissions        ExamSubmission[]
+  examAttempts           ExamAttempt[]
   simulatedEmails        SimulatedEmail[]
   taughtClassrooms       Classroom[]             @relation("TeacherClassrooms")
   classroomMemberships   ClassroomMember[]       @relation("StudentClassroomMemberships")
@@ -199,6 +200,7 @@ model Exam {
   createdBy            User?                 @relation("TeacherCreatedExams", fields: [createdById], references: [id], onDelete: SetNull)
   questions            Question[]
   submissions          ExamSubmission[]
+  attempts             ExamAttempt[]
   classroomAssignments ClassroomAssignment[]
 
   @@index([grade, isPublished])
@@ -250,6 +252,9 @@ model ExamSubmission {
   id                    String   @id @default(cuid())
   examId                String
   userId                String
+  classroomId           String?
+  assignmentId          String?
+  startedAt             DateTime?
   answersJson           String   // JSON lưu toàn bộ câu trả lời của học sinh ở cả 3 phần
   part1Score            Float    @default(0) // Điểm Phần I (Tối đa 4.5đ - 18 câu x 0.25đ)
   part2Score            Float    @default(0) // Điểm Phần II (Tối đa 4.0đ - 4 câu Đúng/Sai lũy tiến)
@@ -272,6 +277,31 @@ model ExamSubmission {
   @@index([examId, totalScore])
   @@index([examId, userId, submittedAt])
   @@index([submittedAt])
+  @@index([assignmentId, userId, submittedAt])
+  @@index([classroomId, examId, userId])
+}
+
+model ExamAttempt {
+  id           String    @id @default(cuid())
+  examId       String
+  userId       String
+  classroomId  String?
+  assignmentId String?
+  status       String    @default("IN_PROGRESS") // "IN_PROGRESS" | "SUBMITTED" | "EXPIRED" | "DISQUALIFIED"
+  startedAt    DateTime  @default(now())
+  expiresAt    DateTime
+  submittedAt  DateTime?
+  submissionId String?   @unique
+
+  exam       Exam                 @relation(fields: [examId], references: [id], onDelete: Cascade)
+  user       User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  classroom  Classroom?           @relation(fields: [classroomId], references: [id], onDelete: SetNull)
+  assignment ClassroomAssignment? @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
+
+  @@index([userId, status, expiresAt])
+  @@index([userId, examId, assignmentId, status])
+  @@index([assignmentId])
+  @@index([examId])
 }
 
 // ----------------------------------------------------------------------------
@@ -316,6 +346,7 @@ model Classroom {
   members       ClassroomMember[]
   assignments   ClassroomAssignment[]
   announcements ClassroomAnnouncement[]
+  examAttempts  ExamAttempt[]
 
   @@index([teacherId, isActive])
 }
@@ -349,8 +380,9 @@ model ClassroomAssignment {
   gradingMethod         String   @default("HIGHEST") // "HIGHEST" (lấy điểm cao nhất) | "LATEST" (lấy điểm lần cuối)
   createdAt             DateTime @default(now())
 
-  classroom Classroom @relation(fields: [classroomId], references: [id], onDelete: Cascade)
-  exam      Exam      @relation(fields: [examId], references: [id], onDelete: Cascade)
+  classroom    Classroom     @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  exam         Exam          @relation(fields: [examId], references: [id], onDelete: Cascade)
+  examAttempts ExamAttempt[]
 
   @@index([classroomId, dueDate])
   @@index([examId])
