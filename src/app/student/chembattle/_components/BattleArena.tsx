@@ -12,13 +12,18 @@ import {
   Lightbulb,
 } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
-import type { ChemQuestion, GameMode } from "../_data/battle-questions";
+import type { GameMode } from "../_data/battle-questions";
+
+export interface ArenaQuestionView {
+  question: string;
+  options: string[];
+}
 
 interface BattleArenaProps {
   gameMode: GameMode;
   roomCode: string;
   currentQIndex: number;
-  currentQ: ChemQuestion;
+  currentQ: ArenaQuestionView;
   timeLeft: number;
   playerHp: number;
   botHp: number;
@@ -29,6 +34,9 @@ interface BattleArenaProps {
   activeOpponentAvatar: string;
   selectedOption: number | null;
   isAnswerRevealed: boolean;
+  isSubmittingAnswer?: boolean;
+  revealedCorrectIndex: number | null;
+  revealedExplanation: string | null;
   battleLogs: string[];
   onPlayerAnswer: (idx: number) => void;
   onExitMatch: () => void;
@@ -49,6 +57,9 @@ export function BattleArena({
   activeOpponentAvatar,
   selectedOption,
   isAnswerRevealed,
+  isSubmittingAnswer = false,
+  revealedCorrectIndex,
+  revealedExplanation,
   battleLogs,
   onPlayerAnswer,
   onExitMatch,
@@ -158,20 +169,22 @@ export function BattleArena({
               "bg-surface border-line-strong hover:border-accent hover:bg-accent-soft/40 text-ink";
 
             if (isAnswerRevealed) {
-              if (idx === currentQ.correctIndex) {
+              if (revealedCorrectIndex !== null && idx === revealedCorrectIndex) {
                 btnStyle = "bg-success-soft border-success text-success-ink font-semibold";
               } else if (idx === selectedOption) {
                 btnStyle = "bg-phenol-soft border-phenol text-phenol-ink font-semibold";
               } else {
                 btnStyle = "bg-subtle/60 border-line text-ink-muted opacity-60";
               }
+            } else if (isSubmittingAnswer && idx === selectedOption) {
+              btnStyle = "bg-accent-soft border-accent text-accent-ink font-semibold";
             }
 
             return (
               <button
                 key={idx}
                 type="button"
-                disabled={isAnswerRevealed}
+                disabled={isAnswerRevealed || isSubmittingAnswer}
                 onClick={() => onPlayerAnswer(idx)}
                 className={`p-4 rounded-2xl border text-left text-sm sm:text-base transition-colors flex items-center justify-between gap-3 cursor-pointer disabled:cursor-default ${btnStyle}`}
               >
@@ -183,23 +196,26 @@ export function BattleArena({
                     <ChemFormula content={opt} />
                   </span>
                 </span>
-                {isAnswerRevealed && idx === currentQ.correctIndex && (
+                {isAnswerRevealed && revealedCorrectIndex !== null && idx === revealedCorrectIndex && (
                   <CheckCircle2 className="w-5 h-5 text-success shrink-0" />
                 )}
-                {isAnswerRevealed && idx === selectedOption && idx !== currentQ.correctIndex && (
-                  <XCircle className="w-5 h-5 text-phenol shrink-0" />
-                )}
+                {isAnswerRevealed &&
+                  idx === selectedOption &&
+                  revealedCorrectIndex !== null &&
+                  idx !== revealedCorrectIndex && (
+                    <XCircle className="w-5 h-5 text-phenol shrink-0" />
+                  )}
               </button>
             );
           })}
         </div>
 
-        {isAnswerRevealed && (
+        {isAnswerRevealed && revealedExplanation && (
           <div className="p-4 rounded-2xl bg-copper-soft border border-copper/25 text-ink text-sm flex items-start gap-2.5 animate-panel-in">
             <Lightbulb className="w-4 h-4 text-copper-ink shrink-0 mt-0.5" />
             <div>
               <strong className="text-copper-ink font-semibold">Giải thích nhanh: </strong>
-              <ChemFormula content={currentQ.explanation} />
+              <ChemFormula content={revealedExplanation} />
             </div>
           </div>
         )}

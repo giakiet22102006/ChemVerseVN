@@ -1,5 +1,9 @@
 import { useState, useEffect, useRef, useCallback, type MutableRefObject } from "react";
-import type { GameMode, RoomPlayerSummary } from "./battle-questions";
+import type {
+  GameMode,
+  PublicBattleQuestion,
+  RoomPlayerSummary,
+} from "./battle-questions";
 import {
   fetchBattleRoomState,
   postBattleRoomAction,
@@ -14,7 +18,8 @@ interface UseBattleRoomSyncOptions {
   gameState: BattleGameState;
   setGameState: (state: BattleGameState) => void;
   gameStateRef: MutableRefObject<BattleGameState>;
-  activeSeedRef: MutableRefObject<number>;
+  activeStartedAtRef: MutableRefObject<number | null>;
+  isAnswerRevealedRef: MutableRefObject<boolean>;
   playerHpRef: MutableRefObject<number>;
   botHpRef: MutableRefObject<number>;
   playerScoreRef: MutableRefObject<number>;
@@ -23,8 +28,18 @@ interface UseBattleRoomSyncOptions {
   currentQIndexRef: MutableRefObject<number>;
   setPlayerHp: (hp: number) => void;
   setBotHp: (hp: number) => void;
+  setPlayerScore: (score: number) => void;
   setBotScore: (score: number) => void;
-  startMatch: (seedOverride?: number, oppNameOverride?: string) => void;
+  setComboStreak: (combo: number) => void;
+  setCurrentQIndex: (index: number) => void;
+  setTimeLeft: (seconds: number) => void;
+  setPvpQuestion: (q: PublicBattleQuestion | null) => void;
+  startMatch: (options?: {
+    oppNameOverride?: string;
+    startedAt?: number | null;
+    initialQuestion?: PublicBattleQuestion | null;
+    initialTimeLeft?: number;
+  }) => void;
   endGame: (overrideStats?: { pHp: number; bHp: number; pScore: number; bScore: number }) => void;
 }
 
@@ -35,6 +50,26 @@ export function resolveRoomPlayers(room: BattleRoomPayload, isHost: boolean) {
   return { list, me, opp };
 }
 
+function computeRemainingSeconds(room: BattleRoomPayload): number | null {
+  if (room.endsAt === null) return null;
+  const remainingMs = Math.max(0, room.endsAt - room.serverNow);
+  return Math.ceil(remainingMs / 1000);
+}
+
+function shouldStartFromRoomPoll(
+  room: BattleRoomPayload,
+  currentState: BattleGameState,
+  activeStartedAt: number | null
+): boolean {
+  if (room.status !== "in-battle") return false;
+  if (currentState === "waiting-room") return true;
+  return (
+    currentState === "gameover" &&
+    room.startedAt !== null &&
+    room.startedAt !== activeStartedAt
+  );
+}
+
 export function useBattleRoomSync(opts: UseBattleRoomSyncOptions) {
   const {
     gameMode,
@@ -42,7 +77,8 @@ export function useBattleRoomSync(opts: UseBattleRoomSyncOptions) {
     gameState,
     setGameState,
     gameStateRef,
-    activeSeedRef,
+    activeStartedAtRef,
+    isAnswerRevealedRef,
     playerHpRef,
     botHpRef,
     playerScoreRef,
@@ -51,7 +87,12 @@ export function useBattleRoomSync(opts: UseBattleRoomSyncOptions) {
     currentQIndexRef,
     setPlayerHp,
     setBotHp,
+    setPlayerScore,
     setBotScore,
+    setComboStreak,
+    setCurrentQIndex,
+    setTimeLeft,
+    setPvpQuestion,
     startMatch,
     endGame,
   } = opts;
@@ -90,8 +131,9 @@ export function useBattleRoomSync(opts: UseBattleRoomSyncOptions) {
   }, [setGameMode]);
 
   const applyRoomSyncState = useCallback(
-    (room: BattleRoomPayload) => {
+    (room: BattleRoomPayload, options?: { skipQuestionUpdate?: boolean }) => {
       const { list, me, opp } = resolveRoomPlayers(room, isHostRef.current);
+      const isPlaying = gameStateRef.current === "playing";
       setRoomPlayers(list);
 
       if (opp) {
@@ -102,12 +144,31 @@ export function useBattleRoomSync(opts: UseBattleRoomSyncOptions) {
         setBotScore(opp.score);
       }
 
-      if (me && gameStateRef.current === "playing") {
+      if (!isPlaying) return;
+
+      if (me) {
         playerHpRef.current = me.hp;
+        playerScoreRef.current = me.score;
+        comboStreakRef.current = me.combo;
         setPlayerHp(me.hp);
+        setPlayerScore(me.score);
+        setComboStreak(me.combo);
       }
 
-      if (room.status === "finished" && gameStateRef.current === "playing") {
+      const remaining = computeRemainingSeconds(room);
+      if (remaining !== null) {
+        setTimeLeft(remaining);
+      }
+
+      const canUpdateQuestion =
+        !options?.skipQuestionUpdate && !isAnswerRevealedRef.current && room.currentQuestion;
+      if (canUpdateQuestion && room.currentQuestion) {
+        currentQIndexRef.current = room.currentQuestion.index;
+        setCurrentQIndex(room.currentQuestion.index);
+        setPvpQuestion(room.currentQuestion);
+      }
+
+      if (room.status === "finished") {
         endGame({
           pHp: me?.hp ?? playerHpRef.current,
           bHp: opp?.hp ?? botHpRef.current,
@@ -116,7 +177,25 @@ export function useBattleRoomSync(opts: UseBattleRoomSyncOptions) {
         });
       }
     },
-    [botHpRef, botScoreRef, endGame, gameStateRef, playerHpRef, playerScoreRef, setBotHp, setBotScore, setPlayerHp]
+    [
+      botHpRef,
+      botScoreRef,
+      comboStreakRef,
+      currentQIndexRef,
+      endGame,
+      gameStateRef,
+      isAnswerRevealedRef,
+      playerHpRef,
+      playerScoreRef,
+      setBotHp,
+      setBotScore,
+      setComboStreak,
+      setCurrentQIndex,
+      setPlayerHp,
+      setPlayerScore,
+      setPvpQuestion,
+      setTimeLeft,
+    ]
   );
 
   // PVP Heartbeat / Synchronization Polling
@@ -140,12 +219,13 @@ export function useBattleRoomSync(opts: UseBattleRoomSyncOptions) {
             setRoomPlayers(list);
             if (opp) setOpponent(opp);
 
-            if (
-              json.room.status === "in-battle" &&
-              (gameStateRef.current === "waiting-room" ||
-                (gameStateRef.current === "gameover" && json.room.seed !== activeSeedRef.current))
-            ) {
-              startMatch(json.room.seed, opp?.name);
+            if (shouldStartFromRoomPoll(json.room, gameStateRef.current, activeStartedAtRef.current)) {
+              startMatch({
+                oppNameOverride: opp?.name,
+                startedAt: json.room.startedAt,
+                initialQuestion: json.room.currentQuestion,
+                initialTimeLeft: computeRemainingSeconds(json.room) ?? json.room.durationSeconds,
+              });
             }
           }
         } else if (gameStateRef.current === "playing") {
@@ -153,9 +233,6 @@ export function useBattleRoomSync(opts: UseBattleRoomSyncOptions) {
             {
               action: "sync",
               code: roomCode,
-              score: playerScoreRef.current,
-              combo: comboStreakRef.current,
-              currentQIndex: currentQIndexRef.current,
             },
             controller.signal
           );
@@ -183,10 +260,7 @@ export function useBattleRoomSync(opts: UseBattleRoomSyncOptions) {
     roomCode,
     gameState,
     gameStateRef,
-    activeSeedRef,
-    playerScoreRef,
-    comboStreakRef,
-    currentQIndexRef,
+    activeStartedAtRef,
     startMatch,
     applyRoomSyncState,
   ]);
@@ -241,7 +315,12 @@ export function useBattleRoomSync(opts: UseBattleRoomSyncOptions) {
         const list = Object.values(room.players);
         const opp = list.find((p) => p.id !== room.hostId);
         if (opp) setOpponent(opp);
-        startMatch(room.seed, opp?.name);
+        startMatch({
+          oppNameOverride: opp?.name,
+          startedAt: room.startedAt,
+          initialQuestion: room.currentQuestion,
+          initialTimeLeft: computeRemainingSeconds(room) ?? room.durationSeconds,
+        });
       } else {
         setRoomError(json.error || "Không thể bắt đầu trận");
       }
@@ -269,9 +348,6 @@ export function useBattleRoomSync(opts: UseBattleRoomSyncOptions) {
         const json = await postBattleRoomAction({
           action: "timeout",
           code: roomCodeRef.current,
-          score: playerScoreRef.current,
-          combo: comboStreakRef.current,
-          currentQIndex: currentQIndexRef.current,
         });
         if (json.ok && json.room) {
           const { me, opp } = resolveRoomPlayers(json.room, isHostRef.current);
@@ -281,8 +357,13 @@ export function useBattleRoomSync(opts: UseBattleRoomSyncOptions) {
           const finalBScore = opp?.score ?? botScoreRef.current;
           setPlayerHp(finalPHp);
           setBotHp(finalBHp);
+          setPlayerScore(finalPScore);
           setBotScore(finalBScore);
           endGame({ pHp: finalPHp, bHp: finalBHp, pScore: finalPScore, bScore: finalBScore });
+          return;
+        }
+        if (json.code === "MATCH_NOT_EXPIRED" && typeof json.remainingMs === "number") {
+          setTimeLeft(Math.max(1, Math.ceil(json.remainingMs / 1000)));
           return;
         }
       } catch {
@@ -290,7 +371,18 @@ export function useBattleRoomSync(opts: UseBattleRoomSyncOptions) {
       }
       endGame();
     },
-    [botHpRef, botScoreRef, comboStreakRef, currentQIndexRef, endGame, playerHpRef, playerScoreRef, setBotHp, setBotScore, setPlayerHp]
+    [
+      botHpRef,
+      botScoreRef,
+      endGame,
+      playerHpRef,
+      playerScoreRef,
+      setBotHp,
+      setBotScore,
+      setPlayerHp,
+      setPlayerScore,
+      setTimeLeft,
+    ]
   );
 
   return {

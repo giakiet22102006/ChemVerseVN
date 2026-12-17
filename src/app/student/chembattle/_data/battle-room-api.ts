@@ -1,16 +1,17 @@
-import type { RoomPlayerSummary } from "./battle-questions";
+import type {
+  BattleAnswerFeedback,
+  PublicBattleRoom,
+} from "./battle-questions";
 
-export interface BattleRoomPayload {
-  code: string;
-  hostId: string;
-  status: string;
-  seed?: number;
-  players: Record<string, RoomPlayerSummary>;
-}
+export type BattleRoomPayload = PublicBattleRoom;
 
 export interface BattleRoomResponse {
   ok: boolean;
   room?: BattleRoomPayload;
+  answerFeedback?: BattleAnswerFeedback;
+  code?: string;
+  remainingMs?: number;
+  remainingSeconds?: number;
   error?: string;
 }
 

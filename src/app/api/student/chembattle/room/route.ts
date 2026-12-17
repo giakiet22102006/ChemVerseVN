@@ -1,196 +1,112 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 import { captureServerException } from "@/lib/observability";
-import { executeRedisPipeline, isRedisConfigured } from "@/lib/redis";
+import { isRedisConfigured } from "@/lib/redis";
+import {
+  getMemoryCasStoreSize,
+  redisCasUpdateJson,
+  redisGetJson,
+  redisSetJsonNx,
+} from "@/lib/redis-cas";
+import {
+  BATTLE_DURATION_SECONDS,
+  BATTLE_INITIAL_HP,
+  BATTLE_TIMEOUT_GRACE_MS,
+  evaluateBattleAnswer,
+  getRoomEndsAt,
+  resolveWinnerByStats,
+  toPublicBattleRoom,
+  type BattlePlayer,
+  type BattleRoom,
+} from "@/lib/chembattle";
 import {
   generateRoomCodeCandidate,
+  generateRoomSeed,
   MAX_ACTIVE_ROOMS,
+  MAX_CAS_RETRIES,
   MAX_CODE_GENERATION_ATTEMPTS,
   ROOM_TTL_SECONDS,
 } from "./_helpers";
 
-export interface BattlePlayer {
-  id: string;
-  name: string;
-  avatar: string;
-  hp: number;
-  score: number;
-  combo: number;
-  currentQIndex: number;
-  ready: boolean;
-  lastActive: number;
-}
-
-export interface BattleRoom {
-  code: string;
-  hostId: string;
-  seed: number;
-  status: "waiting" | "in-battle" | "finished";
-  createdAt: number;
-  players: Record<string, BattlePlayer>;
-  winnerId: string | null;
-}
+export type { BattlePlayer, BattleRoom };
 
 interface RoomPostBody {
   action?: string;
   code?: string;
   playerName?: string;
-  score?: unknown;
-  combo?: unknown;
-  currentQIndex?: unknown;
-  ready?: unknown;
-  damageDealt?: unknown;
-  selfDamage?: unknown;
+  questionIndex?: unknown;
+  selectedOption?: unknown;
 }
-
-declare global {
-  var __chembattle_rooms__: Map<string, BattleRoom> | undefined;
-}
-
-if (!global.__chembattle_rooms__) {
-  global.__chembattle_rooms__ = new Map<string, BattleRoom>();
-}
-
-const memoryRooms = global.__chembattle_rooms__;
 
 function redisKeyForRoom(code: string): string {
   return `chemverse:chembattle:room:${code}`;
 }
 
-function cleanOldMemoryRooms(): void {
-  const now = Date.now();
-  const ttlMs = ROOM_TTL_SECONDS * 1000;
-  for (const [code, room] of memoryRooms.entries()) {
-    if (now - room.createdAt > ttlMs) {
-      memoryRooms.delete(code);
-    }
-  }
-}
-
 async function loadRoom(code: string): Promise<BattleRoom | null> {
-  if (isRedisConfigured()) {
-    const res = await executeRedisPipeline([["GET", redisKeyForRoom(code)]]);
-    const raw = res?.[0]?.result;
-    if (typeof raw === "string") {
-      try {
-        const parsed = JSON.parse(raw) as BattleRoom;
-        if (parsed && parsed.code) {
-          memoryRooms.set(code, parsed);
-          return parsed;
-        }
-      } catch {
-        // Fall back to memory store if Redis payload is corrupted
-      }
-    }
+  const room = await redisGetJson<BattleRoom>(redisKeyForRoom(code));
+  if (!room || !room.code || !room.players) {
+    return null;
   }
-
-  cleanOldMemoryRooms();
-  return memoryRooms.get(code) ?? null;
+  return room;
 }
 
-async function saveRoom(room: BattleRoom): Promise<void> {
-  cleanOldMemoryRooms();
-  if (memoryRooms.size >= MAX_ACTIVE_ROOMS && !memoryRooms.has(room.code)) {
-    const oldestKey = memoryRooms.keys().next().value;
-    if (oldestKey !== undefined) {
-      memoryRooms.delete(oldestKey);
-    }
+function cloneRoomForUpdate(room: BattleRoom): BattleRoom {
+  const players: Record<string, BattlePlayer> = {};
+  for (const [id, p] of Object.entries(room.players)) {
+    players[id] = { ...p };
   }
-  memoryRooms.set(room.code, room);
-
-  if (isRedisConfigured()) {
-    await executeRedisPipeline([
-      ["SET", redisKeyForRoom(room.code), JSON.stringify(room), "EX", ROOM_TTL_SECONDS],
-    ]);
-  }
-}
-
-async function allocateUniqueRoomCode(): Promise<string | null> {
-  for (let attempt = 0; attempt < MAX_CODE_GENERATION_ATTEMPTS; attempt++) {
-    const candidate = generateRoomCodeCandidate();
-    const existing = await loadRoom(candidate);
-    if (!existing) {
-      return candidate;
-    }
-  }
-  return null;
-}
-
-function generateRoomSeed(): number {
-  return Math.floor(1 + Math.random() * 2_000_000_000);
-}
-
-function resolveWinnerByStats(players: BattlePlayer[]): string | null {
-  if (players.length < 2) return players[0]?.id ?? null;
-  const [p1, p2] = players;
-
-  if (p1.hp <= 0 && p2.hp > 0) return p2.id;
-  if (p2.hp <= 0 && p1.hp > 0) return p1.id;
-  if (p1.score !== p2.score) return p1.score > p2.score ? p1.id : p2.id;
-  if (p1.hp !== p2.hp) return p1.hp > p2.hp ? p1.id : p2.id;
-  return null;
-}
-
-function applyProgressFields(self: BattlePlayer, body: RoomPostBody): void {
-  const { score, combo, currentQIndex, ready } = body;
-  if (typeof score === "number" && Number.isFinite(score) && score >= self.score) {
-    self.score = Math.min(100_000, Math.floor(score));
-  }
-  if (typeof combo === "number" && Number.isFinite(combo) && combo >= 0) {
-    self.combo = Math.floor(combo);
-  }
-  if (
-    typeof currentQIndex === "number" &&
-    Number.isFinite(currentQIndex) &&
-    currentQIndex >= self.currentQIndex
-  ) {
-    self.currentQIndex = Math.floor(currentQIndex);
-  }
-  if (typeof ready === "boolean") {
-    self.ready = ready;
-  }
+  return { ...room, players };
 }
 
 async function handleCreateRoom(userId: string, name: string): Promise<NextResponse> {
-  cleanOldMemoryRooms();
-  if (memoryRooms.size >= MAX_ACTIVE_ROOMS) {
+  if (!isRedisConfigured() && getMemoryCasStoreSize() >= MAX_ACTIVE_ROOMS) {
     return NextResponse.json(
       { ok: false, error: "Hệ thống phòng đấu đang đầy. Vui lòng thử lại sau ít phút." },
       { status: 503 }
     );
   }
 
-  const generatedCode = await allocateUniqueRoomCode();
-  if (!generatedCode) {
-    return NextResponse.json(
-      { ok: false, error: "Không thể khởi tạo mã phòng đấu lúc này. Vui lòng thử lại." },
-      { status: 503 }
-    );
+  for (let attempt = 0; attempt < MAX_CODE_GENERATION_ATTEMPTS; attempt++) {
+    const code = generateRoomCodeCandidate();
+    const now = Date.now();
+    const newRoom: BattleRoom = {
+      code,
+      hostId: userId,
+      seed: generateRoomSeed(),
+      version: 1,
+      status: "waiting",
+      createdAt: now,
+      startedAt: null,
+      durationSeconds: BATTLE_DURATION_SECONDS,
+      winnerId: null,
+      players: {
+        [userId]: {
+          id: userId,
+          name,
+          avatar: "🧪",
+          hp: BATTLE_INITIAL_HP,
+          score: 0,
+          combo: 0,
+          currentQIndex: 0,
+          ready: true,
+          lastActive: now,
+        },
+      },
+    };
+
+    const created = await redisSetJsonNx(redisKeyForRoom(code), newRoom, ROOM_TTL_SECONDS);
+    if (created) {
+      return NextResponse.json({
+        ok: true,
+        room: toPublicBattleRoom(newRoom, userId, now),
+      });
+    }
   }
 
-  const newRoom: BattleRoom = {
-    code: generatedCode,
-    hostId: userId,
-    seed: generateRoomSeed(),
-    status: "waiting",
-    createdAt: Date.now(),
-    winnerId: null,
-    players: {
-      [userId]: {
-        id: userId,
-        name,
-        avatar: "🧪",
-        hp: 100,
-        score: 0,
-        combo: 0,
-        currentQIndex: 0,
-        ready: true,
-        lastActive: Date.now(),
-      },
-    },
-  };
-  await saveRoom(newRoom);
-  return NextResponse.json({ ok: true, room: newRoom });
+  return NextResponse.json(
+    { ok: false, error: "Không thể khởi tạo mã phòng đấu lúc này. Vui lòng thử lại." },
+    { status: 503 }
+  );
 }
 
 async function handleJoinRoom(
@@ -198,136 +114,303 @@ async function handleJoinRoom(
   userId: string,
   name: string
 ): Promise<NextResponse> {
-  const room = await loadRoom(roomCode);
-  if (!room) {
-    return NextResponse.json({ ok: false, error: "Mã phòng không tồn tại!" }, { status: 404 });
-  }
+  const key = redisKeyForRoom(roomCode);
 
-  const playerKeys = Object.keys(room.players);
-  if (playerKeys.length >= 2 && !room.players[userId]) {
-    return NextResponse.json({ ok: false, error: "Phòng đã đủ 2 đấu thủ!" }, { status: 400 });
-  }
-
-  if (!room.players[userId]) {
-    if (room.status !== "waiting") {
-      return NextResponse.json(
-        { ok: false, error: "Trận đấu đã bắt đầu hoặc đã kết thúc!" },
-        { status: 400 }
-      );
+  for (let attempt = 0; attempt < MAX_CAS_RETRIES; attempt++) {
+    const room = await loadRoom(roomCode);
+    if (!room) {
+      return NextResponse.json({ ok: false, error: "Mã phòng không tồn tại!" }, { status: 404 });
     }
-    room.players[userId] = {
-      id: userId,
-      name,
-      avatar: "⚡",
-      hp: 100,
-      score: 0,
-      combo: 0,
-      currentQIndex: 0,
-      ready: true,
-      lastActive: Date.now(),
-    };
-  } else {
-    room.players[userId].lastActive = Date.now();
+
+    const playerKeys = Object.keys(room.players);
+    if (playerKeys.length >= 2 && !room.players[userId]) {
+      return NextResponse.json({ ok: false, error: "Phòng đã đủ 2 đấu thủ!" }, { status: 400 });
+    }
+
+    const now = Date.now();
+    const nextRoom = cloneRoomForUpdate(room);
+
+    if (!nextRoom.players[userId]) {
+      if (nextRoom.status !== "waiting") {
+        return NextResponse.json(
+          { ok: false, error: "Trận đấu đã bắt đầu hoặc đã kết thúc!" },
+          { status: 400 }
+        );
+      }
+      nextRoom.players[userId] = {
+        id: userId,
+        name,
+        avatar: "⚡",
+        hp: BATTLE_INITIAL_HP,
+        score: 0,
+        combo: 0,
+        currentQIndex: 0,
+        ready: true,
+        lastActive: now,
+      };
+    } else {
+      nextRoom.players[userId].lastActive = now;
+    }
+
+    nextRoom.version = room.version + 1;
+    const saved = await redisCasUpdateJson(key, room.version, JSON.stringify(nextRoom), ROOM_TTL_SECONDS);
+    if (saved) {
+      return NextResponse.json({
+        ok: true,
+        room: toPublicBattleRoom(nextRoom, userId, now),
+      });
+    }
   }
 
-  await saveRoom(room);
-  return NextResponse.json({ ok: true, room });
+  return NextResponse.json(
+    { ok: false, code: "CONFLICT_RETRY_EXHAUSTED", error: "Phòng đang cập nhật đồng thời, vui lòng thử lại." },
+    { status: 409 }
+  );
 }
 
 async function handleStartRoom(roomCode: string, userId: string): Promise<NextResponse> {
-  const room = await loadRoom(roomCode);
-  if (!room) {
-    return NextResponse.json({ ok: false, error: "Phòng không tồn tại" }, { status: 404 });
+  const key = redisKeyForRoom(roomCode);
+
+  for (let attempt = 0; attempt < MAX_CAS_RETRIES; attempt++) {
+    const room = await loadRoom(roomCode);
+    if (!room) {
+      return NextResponse.json({ ok: false, error: "Phòng không tồn tại" }, { status: 404 });
+    }
+    if (room.hostId !== userId) {
+      return NextResponse.json(
+        { ok: false, error: "Chỉ chủ phòng mới có thể bắt đầu trận đấu" },
+        { status: 403 }
+      );
+    }
+
+    const now = Date.now();
+    const nextRoom = cloneRoomForUpdate(room);
+    nextRoom.seed = generateRoomSeed();
+    nextRoom.startedAt = now;
+    nextRoom.durationSeconds = BATTLE_DURATION_SECONDS;
+    nextRoom.winnerId = null;
+    nextRoom.status = "in-battle";
+    nextRoom.version = room.version + 1;
+
+    for (const p of Object.values(nextRoom.players)) {
+      p.hp = BATTLE_INITIAL_HP;
+      p.score = 0;
+      p.combo = 0;
+      p.currentQIndex = 0;
+      p.ready = true;
+      p.lastActive = now;
+    }
+
+    const saved = await redisCasUpdateJson(key, room.version, JSON.stringify(nextRoom), ROOM_TTL_SECONDS);
+    if (saved) {
+      return NextResponse.json({
+        ok: true,
+        room: toPublicBattleRoom(nextRoom, userId, now),
+      });
+    }
   }
-  if (room.hostId !== userId) {
+
+  return NextResponse.json(
+    { ok: false, code: "CONFLICT_RETRY_EXHAUSTED", error: "Không thể bắt đầu trận do xung đột cập nhật, vui lòng thử lại." },
+    { status: 409 }
+  );
+}
+
+async function handleAnswer(
+  roomCode: string,
+  userId: string,
+  body: RoomPostBody
+): Promise<NextResponse> {
+  const { questionIndex, selectedOption } = body;
+  if (
+    typeof questionIndex !== "number" ||
+    !Number.isInteger(questionIndex) ||
+    questionIndex < 0 ||
+    typeof selectedOption !== "number" ||
+    !Number.isInteger(selectedOption) ||
+    selectedOption < 0
+  ) {
     return NextResponse.json(
-      { ok: false, error: "Chỉ chủ phòng mới có thể bắt đầu trận đấu" },
-      { status: 403 }
+      { ok: false, code: "INVALID_ANSWER_PAYLOAD", error: "Dữ liệu câu trả lời không hợp lệ." },
+      { status: 400 }
     );
   }
 
-  room.seed = generateRoomSeed();
-  room.winnerId = null;
-  room.status = "in-battle";
-  for (const p of Object.values(room.players)) {
-    p.hp = 100;
-    p.score = 0;
-    p.combo = 0;
-    p.currentQIndex = 0;
-    p.ready = true;
-    p.lastActive = Date.now();
-  }
+  const key = redisKeyForRoom(roomCode);
 
-  await saveRoom(room);
-  return NextResponse.json({ ok: true, room });
-}
-
-async function handleSyncOrAttack(
-  roomCode: string,
-  userId: string,
-  body: RoomPostBody
-): Promise<NextResponse> {
-  const room = await loadRoom(roomCode);
-  if (!room) {
-    return NextResponse.json({ ok: false, error: "Phòng không tồn tại" }, { status: 404 });
-  }
-
-  const self = room.players[userId];
-  if (!self) {
-    return NextResponse.json({ ok: false, error: "Bạn không thuộc phòng đấu này" }, { status: 403 });
-  }
-
-  self.lastActive = Date.now();
-
-  if (room.status === "in-battle") {
-    const { selfDamage, damageDealt } = body;
-    if (typeof selfDamage === "number" && Number.isFinite(selfDamage) && selfDamage > 0) {
-      self.hp = Math.max(0, self.hp - Math.min(50, Math.floor(selfDamage)));
+  for (let attempt = 0; attempt < MAX_CAS_RETRIES; attempt++) {
+    const room = await loadRoom(roomCode);
+    if (!room) {
+      return NextResponse.json({ ok: false, error: "Phòng không tồn tại" }, { status: 404 });
     }
-    if (typeof damageDealt === "number" && Number.isFinite(damageDealt) && damageDealt > 0) {
-      const opponent = Object.values(room.players).find((p) => p.id !== userId);
-      if (opponent) {
-        opponent.hp = Math.max(0, opponent.hp - Math.min(60, Math.floor(damageDealt)));
+
+    const now = Date.now();
+    const evaluated = evaluateBattleAnswer(room, userId, questionIndex, selectedOption, now);
+    if (!evaluated.ok) {
+      if (evaluated.code === "MATCH_EXPIRED" && evaluated.room) {
+        await redisCasUpdateJson(
+          key,
+          room.version,
+          JSON.stringify(evaluated.room),
+          ROOM_TTL_SECONDS
+        );
+        return NextResponse.json(
+          {
+            ok: false,
+            code: evaluated.code,
+            error: evaluated.error,
+            room: toPublicBattleRoom(evaluated.room, userId, now),
+          },
+          { status: evaluated.status }
+        );
       }
+
+      return NextResponse.json(
+        { ok: false, code: evaluated.code, error: evaluated.error },
+        { status: evaluated.status }
+      );
     }
 
-    applyProgressFields(self, body);
-
-    const pList = Object.values(room.players);
-    if (pList.length === 2 && pList.some((p) => p.hp <= 0)) {
-      room.status = "finished";
-      room.winnerId = resolveWinnerByStats(pList);
+    const saved = await redisCasUpdateJson(
+      key,
+      room.version,
+      JSON.stringify(evaluated.room),
+      ROOM_TTL_SECONDS
+    );
+    if (saved) {
+      return NextResponse.json({
+        ok: true,
+        room: toPublicBattleRoom(evaluated.room, userId, now),
+        answerFeedback: evaluated.answerFeedback,
+      });
     }
   }
 
-  await saveRoom(room);
-  return NextResponse.json({ ok: true, room });
+  return NextResponse.json(
+    { ok: false, code: "CONFLICT_RETRY_EXHAUSTED", error: "Phòng đang có nhiều thao tác đồng thời, vui lòng thử lại." },
+    { status: 409 }
+  );
 }
 
-async function handleTimeout(
-  roomCode: string,
-  userId: string,
-  body: RoomPostBody
-): Promise<NextResponse> {
-  const room = await loadRoom(roomCode);
-  if (!room) {
+async function handleSync(roomCode: string, userId: string): Promise<NextResponse> {
+  const key = redisKeyForRoom(roomCode);
+
+  for (let attempt = 0; attempt < MAX_CAS_RETRIES; attempt++) {
+    const room = await loadRoom(roomCode);
+    if (!room) {
+      return NextResponse.json({ ok: false, error: "Phòng không tồn tại" }, { status: 404 });
+    }
+
+    if (!room.players[userId]) {
+      return NextResponse.json({ ok: false, error: "Bạn không thuộc phòng đấu này" }, { status: 403 });
+    }
+
+    const now = Date.now();
+    const endsAt = getRoomEndsAt(room);
+
+    if (room.status === "in-battle" && endsAt !== null && now >= endsAt) {
+      const finishedRoom = cloneRoomForUpdate(room);
+      finishedRoom.status = "finished";
+      finishedRoom.winnerId = resolveWinnerByStats(Object.values(finishedRoom.players));
+      finishedRoom.version = room.version + 1;
+
+      const saved = await redisCasUpdateJson(
+        key,
+        room.version,
+        JSON.stringify(finishedRoom),
+        ROOM_TTL_SECONDS
+      );
+      if (saved) {
+        return NextResponse.json({
+          ok: true,
+          room: toPublicBattleRoom(finishedRoom, userId, now),
+        });
+      }
+      continue;
+    }
+
+    return NextResponse.json({
+      ok: true,
+      room: toPublicBattleRoom(room, userId, now),
+    });
+  }
+
+  const latestRoom = await loadRoom(roomCode);
+  if (!latestRoom || !latestRoom.players[userId]) {
     return NextResponse.json({ ok: false, error: "Phòng không tồn tại" }, { status: 404 });
   }
+  return NextResponse.json({
+    ok: true,
+    room: toPublicBattleRoom(latestRoom, userId, Date.now()),
+  });
+}
 
-  const self = room.players[userId];
-  if (!self) {
-    return NextResponse.json({ ok: false, error: "Bạn không thuộc phòng đấu này" }, { status: 403 });
+async function handleTimeout(roomCode: string, userId: string): Promise<NextResponse> {
+  const key = redisKeyForRoom(roomCode);
+
+  for (let attempt = 0; attempt < MAX_CAS_RETRIES; attempt++) {
+    const room = await loadRoom(roomCode);
+    if (!room) {
+      return NextResponse.json({ ok: false, error: "Phòng không tồn tại" }, { status: 404 });
+    }
+
+    if (!room.players[userId]) {
+      return NextResponse.json({ ok: false, error: "Bạn không thuộc phòng đấu này" }, { status: 403 });
+    }
+
+    const now = Date.now();
+    if (room.status === "finished") {
+      return NextResponse.json({
+        ok: true,
+        room: toPublicBattleRoom(room, userId, now),
+      });
+    }
+
+    if (room.status !== "in-battle") {
+      return NextResponse.json(
+        { ok: false, code: "MATCH_NOT_ACTIVE", error: "Trận đấu chưa bắt đầu." },
+        { status: 409 }
+      );
+    }
+
+    const endsAt = getRoomEndsAt(room);
+    if (room.startedAt === null || endsAt === null || now < endsAt - BATTLE_TIMEOUT_GRACE_MS) {
+      const remainingMs = endsAt !== null ? Math.max(0, endsAt - now) : room.durationSeconds * 1000;
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "MATCH_NOT_EXPIRED",
+          error: "Trận đấu chưa hết thời gian quy định.",
+          remainingMs,
+          remainingSeconds: Math.ceil(remainingMs / 1000),
+        },
+        { status: 409 }
+      );
+    }
+
+    const finishedRoom = cloneRoomForUpdate(room);
+    finishedRoom.status = "finished";
+    finishedRoom.winnerId = resolveWinnerByStats(Object.values(finishedRoom.players));
+    finishedRoom.version = room.version + 1;
+
+    const saved = await redisCasUpdateJson(
+      key,
+      room.version,
+      JSON.stringify(finishedRoom),
+      ROOM_TTL_SECONDS
+    );
+    if (saved) {
+      return NextResponse.json({
+        ok: true,
+        room: toPublicBattleRoom(finishedRoom, userId, now),
+      });
+    }
   }
 
-  if (room.status === "in-battle") {
-    applyProgressFields(self, body);
-    self.lastActive = Date.now();
-    room.status = "finished";
-    room.winnerId = resolveWinnerByStats(Object.values(room.players));
-  }
-
-  await saveRoom(room);
-  return NextResponse.json({ ok: true, room });
+  return NextResponse.json(
+    { ok: false, code: "CONFLICT_RETRY_EXHAUSTED", error: "Không thể chốt hết giờ do xung đột cập nhật, vui lòng thử lại." },
+    { status: 409 }
+  );
 }
 
 export async function GET(req: NextRequest) {
@@ -350,7 +433,17 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    return NextResponse.json({ ok: true, room });
+    if (!room.players[auth.user.id]) {
+      return NextResponse.json(
+        { ok: false, error: "Bạn không thuộc phòng đấu này" },
+        { status: 403 }
+      );
+    }
+
+    return NextResponse.json({
+      ok: true,
+      room: toPublicBattleRoom(room, auth.user.id, Date.now()),
+    });
   } catch (error) {
     void captureServerException(error, { route: "GET /api/student/chembattle/room" });
     return NextResponse.json({ ok: false, error: "Lỗi tải trạng thái phòng đấu" }, { status: 500 });
@@ -371,8 +464,9 @@ export async function POST(req: NextRequest) {
     if (action === "create") return handleCreateRoom(userId, name);
     if (action === "join") return handleJoinRoom(roomCode, userId, name);
     if (action === "start") return handleStartRoom(roomCode, userId);
-    if (action === "sync" || action === "attack") return handleSyncOrAttack(roomCode, userId, body);
-    if (action === "timeout") return handleTimeout(roomCode, userId, body);
+    if (action === "answer") return handleAnswer(roomCode, userId, body);
+    if (action === "sync") return handleSync(roomCode, userId);
+    if (action === "timeout") return handleTimeout(roomCode, userId);
 
     return NextResponse.json({ ok: false, error: "Hành động không hợp lệ" }, { status: 400 });
   } catch (error) {

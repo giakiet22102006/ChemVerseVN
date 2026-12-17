@@ -257,8 +257,8 @@ test("Battle, UI, and API regression invariants", () => {
   assert.match(hero, /whitespace-nowrap/);
 
   const roomApi = readProjectFile("src/app/api/student/chembattle/room/route.ts");
-  assert.match(roomApi, /seed:\s*number/);
-  assert.match(roomApi, /damageDealt/);
+  assert.match(roomApi, /action === "answer"/);
+  assert.match(roomApi, /toPublicBattleRoom/);
   assert.match(roomApi, /action === "timeout"/);
 
   const battlePage = readProjectFile("src/app/student/chembattle/page.tsx");
