@@ -83,7 +83,7 @@ export default function PrivacyPage() {
                 Xác thực JWT Edge với HTTP-Only Cookie:
               </strong>{" "}
               Token phiên được ký số và lưu trữ trong cookie bảo mật có cờ HttpOnly,
-              SameSite=Strict và Secure, ngăn chặn đánh cắp phiên qua XSS hoặc CSRF.
+              SameSite=Lax và Secure, ngăn chặn đánh cắp phiên qua XSS hoặc CSRF.
             </span>
           </li>
           <li className="surface-card p-5 flex items-start gap-3.5">

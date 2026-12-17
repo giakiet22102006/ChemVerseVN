@@ -325,7 +325,7 @@ npx chemverse-vn exam-2025`}
             <p className="text-sm text-ink-secondary leading-relaxed">
               Mỗi phản hồi API đi kèm các tiêu đề{" "}
               <code className="px-1.5 py-0.5 rounded bg-subtle border border-line text-ink text-xs font-code">
-                RateLimit-Limit: 120
+                RateLimit-Limit: 180
               </code>
               ,{" "}
               <code className="px-1.5 py-0.5 rounded bg-subtle border border-line text-ink text-xs font-code">

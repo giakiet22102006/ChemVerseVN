@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { SessionGuardProvider } from "@/components/security/SessionGuardProvider";
+import { isSimulatedInboxAllowed } from "@/lib/mailer";
 import { TopSecurityNavbar } from "@/components/layout/TopSecurityNavbar";
 import { Footer } from "@/components/layout/Footer";
 import { FloatingChemCopilot } from "@/components/ai/FloatingChemCopilot";
@@ -88,10 +89,7 @@ const jsonLdData = {
       alternateName: "ChemVerse Vietnam",
       url: "https://chem-verse-vn.vercel.app",
       logo: "https://chem-verse-vn.vercel.app/logo.svg",
-      sameAs: [
-        "https://github.com/chemverse-vn",
-        "https://facebook.com/chemversevn",
-      ],
+      sameAs: ["https://github.com/giakietdev/ChemVerseVN"],
       contactPoint: [
         {
           "@type": "ContactPoint",
@@ -180,7 +178,7 @@ export default async function RootLayout({
         />
       </head>
       <body className="min-h-screen bg-canvas text-ink antialiased font-sans flex flex-col">
-        <SessionGuardProvider>
+        <SessionGuardProvider simulatedInboxEnabled={isSimulatedInboxAllowed()}>
           <MotionProvider>
             <BrandSplash />
             <RouteProgressBar />

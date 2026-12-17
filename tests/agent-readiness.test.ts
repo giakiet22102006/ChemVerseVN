@@ -525,16 +525,24 @@ describe("Agent Readiness & Ora Audit Fixes", () => {
   // 15. REST v1 Endpoints & Rate Limit Headers
   // =========================================================================
   describe("15. REST v1 Endpoints & Rate Limit Headers", () => {
-    it("serves /api/v1/elements with rate limit and version headers", async () => {
+    it("serves /api/v1/elements with middleware rate limit and handler version headers", async () => {
       const { GET: getElements } = await import("../src/app/api/v1/elements/route");
       const req = new NextRequest("https://chem-verse-vn.vercel.app/api/v1/elements?query=Fe");
+      const mwRes = await middleware(req);
       const res = await getElements(req);
+
+      assert.equal(mwRes.status, 200);
+      assert.equal(mwRes.headers.get("RateLimit-Limit"), "180", "Middleware must return RateLimit-Limit: 180");
+      assert.ok(mwRes.headers.get("RateLimit-Remaining"), "Middleware must return RateLimit-Remaining header");
+      assert.ok(mwRes.headers.get("RateLimit-Reset"), "Middleware must return RateLimit-Reset header");
 
       assert.equal(res.status, 200);
       assert.equal(res.headers.get("X-API-Version"), "1.0");
-      assert.ok(res.headers.get("RateLimit-Limit"), "Must return RateLimit-Limit header");
-      assert.ok(res.headers.get("RateLimit-Remaining"), "Must return RateLimit-Remaining header");
-      assert.ok(res.headers.get("RateLimit-Reset"), "Must return RateLimit-Reset header");
+      assert.equal(
+        res.headers.get("RateLimit-Limit"),
+        null,
+        "Handler must not hardcode fake RateLimit-Limit headers"
+      );
 
       const data = await res.json();
       assert.equal(data.version, "v1");

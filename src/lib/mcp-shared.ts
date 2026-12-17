@@ -109,13 +109,6 @@ export function getStandardApiHeaders() {
     "Content-Type": "application/json; charset=utf-8",
     "Vary": "Accept",
     "X-API-Version": "1.0",
-    "RateLimit-Limit": "120",
-    "RateLimit-Remaining": "119",
-    "RateLimit-Reset": "60",
-    "RateLimit-Policy": "120;w=60",
-    "X-RateLimit-Limit": "120",
-    "X-RateLimit-Remaining": "119",
-    "X-RateLimit-Reset": "60",
   };
 }
 
