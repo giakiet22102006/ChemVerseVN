@@ -54,6 +54,7 @@ export default function StudentClassroomDetailPage({
   const assignments = detailData?.assignments || [];
   const announcements = detailData?.announcements || [];
   const leaderboard = detailData?.leaderboard || [];
+  const xpLeaderboard = detailData?.xpLeaderboard || [];
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 pb-24 space-y-6">
@@ -128,6 +129,7 @@ export default function StudentClassroomDetailPage({
           assignments={assignments}
           announcements={announcements}
           leaderboard={leaderboard}
+          xpLeaderboard={xpLeaderboard}
           variant="detail"
         />
       </section>

@@ -76,6 +76,21 @@ export interface ClassroomLeaderboardRow {
   averageScore: number;
 }
 
+export interface ClassroomXpLeaderboardRow {
+  rank: number;
+  studentId: string;
+  fullName: string;
+  grade?: number;
+  xp: number;
+  currentStreak: number;
+  longestStreak: number;
+  completedLessons: number;
+  elementSymbol: string;
+  elementName: string;
+  rankName: string;
+  isCurrentUser?: boolean;
+}
+
 export interface ClassroomDetailResponse {
   ok: boolean;
   classroom?: ClassroomSummary | null;
@@ -83,4 +98,5 @@ export interface ClassroomDetailResponse {
   assignments?: ClassroomAssignment[];
   announcements?: ClassroomAnnouncement[];
   leaderboard?: ClassroomLeaderboardRow[];
+  xpLeaderboard?: ClassroomXpLeaderboardRow[];
 }

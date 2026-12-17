@@ -1,9 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  Atom,
   BookOpen,
   Calendar,
   CheckCircle2,
@@ -11,6 +12,7 @@ import {
   ExternalLink,
   Eye,
   FileCheck2,
+  Flame,
   Medal,
   Megaphone,
   Play,
@@ -22,6 +24,7 @@ import type {
   ClassroomAssignment,
   ClassroomLeaderboardRow,
   ClassroomTab,
+  ClassroomXpLeaderboardRow,
 } from "./types";
 
 interface ClassroomTabsPanelProps {
@@ -33,6 +36,7 @@ interface ClassroomTabsPanelProps {
   assignments: ClassroomAssignment[];
   announcements: ClassroomAnnouncement[];
   leaderboard: ClassroomLeaderboardRow[];
+  xpLeaderboard?: ClassroomXpLeaderboardRow[];
   variant?: "overview" | "detail";
 }
 
@@ -45,9 +49,11 @@ export function ClassroomTabsPanel({
   assignments,
   announcements,
   leaderboard,
+  xpLeaderboard = [],
   variant = "overview",
 }: ClassroomTabsPanelProps) {
   const isDetail = variant === "detail";
+  const [leaderboardMode, setLeaderboardMode] = useState<"EXAM" | "XP">("EXAM");
 
   return (
     <div className="space-y-6">
@@ -325,91 +331,228 @@ export function ClassroomTabsPanel({
 
       {activeTab === "LEADERBOARD" && (
         <div className="space-y-4 animate-panel-in">
-          {isDetail && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h3 className="font-display text-base font-bold text-ink flex items-center gap-2">
-                <Trophy className="w-4 h-4 text-sodium shrink-0" />
-                Bảng xếp hạng học sinh có điểm cao nhất lớp
+                {leaderboardMode === "EXAM" ? (
+                  <Trophy className="w-4 h-4 text-sodium shrink-0" />
+                ) : (
+                  <Flame className="w-4 h-4 text-sodium shrink-0" />
+                )}
+                <span>
+                  {leaderboardMode === "EXAM"
+                    ? "Bảng xếp hạng học sinh có điểm cao nhất lớp"
+                    : "Bảng xếp hạng XP & Chuỗi học bền bỉ"}
+                </span>
               </h3>
               <p className="text-xs text-ink-secondary mt-0.5">
-                Xếp hạng dựa trên điểm trung bình các bài kiểm tra đã nộp trong lớp học.
+                {leaderboardMode === "EXAM"
+                  ? "Xếp hạng dựa trên điểm trung bình các bài kiểm tra đã nộp trong lớp học."
+                  : "Xếp hạng dựa trên tổng điểm kinh nghiệm XP, chuỗi ngày học và số bài giảng đã hoàn thành."}
               </p>
             </div>
-          )}
 
-          <div className="overflow-x-auto rounded-2xl border border-line-strong">
-            <table className="w-full min-w-[580px] text-left border-collapse text-sm">
-              <thead>
-                <tr className="bg-subtle text-ink-secondary border-b border-line-strong text-xs">
-                  <th className="py-3 px-4 font-semibold whitespace-nowrap">Thứ hạng</th>
-                  <th className="py-3 px-4 font-semibold">Học sinh</th>
-                  <th className="py-3 px-4 font-semibold whitespace-nowrap">
-                    {isDetail ? "Số đề hoàn thành" : "Số bài đã hoàn thành"}
-                  </th>
-                  <th className="py-3 px-4 font-semibold whitespace-nowrap">Điểm cao nhất</th>
-                  <th className="py-3 px-4 font-semibold whitespace-nowrap">
-                    {isDetail ? "Điểm TB lớp" : "Điểm trung bình lớp"}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line bg-surface">
-                {leaderboard.map((row) => {
-                  const isMe = myStudentId === row.studentId;
-                  return (
-                    <tr
-                      key={row.studentId}
-                      className={`transition-colors ${
-                        isMe
-                          ? "bg-accent-soft/60 border-l-4 border-l-accent"
-                          : "hover:bg-subtle/60"
-                      }`}
-                    >
-                      <td className="py-3.5 px-4 font-bold text-sm whitespace-nowrap tabular-nums">
-                        {isDetail && row.rank === 1 ? (
-                          <span className="inline-flex items-center gap-1.5 text-warning-ink">
-                            <Medal className="w-4 h-4 text-warning shrink-0" />
-                            #1
-                          </span>
-                        ) : isDetail && row.rank === 2 ? (
-                          <span className="inline-flex items-center gap-1.5 text-ink-secondary">
-                            <Medal className="w-4 h-4 text-ink-muted shrink-0" />
-                            #2
-                          </span>
-                        ) : isDetail && row.rank === 3 ? (
-                          <span className="inline-flex items-center gap-1.5 text-sodium-ink">
-                            <Medal className="w-4 h-4 text-sodium shrink-0" />
-                            #3
-                          </span>
-                        ) : (
-                          <span className="text-ink-secondary">#{row.rank}</span>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        <div className="font-semibold text-ink flex items-center gap-2">
-                          <span>{row.fullName}</span>
-                          {isMe && (
-                            <span className="px-2 py-0.5 rounded-md bg-accent text-white text-xs font-semibold shrink-0 whitespace-nowrap">
-                              Bạn
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 text-ink-secondary font-medium whitespace-nowrap tabular-nums">
-                        {row.completedAssignments}/{row.totalAssignments}{" "}
-                        {isDetail ? "đề" : "bài"} ({row.completionRate}%)
-                      </td>
-                      <td className="py-3.5 px-4 text-ink font-semibold whitespace-nowrap tabular-nums">
-                        {row.highestScore.toFixed(2)} đ
-                      </td>
-                      <td className="py-3.5 px-4 font-bold text-accent-ink whitespace-nowrap tabular-nums">
-                        {row.averageScore.toFixed(2)} đ
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <div
+              role="group"
+              aria-label="Chế độ bảng xếp hạng lớp"
+              className="flex items-center gap-1 p-1 rounded-xl bg-subtle border border-line w-fit"
+            >
+              <button
+                type="button"
+                aria-pressed={leaderboardMode === "EXAM"}
+                onClick={() => setLeaderboardMode("EXAM")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                  leaderboardMode === "EXAM"
+                    ? "bg-surface text-accent-ink border border-line shadow-sm"
+                    : "text-ink-secondary hover:text-ink border border-transparent"
+                }`}
+              >
+                <Trophy className="w-3.5 h-3.5 shrink-0" />
+                <span>Điểm kiểm tra</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={leaderboardMode === "XP"}
+                onClick={() => setLeaderboardMode("XP")}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                  leaderboardMode === "XP"
+                    ? "bg-surface text-sodium-ink border border-line shadow-sm"
+                    : "text-ink-secondary hover:text-ink border border-transparent"
+                }`}
+              >
+                <Flame className="w-3.5 h-3.5 shrink-0" />
+                <span>Xếp hạng XP &amp; Chuỗi học</span>
+              </button>
+            </div>
           </div>
+
+          {leaderboardMode === "EXAM" ? (
+            <div className="overflow-x-auto rounded-2xl border border-line-strong">
+              <table className="w-full min-w-[580px] text-left border-collapse text-sm">
+                <thead>
+                  <tr className="bg-subtle text-ink-secondary border-b border-line-strong text-xs">
+                    <th className="py-3 px-4 font-semibold whitespace-nowrap">Thứ hạng</th>
+                    <th className="py-3 px-4 font-semibold">Học sinh</th>
+                    <th className="py-3 px-4 font-semibold whitespace-nowrap">
+                      {isDetail ? "Số đề hoàn thành" : "Số bài đã hoàn thành"}
+                    </th>
+                    <th className="py-3 px-4 font-semibold whitespace-nowrap">Điểm cao nhất</th>
+                    <th className="py-3 px-4 font-semibold whitespace-nowrap">
+                      {isDetail ? "Điểm TB lớp" : "Điểm trung bình lớp"}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line bg-surface">
+                  {leaderboard.map((row) => {
+                    const isMe = myStudentId === row.studentId;
+                    return (
+                      <tr
+                        key={row.studentId}
+                        className={`transition-colors ${
+                          isMe
+                            ? "bg-accent-soft/60 border-l-4 border-l-accent"
+                            : "hover:bg-subtle/60"
+                        }`}
+                      >
+                        <td className="py-3.5 px-4 font-bold text-sm whitespace-nowrap tabular-nums">
+                          {isDetail && row.rank === 1 ? (
+                            <span className="inline-flex items-center gap-1.5 text-warning-ink">
+                              <Medal className="w-4 h-4 text-warning shrink-0" />
+                              #1
+                            </span>
+                          ) : isDetail && row.rank === 2 ? (
+                            <span className="inline-flex items-center gap-1.5 text-ink-secondary">
+                              <Medal className="w-4 h-4 text-ink-muted shrink-0" />
+                              #2
+                            </span>
+                          ) : isDetail && row.rank === 3 ? (
+                            <span className="inline-flex items-center gap-1.5 text-sodium-ink">
+                              <Medal className="w-4 h-4 text-sodium shrink-0" />
+                              #3
+                            </span>
+                          ) : (
+                            <span className="text-ink-secondary">#{row.rank}</span>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="font-semibold text-ink flex items-center gap-2">
+                            <span>{row.fullName}</span>
+                            {isMe && (
+                              <span className="px-2 py-0.5 rounded-md bg-accent text-white text-xs font-semibold shrink-0 whitespace-nowrap">
+                                Bạn
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 text-ink-secondary font-medium whitespace-nowrap tabular-nums">
+                          {row.completedAssignments}/{row.totalAssignments}{" "}
+                          {isDetail ? "đề" : "bài"} ({row.completionRate}%)
+                        </td>
+                        <td className="py-3.5 px-4 text-ink font-semibold whitespace-nowrap tabular-nums">
+                          {row.highestScore.toFixed(2)} đ
+                        </td>
+                        <td className="py-3.5 px-4 font-bold text-accent-ink whitespace-nowrap tabular-nums">
+                          {row.averageScore.toFixed(2)} đ
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : xpLeaderboard.length === 0 ? (
+            <div className="p-8 rounded-2xl bg-subtle border border-line text-center text-sm text-ink-secondary">
+              Chưa có dữ liệu XP của thành viên trong lớp học này.
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-2xl border border-line-strong">
+              <table className="w-full min-w-[680px] text-left border-collapse text-sm">
+                <thead>
+                  <tr className="bg-subtle text-ink-secondary border-b border-line-strong text-xs">
+                    <th className="py-3 px-4 font-semibold whitespace-nowrap">Thứ hạng</th>
+                    <th className="py-3 px-4 font-semibold">Học sinh</th>
+                    <th className="py-3 px-4 font-semibold whitespace-nowrap">Nguyên tố / Cấp bậc</th>
+                    <th className="py-3 px-4 font-semibold whitespace-nowrap">Bài đã học</th>
+                    <th className="py-3 px-4 font-semibold whitespace-nowrap">Chuỗi ngày</th>
+                    <th className="py-3 px-4 font-semibold whitespace-nowrap">Tổng XP</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line bg-surface">
+                  {xpLeaderboard.map((row) => {
+                    const isMe = Boolean(row.isCurrentUser || (myStudentId && myStudentId === row.studentId));
+                    return (
+                      <tr
+                        key={row.studentId}
+                        className={`transition-colors ${
+                          isMe
+                            ? "bg-accent-soft/60 border-l-4 border-l-accent"
+                            : "hover:bg-subtle/60"
+                        }`}
+                      >
+                        <td className="py-3.5 px-4 font-bold text-sm whitespace-nowrap tabular-nums">
+                          {row.rank === 1 ? (
+                            <span className="inline-flex items-center gap-1.5 text-warning-ink">
+                              <Medal className="w-4 h-4 text-warning shrink-0" />
+                              #1
+                            </span>
+                          ) : row.rank === 2 ? (
+                            <span className="inline-flex items-center gap-1.5 text-ink-secondary">
+                              <Medal className="w-4 h-4 text-ink-muted shrink-0" />
+                              #2
+                            </span>
+                          ) : row.rank === 3 ? (
+                            <span className="inline-flex items-center gap-1.5 text-sodium-ink">
+                              <Medal className="w-4 h-4 text-sodium shrink-0" />
+                              #3
+                            </span>
+                          ) : (
+                            <span className="text-ink-secondary">#{row.rank}</span>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <div className="font-semibold text-ink flex items-center gap-2">
+                            <span>{row.fullName}</span>
+                            {isMe && (
+                              <span className="px-2 py-0.5 rounded-md bg-accent text-white text-xs font-semibold shrink-0 whitespace-nowrap">
+                                Bạn
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <div className="flex items-center gap-2">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-accent-soft border border-accent/20 text-accent-ink text-xs font-code font-bold">
+                              <Atom className="w-3 h-3 shrink-0" />
+                              {row.elementSymbol}
+                            </span>
+                            <div className="leading-tight">
+                              <div className="text-xs font-semibold text-ink">{row.elementName}</div>
+                              <div className="text-[11px] text-ink-muted">{row.rankName}</div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 text-ink-secondary font-medium whitespace-nowrap tabular-nums">
+                          {row.completedLessons} bài
+                        </td>
+                        <td className="py-3.5 px-4 whitespace-nowrap tabular-nums">
+                          <div className="inline-flex items-center gap-1 text-sodium-ink font-semibold text-xs">
+                            <Flame className="w-3.5 h-3.5 text-sodium shrink-0" />
+                            <span>{row.currentStreak} ngày</span>
+                          </div>
+                          <div className="text-[11px] text-ink-muted">
+                            Kỷ lục {row.longestStreak} ngày
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 font-bold text-sodium-ink whitespace-nowrap tabular-nums">
+                          {row.xp.toLocaleString("vi-VN")} XP
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       )}
     </div>

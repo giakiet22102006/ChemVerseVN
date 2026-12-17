@@ -350,6 +350,7 @@ export default function StudentClassroomsPage() {
             assignments={detailData.assignments || []}
             announcements={detailData.announcements || []}
             leaderboard={detailData.leaderboard || []}
+            xpLeaderboard={detailData.xpLeaderboard || []}
             variant="overview"
           />
         </section>
