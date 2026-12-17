@@ -8,20 +8,19 @@
 
 ---
 
-## Official CLI Tool
-Agents and human developers can script interactions with ChemVerse VN using the official CLI without writing custom HTTP requests:
+## Local SSOT CLI Tool
+Agents and human developers working inside the repository can query the exact same 118-element, 154-pair solubility, and rational redox balancing engines locally without writing custom HTTP requests:
 ```bash
-# Execute instantly via npx
-npx chemverse-vn element Fe
-npx chemverse-vn element Sodium
-npx chemverse-vn solubility Ba2+ SO42-
-npx chemverse-vn exam-2025
-npx chemverse-vn mcp
-```
-Or install globally:
-```bash
-npm install -g chemverse-vn
-chemverse element Fe
+# Run via npm script (recommended)
+npm run cli -- element Au
+npm run cli -- element 79
+npm run cli -- solubility Ba2+ SO42-
+npm run cli -- redox "Cu + HNO3 -> Cu(NO3)2 + NO + H2O"
+npm run cli -- exam-2025
+npm run cli -- mcp
+
+# Or invoke the Node wrapper directly
+node bin/chemverse.js element Fe
 ```
 
 ---

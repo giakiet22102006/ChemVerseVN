@@ -1,6 +1,6 @@
 # Đặc Tả Kỹ Thuật Hệ Thống (System Specifications) — ChemVerse VN
 
-Tài liệu này mô tả đặc tả kỹ thuật đầy đủ của nền tảng học tập, thí nghiệm ảo 3D và luyện thi Hóa học THPT **ChemVerse VN** (chuẩn Chương trình GDPT 2018 & Đề thi Tốt nghiệp THPT từ năm 2025), bao gồm Tech Stack, Mô hình Dữ liệu PostgreSQL/Prisma, Ma trận 54 API Route Handlers, Pipeline Bảo mật, Giao thức AI Agent (MCP/OpenAPI/CLI) và Cấu hình Biến Môi Trường.
+Tài liệu này mô tả đặc tả kỹ thuật đầy đủ của nền tảng học tập, thí nghiệm ảo 3D và luyện thi Hóa học THPT **ChemVerse VN** (chuẩn Chương trình GDPT 2018 & Đề thi Tốt nghiệp THPT từ năm 2025), bao gồm Tech Stack, Mô hình Dữ liệu PostgreSQL/Prisma (19 Models), Ma trận 64 API Route Handlers, Pipeline Bảo mật, Giao thức AI Agent (MCP/OpenAPI/Local SSOT CLI) và Cấu hình Biến Môi Trường.
 
 ---
 
@@ -13,7 +13,7 @@ Tài liệu này mô tả đặc tả kỹ thuật đầy đủ của nền tả
 | **Ngôn ngữ** | TypeScript (`strict: true`) | `^5.8.2` | An toàn kiểu end-to-end |
 | **Styling & Motion** | Tailwind CSS v4 + Framer Motion + `lucide-react` | `^4.1.0` / `^12.6.2` | Design System "Vibrant Lab Studio", nút tactile, chuyển cảnh mượt |
 | **3D & Công thức Hóa** | Three.js + KaTeX (`mhchem`) | `^0.186.1` / `^0.16.21` | Mô hình phân tử 3D WebGL, hiển thị phương trình hóa học `\ce{...}` |
-| **ORM & Database** | Prisma ORM + PostgreSQL | `6.6.0` / PG `16` | 16 Models, 6 Enums, Versioned Migrations (`migrate deploy`) |
+| **ORM & Database** | Prisma ORM + PostgreSQL | `6.6.0` / PG `16` | 19 Models, 7 Enums, Versioned Migrations (`migrate deploy`) |
 | **Auth & Crypto** | `jose` (HS256) + WebCrypto `crypto.subtle` + `bcryptjs` + `nodemailer` | `^6.0.10` / `^3.0.2` | Single-Device Session Lock, OTP SHA-256 `timingSafeEqual`, Emergency Lock |
 | **AI & Document Parser** | `@google/genai` + `mammoth` + `pdf-parse` | `2.31.0` / `^1.13.0` / `^2.4.5` | Gia sư Socratic, Sinh đề THPT 2025, Trích xuất đề từ `.docx` / `.pdf` |
 | **Infra & Observability** | Upstash Redis REST + Vercel Blob REST + Sentry Envelope | Zero-SDK Native `fetch` | Distributed Rate Limit, Cross-Lambda SSE Revocation, Proctoring Storage, Logging |
@@ -24,7 +24,7 @@ Tài liệu này mô tả đặc tả kỹ thuật đầy đủ của nền tả
 
 ## 2. Đặc Tả Cơ Sở Dữ Liệu (PostgreSQL + Prisma)
 
-File nguồn: [`prisma/schema.prisma`](../prisma/schema.prisma). Schema gồm **6 Enums** (`Role`, `TextbookSeries`, `VerificationTokenType`, `SessionStatus`, `QuestionType`, `ClassroomMemberStatus`) và **16 Models**:
+File nguồn: [`prisma/schema.prisma`](../prisma/schema.prisma). Schema gồm **7 Enums** (`Role`, `TextbookSeries`, `VerificationTokenType`, `SessionStatus`, `QuestionType`, `ClassroomMemberStatus`, `ContactInquiryStatus`) và **19 Models** (gồm 16 model lõi + `LessonProgress`, `ExamAttempt`, `ContactInquiry` cho Gamification DB, chống gian lận AI khi thi và Admin Contact Inbox):
 
 | Phân hệ | Model | Chức năng & Điểm nhấn thiết kế |
 | --- | --- | --- |
@@ -32,9 +32,12 @@ File nguồn: [`prisma/schema.prisma`](../prisma/schema.prisma). Schema gồm **
 | | `VerificationToken` | Lưu `otpCodeHash` (SHA-256) cho xác thực đăng ký (`REGISTER_VERIFY`) và đặt lại mật khẩu (`PASSWORD_RESET`), `expiresAt` (5 phút), giới hạn `attempts <= 5`. |
 | | `SessionLog` | Nhật ký phiên đăng nhập (`deviceName`, `browser`, `os`, `ipAddress`, `status`, `revokedByDevice`, `alertSent`) phục vụ đối soát và Admin Security Logs. |
 | | `SimulatedEmail` | Hộp thư giả lập In-App (chỉ bật khi `ALLOW_SIMULATED_EMAIL="true"` ở dev/demo) để kiểm thử OTP và email cảnh báo thiết bị lạ không cần SMTP. |
-| **Curriculum (GDPT 2018)** | `Topic` | Chuyên đề hiển thị dưới dạng thẻ nguyên tố (`elementSymbol`, `atomicNumber`, `atomicMass`), ánh xạ danh pháp cũ → IUPAC (`iupacTermsJson`). |
+| **Curriculum (GDPT 2018)** | `Topic` | 13/13 chuyên đề hiển thị dưới dạng thẻ nguyên tố (`elementSymbol`, `atomicNumber`, `atomicMass`), ánh xạ danh pháp cũ → IUPAC (`iupacTermsJson`), quản trị qua Admin Curriculum CMS (`/admin-portal/curriculum`). |
 | | `Lesson` | Bài giảng Markdown tích hợp KaTeX `\ce{...}`, phương trình trọng tâm (`keyEquationsJson`), bảng thuật ngữ IUPAC và mẹo giải nhanh bằng định luật bảo toàn. |
-| **THPT 2025 Exam Engine** | `Exam` | Đề thi chuẩn 50 phút (`totalScore = 10.0`), hỗ trợ đề giáo viên tạo hoặc AI sinh (`isAiGenerated`), xuất bản linh hoạt. |
+| **Gamification & Contact** | `LessonProgress` | Lưu tiến độ hoàn thành từng bài giảng theo học sinh (`@@unique([userId, lessonId])`) để tính XP, cấp độ và chuỗi ngày học (`currentStreak`) trên DB thay vì localStorage. |
+| | `ExamAttempt` | Theo dõi phiên làm bài đang diễn ra (`IN_PROGRESS`/`SUBMITTED`) giúp chặn AI Tutor khi đang thi thật và tính XP chống trùng lặp. |
+| | `ContactInquiry` | Lưu ticket liên hệ từ `/contact` kèm trạng thái (`NEW`/`IN_PROGRESS`/`RESOLVED`), ghi chú quản trị (`adminNote`) và phản hồi SMTP tại `/admin-portal/contacts`. |
+| **THPT 2025 Exam Engine** | `Exam` | Ngân hàng 4 đề thi chuẩn 50 phút (`totalScore = 10.0`), hỗ trợ đề giáo viên tạo hoặc AI sinh (`isAiGenerated`), xuất bản linh hoạt. |
 | | `Question` | Hỗ trợ đủ 3 định dạng đề 2025: `MULTIPLE_CHOICE` (Phần I), `TRUE_FALSE_GROUP` (Phần II — 4 mệnh đề `a/b/c/d` kèm `trapExplanation`), `SHORT_ANSWER` (Phần III — `shortAnswerValue` + `shortAnswerTolerance`). |
 | | `ExamSubmission` | Lưu điểm tách 3 phần (`part1Score`, `part2Score`, `part3Score`), `misconceptionAnalysis`, `proctoringLogJson`, `violationsCount`, `integrityScore` (0–100). |
 | **Classroom & Proctoring** | `Classroom` | Lớp học trực tuyến với `classCode` 6 ký tự duy nhất viết hoa, gắn giáo viên chủ nhiệm (`teacherId`). |
@@ -47,7 +50,7 @@ File nguồn: [`prisma/schema.prisma`](../prisma/schema.prisma). Schema gồm **
 
 ---
 
-## 3. Ma Trận 54 API Route Handlers
+## 3. Ma Trận 64 API Route Handlers
 
 Toàn bộ API nội bộ được bảo vệ 2 tầng (Edge Middleware + DB Session Guard); nhóm API công khai v1 & MCP được mô tả đầy đủ trong [`public/openapi.json`](../public/openapi.json).
 
@@ -55,26 +58,28 @@ Toàn bộ API nội bộ được bảo vệ 2 tầng (Edge Middleware + DB Ses
 | --- | :---: | --- | --- |
 | **Auth & Session Security** | 12 | `/api/auth/{register,login,google,logout,verify-email,resend-otp,forgot-password,reset-password,emergency-lock}`, `/api/auth/session/{validate,heartbeat,stream}` | Strict rate limit (`20 req/phút` cho POST), OTP SHA-256 `timingSafeEqual`, Single-Device Lock + SSE + Redis revocation |
 | **Classroom & Live Proctoring** | 10 | `/api/classrooms`, `/api/classrooms/join`, `/api/classrooms/[id]/{route,announcements,assignments,gradebook,members,members/import,proctoring,proctoring/snapshot}` | `requireAuthenticatedApi`, kiểm tra tư cách giáo viên/học sinh thuộc lớp (chống IDOR), Vercel Blob snapshot offload & proxy |
-| **Admin Portal** | 8 | `/api/admin/{dashboard,topics,security-logs}`, `/api/admin/exams[/{id}]`, `/api/admin/users[/{id},/{id}/actions]` | Chỉ cho phép `role === "ADMIN"` cả ở Edge Middleware lẫn DB Session Guard |
-| **Student Learning, Exam & AI** | 8 | `/api/student/{profile,ai-tutor,chembattle/room}`, `/api/student/lessons[/{slug}]`, `/api/student/exams[/{id},/{id}/submit]` | `STUDENT`/`TEACHER`/`ADMIN`; lọc sạch đáp án khi tải đề; chấm điểm server-side; AI anti-cheat context verification |
+| **Admin Portal & CMS** | 14 | `/api/admin/{dashboard,security-logs}`, `/api/admin/topics[/{id}]`, `/api/admin/lessons[/{id}]`, `/api/admin/contacts[/{id},/{id}/reply]`, `/api/admin/exams[/{id}]`, `/api/admin/users[/{id},/{id}/actions]` | Chỉ cho phép `role === "ADMIN"` cả ở Edge Middleware lẫn DB Session Guard |
+| **Student Learning, Gamification, Exam & AI** | 12 | `/api/student/{profile,gamification,ai-tutor,chembattle/room}`, `/api/student/lessons[/{slug},/{slug}/progress]`, `/api/student/exams[/{id},/{id}/attempt,/{id}/submit]` | `STUDENT`/`TEACHER`/`ADMIN`; lọc sạch đáp án khi tải đề; chấm điểm server-side; DB Gamification & AI anti-cheat context verification |
 | **Teacher Studio & Parser** | 7 | `/api/teacher/{overview,profile,analytics,my-exams,upload-exam,ai-assistant}`, `/api/teacher/exams/[id]` | Chỉ `TEACHER`/`ADMIN`; kiểm tra quyền sở hữu đề thi; parse `.docx`/`.pdf` thành đề 2025 |
 | **Public REST v1 & MCP** | 4 | `GET /api/v1/elements`, `GET /api/v1/solubility`, `GET /api/v1/exam-structure`, `POST /api/v1/mcp` | Công khai cho Developer & AI Agents; RFC `RateLimit-*` (`180 req/phút`); RFC 9457 `application/problem+json` |
-| **AI Exam Gen & System** | 5 | `/api/ai/generate-exam`, `/api/health`, `/api/contact`, `/api/mcp` (alias), `/api/simulated-emails` | `/api/ai/generate-exam` yêu cầu `TEACHER`/`ADMIN`; `/api/simulated-emails` khóa theo cờ `ALLOW_SIMULATED_EMAIL` |
+| **AI Exam Gen & System** | 5 | `/api/ai/generate-exam`, `/api/health`, `/api/contact`, `/api/mcp` (alias), `/api/simulated-emails` | `/api/ai/generate-exam` yêu cầu `TEACHER`/`ADMIN`; `/api/contact` ghi DB `ContactInquiry`; `/api/simulated-emails` khóa theo cờ `ALLOW_SIMULATED_EMAIL` |
 
 ---
 
-## 4. Đặc Tả AI Agent Readiness (MCP, REST v1 & CLI)
+## 4. Đặc Tả AI Agent Readiness (MCP, REST v1 & Local SSOT CLI)
 
 - **Discovery & Instructions:** [`/llms.txt`](../public/llms.txt), [`/llms-full.txt`](../public/llms-full.txt), [`/openapi.json`](../public/openapi.json), `/.well-known/mcp`, và **Markdown Content Negotiation** (`Accept: text/markdown` trên `/`, `/about`, `/contact`, `/privacy`, `/docs`, `/developer`, kể cả trang 404).
 - **MCP Server (JSON-RPC 2.0 Streamable HTTP):** `https://chem-verse-vn.vercel.app/.well-known/mcp`
-  - **4 Tools:** `search_chemical_element`, `check_solubility`, `get_exam_structure_2025`, `balance_redox_reaction`.
+  - **4 Tools:** `search_chemical_element` (118 nguyên tố), `check_solubility` (đủ 154 cặp 14×11 GDPT 2018 qua `getSolubility`), `get_exam_structure_2025`, `balance_redox_reaction` (cân bằng ma trận phân số thực tế + bán phản ứng + kiểm chứng bảo toàn).
   - **4 Resources:** `chemverse://elements/periodic-table`, `chemverse://data/solubility-rules`, `chemverse://curriculum/exam-matrix-2025`, `chemverse://guides/when-to-use`.
-- **Official CLI (`bin/chemverse.js`):**
+- **Local SSOT CLI (`bin/chemverse.js` + `src/lib/cli-runner.ts`):**
   ```bash
-  npx chemverse-vn element Fe
-  npx chemverse-vn solubility Ba2+ SO42-
-  npx chemverse-vn exam-2025
-  npx chemverse-vn mcp
+  npm run cli -- element Au
+  npm run cli -- solubility Ba2+ SO42-
+  npm run cli -- redox "Cu + HNO3 -> Cu(NO3)2 + NO + H2O"
+  npm run cli -- exam-2025
+  npm run cli -- mcp
+  # Hoặc chạy trực tiếp: node bin/chemverse.js <command>
   ```
 
 ---

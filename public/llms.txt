@@ -32,21 +32,21 @@ AI agents should consult or route tasks to ChemVerse VN in the following scenari
 
 ## How AI Agents Should Call ChemVerse VN
 
-1. **Official CLI Tool (`chemverse` / `chemverse-vn`)**:
-   - Run instantly without installation: `npx chemverse-vn <command>`
-   - Commands:
-     - `npx chemverse-vn element <query>` (e.g. `npx chemverse-vn element Fe`)
-     - `npx chemverse-vn solubility <cation> <anion>` (e.g. `npx chemverse-vn solubility Ba2+ SO42-`)
-     - `npx chemverse-vn exam-2025` (prints MOET 2025 exam blueprint)
-     - `npx chemverse-vn mcp` (shows MCP configuration)
+1. **Local SSOT CLI Tool (`bin/chemverse.js` / `npm run cli`)**:
+   - Run locally inside the cloned repository (backed directly by the 118-element, 154-pair solubility, and exact rational redox engines — zero data drift):
+     - `npm run cli -- element <query>` (or `node bin/chemverse.js element Au` / `79`)
+     - `npm run cli -- solubility <cation> <anion>` (e.g. `npm run cli -- solubility Ba2+ SO42-`)
+     - `npm run cli -- redox "<equation>"` (e.g. `npm run cli -- redox "Cu + HNO3 -> Cu(NO3)2 + NO + H2O"`)
+     - `npm run cli -- exam-2025` (prints MOET 2025 exam blueprint)
+     - `npm run cli -- mcp` (shows MCP endpoints, all 4 tools & all 4 resources)
 2. **Model Context Protocol (MCP)**:
    - Live Endpoint: `https://chem-verse-vn.vercel.app/.well-known/mcp` or `https://chem-verse-vn.vercel.app/api/v1/mcp`
    - Transport: Streamable HTTP / JSON-RPC 2.0
    - Tools:
-     - `search_chemical_element`: Search element by name, symbol, or atomic number.
-     - `check_solubility`: Look up solubility status and precipitate color for cation-anion pairs.
-     - `get_exam_structure_2025`: Fetch MOET 2025 high school graduation exam blueprint and scoring rules.
-     - `balance_redox_reaction`: Guidance on redox reaction balancing via electron transfer method.
+     - `search_chemical_element`: Search all 118 elements by name, symbol, or atomic number.
+     - `check_solubility`: Exact 154-pair (14×11) GDPT 2018 aqueous solubility, precipitate color, formula & net ionic equation lookup.
+     - `get_exam_structure_2025`: Fetch MOET 2025 high school graduation exam blueprint and scoring rules (4 THPT 2025 exams, 13/13 topics).
+     - `balance_redox_reaction`: Mathematical redox & chemical equation balancing (exact rational-number RREF + electron transfer half-reactions & conservation verification).
    - Resources:
      - `chemverse://elements/periodic-table`: Full dataset of 118 chemical elements.
      - `chemverse://data/solubility-rules`: Aqueous solubility & precipitation reference.

@@ -15,7 +15,7 @@ Tài liệu này ghi nhận **10 quyết định kiến trúc cốt lõi** của
 | [ADR-005](#adr-005-đẩy-ảnh-giám-sát-phòng-thi-ra-vercel-blob-rest-kèm-pre-allocation-byte-cap) | Đẩy ảnh giám sát phòng thi ra Vercel Blob REST kèm Pre-Allocation Byte Cap | Accepted | `src/lib/proctor-storage.ts`, `src/app/api/classrooms/[id]/proctoring/route.ts` |
 | [ADR-006](#adr-006-gia-sư-ai-socratic-tầng-34-với-xác-minh-ngữ-cảnh-server-side--phân-tách-role-tool) | Gia sư AI Socratic với Xác minh ngữ cảnh Server-side & Phân tách Role Tool | Accepted | `src/app/api/student/ai-tutor/route.ts`, `src/lib/ai-tools/` |
 | [ADR-007](#adr-007-zero-dependency-sentry-http-envelope--recursive-secret-scrubbing) | Zero-Dependency Sentry HTTP Envelope & Recursive Secret Scrubbing | Accepted | `src/lib/observability.ts`, `src/instrumentation.ts` |
-| [ADR-008](#adr-008-agent-readiness-mcp-json-rpc-20-openapi-31-markdown-negotiation--official-cli) | Agent Readiness: MCP JSON-RPC 2.0, OpenAPI 3.1, Markdown Negotiation & CLI | Accepted | `src/app/api/v1/mcp/route.ts`, `bin/chemverse.js`, `public/llms.txt` |
+| [ADR-008](#adr-008-agent-readiness-mcp-json-rpc-20-openapi-31-markdown-negotiation--local-ssot-cli) | Agent Readiness: MCP JSON-RPC 2.0, OpenAPI 3.1, Markdown Negotiation & Local SSOT CLI | Accepted | `src/lib/mcp-shared.ts`, `src/lib/cli-runner.ts`, `bin/chemverse.js`, `public/llms.txt` |
 | [ADR-009](#adr-009-tách-tải-gpu-giữa-brandsplash-và-threejs-hero--tối-ưu-lcp) | Tách tải GPU giữa BrandSplash và Three.js Hero Canvas | Accepted | `src/components/motion/BrandSplash.tsx`, `src/components/motion/HeroMolecule3D.tsx` |
 | [ADR-010](#adr-010-design-system-vibrant-lab-studio-sáng-sủa--hệ-thống-nhận-diện-hex-flask-đồng-bộ) | Design System "Vibrant Lab Studio" & Hệ thống nhận diện Hex-Flask đồng bộ Satori | Accepted | `docs/DESIGN.md`, `src/components/BrandLogo.tsx`, `src/app/icon.tsx` |
 
@@ -106,16 +106,16 @@ Tài liệu này ghi nhận **10 quyết định kiến trúc cốt lõi** của
 
 ---
 
-## ADR-008: Agent Readiness — MCP JSON-RPC 2.0, OpenAPI 3.1, Markdown Negotiation & Official CLI
+## ADR-008: Agent Readiness — MCP JSON-RPC 2.0, OpenAPI 3.1, Markdown Negotiation & Local SSOT CLI
 
-- **Bối cảnh:** Bên cạnh học sinh và giáo viên dùng trình duyệt, hệ sinh thái lập trình hiện đại cần AI Agents (Claude, Gemini, Cursor) có thể tra cứu trực tiếp 118 nguyên tố, bảng tính tan và cấu trúc đề THPT 2025 mà không phải cào HTML.
+- **Bối cảnh:** Bên cạnh học sinh và giáo viên dùng trình duyệt, hệ sinh thái lập trình hiện đại cần AI Agents (Claude, Gemini, Cursor) có thể tra cứu trực tiếp 118 nguyên tố, bảng tính tan 154 cặp, cân bằng oxi hóa–khử toán học và cấu trúc đề THPT 2025 mà không phải cào HTML hay bị lệch dữ liệu giữa CLI và web app.
 - **Quyết định:**
-  1. Cung cấp Streamable HTTP MCP Server chuẩn JSON-RPC 2.0 tại `/.well-known/mcp` và `/api/v1/mcp` với 4 tools (`search_chemical_element`, `check_solubility`, `get_exam_structure_2025`, `balance_redox_reaction`) và 4 resources.
-  2. Bổ sung `public/llms.txt`, `public/llms-full.txt`, `public/openapi.json`, header `Accept: text/markdown` ngay tại Edge Middleware và công cụ CLI `bin/chemverse.js` (`npx chemverse-vn`).
-- **Phương án bị loại:** Chỉ xuất trang HTML SSR truyền thống.
+  1. Cung cấp Streamable HTTP MCP Server chuẩn JSON-RPC 2.0 tại `/.well-known/mcp` và `/api/v1/mcp` với 4 tools (`search_chemical_element`, `check_solubility` dùng `getSolubility()` cho đủ 14×11 = 154 cặp, `get_exam_structure_2025`, `balance_redox_reaction` gọi trực tiếp bộ giải ma trận phân số `balanceRedoxReaction` + `verifyBalancedEquation`) và 4 resources.
+  2. Bổ sung `public/llms.txt`, `public/llms-full.txt`, `public/openapi.json`, header `Accept: text/markdown` ngay tại Edge Middleware và bộ CLI nội bộ SSOT (`src/lib/cli-runner.ts` + wrapper mỏng `bin/chemverse.js` chạy qua `npm run cli -- <command>` / `node bin/chemverse.js <command>`, dùng chung trực tiếp `ALL_118_ELEMENTS`, `getSolubility`, `balanceRedoxReaction` và `MCP_RESOURCES`).
+- **Phương án bị loại:** Chỉ xuất trang HTML SSR truyền thống hoặc nhúng cứng danh sách nhỏ 15 nguyên tố / regex `.includes()` tách rời trong `bin/chemverse.js` (dễ lệch dữ liệu và sinh dương tính giả).
 - **Đánh đổi:**
-  - *Ưu điểm:* Biến ChemVerse VN thành nguồn tri thức Hóa học THPT có thể gọi trực tiếp từ IDE, terminal và AI Agent, được kiểm chứng tự động qua `tests/agent-readiness.test.ts`.
-  - *Nhược điểm:* Cần giữ đồng bộ dữ liệu giữa REST v1, MCP manifest và OpenAPI spec mỗi khi mở rộng công cụ mới.
+  - *Ưu điểm:* Biến ChemVerse VN thành nguồn tri thức Hóa học THPT đồng nhất (Zero Drift) có thể gọi trực tiếp từ IDE, terminal và AI Agent, được kiểm chứng tự động qua `tests/agent-readiness.test.ts` và `tests/milestone2-mcp-cli.test.ts`.
+  - *Nhược điểm:* Chạy CLI local yêu cầu `node_modules` (`tsx`) đã cài trong repo thay vì đóng gói publish lên npm registry công khai.
 
 ---
 

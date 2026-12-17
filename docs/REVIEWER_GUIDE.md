@@ -30,12 +30,12 @@ docker compose up -d --build
 
 ---
 
-## 2. Kiến Trúc 3 Cổng & 54 API Route Handlers
+## 2. Kiến Trúc 3 Cổng & 64 API Route Handlers
 
 ```mermaid
 flowchart TB
   Browser["Trình duyệt (Desktop / Mobile)<br/>Vibrant Lab Studio UI + Three.js + KaTeX"]
-  Agent["AI Agents & CLI<br/>npx chemverse-vn / Claude / Cursor"]
+  Agent["AI Agents & Local SSOT CLI<br/>npm run cli / Claude / Cursor"]
 
   subgraph Edge["Next.js 15 Edge Middleware (src/middleware.ts)"]
     CSP["Per-Request 128-bit Nonce CSP"]
@@ -44,22 +44,22 @@ flowchart TB
     MD["Markdown Content Negotiation<br/>(Accept: text/markdown) + MCP Rewrite"]
   end
 
-  subgraph Portals["3 Cổng Nghiệp Vụ & Công Cụ Công Khai (41 Pages)"]
+  subgraph Portals["3 Cổng Nghiệp Vụ & Công Cụ Công Khai (43+ Pages)"]
     Public["Public Tools<br/>/, /student/molecular-3d, /tools/*, /docs"]
-    Student["Student Portal (/student/*)<br/>Learn, Exam 2025, Virtual Lab, ChemBattle, AI Tutor"]
+    Student["Student Portal (/student/*)<br/>13 Topics, 4 THPT 2025 Exams, DB Gamification, Virtual Lab, AI Tutor"]
     Teacher["Teacher Portal (/teacher/*)<br/>Classrooms, Exam Upload/AI Gen, Live Proctoring, Analytics"]
-    Admin["Admin Portal (/admin-portal/*)<br/>Users, Exams, Classrooms, Security Logs"]
+    Admin["Admin Portal (/admin-portal/*)<br/>Users, Curriculum CMS, Contact Inbox, Exams, Security Logs"]
   end
 
-  subgraph Core["54 API Route Handlers & Domain Engines"]
+  subgraph Core["64 API Route Handlers & Domain Engines"]
     Auth["Auth + Single-Device Lock + SSE Stream"]
-    Grading["THPT 2025 3-Part Grading & Misconception Engine"]
+    Grading["THPT 2025 3-Part Grading, DB Gamification & Misconception Engine"]
     Proctor["Live Proctor Storage (Vercel Blob / 80KB Fallback)"]
     AI["Gemini Socratic Tutor & Smart DOCX/PDF Exam Parser"]
-    MCP["Public REST API v1 + MCP JSON-RPC 2.0"]
+    MCP["Public REST API v1 + Real MCP JSON-RPC 2.0 (154-pair & Redox)"]
   end
 
-  DB[("PostgreSQL 16 + Prisma 6<br/>16 Models / 6 Enums")]
+  DB[("PostgreSQL 16 + Prisma 6<br/>19 Models / 7 Enums")]
   Redis[("Upstash Redis REST<br/>Rate Limit & Revocation")]
   Blob[("Vercel Blob Storage<br/>Proctor Snapshots")]
 
@@ -122,13 +122,13 @@ sequenceDiagram
 | 5 | **Proctoring Offload & Pre-Allocation Cap** | [`src/lib/proctor-storage.ts`](../src/lib/proctor-storage.ts) | Tính kích thước decoded Base64 trước khi cấp phát `Buffer`, trần `200 KB`, đẩy Vercel Blob REST PUT. |
 | 6 | **Observability & Secret Scrubbing** | [`src/lib/observability.ts`](../src/lib/observability.ts), [`src/instrumentation.ts`](../src/instrumentation.ts) | Sentry HTTP Envelope không cần SDK nặng, lọc nhạy cảm đệ quy tối đa độ sâu 8. |
 | 7 | **Design System & 3D Motion** | [`docs/DESIGN.md`](./DESIGN.md), [`src/components/motion/BrandSplash.tsx`](../src/components/motion/BrandSplash.tsx) | Hệ thống token "Vibrant Lab Studio", tách tải GPU giữa BrandSplash và Three.js Hero. |
-| 8 | **Automated Test Suite (102 Tests)** | [`tests/`](../tests/) | Chạy `npm run test` kiểm chứng auth, grading, redox matrix, CSV import, proctoring, Redis & MCP. |
+| 8 | **Automated Test Suite (150+ Tests)** | [`tests/`](../tests/) | Chạy `npm test` kiểm chứng auth, grading, redox matrix, CSV import, proctoring, Redis, MCP & local SSOT CLI (`npm run cli -- element Au`). |
 
 ---
 
 ## 5. Tài Liệu Liên Quan
 
 - [Quyết định Kiến trúc (ADRs)](./DECISIONS.md) — Giải thích *tại sao* chọn từng giải pháp kỹ thuật và các đánh đổi.
-- [Đặc tả Kỹ thuật Hệ thống](./SPECIFICATIONS.md) — Chi tiết 16 Prisma Models, 54 API Routes, MCP Tools và biến môi trường.
+- [Đặc tả Kỹ thuật Hệ thống](./SPECIFICATIONS.md) — Chi tiết 19 Prisma Models, 64 API Routes, MCP Tools, Local SSOT CLI và biến môi trường.
 - [Hệ thống Thiết kế Vibrant Lab Studio](./DESIGN.md) — Bảng màu, typography `Be Vietnam Pro` + `JetBrains Mono`, motion tokens.
 - [Chính sách Bảo mật](../SECURITY.md) — Mô hình phòng thủ nhiều tầng và quy trình báo cáo lỗ hổng.

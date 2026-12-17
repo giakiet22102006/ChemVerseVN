@@ -8,12 +8,12 @@ export const MARKDOWN_HOMEPAGE_BODY = `# ChemVerse VN — Nền Tảng Học T�
 ChemVerse VN là hệ sinh thái số hóa học tập, thực hành thí nghiệm ảo 3D và luyện thi môn Hóa học Trung học Phổ thông (Lớp 10, 11, 12) theo Chương trình Giáo dục Phổ thông (GDPT) 2018 và ma trận cấu trúc đề thi Tốt nghiệp THPT từ năm 2025 của Bộ Giáo dục & Đào tạo Việt Nam.
 
 ## Tính Năng & Không Gian Học Tập Cốt Lõi
-- **Lộ trình học theo khối lớp**: Hệ thống bài giảng Hóa 10, 11, 12 chuẩn hóa danh pháp tiếng Anh quốc tế IUPAC mới nhất.
-- **Phòng thi thử THPT 2025**: Ngân hàng đề thi trắc nghiệm đầy đủ 3 phần (18 câu nhiều lựa chọn, 4 câu đúng/sai đa lệnh, 6 câu trả lời ngắn).
+- **Lộ trình học theo khối lớp**: Hệ thống 13/13 chuyên đề & bài giảng Hóa 10, 11, 12 chuẩn hóa danh pháp tiếng Anh quốc tế IUPAC mới nhất, lưu tiến độ & XP/streak trên DB.
+- **Phòng thi thử THPT 2025**: Ngân hàng 4 đề thi chuẩn 2025 đầy đủ 3 phần (18 câu nhiều lựa chọn, 4 câu đúng/sai đa lệnh, 6 câu trả lời ngắn).
 - **Phòng thí nghiệm ảo 3D**: Trực quan hóa cấu trúc nguyên tử, mô hình phân tử 3D, mô phỏng chuẩn độ axit - bazơ với chỉ thị màu và tính tan.
-- **Công cụ Hóa học tương tác**: Bảng tuần hoàn 118 nguyên tố hóa học, bảng tính tan & màu kết tủa, dãy điện hóa và pin Galvani.
+- **Công cụ Hóa học tương tác**: Bảng tuần hoàn 118 nguyên tố hóa học, bảng tính tan 154 cặp & màu kết tủa, dãy điện hóa, pin Galvani và cân bằng oxi hóa–khử toán học.
 - **Gia sư AI Socratic**: Hướng dẫn học sinh giải bài theo 4 định luật Bảo toàn (Khối lượng, Mol, Điện tích, Electron).
-- **Official CLI**: \`npx chemverse-vn element Fe\` | \`npx chemverse-vn exam-2025\`
+- **Local SSOT CLI**: \`npm run cli -- element Au\` | \`npm run cli -- solubility Ba2+ SO42-\` | \`npm run cli -- redox "Cu + HNO3 -> Cu(NO3)2 + NO + H2O"\` (hoặc \`node bin/chemverse.js <command>\`)
 
 ## Điều Hướng Nhanh Cho AI Agents & Người Dùng
 - **Lộ trình học**: https://chem-verse-vn.vercel.app/student/learn
@@ -86,18 +86,22 @@ export const MARKDOWN_DOCS_BODY = `# Tài Liệu Nhà Phát Triển, REST API v1
 
 ChemVerse VN cung cấp các chuẩn kết nối mở cho nhà phát triển và AI Agents (Claude, ChatGPT, Cursor, Gemini):
 
-## 1. Official CLI Tool
+## 1. Local SSOT CLI Tool
 \`\`\`bash
-npx chemverse-vn element Fe
-npx chemverse-vn exam-2025
+npm run cli -- element Au
+npm run cli -- solubility Ba2+ SO42-
+npm run cli -- redox "Cu + HNO3 -> Cu(NO3)2 + NO + H2O"
+npm run cli -- exam-2025
+npm run cli -- mcp
+# Hoặc chạy trực tiếp: node bin/chemverse.js <command>
 \`\`\`
 
 ## 2. Model Context Protocol (MCP)
 - **Manifest / Discovery**: \`https://chem-verse-vn.vercel.app/.well-known/mcp\`
 - **Endpoint**: \`https://chem-verse-vn.vercel.app/api/v1/mcp\`
 - **Protocol**: JSON-RPC 2.0 (Streamable HTTP transport)
-- **Tools**: \`search_chemical_element\`, \`check_solubility\`, \`get_exam_structure_2025\`, \`balance_redox_reaction\`
-- **Resources**: \`chemverse://elements/periodic-table\`, \`chemverse://data/solubility-rules\`, \`chemverse://curriculum/exam-matrix-2025\`
+- **Tools**: \`search_chemical_element\`, \`check_solubility\` (154 cặp GDPT 2018), \`get_exam_structure_2025\`, \`balance_redox_reaction\` (cân bằng ma trận phân số RREF + bán phản ứng)
+- **Resources (4/4)**: \`chemverse://elements/periodic-table\`, \`chemverse://data/solubility-rules\`, \`chemverse://curriculum/exam-matrix-2025\`, \`chemverse://guides/when-to-use\`
 
 ## 3. Versioned REST API (v1)
 - \`GET /api/v1/elements?query=Fe\`

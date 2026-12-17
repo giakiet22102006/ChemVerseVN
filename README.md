@@ -49,11 +49,11 @@
 
 ## Key Highlights
 
-- **Platform Scale & Quality:** **41 pages · 54 APIs · 16 Prisma models · 102+ tests** across 3 isolated RBAC portals (Student, Teacher, Admin) plus open chemistry utilities.
-- **Interactive 3D Chemistry & IUPAC Reference:** **58 VSEPR 3D molecules** (Three.js), **118-element IUPAC periodic table**, virtual titration lab, KaTeX (`mhchem`), and exact rational-number Gaussian redox balancer.
-- **THPT 2025 3-Part Exam Engine & Socratic AI:** Automated 3-part grading (MCQ, progressive True/False groups with trap detection, numeric short-answer), `.docx`/`.pdf` smart parser, and role-scoped Gemini Socratic AI tutor.
+- **Platform Scale & Quality:** **43+ pages · 64 APIs · 19 Prisma models · 150+ tests** across 3 isolated RBAC portals (Student, Teacher, Admin with Curriculum CMS & Contact Inbox) plus open chemistry utilities.
+- **Interactive 3D Chemistry & IUPAC Reference:** **58 VSEPR 3D molecules** (Three.js), **118-element IUPAC periodic table**, **13/13 GDPT 2018 topics**, virtual titration lab, KaTeX (`mhchem`), and exact rational-number Gaussian redox balancer.
+- **THPT 2025 3-Part Exam Engine, DB Gamification & Socratic AI:** **4 THPT 2025 exams** with automated 3-part grading (MCQ, progressive True/False groups with trap detection, numeric short-answer), persistent DB gamification (XP, streaks, `LessonProgress`), `.docx`/`.pdf` smart parser, and role-scoped Gemini Socratic AI tutor.
 - **Exam Integrity & 128-bit Nonce CSP:** **Single-Device Session Lock** (WebCrypto HS256 + SSE/Upstash Redis multi-instance kick-out + 1-click lock), **Live Proctoring** (integrity score, `WARNING`/`FORCE_SUBMIT`, Vercel Blob snapshots), and per-request **128-bit Nonce CSP**.
-- **AI-Agent Native (MCP, OpenAPI 3.1 & CLI):** Streamable HTTP **MCP Server** (`/.well-known/mcp`), versioned REST v1 with **OpenAPI 3.1** + RFC 9457 errors, Markdown negotiation, and official **`npx chemverse-vn`** CLI.
+- **AI-Agent Native (MCP, OpenAPI 3.1 & Local SSOT CLI):** Streamable HTTP **MCP Server** (`/.well-known/mcp` with real mathematical `balance_redox_reaction` & full 154-pair `check_solubility`), versioned REST v1 with **OpenAPI 3.1** + RFC 9457 errors, Markdown negotiation, and local SSOT CLI (`npm run cli -- <command>` / `node bin/chemverse.js <command>` for all 118 elements, 154-pair solubility, and redox balancing).
 
 ---
 
@@ -61,10 +61,10 @@
 
 ```mermaid
 flowchart LR
-    Client["Browser (3D WebGL / KaTeX) & CLI (npx chemverse-vn)"] --> Edge["Edge Middleware<br/>128-bit Nonce CSP · WebCrypto JWT · Redis Rate Limit · MCP Rewrite"]
-    Edge --> App["Next.js 15 App Router<br/>41 Pages · 54 APIs (Student / Teacher / Admin / v1 MCP)"]
-    App --> Engines["Domain Engines<br/>THPT 2025 Grading · Redox · Socratic AI · Live Proctoring"]
-    App --> DB[("PostgreSQL 16 + Prisma 6<br/>16 Models · 6 Enums")]
+    Client["Browser (3D WebGL / KaTeX) & Local CLI (npm run cli)"] --> Edge["Edge Middleware<br/>128-bit Nonce CSP · WebCrypto JWT · Redis Rate Limit · MCP Rewrite"]
+    Edge --> App["Next.js 15 App Router<br/>43+ Pages · 64 APIs (Student / Teacher / Admin CMS / v1 MCP)"]
+    App --> Engines["Domain Engines<br/>THPT 2025 Grading · Redox · DB Gamification · Socratic AI · Live Proctoring"]
+    App --> DB[("PostgreSQL 16 + Prisma 6<br/>19 Models · 7 Enums")]
     App --> Redis[("Upstash Redis REST<br/>Single-Device Lock & SSE Kick-Out")]
     Engines --> Blob[("Vercel Blob Storage<br/>Proctoring Snapshots")]
 ```
@@ -82,7 +82,7 @@ docker compose up -d --build
 docker compose --profile seed run --rm seed
 ```
 
-Open `http://localhost:3000` (health check: `GET /api/health`) or query directly via CLI: `npx chemverse-vn element Fe`. *(Only run the `seed` profile on a fresh local database.)*
+Open `http://localhost:3000` (health check: `GET /api/health`) or query directly via the local SSOT CLI: `npm run cli -- element Au`, `npm run cli -- solubility Ba2+ SO42-`, or `npm run cli -- redox "Cu + HNO3 -> Cu(NO3)2 + NO + H2O"` (or `node bin/chemverse.js <command>`). *(Only run the `seed` profile on a fresh local database.)*
 
 ---
 
@@ -91,7 +91,7 @@ Open `http://localhost:3000` (health check: `GET /api/health`) or query directly
 | Document | Description |
 | :--- | :--- |
 | [**Reviewer Guide**](./docs/REVIEWER_GUIDE.md) | 10-minute walkthrough of 3 portals, Single-Device Session Lock, and THPT 2025 grading |
-| [**System Specifications**](./docs/SPECIFICATIONS.md) | 16 Prisma models, 54 APIs, MCP tools/resources, and environment variables |
+| [**System Specifications**](./docs/SPECIFICATIONS.md) | 19 Prisma models, 64 APIs, MCP tools/resources, local SSOT CLI, and environment variables |
 | [**Architectural Decisions (10 ADRs)**](./docs/DECISIONS.md) | Trade-offs for zero-SDK cloud primitives, SSE session revocation, and exact redox math |
 | [**Design System (`Vibrant Lab Studio`)**](./docs/DESIGN.md) | Visual tokens, typography, 3D hero stage, and motion architecture |
 | [**OpenAPI 3.1**](./public/openapi.json) · [**Agent Context (`/llms.txt`)**](./public/llms.txt) | Machine-readable API specification and AI agent discovery guide |
