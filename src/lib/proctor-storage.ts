@@ -114,6 +114,7 @@ async function uploadSnapshotToVercelBlob(params: {
       headers: {
         Authorization: `Bearer ${blobToken}`,
         "x-api-version": "7",
+        "x-vercel-blob-access": "private",
         "x-content-type": `image/${ext}`,
         "x-add-random-suffix": "0",
         "x-allow-overwrite": "1",

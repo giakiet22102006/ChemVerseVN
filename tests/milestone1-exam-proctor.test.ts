@@ -96,6 +96,7 @@ test("Milestone 1 (P0-2) — Proctor Storage Hardening & Blob Lifecycle", async 
     assert.equal(capturedHeaders["x-add-random-suffix"], "0");
     assert.equal(capturedHeaders["x-allow-overwrite"], "1");
     assert.equal(capturedHeaders["x-api-version"], "7");
+    assert.equal(capturedHeaders["x-vercel-blob-access"], "private");
   });
 
   await t.test("deleteProctorSnapshots calls POST /delete only for allowlisted Blob URLs", async () => {
