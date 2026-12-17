@@ -33,6 +33,7 @@ export async function GET(
             },
             questions: {
               where: {
+                type: "MULTIPLE_CHOICE",
                 OR: [
                   { examId: null },
                   {
@@ -70,9 +71,20 @@ export async function GET(
       );
     }
 
+    const progress = await prisma.lessonProgress.findUnique({
+      where: {
+        userId_lessonId: {
+          userId: auth.user.id,
+          lessonId: lesson.id,
+        },
+      },
+      select: { id: true },
+    });
+
     return NextResponse.json({
       ok: true,
       lesson,
+      isCompleted: Boolean(progress),
     });
   } catch (error: unknown) {
     void captureServerException(error, { route: "GET /api/student/lessons/[slug]" });

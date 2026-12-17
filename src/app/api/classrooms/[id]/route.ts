@@ -11,6 +11,7 @@ import {
   validateAnnouncementAttachmentUrl,
 } from "@/lib/classroom-helpers";
 import { TextbookSeries } from "@prisma/client";
+import { getClassroomXpLeaderboard } from "@/lib/gamification-server";
 
 export const dynamic = "force-dynamic";
 
@@ -191,6 +192,7 @@ export async function GET(
         announcements: [],
         gradebook: null,
         leaderboard: [],
+        xpLeaderboard: [],
         myRanking: null,
         misconceptions: [],
       });
@@ -203,7 +205,30 @@ export async function GET(
       : await computeClassroomMisconceptions(classroom.id);
     const myRankRow =
       gradebook?.students.find((s) => s.studentId === auth.user.id) || null;
-    const approvedCount = classroom.members.filter((m) => m.status === "APPROVED").length;
+    const approvedMembers = classroom.members.filter((m) => m.status === "APPROVED");
+    const approvedCount = approvedMembers.length;
+    const approvedStudentIds = approvedMembers.map((m) => m.studentId);
+    const memberByStudentId = new Map(approvedMembers.map((m) => [m.studentId, m.student]));
+
+    const rawXpLeaderboard = await getClassroomXpLeaderboard(approvedStudentIds);
+    const xpLeaderboard = rawXpLeaderboard.map((entry, idx) => {
+      const student = memberByStudentId.get(entry.studentId);
+      return {
+        rank: idx + 1,
+        studentId: entry.studentId,
+        fullName: student?.fullName || "Học sinh",
+        ...(isStudentViewer ? {} : { email: student?.email ?? null }),
+        grade: student?.grade ?? classroom.grade,
+        xp: entry.xp,
+        currentStreak: entry.currentStreak,
+        longestStreak: entry.longestStreak,
+        completedLessons: entry.completedLessons,
+        elementSymbol: entry.elementSymbol,
+        elementName: entry.elementName,
+        rankName: entry.rankName,
+        isCurrentUser: entry.studentId === auth.user.id,
+      };
+    });
 
     // Bổ sung thông tin bài nộp của từng bài tập
     const enrichedAssignments = classroom.assignments.map((a) => {
@@ -333,6 +358,7 @@ export async function GET(
       }),
       gradebook: sanitizedGradebook,
       leaderboard: leaderboardRows,
+      xpLeaderboard,
       myRanking: myRankRow,
       misconceptions,
     });

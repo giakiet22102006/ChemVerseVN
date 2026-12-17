@@ -5,6 +5,8 @@ import { captureServerException, logStructuredEvent } from "@/lib/observability"
 import { scheduleBackgroundTask } from "@/lib/background";
 import { serializeBoundedJson } from "@/lib/payload-bounds";
 import { deleteProctorSnapshots } from "@/lib/proctor-storage";
+import { calculateExamSubmitXp } from "@/lib/gamification";
+import { awardStudentXp } from "@/lib/gamification-server";
 import {
   gradeFullExam,
   sanitizeGradingResultForHiddenAnswers,
@@ -243,6 +245,10 @@ export async function POST(
       select: {
         violationsCount: true,
         integrityScore: true,
+        status: true,
+        teacherAction: true,
+        createdAt: true,
+        updatedAt: true,
       },
       orderBy: { updatedAt: "desc" },
       take: 5,
@@ -264,7 +270,13 @@ export async function POST(
     const lockKey = `${exam.id}:${scopedAssignmentId ?? "practice"}:${auth.user.id}`;
     const maxAllowedDurationSeconds = (exam.durationMinutes || 50) * 60 + EXAM_SUBMIT_GRACE_SECONDS;
 
-    const { submission, pastSubmissionsCount, attemptStartedAt } = await prisma.$transaction(
+    const {
+      submission,
+      pastSubmissionsCount,
+      attemptStartedAt,
+      hadActiveAttempt,
+      isAttemptDisqualified,
+    } = await prisma.$transaction(
       async (tx) => {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
 
@@ -358,6 +370,8 @@ export async function POST(
           submission: created,
           pastSubmissionsCount: existingCount,
           attemptStartedAt: startedAt,
+          hadActiveAttempt: Boolean(activeAttempt),
+          isAttemptDisqualified: activeAttempt?.status === "DISQUALIFIED",
         };
       }
     );
@@ -408,6 +422,45 @@ export async function POST(
       });
     }
 
+    const currentWindowStartMs = attemptStartedAt.getTime() - 60_000;
+    const hasDisqualifiedSession = hadActiveAttempt
+      ? serverProctorSessions.some(
+          (s) =>
+            (s.status === "DISQUALIFIED" || s.teacherAction === "FORCE_SUBMIT") &&
+            (s.updatedAt.getTime() >= currentWindowStartMs ||
+              s.createdAt.getTime() >= currentWindowStartMs)
+        )
+      : Boolean(
+          serverProctorSessions[0] &&
+            (serverProctorSessions[0].status === "DISQUALIFIED" ||
+              serverProctorSessions[0].teacherAction === "FORCE_SUBMIT")
+        );
+    const isDisqualified = isAttemptDisqualified || hasDisqualifiedSession;
+
+    let xpAwarded = 0;
+    if (!isDisqualified) {
+      try {
+        const xpResult = await awardStudentXp({
+          userId: auth.user.id,
+          sourceType: "EXAM_SUBMIT",
+          sourceKey: `exam:${submission.id}`,
+          amount: calculateExamSubmitXp(rawGradingResult.totalScore),
+          metadata: {
+            examId: exam.id,
+            submissionId: submission.id,
+            totalScore: rawGradingResult.totalScore,
+          },
+          now,
+        });
+        xpAwarded = xpResult.awarded;
+      } catch (xpError) {
+        logStructuredEvent("error", "student_exam_submit_xp_award_failed", {
+          submissionId: submission.id,
+          error: xpError instanceof Error ? xpError.message : String(xpError),
+        });
+      }
+    }
+
     const canViewAnswers = computeCanViewExamAnswers({
       role: auth.user.role,
       userId: auth.user.id,
@@ -439,6 +492,7 @@ export async function POST(
       maxAttempts,
       canRetake,
       remainingAttempts,
+      xpAwarded,
     });
   } catch (error) {
     if (error instanceof MaxAttemptsReachedError) {
