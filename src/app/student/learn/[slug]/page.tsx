@@ -1,8 +1,8 @@
 "use client";
 
-import React, { use, useCallback, useEffect, useMemo, useState } from "react";
+import React, { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, X } from "lucide-react";
 import {
   formatChemicalProse,
   parseJsonArray,
@@ -33,6 +33,9 @@ export default function LessonStudyPage({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<LessonTab>("THEORY");
   const [isCompleted, setIsCompleted] = useState(false);
+  const [savingComplete, setSavingComplete] = useState(false);
+  const [xpNotice, setXpNotice] = useState<string | null>(null);
+  const xpNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [simStep, setSimStep] = useState<number>(1);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, string>>({});
@@ -48,36 +51,53 @@ export default function LessonStudyPage({
   const simType = useMemo(() => resolveSimType(slug), [slug]);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const saved = localStorage.getItem("chemverse_completed_lessons");
-      if (saved) {
-        const list: unknown = JSON.parse(saved);
-        setIsCompleted(Array.isArray(list) && list.includes(slug));
-      } else {
-        setIsCompleted(false);
+    return () => {
+      if (xpNoticeTimerRef.current) {
+        clearTimeout(xpNoticeTimerRef.current);
       }
-    } catch {
-      setIsCompleted(false);
-    }
-  }, [slug]);
+    };
+  }, []);
 
-  const toggleCompleteLesson = () => {
-    if (typeof window === "undefined") return;
+  const toggleCompleteLesson = async () => {
+    if (!lesson || savingComplete) return;
+    const nextCompleted = !isCompleted;
+    setSavingComplete(true);
     try {
-      const saved = localStorage.getItem("chemverse_completed_lessons");
-      let list: string[] = saved ? JSON.parse(saved) : [];
-      if (!Array.isArray(list)) list = [];
-      if (list.includes(slug)) {
-        list = list.filter((s) => s !== slug);
-        setIsCompleted(false);
-      } else {
-        list.push(slug);
-        setIsCompleted(true);
+      const res = await fetch("/api/student/lessons/progress", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          lessonId: lesson.id,
+          slug: lesson.slug,
+          completed: nextCompleted,
+        }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        completed?: boolean;
+        xpAwarded?: number;
+        snapshot?: { currentStreak?: number };
+      };
+      if (res.ok && json.ok) {
+        setIsCompleted(Boolean(json.completed));
+        if (typeof json.xpAwarded === "number" && json.xpAwarded > 0) {
+          const streak = json.snapshot?.currentStreak;
+          setXpNotice(
+            streak && streak > 0
+              ? `Hoàn thành bài học! Nhận +${json.xpAwarded} XP • Chuỗi ${streak} ngày.`
+              : `Hoàn thành bài học! Nhận +${json.xpAwarded} XP.`
+          );
+          if (xpNoticeTimerRef.current) clearTimeout(xpNoticeTimerRef.current);
+          xpNoticeTimerRef.current = setTimeout(() => {
+            setXpNotice(null);
+            xpNoticeTimerRef.current = null;
+          }, 5000);
+        }
       }
-      localStorage.setItem("chemverse_completed_lessons", JSON.stringify(list));
     } catch {
-      setIsCompleted((prev) => !prev);
+      // Giữ nguyên trạng thái từ server khi gặp lỗi mạng
+    } finally {
+      setSavingComplete(false);
     }
   };
 
@@ -89,12 +109,15 @@ export default function LessonStudyPage({
       const data = await res.json();
       if (data.ok && data.lesson) {
         setLesson(data.lesson);
+        setIsCompleted(Boolean(data.isCompleted));
       } else {
         setLesson(null);
+        setIsCompleted(false);
         setLoadError(data.error || "Không tìm thấy bài học này.");
       }
     } catch {
       setLesson(null);
+      setIsCompleted(false);
       setLoadError("Không thể kết nối máy chủ để tải bài học.");
     } finally {
       setLoading(false);
@@ -259,11 +282,30 @@ export default function LessonStudyPage({
 
   return (
     <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 pb-24 space-y-6">
+      {xpNotice && (
+        <div
+          role="status"
+          className="fixed top-20 right-5 z-[60] max-w-sm bg-surface border border-success/40 text-success-ink px-4 py-3 rounded-2xl shadow-sm flex items-center gap-3 animate-panel-in"
+        >
+          <CheckCircle2 className="w-5 h-5 text-success shrink-0" />
+          <span className="font-semibold text-sm leading-snug tabular-nums">{xpNotice}</span>
+          <button
+            type="button"
+            onClick={() => setXpNotice(null)}
+            aria-label="Đóng thông báo"
+            className="p-1 rounded-lg hover:bg-success-soft text-success-ink shrink-0 cursor-pointer transition-colors"
+          >
+            <X className="w-4 h-4 shrink-0" />
+          </button>
+        </div>
+      )}
+
       <LessonHeaderBanner
         lesson={lesson}
         isCompleted={isCompleted}
+        isSavingComplete={savingComplete}
         activeTab={activeTab}
-        onToggleComplete={toggleCompleteLesson}
+        onToggleComplete={() => void toggleCompleteLesson()}
         onSelectTab={setActiveTab}
       />
 

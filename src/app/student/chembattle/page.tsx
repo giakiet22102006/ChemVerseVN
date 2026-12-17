@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { addStudentXp, completeQuest, setActiveGamificationUser } from "@/lib/gamification";
-import { useSessionGuard } from "@/components/security/SessionGuardProvider";
+import { calculateBattleXp } from "@/lib/gamification";
 import {
   BATTLE_BASE_DAMAGE,
   BATTLE_BASE_SCORE,
@@ -32,14 +31,6 @@ import { BattleArena } from "./_components/BattleArena";
 import { BattleGameOver } from "./_components/BattleGameOver";
 
 export default function ChemBattlePage() {
-  const { user } = useSessionGuard();
-  const userIdRef = useRef<string | undefined>(undefined);
-  userIdRef.current = user?.id;
-
-  useEffect(() => {
-    if (user?.id) setActiveGamificationUser(user.id);
-  }, [user?.id]);
-
   const [gameMode, setGameMode] = useState<GameMode>("bot");
   const [gameState, setGameState] = useState<BattleGameState>("lobby");
   const [difficulty, setDifficulty] = useState<BotDifficulty>("medium");
@@ -69,6 +60,9 @@ export default function ChemBattlePage() {
   const playerScoreRef = useRef(0);
   const botScoreRef = useRef(0);
   const comboStreakRef = useRef(0);
+  const maxComboRef = useRef(0);
+  const correctCountRef = useRef(0);
+  const matchIdRef = useRef<string>("");
   const currentQIndexRef = useRef(0);
   const gameStateRef = useRef<BattleGameState>(gameState);
   const gameModeRef = useRef<GameMode>(gameMode);
@@ -126,10 +120,44 @@ export default function ChemBattlePage() {
       setIsSubmittingAnswer(false);
       if (won) playBeep("win");
 
-      const xpGained = won ? 180 : 70;
-      setEarnedXp(xpGained);
-      addStudentXp(xpGained, userIdRef.current);
-      completeQuest("quest-battle", userIdRef.current);
+      const correctCount = correctCountRef.current;
+      const maxCombo = maxComboRef.current;
+      const matchId = matchIdRef.current || `match-${Date.now()}`;
+      const previewXp = calculateBattleXp(correctCount, maxCombo);
+      setEarnedXp(previewXp);
+
+      void Promise.all([
+        fetch("/api/student/gamification/battle-xp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            matchId,
+            correctCount,
+            maxCombo,
+          }),
+        })
+          .then((res) => (res.ok ? res.json() : null))
+          .catch(() => null),
+        fetch("/api/student/gamification/quest", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ questId: "quest-battle" }),
+        })
+          .then((res) => (res.ok ? res.json() : null))
+          .catch(() => null),
+      ]).then(([battleRes, questRes]) => {
+        const battleAwarded =
+          battleRes && battleRes.ok && typeof battleRes.awarded === "number"
+            ? battleRes.awarded
+            : null;
+        const questAwarded =
+          questRes && questRes.ok && typeof questRes.awarded === "number"
+            ? questRes.awarded
+            : 0;
+        if (battleAwarded !== null) {
+          setEarnedXp(battleAwarded + questAwarded);
+        }
+      });
     },
     [playBeep]
   );
@@ -150,6 +178,11 @@ export default function ChemBattlePage() {
       activeStartedAtRef.current = options?.startedAt ?? null;
       pendingNextQuestionRef.current = null;
       gameEndedRef.current = false;
+      correctCountRef.current = 0;
+      maxComboRef.current = 0;
+      matchIdRef.current = options?.startedAt
+        ? `pvp-${options.startedAt}`
+        : `solo-${Date.now()}-${soloSeed}`;
 
       if (options?.initialQuestion) {
         setPvpQuestion(options.initialQuestion);
@@ -303,6 +336,8 @@ export default function ChemBattlePage() {
           isAnswerRevealedRef.current = true;
 
           if (fb.isCorrect) {
+            correctCountRef.current += 1;
+            maxComboRef.current = Math.max(maxComboRef.current, fb.combo);
             playBeep(fb.combo >= 3 ? "combo" : "correct");
             setBattleLogs((prev) => [
               fb.combo >= 3
@@ -360,6 +395,8 @@ export default function ChemBattlePage() {
     if (isCorrect) {
       const nextStreak = comboStreakRef.current + 1;
       comboStreakRef.current = nextStreak;
+      correctCountRef.current += 1;
+      maxComboRef.current = Math.max(maxComboRef.current, nextStreak);
       setComboStreak(nextStreak);
       const multiplier = getComboMultiplier(nextStreak);
       const dmg = BATTLE_BASE_DAMAGE * multiplier;

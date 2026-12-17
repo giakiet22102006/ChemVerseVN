@@ -22,12 +22,16 @@ const ELEMENT_CATEGORY_BADGES: Record<string, string> = {
 
 interface GamificationSectionProps {
   studentXp: number;
+  currentStreak?: number;
+  longestStreak?: number;
   elementProgress: ReturnType<typeof getElementProgress>;
   dailyQuests: DailyQuest[];
 }
 
 export function GamificationSection({
   studentXp,
+  currentStreak = 0,
+  longestStreak = 0,
   elementProgress,
   dailyQuests,
 }: GamificationSectionProps) {
@@ -50,13 +54,29 @@ export function GamificationSection({
             </h2>
           </div>
 
-          <div className="flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-subtle border border-line text-sm">
-            <div className="w-8 h-8 rounded-xl bg-sodium-soft text-sodium-ink flex items-center justify-center shrink-0">
-              <Award className="w-4 h-4" />
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-sodium-soft border border-sodium/25 text-sm">
+              <div className="w-8 h-8 rounded-xl bg-surface text-sodium flex items-center justify-center shrink-0 border border-sodium/20">
+                <Flame className="w-4 h-4" />
+              </div>
+              <div className="tabular-nums">
+                <div className="font-semibold text-sodium-ink leading-tight">
+                  Chuỗi học: {currentStreak} ngày
+                </div>
+                <div className="text-xs text-ink-secondary">
+                  Kỷ lục {longestStreak} ngày
+                </div>
+              </div>
             </div>
-            <div>
-              <div className="font-semibold text-ink">{elementProgress.currentRank.name}</div>
-              <div className="text-xs text-ink-muted">{elementProgress.currentRank.titleEn}</div>
+
+            <div className="flex items-center gap-2.5 px-4 py-2 rounded-2xl bg-subtle border border-line text-sm">
+              <div className="w-8 h-8 rounded-xl bg-sodium-soft text-sodium-ink flex items-center justify-center shrink-0">
+                <Award className="w-4 h-4" />
+              </div>
+              <div>
+                <div className="font-semibold text-ink">{elementProgress.currentRank.name}</div>
+                <div className="text-xs text-ink-muted">{elementProgress.currentRank.titleEn}</div>
+              </div>
             </div>
           </div>
         </div>

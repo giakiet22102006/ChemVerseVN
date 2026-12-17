@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, Droplets, FlaskConical, RotateCcw, Sliders, Zap } from "lucide-react";
 import { ChemFormula } from "@/components/chem/ChemFormula";
-import { completeQuest, setActiveGamificationUser } from "@/lib/gamification";
 import { useSessionGuard } from "@/components/security/SessionGuardProvider";
 import {
   EXPERIMENTS,
@@ -37,10 +36,18 @@ export default function VirtualLabPage() {
   const [aiLabLoading, setAiLabLoading] = useState(false);
   const [aiLabConvId, setAiLabConvId] = useState<string | null>(null);
   const [labQuestToast, setLabQuestToast] = useState<number | null>(null);
+  const labQuestClaimedRef = useRef(false);
+  const labToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (user?.id) setActiveGamificationUser(user.id);
+    labQuestClaimedRef.current = false;
   }, [user?.id]);
+
+  useEffect(() => {
+    return () => {
+      if (labToastTimerRef.current) clearTimeout(labToastTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     setAiLabReply(null);
@@ -115,22 +122,51 @@ export default function VirtualLabPage() {
     }
   };
 
-  // Hoàn thành thí nghiệm -> thưởng Daily Quest "quest-lab"
+  // Hoàn thành thí nghiệm -> thưởng Daily Quest "quest-lab" đồng bộ CSDL
   useEffect(() => {
+    if (!user?.id || labQuestClaimedRef.current) return;
+
     const isCompletedStage =
       (experiment.id === "titration-hcl-naoh" && reagentMol >= 100) ||
       (experiment.id === "electrolysis-cuso4" && reagentMol >= 2.0) ||
       (experiment.id === "galvanic-zn-cu" && reagentMol >= 5.0) ||
       reagentMol >= experiment.reagentMaxMol * 0.85;
 
-    if (isCompletedStage) {
-      const res = completeQuest("quest-lab", user?.id);
-      if (!res.alreadyDone && res.reward > 0) {
-        setLabQuestToast(res.reward);
-        const timer = setTimeout(() => setLabQuestToast(null), 4000);
-        return () => clearTimeout(timer);
+    if (!isCompletedStage) return;
+
+    labQuestClaimedRef.current = true;
+    let cancelled = false;
+
+    const claimLabQuest = async () => {
+      try {
+        const res = await fetch("/api/student/gamification/quest", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ questId: "quest-lab" }),
+        });
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          ok?: boolean;
+          awarded?: number;
+          alreadyDone?: boolean;
+        };
+        if (!cancelled && json.ok && !json.alreadyDone && (json.awarded ?? 0) > 0) {
+          setLabQuestToast(json.awarded ?? 0);
+          if (labToastTimerRef.current) clearTimeout(labToastTimerRef.current);
+          labToastTimerRef.current = setTimeout(() => {
+            setLabQuestToast(null);
+            labToastTimerRef.current = null;
+          }, 4000);
+        }
+      } catch {
+        labQuestClaimedRef.current = false;
       }
-    }
+    };
+
+    void claimLabQuest();
+    return () => {
+      cancelled = true;
+    };
   }, [experiment.id, experiment.reagentMaxMol, reagentMol, user?.id]);
 
   const isElectrolysis = experiment.id === "electrolysis-cuso4";

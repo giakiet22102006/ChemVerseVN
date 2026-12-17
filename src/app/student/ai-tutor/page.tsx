@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Bot, Scale, GitFork } from "lucide-react";
 import type { RedoxStepSolution } from "@/lib/chem-redox";
-import { completeQuest, setActiveGamificationUser } from "@/lib/gamification";
 import { useSessionGuard } from "@/components/security/SessionGuardProvider";
 import {
   SCIENTIST_PERSONAS,
@@ -17,9 +16,10 @@ import { RedoxBalancerTab } from "./_components/RedoxBalancerTab";
 export default function StudentAiTutorPage() {
   const { user } = useSessionGuard();
   const [activeTab, setActiveTab] = useState<"chat" | "chains" | "redox">("chat");
+  const aiQuestClaimedRef = useRef(false);
 
   useEffect(() => {
-    if (user?.id) setActiveGamificationUser(user.id);
+    aiQuestClaimedRef.current = false;
   }, [user?.id]);
 
   const [selectedCategory, setSelectedCategory] = useState<string>("organic");
@@ -166,8 +166,17 @@ export default function StudentAiTutorPage() {
     setUserInput("");
     setIsAiTyping(true);
 
-    // Kích hoạt thưởng quest AI
-    completeQuest("quest-ai", user?.id);
+    // Kích hoạt thưởng quest AI đồng bộ CSDL (fire-and-forget an toàn)
+    if (user?.id && !aiQuestClaimedRef.current) {
+      aiQuestClaimedRef.current = true;
+      void fetch("/api/student/gamification/quest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ questId: "quest-ai" }),
+      }).catch(() => {
+        aiQuestClaimedRef.current = false;
+      });
+    }
 
     try {
       const res = await fetch("/api/student/ai-tutor", {

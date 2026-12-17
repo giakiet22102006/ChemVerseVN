@@ -4,7 +4,6 @@ import React, { useEffect, useState, useMemo, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { Filter, Info, Loader2, Search, X } from "lucide-react";
 import { useSessionGuard } from "@/components/security/SessionGuardProvider";
-import { setActiveGamificationUser } from "@/lib/gamification";
 import { type TextbookSeriesFilter, type TopicItem } from "./_data/types";
 import { RoadmapHeader } from "./_components/RoadmapHeader";
 import { TopicCard } from "./_components/TopicCard";
@@ -51,7 +50,6 @@ function StudentLearnRoadmapContent() {
 
   useEffect(() => {
     if (!user) return;
-    setActiveGamificationUser(user.id);
     if (!hasManualGradeRef.current && !gradeParam && [10, 11, 12].includes(user.grade)) {
       setSelectedGrade(user.grade);
     }
@@ -77,19 +75,27 @@ function StudentLearnRoadmapContent() {
   }, [gradeParam, seriesParam]);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const saved = localStorage.getItem("chemverse_completed_lessons");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          setCompletedSlugs(parsed);
+    let cancelled = false;
+    const loadProgress = async () => {
+      try {
+        const res = await fetch("/api/student/lessons/progress", { cache: "no-store" });
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          ok?: boolean;
+          completedLessonSlugs?: string[];
+        };
+        if (!cancelled && json.ok && Array.isArray(json.completedLessonSlugs)) {
+          setCompletedSlugs(json.completedLessonSlugs);
         }
+      } catch {
+        // Giữ nguyên danh sách trống nếu mất mạng tạm thời
       }
-    } catch {
-      setCompletedSlugs([]);
-    }
-  }, []);
+    };
+    void loadProgress();
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
 
   const fetchTopics = async (grade: number) => {
     setLoading(true);

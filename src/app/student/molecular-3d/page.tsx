@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Atom,
@@ -13,7 +13,6 @@ import {
   X,
 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { completeQuest, setActiveGamificationUser } from "@/lib/gamification";
 import { useSessionGuard } from "@/components/security/SessionGuardProvider";
 
 const MolecularViewer3D = dynamic(
@@ -36,17 +35,45 @@ const MolecularViewer3D = dynamic(
 export default function Molecular3DPage() {
   const { user, isLoading: sessionLoading } = useSessionGuard();
   const [rewardNotice, setRewardNotice] = useState<string | null>(null);
+  const questClaimedForUserRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (sessionLoading) return;
-    setActiveGamificationUser(user?.id);
-    // Tự động hoàn thành nhiệm vụ khám phá 3D khi học sinh vào trang (namespace theo userId)
-    const res = completeQuest("quest-3d", user?.id);
-    if (!res.alreadyDone && res.reward > 0) {
-      setRewardNotice(`Đã nhận +${res.reward} XP từ nhiệm vụ "Thám hiểm phân tử 3D".`);
-      const timer = setTimeout(() => setRewardNotice(null), 5000);
-      return () => clearTimeout(timer);
-    }
+    if (sessionLoading || !user?.id) return;
+    if (questClaimedForUserRef.current === user.id) return;
+    questClaimedForUserRef.current = user.id;
+
+    let cancelled = false;
+    let noticeTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const claimQuest = async () => {
+      try {
+        const res = await fetch("/api/student/gamification/quest", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ questId: "quest-3d" }),
+        });
+        if (!res.ok) return;
+        const json = (await res.json()) as {
+          ok?: boolean;
+          awarded?: number;
+          alreadyDone?: boolean;
+        };
+        if (!cancelled && json.ok && !json.alreadyDone && (json.awarded ?? 0) > 0) {
+          setRewardNotice(
+            `Đã nhận +${json.awarded} XP từ nhiệm vụ "Khám phá Phân tử 3D".`
+          );
+          noticeTimer = setTimeout(() => setRewardNotice(null), 5000);
+        }
+      } catch {
+        questClaimedForUserRef.current = null;
+      }
+    };
+
+    void claimQuest();
+    return () => {
+      cancelled = true;
+      if (noticeTimer) clearTimeout(noticeTimer);
+    };
   }, [sessionLoading, user?.id]);
 
   return (

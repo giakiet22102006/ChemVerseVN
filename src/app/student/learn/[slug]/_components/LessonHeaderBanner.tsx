@@ -31,6 +31,7 @@ const LESSON_TABS: ReadonlyArray<{
 interface LessonHeaderBannerProps {
   lesson: LessonData;
   isCompleted: boolean;
+  isSavingComplete?: boolean;
   activeTab: LessonTab;
   onToggleComplete: () => void;
   onSelectTab: (tab: LessonTab) => void;
@@ -39,6 +40,7 @@ interface LessonHeaderBannerProps {
 export function LessonHeaderBanner({
   lesson,
   isCompleted,
+  isSavingComplete = false,
   activeTab,
   onToggleComplete,
   onSelectTab,
@@ -67,7 +69,8 @@ export function LessonHeaderBanner({
         <button
           type="button"
           onClick={onToggleComplete}
-          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer border whitespace-nowrap shrink-0 ${
+          disabled={isSavingComplete}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer border whitespace-nowrap shrink-0 disabled:opacity-60 disabled:cursor-not-allowed ${
             isCompleted
               ? "bg-success-soft text-success-ink border-success/30 hover:bg-success/15"
               : "bg-surface text-ink-secondary border-line-strong hover:text-ink hover:bg-subtle"
@@ -76,7 +79,13 @@ export function LessonHeaderBanner({
           <CheckCircle2
             className={`w-4 h-4 shrink-0 ${isCompleted ? "text-success" : "text-ink-muted"}`}
           />
-          <span>{isCompleted ? "Đã hoàn thành bài học" : "Đánh dấu hoàn thành"}</span>
+          <span>
+            {isSavingComplete
+              ? "Đang lưu tiến độ..."
+              : isCompleted
+                ? "Đã hoàn thành bài học"
+                : "Đánh dấu hoàn thành"}
+          </span>
         </button>
       </div>
 

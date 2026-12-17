@@ -19,11 +19,12 @@ import { TitrationBuretteProgressBar } from "@/components/chem/TitrationBuretteP
 import { ChemFormula } from "@/components/chem/ChemFormula";
 import { ChemicalRadarChart } from "@/components/chem/ChemicalRadarChart";
 import {
-  DailyQuest,
-  getDailyQuests,
+  DEFAULT_DAILY_QUESTS,
+  DEFAULT_STARTING_XP,
+  type DailyQuest,
+  type ElementProgress,
+  type GamificationSnapshot,
   getElementProgress,
-  getStudentXp,
-  setActiveGamificationUser,
 } from "@/lib/gamification";
 import { GamificationSection } from "./_components/GamificationSection";
 import { AuxiliaryToolsSection, QuickActionHub } from "./_components/QuickActionHub";
@@ -100,44 +101,54 @@ function StudentDashboardContent() {
   const [selectedTextbook, setSelectedTextbook] = useState<string>("KNTT");
   const [savingPrefs, setSavingPrefs] = useState(false);
 
-  const [studentXp, setStudentXp] = useState(350);
-  const [dailyQuests, setDailyQuests] = useState<DailyQuest[]>([]);
-  const userIdRef = React.useRef<string | undefined>(undefined);
+  const [studentXp, setStudentXp] = useState<number>(DEFAULT_STARTING_XP);
+  const [currentStreak, setCurrentStreak] = useState<number>(0);
+  const [longestStreak, setLongestStreak] = useState<number>(0);
+  const [dailyQuests, setDailyQuests] = useState<DailyQuest[]>(DEFAULT_DAILY_QUESTS);
+  const [elementProgress, setElementProgress] = useState<ElementProgress>(() =>
+    getElementProgress(DEFAULT_STARTING_XP)
+  );
 
   useEffect(() => {
-    setStudentXp(getStudentXp(userIdRef.current));
-    setDailyQuests(getDailyQuests(userIdRef.current));
-
-    const handleXpUpdate = () => {
-      setStudentXp(getStudentXp(userIdRef.current));
-      setDailyQuests(getDailyQuests(userIdRef.current));
-    };
-    window.addEventListener("chemverse-xp-updated", handleXpUpdate);
-    return () => window.removeEventListener("chemverse-xp-updated", handleXpUpdate);
-  }, []);
-
-  const elementProgress = getElementProgress(studentXp);
-
-  useEffect(() => {
-    const loadProfile = async () => {
+    let cancelled = false;
+    const loadProfileAndGamification = async () => {
       setLoading(true);
       try {
-        const res = await fetch("/api/student/profile", { cache: "no-store" });
-        const json: StudentProfileResponse = await res.json();
-        if (json.ok && json.user) {
+        const [profileRes, gamificationRes] = await Promise.all([
+          fetch("/api/student/profile", { cache: "no-store" }),
+          fetch("/api/student/gamification", { cache: "no-store" }).catch(() => null),
+        ]);
+
+        const json: StudentProfileResponse = await profileRes.json();
+        if (!cancelled && json.ok && json.user) {
           setData(json);
           setSelectedGrade(json.user.grade || 12);
           setSelectedTextbook(json.user.textbookSeries || "KNTT");
-          userIdRef.current = json.user.id;
-          setActiveGamificationUser(json.user.id);
-          setStudentXp(getStudentXp(json.user.id));
-          setDailyQuests(getDailyQuests(json.user.id));
+        }
+
+        if (!cancelled && gamificationRes && gamificationRes.ok) {
+          const gJson = (await gamificationRes.json()) as { ok?: boolean } & Partial<GamificationSnapshot>;
+          if (gJson.ok) {
+            const nextXp = typeof gJson.xp === "number" ? gJson.xp : DEFAULT_STARTING_XP;
+            setStudentXp(nextXp);
+            setCurrentStreak(typeof gJson.currentStreak === "number" ? gJson.currentStreak : 0);
+            setLongestStreak(typeof gJson.longestStreak === "number" ? gJson.longestStreak : 0);
+            if (Array.isArray(gJson.dailyQuests)) {
+              setDailyQuests(gJson.dailyQuests);
+            }
+            setElementProgress(gJson.elementProgress ?? getElementProgress(nextXp));
+          }
         }
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
-    void loadProfile();
+    void loadProfileAndGamification();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleUpdatePreferences = async (newGrade: number, newTextbook: string) => {
@@ -318,6 +329,8 @@ function StudentDashboardContent() {
 
       <GamificationSection
         studentXp={studentXp}
+        currentStreak={currentStreak}
+        longestStreak={longestStreak}
         elementProgress={elementProgress}
         dailyQuests={dailyQuests}
       />
