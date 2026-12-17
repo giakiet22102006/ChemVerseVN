@@ -137,11 +137,15 @@ export interface AskTutorResult {
 export async function checkAiRateLimit(
   userId: string,
   limit = 20,
-  windowMs = 60_000
+  windowMs = 60_000,
+  scope = "default"
 ): Promise<{ allowed: boolean; retryAfterSeconds?: number }> {
   const windowSeconds = Math.max(1, Math.ceil(windowMs / 1000));
+  const normalizedScope = scope.trim() || "default";
+  const bucketKey =
+    normalizedScope === "default" ? `ai:${userId}` : `ai:${normalizedScope}:${userId}`;
   const decision = await evaluateDistributedRateLimit({
-    bucketKey: `ai:${userId}`,
+    bucketKey,
     limit,
     windowSeconds,
   });

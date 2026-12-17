@@ -3,6 +3,8 @@ import { Role, SessionStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 import { apiErrorResponse } from "@/lib/api-error";
+import { scheduleBackgroundTask } from "@/lib/background";
+import { pruneExpiredOperationalRecords } from "@/lib/retention";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +19,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
+    scheduleBackgroundTask(() => pruneExpiredOperationalRecords());
     const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
     const [

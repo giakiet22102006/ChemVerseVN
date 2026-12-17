@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { TextbookSeries } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 import { apiErrorResponse } from "@/lib/api-error";
@@ -101,6 +102,41 @@ export async function PATCH(
     const title = body.title !== undefined ? String(body.title).trim() : undefined;
     const description = body.description !== undefined ? String(body.description).trim() : undefined;
     const durationMinutes = body.durationMinutes !== undefined ? Number(body.durationMinutes) : undefined;
+    const grade = body.grade !== undefined ? Number(body.grade) : undefined;
+    const rawSeries =
+      body.textbookSeries !== undefined ? String(body.textbookSeries).trim().toUpperCase() : undefined;
+
+    if (title !== undefined && (title.length < 1 || title.length > 200)) {
+      return NextResponse.json(
+        { ok: false, error: "Tiêu đề đề thi phải có độ dài từ 1 đến 200 ký tự." },
+        { status: 400 }
+      );
+    }
+
+    if (grade !== undefined && (!Number.isInteger(grade) || ![10, 11, 12].includes(grade))) {
+      return NextResponse.json(
+        { ok: false, error: "Khối lớp phải là số nguyên thuộc {10, 11, 12}." },
+        { status: 400 }
+      );
+    }
+
+    if (rawSeries !== undefined && !["KNTT", "CTST", "CD"].includes(rawSeries)) {
+      return NextResponse.json(
+        { ok: false, error: "Bộ sách giáo khoa không hợp lệ (chỉ chấp nhận KNTT, CTST, CD)." },
+        { status: 400 }
+      );
+    }
+    const textbookSeries = rawSeries as TextbookSeries | undefined;
+
+    if (
+      durationMinutes !== undefined &&
+      (!Number.isInteger(durationMinutes) || durationMinutes < 5 || durationMinutes > 300)
+    ) {
+      return NextResponse.json(
+        { ok: false, error: "Thời lượng làm bài phải là số nguyên từ 5 đến 300 phút." },
+        { status: 400 }
+      );
+    }
 
     const existing = await prisma.exam.findUnique({
       where: { id },
@@ -129,6 +165,8 @@ export async function PATCH(
         ...(isPublished !== undefined && { isPublished }),
         ...(title !== undefined && { title }),
         ...(description !== undefined && { description }),
+        ...(grade !== undefined && { grade }),
+        ...(textbookSeries !== undefined && { textbookSeries }),
         ...(durationMinutes !== undefined && { durationMinutes }),
       },
     });

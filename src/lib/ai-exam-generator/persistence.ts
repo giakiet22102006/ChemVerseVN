@@ -1,6 +1,7 @@
 import { QuestionType, TextbookSeries } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { logStructuredEvent } from "@/lib/observability";
+import { createExamWithUniqueCode } from "@/lib/exam-code";
 import { GeneratedQuestion } from "./types";
 
 export async function fetchDbTopicGroundingContext(
@@ -50,11 +51,10 @@ export async function saveExamToPrismaDatabase(data: {
   durationMinutes: number;
   totalScore: number;
   isAiGenerated: boolean;
+  isPublished?: boolean;
   teacherUserId?: string;
   questions: GeneratedQuestion[];
 }): Promise<{ id: string; code: string; createdById?: string }> {
-  const code = `AI-THPT2025-${Date.now().toString().slice(-6)}`;
-
   const firstTopicTitle = (data.questions[0]?.topicTitle || "").trim();
   let matchedTopic = firstTopicTitle
     ? await prisma.topic.findFirst({
@@ -80,67 +80,69 @@ export async function saveExamToPrismaDatabase(data: {
     });
   }
 
-  const createdExam = await prisma.exam.create({
-    data: {
-      code,
-      title: data.title,
-      description: data.description,
-      grade: data.grade,
-      textbookSeries: data.textbookSeries,
-      durationMinutes: data.durationMinutes,
-      totalScore: data.totalScore,
-      isPublished: true,
-      isAiGenerated: data.isAiGenerated,
-      createdById: data.teacherUserId || null,
-      questions: {
-        create: data.questions.map((q) => {
-          if (q.partNumber === 1) {
+  const createdExam = await createExamWithUniqueCode("AI-THPT2025", (code) =>
+    prisma.exam.create({
+      data: {
+        code,
+        title: data.title,
+        description: data.description,
+        grade: data.grade,
+        textbookSeries: data.textbookSeries,
+        durationMinutes: data.durationMinutes,
+        totalScore: data.totalScore,
+        isPublished: data.isPublished ?? false,
+        isAiGenerated: data.isAiGenerated,
+        createdById: data.teacherUserId || null,
+        questions: {
+          create: data.questions.map((q) => {
+            if (q.partNumber === 1) {
+              return {
+                type: QuestionType.MULTIPLE_CHOICE,
+                partNumber: 1,
+                orderIndex: q.orderIndex,
+                cognitiveLevel: q.cognitiveLevel,
+                stem: q.stem,
+                optionsJson: JSON.stringify(q.options),
+                correctOption: q.correctOption,
+                explanation: q.explanation,
+                conservationMethod: q.conservationMethod || null,
+                commonMisconception: q.commonMisconception || null,
+                topicId: matchedTopic?.id || null,
+              };
+            }
+            if (q.partNumber === 2) {
+              return {
+                type: QuestionType.TRUE_FALSE_GROUP,
+                partNumber: 2,
+                orderIndex: q.orderIndex,
+                cognitiveLevel: q.cognitiveLevel,
+                stem: q.stem,
+                statementsJson: JSON.stringify(q.statements),
+                explanation: q.explanation,
+                conservationMethod: q.conservationMethod || null,
+                commonMisconception: q.commonMisconception || null,
+                topicId: matchedTopic?.id || null,
+              };
+            }
             return {
-              type: QuestionType.MULTIPLE_CHOICE,
-              partNumber: 1,
+              type: QuestionType.SHORT_ANSWER,
+              partNumber: 3,
               orderIndex: q.orderIndex,
               cognitiveLevel: q.cognitiveLevel,
               stem: q.stem,
-              optionsJson: JSON.stringify(q.options),
-              correctOption: q.correctOption,
+              shortAnswerValue: q.shortAnswerValue,
+              shortAnswerTolerance: q.shortAnswerTolerance || 0.05,
+              shortAnswerUnit: q.shortAnswerUnit || "",
               explanation: q.explanation,
-              conservationMethod: q.conservationMethod || null,
+              conservationMethod: q.conservationMethod,
               commonMisconception: q.commonMisconception || null,
               topicId: matchedTopic?.id || null,
             };
-          }
-          if (q.partNumber === 2) {
-            return {
-              type: QuestionType.TRUE_FALSE_GROUP,
-              partNumber: 2,
-              orderIndex: q.orderIndex,
-              cognitiveLevel: q.cognitiveLevel,
-              stem: q.stem,
-              statementsJson: JSON.stringify(q.statements),
-              explanation: q.explanation,
-              conservationMethod: q.conservationMethod || null,
-              commonMisconception: q.commonMisconception || null,
-              topicId: matchedTopic?.id || null,
-            };
-          }
-          return {
-            type: QuestionType.SHORT_ANSWER,
-            partNumber: 3,
-            orderIndex: q.orderIndex,
-            cognitiveLevel: q.cognitiveLevel,
-            stem: q.stem,
-            shortAnswerValue: q.shortAnswerValue,
-            shortAnswerTolerance: q.shortAnswerTolerance || 0.05,
-            shortAnswerUnit: q.shortAnswerUnit || "",
-            explanation: q.explanation,
-            conservationMethod: q.conservationMethod,
-            commonMisconception: q.commonMisconception || null,
-            topicId: matchedTopic?.id || null,
-          };
-        }),
+          }),
+        },
       },
-    },
-  });
+    })
+  );
 
   return {
     id: createdExam.id,

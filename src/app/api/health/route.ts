@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
+import { reportServerException } from "@/lib/api-error";
+import { scheduleBackgroundTask } from "@/lib/background";
+import { pruneExpiredOperationalRecords } from "@/lib/retention";
 import { prisma } from "@/lib/prisma";
-import { captureServerException } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +16,7 @@ export async function GET() {
   try {
     await prisma.$queryRaw`SELECT 1`;
     const dbLatencyMs = Date.now() - startedAt;
+    scheduleBackgroundTask(() => pruneExpiredOperationalRecords());
 
     return NextResponse.json(
       {
@@ -35,7 +38,7 @@ export async function GET() {
       }
     );
   } catch (error) {
-    void captureServerException(error, { route: "GET /api/health", check: "database" });
+    reportServerException(error, { route: "GET /api/health", check: "database" });
     return NextResponse.json(
       {
         status: "degraded",

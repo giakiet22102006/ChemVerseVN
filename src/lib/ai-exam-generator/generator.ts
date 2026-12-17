@@ -191,6 +191,7 @@ export async function generateExamWithAI(
     title,
     description,
     saveToDatabase = false,
+    isPublished = false,
     teacherUserId,
   } = options;
 
@@ -252,6 +253,7 @@ export async function generateExamWithAI(
         durationMinutes: 50,
         totalScore: 10.0,
         isAiGenerated: !assembled.fallbackUsed,
+        isPublished,
         teacherUserId,
         questions: finalQuestions,
       });
@@ -260,6 +262,7 @@ export async function generateExamWithAI(
         title: examTitle,
         error: dbError instanceof Error ? dbError.message : String(dbError),
       });
+      throw dbError;
     }
   }
 

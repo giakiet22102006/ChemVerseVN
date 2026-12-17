@@ -3,6 +3,7 @@ import { Prisma, TextbookSeries } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 import { apiErrorResponse } from "@/lib/api-error";
+import { createExamWithUniqueCode, isPrismaExamCodeConflict } from "@/lib/exam-code";
 
 export const dynamic = "force-dynamic";
 
@@ -135,17 +136,51 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const code = String(body.code || `THPT2025-ADMIN-${Date.now().toString().slice(-4)}`).trim().toUpperCase();
+    const requestedCode = body.code
+      ? String(body.code)
+          .trim()
+          .toUpperCase()
+          .replace(/[^A-Z0-9_-]/g, "")
+          .slice(0, 32)
+      : "";
     const title = String(body.title || "").trim();
     const description = String(body.description || "Đề thi kiểm tra kiến thức Hóa học THPT").trim();
-    const grade = Number(body.grade || 12);
-    const textbookSeries = (body.textbookSeries as TextbookSeries) || TextbookSeries.KNTT;
-    const durationMinutes = Number(body.durationMinutes || 50);
+    const grade = body.grade !== undefined && body.grade !== null && body.grade !== "" ? Number(body.grade) : 12;
+    const rawSeries =
+      body.textbookSeries !== undefined && body.textbookSeries !== null && body.textbookSeries !== ""
+        ? String(body.textbookSeries).trim().toUpperCase()
+        : "KNTT";
+    const durationMinutes =
+      body.durationMinutes !== undefined && body.durationMinutes !== null && body.durationMinutes !== ""
+        ? Number(body.durationMinutes)
+        : 50;
     const requestedPublish = body.isPublished === true;
 
-    if (!title) {
+    if (!title || title.length > 200) {
       return NextResponse.json(
-        { ok: false, error: "Tiêu đề đề thi không được để trống." },
+        { ok: false, error: "Tiêu đề đề thi phải có độ dài từ 1 đến 200 ký tự." },
+        { status: 400 }
+      );
+    }
+
+    if (!Number.isInteger(grade) || ![10, 11, 12].includes(grade)) {
+      return NextResponse.json(
+        { ok: false, error: "Khối lớp phải là số nguyên thuộc {10, 11, 12}." },
+        { status: 400 }
+      );
+    }
+
+    if (!["KNTT", "CTST", "CD"].includes(rawSeries)) {
+      return NextResponse.json(
+        { ok: false, error: "Bộ sách giáo khoa không hợp lệ (chỉ chấp nhận KNTT, CTST, CD)." },
+        { status: 400 }
+      );
+    }
+    const textbookSeries = rawSeries as TextbookSeries;
+
+    if (!Number.isInteger(durationMinutes) || durationMinutes < 5 || durationMinutes > 300) {
+      return NextResponse.json(
+        { ok: false, error: "Thời lượng làm bài phải là số nguyên từ 5 đến 300 phút." },
         { status: 400 }
       );
     }
@@ -160,18 +195,44 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const exam = await prisma.exam.create({
-      data: {
-        code,
-        title,
-        description,
-        grade,
-        textbookSeries,
-        durationMinutes,
-        isPublished: false,
-        createdById: auth.user.id,
-      },
-    });
+    let exam;
+    try {
+      exam = requestedCode
+        ? await prisma.exam.create({
+            data: {
+              code: requestedCode,
+              title,
+              description,
+              grade,
+              textbookSeries,
+              durationMinutes,
+              isPublished: false,
+              createdById: auth.user.id,
+            },
+          })
+        : await createExamWithUniqueCode("THPT2025-ADMIN", (code) =>
+            prisma.exam.create({
+              data: {
+                code,
+                title,
+                description,
+                grade,
+                textbookSeries,
+                durationMinutes,
+                isPublished: false,
+                createdById: auth.user.id,
+              },
+            })
+          );
+    } catch (createErr: unknown) {
+      if (requestedCode && isPrismaExamCodeConflict(createErr)) {
+        return NextResponse.json(
+          { ok: false, code: "DUPLICATE_EXAM_CODE", error: `Mã đề "${requestedCode}" đã tồn tại.` },
+          { status: 409 }
+        );
+      }
+      throw createErr;
+    }
 
     return NextResponse.json({
       ok: true,

@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { reportServerException } from "@/lib/api-error";
 import { QuestionType, TextbookSeries } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
-import { captureServerException, logStructuredEvent } from "@/lib/observability";
+import { logStructuredEvent  } from "@/lib/observability";
+import { checkAiRateLimit } from "@/lib/gemini";
+import { createExamWithUniqueCode } from "@/lib/exam-code";
 import {
   extractTextFromFile,
   parseExamWithGemini,
@@ -65,7 +68,7 @@ async function handleMultipartExtract(req: NextRequest): Promise<NextResponse> {
       missingAnswerCount: meta.missingAnswerCount,
     });
   } catch (extractErr: unknown) {
-    void captureServerException(extractErr, {
+    reportServerException(extractErr, {
       route: "POST /api/teacher/upload-exam",
       stage: "file_extraction",
     });
@@ -111,12 +114,38 @@ function tryParseDirectJsonExam(rawText: string): NextResponse | null {
   }
 }
 
-async function handleParseAction(body: Record<string, unknown>): Promise<NextResponse> {
+const MAX_PARSE_RAW_TEXT_CHARS = 100_000;
+
+async function handleParseAction(
+  body: Record<string, unknown>,
+  userId: string
+): Promise<NextResponse> {
+  const aiRate = await checkAiRateLimit(userId, 10, 60_000, "parse-exam");
+  if (!aiRate.allowed) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "AI_RATE_LIMIT_EXCEEDED",
+        error: `Bạn đã phân tích đề bằng AI quá nhanh. Vui lòng thử lại sau ${aiRate.retryAfterSeconds ?? 60} giây.`,
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(aiRate.retryAfterSeconds ?? 60) },
+      }
+    );
+  }
+
   const rawText = String(body.rawText || "").trim();
   if (!rawText) {
     return NextResponse.json(
       { ok: false, error: "Nội dung đề thi rỗng. Vui lòng nạp file hoặc dán văn bản đề thi." },
       { status: 400 }
+    );
+  }
+  if (rawText.length > MAX_PARSE_RAW_TEXT_CHARS) {
+    return NextResponse.json(
+      { ok: false, error: "Nội dung văn bản đề thi vượt quá giới hạn tối đa 100.000 ký tự." },
+      { status: 413 }
     );
   }
 
@@ -280,26 +309,26 @@ async function handlePublishAction(
     return NextResponse.json({ ok: false, error: questionsError }, { status: 400 });
   }
 
-  const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
-  const examCode = `CV-${new Date().getFullYear()}-${randomSuffix}`;
-
-  const exam = await prisma.exam.create({
-    data: {
-      code: examCode,
-      title,
-      description,
-      grade,
-      textbookSeries,
-      durationMinutes: Math.round(durationMinutes),
-      isPublished: true,
-      createdById: teacherId,
-      questions: {
-        create: questions.map((q, idx) =>
-          mapUploadQuestionToPrisma(q as Record<string, unknown>, idx)
-        ),
+  const isPublished = body.isPublished === true;
+  const exam = await createExamWithUniqueCode(`CV-${new Date().getFullYear()}`, (examCode) =>
+    prisma.exam.create({
+      data: {
+        code: examCode,
+        title,
+        description,
+        grade,
+        textbookSeries,
+        durationMinutes: Math.round(durationMinutes),
+        isPublished,
+        createdById: teacherId,
+        questions: {
+          create: questions.map((q, idx) =>
+            mapUploadQuestionToPrisma(q as Record<string, unknown>, idx)
+          ),
+        },
       },
-    },
-  });
+    })
+  );
 
   return NextResponse.json({
     ok: true,
@@ -334,7 +363,7 @@ export async function POST(req: NextRequest) {
     const action = body.action || "publish";
 
     if (action === "parse") {
-      return handleParseAction(body);
+      return handleParseAction(body, auth.user.id);
     }
     if (action === "publish") {
       return handlePublishAction(body, auth.user.id);
@@ -345,7 +374,7 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   } catch (err: unknown) {
-    void captureServerException(err, { route: "POST /api/teacher/upload-exam" });
+    reportServerException(err, { route: "POST /api/teacher/upload-exam" });
     return NextResponse.json(
       { ok: false, error: "Lỗi xử lý file đề thi. Vui lòng thử lại sau." },
       { status: 500 }

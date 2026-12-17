@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { reportServerException } from "@/lib/api-error";
 import { TextbookSeries } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
-import { captureServerException } from "@/lib/observability";
+import { createExamWithUniqueCode, isPrismaExamCodeConflict } from "@/lib/exam-code";
 
 export const dynamic = "force-dynamic";
 
@@ -60,7 +61,7 @@ export async function GET(req: NextRequest) {
       })),
     });
   } catch (err: unknown) {
-    void captureServerException(err, { route: "GET /api/teacher/my-exams" });
+    reportServerException(err, { route: "GET /api/teacher/my-exams" });
     return NextResponse.json(
       { ok: false, error: "Không thể tải danh sách đề thi." },
       { status: 500 }
@@ -111,7 +112,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const randomSuffix = Math.random().toString(36).substring(2, 6).toUpperCase();
     const requestedCode = body.code
       ? String(body.code)
           .trim()
@@ -119,21 +119,47 @@ export async function POST(req: NextRequest) {
           .replace(/[^A-Z0-9_-]/g, "")
           .slice(0, 32)
       : "";
-    const code = requestedCode || `CV-${new Date().getFullYear()}-${randomSuffix}`;
 
-    const exam = await prisma.exam.create({
-      data: {
-        code,
-        title,
-        description,
-        grade,
-        textbookSeries,
-        durationMinutes,
-        isPublished: false,
-        isAiGenerated: false,
-        createdById: auth.user.id,
-      },
-    });
+    let exam;
+    try {
+      exam = requestedCode
+        ? await prisma.exam.create({
+            data: {
+              code: requestedCode,
+              title,
+              description,
+              grade,
+              textbookSeries,
+              durationMinutes,
+              isPublished: false,
+              isAiGenerated: false,
+              createdById: auth.user.id,
+            },
+          })
+        : await createExamWithUniqueCode(`CV-${new Date().getFullYear()}`, (code) =>
+            prisma.exam.create({
+              data: {
+                code,
+                title,
+                description,
+                grade,
+                textbookSeries,
+                durationMinutes,
+                isPublished: false,
+                isAiGenerated: false,
+                createdById: auth.user.id,
+              },
+            })
+          );
+    } catch (createErr: unknown) {
+      if (requestedCode && isPrismaExamCodeConflict(createErr)) {
+        return NextResponse.json(
+          { ok: false, code: "DUPLICATE_EXAM_CODE", error: `Mã đề "${requestedCode}" đã tồn tại.` },
+          { status: 409 }
+        );
+      }
+      throw createErr;
+    }
 
     return NextResponse.json(
       {
@@ -149,7 +175,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (err: unknown) {
-    void captureServerException(err, { route: "POST /api/teacher/my-exams" });
+    reportServerException(err, { route: "POST /api/teacher/my-exams" });
     return NextResponse.json(
       { ok: false, error: "Lỗi khi khởi tạo đề thi mới." },
       { status: 500 }
@@ -205,7 +231,7 @@ export async function DELETE(req: NextRequest) {
       message: "Đã xóa đề thi thành công.",
     });
   } catch (err: unknown) {
-    void captureServerException(err, { route: "DELETE /api/teacher/my-exams" });
+    reportServerException(err, { route: "DELETE /api/teacher/my-exams" });
     return NextResponse.json(
       { ok: false, error: "Lỗi khi xóa đề thi." },
       { status: 500 }
@@ -281,7 +307,7 @@ export async function PATCH(req: NextRequest) {
       },
     });
   } catch (err: unknown) {
-    void captureServerException(err, { route: "PATCH /api/teacher/my-exams" });
+    reportServerException(err, { route: "PATCH /api/teacher/my-exams" });
     return NextResponse.json(
       { ok: false, error: "Lỗi cập nhật đề thi." },
       { status: 500 }

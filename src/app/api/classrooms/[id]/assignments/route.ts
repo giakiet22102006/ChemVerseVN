@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
+import { reportServerException } from "@/lib/api-error";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
-import { captureServerException, logStructuredEvent } from "@/lib/observability";
+import { logStructuredEvent  } from "@/lib/observability";
 import {
   computeClassroomGradebookAndRankings,
   resolveClassroomByIdOrCode,
@@ -180,7 +181,7 @@ export async function GET(
       assignments: assignments.map((a) => formatAssignmentForList(a, gradebook, myRow)),
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "GET /api/classrooms/[id]/assignments" });
+    reportServerException(error, { route: "GET /api/classrooms/[id]/assignments" });
     return NextResponse.json(
       { ok: false, error: "Không thể tải danh sách bài kiểm tra của lớp." },
       { status: 500 }
@@ -211,25 +212,52 @@ function parseAssignmentCreateInput(
     ? new Date(String(body.dueDate))
     : new Date(Date.now() + 7 * 86400 * 1000);
 
-  if (isNaN(dueDate.getTime())) {
+  if (Number.isNaN(startTime.getTime())) {
+    return { ok: false, error: "Định dạng thời gian mở bài (startTime) không hợp lệ." };
+  }
+
+  if (Number.isNaN(dueDate.getTime())) {
     return { ok: false, error: "Định dạng hạn nộp bài (dueDate) không hợp lệ." };
+  }
+
+  if (dueDate.getTime() <= startTime.getTime()) {
+    return { ok: false, error: "Hạn nộp bài (dueDate) phải lớn hơn thời gian mở bài (startTime)." };
+  }
+
+  const title = String(body.title || examTitle).trim();
+  if (!title || title.length > 200) {
+    return { ok: false, error: "Tiêu đề bài tập phải có độ dài từ 1 đến 200 ký tự." };
+  }
+
+  const instructions = String(
+    body.instructions ||
+      "Hoàn thành đầy đủ các phần của đề kiểm tra đúng thời gian quy định."
+  ).trim();
+  if (instructions.length > 2000) {
+    return { ok: false, error: "Hướng dẫn làm bài tối đa 2000 ký tự." };
+  }
+
+  let maxAttempts = 1;
+  if (body.maxAttempts !== undefined && body.maxAttempts !== null && body.maxAttempts !== "") {
+    const parsedAttempts = Number(body.maxAttempts);
+    if (!Number.isInteger(parsedAttempts) || parsedAttempts < 0 || parsedAttempts > 50) {
+      return { ok: false, error: "Số lần làm bài tối đa (maxAttempts) phải là số nguyên từ 0 đến 50." };
+    }
+    maxAttempts = parsedAttempts;
   }
 
   return {
     ok: true,
     data: {
-      title: String(body.title || examTitle).trim(),
-      instructions: String(
-        body.instructions ||
-          "Hoàn thành đầy đủ các phần của đề kiểm tra đúng thời gian quy định."
-      ).trim(),
+      title,
+      instructions,
       startTime,
       dueDate,
       allowLateSubmission:
         typeof body.allowLateSubmission === "boolean" ? body.allowLateSubmission : true,
       showAnswerAfterSubmit:
         typeof body.showAnswerAfterSubmit === "boolean" ? body.showAnswerAfterSubmit : true,
-      maxAttempts: typeof body.maxAttempts === "number" ? Math.max(0, body.maxAttempts) : 1,
+      maxAttempts,
       gradingMethod: body.gradingMethod === "LATEST" ? "LATEST" : "HIGHEST",
     },
   };
@@ -354,7 +382,7 @@ export async function POST(
       message: `Đã giao đề kiểm tra "${assignment.title}" cho lớp ${classroom.name}.`,
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "POST /api/classrooms/[id]/assignments" });
+    reportServerException(error, { route: "POST /api/classrooms/[id]/assignments" });
     return NextResponse.json(
       { ok: false, error: "Lỗi khi giao bài kiểm tra cho lớp." },
       { status: 500 }
@@ -434,7 +462,7 @@ export async function DELETE(
       message: "Đã xóa bài kiểm tra khỏi lớp học.",
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "DELETE /api/classrooms/[id]/assignments" });
+    reportServerException(error, { route: "DELETE /api/classrooms/[id]/assignments" });
     return NextResponse.json(
       { ok: false, error: "Lỗi khi xóa bài kiểm tra." },
       { status: 500 }
@@ -503,21 +531,56 @@ export async function PATCH(
     }
 
     const updateData: Prisma.ClassroomAssignmentUpdateInput = {};
+    const effectiveStartTime = body.startTime
+      ? new Date(String(body.startTime))
+      : existingAssignment.startTime;
+    if (body.startTime) {
+      if (Number.isNaN(effectiveStartTime.getTime())) {
+        return NextResponse.json(
+          { ok: false, error: "Định dạng thời gian mở bài (startTime) không hợp lệ." },
+          { status: 400 }
+        );
+      }
+      updateData.startTime = effectiveStartTime;
+    }
+
+    const effectiveDueDate = dueDate ? new Date(String(dueDate)) : existingAssignment.dueDate;
     if (dueDate) {
-      const parsedDate = new Date(dueDate);
-      if (isNaN(parsedDate.getTime())) {
+      if (Number.isNaN(effectiveDueDate.getTime())) {
         return NextResponse.json(
           { ok: false, error: "Định dạng hạn nộp (dueDate) không hợp lệ." },
           { status: 400 }
         );
       }
-      updateData.dueDate = parsedDate;
+      updateData.dueDate = effectiveDueDate;
     }
-    if (typeof title === "string" && title.trim()) {
-      updateData.title = title.trim();
+
+    if ((body.startTime || dueDate) && effectiveDueDate.getTime() <= effectiveStartTime.getTime()) {
+      return NextResponse.json(
+        { ok: false, error: "Hạn nộp bài (dueDate) phải lớn hơn thời gian mở bài (startTime)." },
+        { status: 400 }
+      );
+    }
+
+    if (typeof title === "string") {
+      const trimmedTitle = title.trim();
+      if (!trimmedTitle || trimmedTitle.length > 200) {
+        return NextResponse.json(
+          { ok: false, error: "Tiêu đề bài tập phải có độ dài từ 1 đến 200 ký tự." },
+          { status: 400 }
+        );
+      }
+      updateData.title = trimmedTitle;
     }
     if (typeof instructions === "string") {
-      updateData.instructions = instructions.trim();
+      const trimmedInstructions = instructions.trim();
+      if (trimmedInstructions.length > 2000) {
+        return NextResponse.json(
+          { ok: false, error: "Hướng dẫn làm bài tối đa 2000 ký tự." },
+          { status: 400 }
+        );
+      }
+      updateData.instructions = trimmedInstructions;
     }
     if (typeof allowLateSubmission === "boolean") {
       updateData.allowLateSubmission = allowLateSubmission;
@@ -525,8 +588,15 @@ export async function PATCH(
     if (typeof showAnswerAfterSubmit === "boolean") {
       updateData.showAnswerAfterSubmit = showAnswerAfterSubmit;
     }
-    if (typeof maxAttempts === "number") {
-      updateData.maxAttempts = Math.max(0, maxAttempts);
+    if (maxAttempts !== undefined && maxAttempts !== null && maxAttempts !== "") {
+      const parsedAttempts = Number(maxAttempts);
+      if (!Number.isInteger(parsedAttempts) || parsedAttempts < 0 || parsedAttempts > 50) {
+        return NextResponse.json(
+          { ok: false, error: "Số lần làm bài tối đa (maxAttempts) phải là số nguyên từ 0 đến 50." },
+          { status: 400 }
+        );
+      }
+      updateData.maxAttempts = parsedAttempts;
     }
     if (gradingMethod === "HIGHEST" || gradingMethod === "LATEST") {
       updateData.gradingMethod = gradingMethod;
@@ -543,7 +613,7 @@ export async function PATCH(
       message: "Đã cập nhật hạn nộp và thông tin bài kiểm tra thành công.",
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "PATCH /api/classrooms/[id]/assignments" });
+    reportServerException(error, { route: "PATCH /api/classrooms/[id]/assignments" });
     return NextResponse.json(
       { ok: false, error: "Lỗi cập nhật bài kiểm tra." },
       { status: 500 }

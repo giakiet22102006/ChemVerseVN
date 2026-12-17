@@ -83,6 +83,7 @@ export interface ExamGenerationOptions {
   title?: string;
   description?: string;
   saveToDatabase?: boolean;
+  isPublished?: boolean;
   teacherUserId?: string;
 }
 

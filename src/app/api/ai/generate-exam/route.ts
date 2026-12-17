@@ -1,21 +1,78 @@
 import { NextRequest, NextResponse } from "next/server";
+import { reportServerException } from "@/lib/api-error";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 import { generateExamWithAI, ExamGenerationOptions } from "@/lib/ai-exam-generator";
+import { checkAiRateLimit } from "@/lib/gemini";
 import { prisma } from "@/lib/prisma";
-import { captureServerException } from "@/lib/observability";
 import { TextbookSeries } from "@prisma/client";
 
 export const dynamic = "force-dynamic";
+
+function parseBoundedInt(
+  raw: unknown,
+  fallback: number,
+  min: number,
+  max: number
+): number | null {
+  if (raw === undefined || raw === null || raw === "") return fallback;
+  const num = Number(raw);
+  if (!Number.isInteger(num) || num < min || num > max) return null;
+  return num;
+}
+
+function parseFinitePercent(raw: unknown, fallback: number): number | null {
+  if (raw === undefined || raw === null || raw === "") return fallback;
+  const num = Number(raw);
+  if (!Number.isFinite(num) || num < 0 || num > 100) return null;
+  return num;
+}
 
 function buildExamGenerationOptions(
   body: Record<string, unknown>,
   teacherUserId: string
 ): { ok: true; options: ExamGenerationOptions } | { ok: false; error: string } {
   const numericGrade = Number(body.grade ?? 12);
-  if (![10, 11, 12].includes(numericGrade)) {
+  if (!Number.isInteger(numericGrade) || ![10, 11, 12].includes(numericGrade)) {
     return {
       ok: false,
       error: "Khối lớp không hợp lệ. Chỉ chấp nhận khối 10, 11 hoặc 12.",
+    };
+  }
+
+  const rawTopic = String(body.topic ?? "Ester — Lipid. Xà phòng và Chất giặt rửa").trim();
+  if (!rawTopic || rawTopic.length > 300) {
+    return {
+      ok: false,
+      error: "Chuyên đề (topic) không được để trống và tối đa 300 ký tự.",
+    };
+  }
+
+  const rawTitle = body.title !== undefined && body.title !== null ? String(body.title).trim() : undefined;
+  if (rawTitle !== undefined && rawTitle.length > 200) {
+    return {
+      ok: false,
+      error: "Tiêu đề đề thi tối đa 200 ký tự.",
+    };
+  }
+
+  const rawDescription =
+    body.description !== undefined && body.description !== null
+      ? String(body.description).trim()
+      : undefined;
+  if (rawDescription !== undefined && rawDescription.length > 1000) {
+    return {
+      ok: false,
+      error: "Mô tả đề thi tối đa 1000 ký tự.",
+    };
+  }
+
+  const part1Count = parseBoundedInt(body.part1Count, 18, 1, 24);
+  const part2Count = parseBoundedInt(body.part2Count, 4, 1, 8);
+  const part3Count = parseBoundedInt(body.part3Count, 6, 1, 10);
+  if (part1Count === null || part2Count === null || part3Count === null) {
+    return {
+      ok: false,
+      error: "Số lượng câu hỏi các phần phải là số nguyên hợp lệ (Phần I: 1–24, Phần II: 1–8, Phần III: 1–10).",
     };
   }
 
@@ -24,24 +81,34 @@ function buildExamGenerationOptions(
     ["KNTT", "CTST", "CD"].includes(rawSeries) ? rawSeries : "KNTT"
   ) as TextbookSeries;
   const dist = (body.cognitiveDistribution ?? {}) as Record<string, unknown>;
+  const nhanBiet = parseFinitePercent(dist.nhanBiet, 40);
+  const thongHieu = parseFinitePercent(dist.thongHieu, 40);
+  const vanDung = parseFinitePercent(dist.vanDung, 20);
+  if (nhanBiet === null || thongHieu === null || vanDung === null) {
+    return {
+      ok: false,
+      error: "Phân bổ mức độ nhận thức (cognitiveDistribution) phải là các số hữu hạn từ 0 đến 100.",
+    };
+  }
 
   return {
     ok: true,
     options: {
       grade: numericGrade,
-      topic: String(body.topic ?? "Ester — Lipid. Xà phòng và Chất giặt rửa").trim(),
+      topic: rawTopic,
       textbookSeries: seriesEnum,
-      part1Count: Math.min(24, Math.max(1, Number(body.part1Count) || 18)),
-      part2Count: Math.min(8, Math.max(1, Number(body.part2Count) || 4)),
-      part3Count: Math.min(10, Math.max(1, Number(body.part3Count) || 6)),
+      part1Count,
+      part2Count,
+      part3Count,
       cognitiveDistribution: {
-        nhanBiet: Number(dist.nhanBiet) || 40,
-        thongHieu: Number(dist.thongHieu) || 40,
-        vanDung: Number(dist.vanDung) || 20,
+        nhanBiet,
+        thongHieu,
+        vanDung,
       },
-      title: body.title ? String(body.title).trim() : undefined,
-      description: body.description ? String(body.description).trim() : undefined,
+      title: rawTitle || undefined,
+      description: rawDescription || undefined,
       saveToDatabase: Boolean(body.saveToDatabase),
+      isPublished: body.isPublished === true,
       teacherUserId,
     },
   };
@@ -123,7 +190,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "GET /api/ai/generate-exam" });
+    reportServerException(error, { route: "GET /api/ai/generate-exam" });
     return NextResponse.json(
       { ok: false, error: "Không thể tải cấu hình sinh đề thi AI." },
       { status: 500 }
@@ -141,6 +208,21 @@ export async function POST(req: NextRequest) {
     return auth.response;
   }
 
+  const aiRate = await checkAiRateLimit(auth.user.id, 5, 60_000, "generate-exam");
+  if (!aiRate.allowed) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "AI_RATE_LIMIT_EXCEEDED",
+        error: `Bạn đã sinh đề AI quá nhanh. Vui lòng thử lại sau ${aiRate.retryAfterSeconds ?? 60} giây.`,
+      },
+      {
+        status: 429,
+        headers: { "Retry-After": String(aiRate.retryAfterSeconds ?? 60) },
+      }
+    );
+  }
+
   try {
     const body = (await req.json()) as Record<string, unknown>;
     const parsed = buildExamGenerationOptions(body, auth.user.id);
@@ -151,7 +233,7 @@ export async function POST(req: NextRequest) {
     const result = await generateExamWithAI(parsed.options);
     return NextResponse.json(result);
   } catch (error: unknown) {
-    void captureServerException(error, { route: "POST /api/ai/generate-exam" });
+    reportServerException(error, { route: "POST /api/ai/generate-exam" });
     return NextResponse.json(
       { ok: false, error: "Lỗi trong quá trình sinh đề thi tự động. Vui lòng thử lại sau." },
       { status: 500 }
