@@ -1080,16 +1080,18 @@ $$\\ce{Cu + 2Fe(NO3)3 -> Cu(NO3)2 + 2Fe(NO3)2}$$`,
       {
         userId: student12User.id,
         toEmail: "hocsinh12.chemverse@gmail.com",
-        subject: "[ChemVerse VN] Mã OTP Xác Thực Tài Khoản Gmail (684219)",
+        subject: "[ChemVerse VN] Mã OTP Xác Thực Tài Khoản (684219)",
         category: "REGISTER_OTP",
         otpCodeDisplay: "684219",
         htmlContent: `
-          <div style="font-family:Inter,sans-serif;background:#0A0F1D;color:#E2E8F0;padding:24px;border-radius:12px;border:1px solid #00F5D4;">
-            <h2 style="color:#00F5D4;margin-top:0;">🧪 ChemVerse VN — Xác thực Đăng ký Gmail</h2>
-            <p>Xin chào <strong>Lê Minh Khôi</strong>,</p>
-            <p>Mã OTP 6 chữ số để kích hoạt tài khoản học tập Hóa học THPT của bạn là:</p>
-            <div style="font-size:28px;font-weight:800;letter-spacing:8px;color:#00F5D4;background:#111827;padding:14px 24px;border-radius:8px;display:inline-block;">684219</div>
-            <p style="font-size:12px;color:#94A3B8;margin-top:16px;">Mã có hiệu lực trong 10 phút. Tuyệt đối không chia sẻ mã này cho bất kỳ ai.</p>
+          <div style="font-family:'Be Vietnam Pro',Inter,sans-serif;background-color:#F8FAFC;color:#0F172A;padding:24px;">
+            <div style="background-color:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;padding:24px;">
+              <h2 style="color:#0F172A;margin-top:0;font-size:18px;">ChemVerse VN — Xác thực đăng ký tài khoản</h2>
+              <p style="color:#475569;font-size:14px;">Xin chào <strong style="color:#0F172A;">Lê Minh Khôi</strong>,</p>
+              <p style="color:#475569;font-size:14px;">Mã OTP 6 chữ số để kích hoạt tài khoản học tập Hóa học THPT của bạn là:</p>
+              <div style="font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:800;letter-spacing:8px;color:#2563EB;background-color:#F8FAFC;border:2px solid #2563EB;padding:14px 24px;border-radius:12px;display:inline-block;">684219</div>
+              <p style="font-size:12px;color:#64748B;margin-top:16px;">Mã có hiệu lực trong 5 phút. Tuyệt đối không chia sẻ mã này cho bất kỳ ai.</p>
+            </div>
           </div>
         `,
         isRead: true,
@@ -1097,19 +1099,21 @@ $$\\ce{Cu + 2Fe(NO3)3 -> Cu(NO3)2 + 2Fe(NO3)2}$$`,
       {
         userId: student12User.id,
         toEmail: "hocsinh12.chemverse@gmail.com",
-        subject: "⚠️ [CẢNH BÁO BẢO MẬT] Tài khoản vừa đăng nhập trên thiết bị mới!",
+        subject: "[CẢNH BÁO BẢO MẬT] Tài khoản vừa đăng nhập trên thiết bị mới",
         category: "SECURITY_NEW_DEVICE_ALERT",
         htmlContent: `
-          <div style="font-family:Inter,sans-serif;background:#0A0F1D;color:#E2E8F0;padding:24px;border-radius:12px;border:1px solid #FF2A85;">
-            <h2 style="color:#FF2A85;margin-top:0;">🚨 Cảnh Báo Đăng Nhập Thiết Bị Lạ (Single-Device Lock)</h2>
-            <p>Tài khoản <strong>hocsinh12.chemverse@gmail.com</strong> vừa được đăng nhập từ một thiết bị mới:</p>
-            <ul style="background:#111827;padding:16px 32px;border-radius:8px;border-left:4px solid #FF2A85;">
-              <li><strong>Thiết bị mới:</strong> Windows Desktop - Edge 134</li>
-              <li><strong>Hệ điều hành:</strong> Windows 11 Pro</li>
-              <li><strong>Địa chỉ IP:</strong> 127.0.0.1</li>
-              <li><strong>Phiên bị ngắt:</strong> iPhone 15 Pro - Mobile Safari (iOS 18.2)</li>
-            </ul>
-            <p>Theo chính sách <strong>Single-Device Active Session Lock</strong> của ChemVerse VN, phiên làm việc trên thiết bị cũ đã bị khóa tức thời.</p>
+          <div style="font-family:'Be Vietnam Pro',Inter,sans-serif;background-color:#F8FAFC;color:#0F172A;padding:24px;">
+            <div style="background-color:#FFFFFF;border:1px solid #E2E8F0;border-top:4px solid #E11D48;border-radius:16px;padding:24px;">
+              <h2 style="color:#E11D48;margin-top:0;font-size:18px;">Cảnh báo đăng nhập thiết bị mới (Single-Device Lock)</h2>
+              <p style="color:#475569;font-size:14px;">Tài khoản <strong style="color:#0F172A;">hocsinh12.chemverse@gmail.com</strong> vừa được đăng nhập từ một thiết bị mới:</p>
+              <ul style="background-color:#F8FAFC;border:1px solid #E2E8F0;border-left:4px solid #E11D48;padding:16px 32px;border-radius:10px;color:#475569;font-size:13px;">
+                <li><strong style="color:#0F172A;">Thiết bị mới:</strong> Windows Desktop - Edge 134</li>
+                <li><strong style="color:#0F172A;">Hệ điều hành:</strong> Windows 11 Pro</li>
+                <li><strong style="color:#0F172A;">Địa chỉ IP:</strong> 127.0.0.1</li>
+                <li><strong style="color:#0F172A;">Phiên bị ngắt:</strong> iPhone 15 Pro - Mobile Safari (iOS 18.2)</li>
+              </ul>
+              <p style="color:#475569;font-size:13px;">Theo chính sách <strong style="color:#0F172A;">Single-Device Active Session Lock</strong> của ChemVerse VN, phiên làm việc trên thiết bị cũ đã bị khóa tức thời.</p>
+            </div>
           </div>
         `,
         deviceMetaJson: JSON.stringify({

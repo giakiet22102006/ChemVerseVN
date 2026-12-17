@@ -303,8 +303,23 @@ describe("Production Mailer & Simulated Email Inbox Hardening", () => {
     assert.equal(redacted.subject.includes("482915"), false);
     assert.equal(redacted.htmlContent.includes("482915"), false);
     assert.ok(redacted.htmlContent.includes("******"));
-    // Hex colors like #111827 must remain intact
-    assert.ok(redacted.htmlContent.includes("#111827"));
+    // Hex colors like #475569 must remain intact
+    assert.ok(redacted.htmlContent.includes("#475569"));
     assert.ok(redacted.htmlContent.includes("#64748B"));
+  });
+
+  it("enforces Vibrant Lab Studio light theme (no legacy #0A0F1D or #00F5D4) in mailer-templates.ts", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const source = fs.readFileSync(
+      path.join(process.cwd(), "src/lib/mailer-templates.ts"),
+      "utf-8"
+    );
+
+    assert.equal(source.includes("#0A0F1D"), false, "mailer-templates.ts must not use legacy dark #0A0F1D");
+    assert.equal(source.includes("#00F5D4"), false, "mailer-templates.ts must not use legacy neon #00F5D4");
+    assert.equal(source.includes("#FF2A85"), false, "mailer-templates.ts must not use legacy neon #FF2A85");
+    assert.ok(source.includes("#F8FAFC"), "mailer-templates.ts must use light canvas #F8FAFC");
+    assert.ok(source.includes("#FFFFFF"), "mailer-templates.ts must use card surface #FFFFFF");
   });
 });

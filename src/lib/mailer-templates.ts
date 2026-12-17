@@ -39,7 +39,7 @@ export function appendEmailToEmergencyLockUrl(rawUrl: string, toEmail: string): 
 }
 
 /**
- * Template HTML Hóa học (Molecular Lab UI) cho Email OTP Xác thực Đăng ký Gmail
+ * Template HTML Vibrant Lab Studio (Light Theme) cho Email OTP Xác thực Đăng ký
  */
 export function buildRegisterOtpEmailHtml(params: {
   fullName: string;
@@ -54,44 +54,44 @@ export function buildRegisterOtpEmailHtml(params: {
   const safeRoleLabel = escapeHtml(params.roleLabel);
 
   return `
-  <div style="font-family:'Segoe UI',Inter,Roboto,sans-serif;background-color:#0A0F1D;color:#F1F5F9;padding:28px;border-radius:16px;border:1px solid rgba(0,245,212,0.45);max-width:600px;margin:0 auto;">
-    <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(148,163,184,0.2);padding-bottom:16px;margin-bottom:20px;">
-      <div>
-        <span style="display:inline-block;background:rgba(0,245,212,0.14);color:#00F5D4;border:1px solid rgba(0,245,212,0.4);padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:1px;">
-          MOLECULAR SECURITY LAB • CuSO₄·5H₂O
+  <div style="font-family:'Be Vietnam Pro','Segoe UI',Inter,Roboto,sans-serif;background-color:#F8FAFC;color:#0F172A;padding:24px;max-width:620px;margin:0 auto;">
+    <div style="background-color:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;padding:28px;">
+      <div style="border-bottom:1px solid #E2E8F0;padding-bottom:16px;margin-bottom:20px;">
+        <span style="display:inline-block;background-color:#EFF6FF;color:#2563EB;border:1px solid #BFDBFE;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0.5px;">
+          CHEMVERSE VN • XÁC THỰC TÀI KHOẢN
         </span>
-        <h2 style="color:#FFFFFF;margin:10px 0 0 0;font-size:20px;">🧪 Xác Thực Tài Khoản Gmail — ChemVerse VN</h2>
+        <h2 style="color:#0F172A;margin:10px 0 0 0;font-size:20px;line-height:1.35;">Xác thực email đăng ký — ChemVerse VN</h2>
       </div>
-    </div>
 
-    <p style="font-size:14px;line-height:1.6;color:#CBD5E1;margin:0 0 12px 0;">
-      Xin chào <strong style="color:#FFFFFF;">${safeName}</strong> (<span style="color:#00F5D4;">${safeRoleLabel}</span>),
-    </p>
-    <p style="font-size:14px;line-height:1.6;color:#CBD5E1;margin:0 0 18px 0;">
-      Bạn vừa đăng ký tài khoản học tập Hóa học THPT trên <strong>ChemVerse VN</strong> với địa chỉ Gmail <strong>${safeEmail}</strong>. Vui lòng nhập mã xúc tác xác thực OTP 6 chữ số dưới đây để kích hoạt tài khoản:
-    </p>
+      <p style="font-size:14px;line-height:1.6;color:#475569;margin:0 0 12px 0;">
+        Xin chào <strong style="color:#0F172A;">${safeName}</strong> (<span style="color:#2563EB;font-weight:600;">${safeRoleLabel}</span>),
+      </p>
+      <p style="font-size:14px;line-height:1.6;color:#475569;margin:0 0 18px 0;">
+        Bạn vừa đăng ký tài khoản học tập Hóa học THPT trên <strong style="color:#0F172A;">ChemVerse VN</strong> với địa chỉ email <strong style="color:#0F172A;">${safeEmail}</strong>. Vui lòng nhập mã xác thực OTP 6 chữ số dưới đây để kích hoạt tài khoản:
+      </p>
 
-    <div style="text-align:center;margin:24px 0;">
-      <div style="display:inline-block;background:#111827;border:2px solid #00F5D4;box-shadow:0 0 24px rgba(0,245,212,0.25);border-radius:14px;padding:16px 32px;">
-        <div style="font-size:11px;color:#94A3B8;text-transform:uppercase;letter-spacing:2px;margin-bottom:6px;">MÃ XÁC THỰC OTP (SHA-256 PROTECTED)</div>
-        <div style="font-family:'Courier New',monospace;font-size:34px;font-weight:900;letter-spacing:10px;color:#00F5D4;">${safeOtp}</div>
+      <div style="text-align:center;margin:24px 0;">
+        <div style="display:inline-block;background-color:#F8FAFC;border:2px solid #2563EB;border-radius:14px;padding:16px 32px;">
+          <div style="font-size:11px;color:#64748B;letter-spacing:1.2px;margin-bottom:6px;font-weight:600;">MÃ XÁC THỰC OTP (SHA-256)</div>
+          <div style="font-family:'JetBrains Mono','Courier New',monospace;font-size:34px;font-weight:800;letter-spacing:10px;color:#2563EB;">${safeOtp}</div>
+        </div>
       </div>
-    </div>
 
-    <div style="background:rgba(245,158,11,0.1);border-left:4px solid #F59E0B;padding:12px 16px;border-radius:8px;font-size:12.5px;color:#FDE68A;line-height:1.5;">
-      <strong>⏱ Thời hạn hiệu lực:</strong> Mã OTP có hiệu lực trong vòng <strong>${params.expiresInMinutes} phút</strong> và chỉ cho phép nhập sai tối đa <strong>5 lần</strong>.<br/>
-      Tuyệt đối không chia sẻ mã này cho bất kỳ ai để bảo vệ tài khoản học tập của bạn.
-    </div>
+      <div style="background-color:#FFFBEB;border:1px solid #FDE68A;border-left:4px solid #D97706;padding:12px 16px;border-radius:10px;font-size:13px;color:#475569;line-height:1.55;">
+        <strong style="color:#0F172A;">Thời hạn hiệu lực:</strong> Mã OTP có hiệu lực trong vòng <strong style="color:#0F172A;">${params.expiresInMinutes} phút</strong> và chỉ cho phép nhập sai tối đa <strong style="color:#0F172A;">5 lần</strong>.<br/>
+        Tuyệt đối không chia sẻ mã này cho bất kỳ ai để bảo vệ tài khoản học tập của bạn.
+      </div>
 
-    <p style="font-size:11px;color:#64748B;margin-top:20px;border-top:1px solid rgba(148,163,184,0.15);padding-top:12px;">
-      ChemVerse VN — Nền tảng Học tập, Ôn tập & Luyện thi Môn Hóa học THPT (GDPT 2018 & Cấu trúc Đề thi 2025).
-    </p>
+      <p style="font-size:12px;color:#64748B;margin:20px 0 0 0;border-top:1px solid #E2E8F0;padding-top:12px;">
+        ChemVerse VN — Nền tảng Học tập, Ôn tập &amp; Luyện thi Môn Hóa học THPT (GDPT 2018 &amp; Cấu trúc Đề thi 2025).
+      </p>
+    </div>
   </div>
   `;
 }
 
 /**
- * Template HTML Hóa học cho Email Khôi phục Mật khẩu (Forgot Password / Emergency Reset)
+ * Template HTML Vibrant Lab Studio (Light Theme) cho Email Khôi phục Mật khẩu
  */
 export function buildPasswordResetOtpEmailHtml(params: {
   fullName: string;
@@ -100,43 +100,51 @@ export function buildPasswordResetOtpEmailHtml(params: {
   expiresInMinutes: number;
   isEmergency?: boolean;
 }): string {
-  const accent = params.isEmergency ? "#FF2A85" : "#8B5CF6";
+  const accent = params.isEmergency ? "#E11D48" : "#2563EB";
+  const softBg = params.isEmergency ? "#FFF1F2" : "#EFF6FF";
+  const softBorder = params.isEmergency ? "#FECDD3" : "#BFDBFE";
   const badgeText = params.isEmergency
-    ? "EMERGENCY ACCOUNT LOCK • KHÔI PHỤC KHẨN CẤP"
-    : "PASSWORD RECOVERY LAB • KMnO₄ PROTOCOL";
+    ? "KHÓA KHẨN CẤP • KHÔI PHỤC TÀI KHOẢN"
+    : "CHEMVERSE VN • KHÔI PHỤC MẬT KHẨU";
   const safeName = escapeHtml(params.fullName);
   const safeEmail = escapeHtml(params.email);
   const safeOtp = escapeHtml(params.otpCode);
 
   return `
-  <div style="font-family:'Segoe UI',Inter,Roboto,sans-serif;background-color:#0A0F1D;color:#F1F5F9;padding:28px;border-radius:16px;border:1px solid ${accent};max-width:600px;margin:0 auto;">
-    <span style="display:inline-block;background:rgba(139,92,246,0.16);color:${accent};border:1px solid ${accent};padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:1px;">
-      ${badgeText}
-    </span>
-    <h2 style="color:#FFFFFF;margin:12px 0 12px 0;font-size:20px;">
-      ${params.isEmergency ? "🚨 Tài Khoản Đã Khóa Bảo Vệ — Mã Đổi Mật Khẩu Khẩn Cấp" : "🔐 Mã Khôi Phục Mật Khẩu Gmail — ChemVerse VN"}
-    </h2>
+  <div style="font-family:'Be Vietnam Pro','Segoe UI',Inter,Roboto,sans-serif;background-color:#F8FAFC;color:#0F172A;padding:24px;max-width:620px;margin:0 auto;">
+    <div style="background-color:#FFFFFF;border:1px solid #E2E8F0;border-top:4px solid ${accent};border-radius:16px;padding:28px;">
+      <span style="display:inline-block;background-color:${softBg};color:${accent};border:1px solid ${softBorder};padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0.5px;">
+        ${badgeText}
+      </span>
+      <h2 style="color:#0F172A;margin:12px 0;font-size:20px;line-height:1.35;">
+        ${params.isEmergency ? "Tài khoản đã khóa bảo vệ — Mã đổi mật khẩu khẩn cấp" : "Mã khôi phục mật khẩu — ChemVerse VN"}
+      </h2>
 
-    <p style="font-size:14px;line-height:1.6;color:#CBD5E1;">
-      Xin chào <strong style="color:#FFFFFF;">${safeName}</strong> (${safeEmail}),
-    </p>
-    <p style="font-size:14px;line-height:1.6;color:#CBD5E1;">
-      ${
-        params.isEmergency
-          ? "Hệ thống đã lập tức <strong>khóa tạm thời tài khoản và ngắt kết nối toàn bộ thiết bị đang đăng nhập</strong> theo yêu cầu bảo mật khẩn cấp của bạn. Hãy sử dụng mã OTP 6 chữ số dưới đây để đặt mật khẩu mới và mở khóa tài khoản:"
-          : "Hệ thống nhận được yêu cầu đặt lại mật khẩu cho tài khoản ChemVerse VN của bạn. Sử dụng mã khôi phục 6 chữ số dưới đây:"
-      }
-    </p>
+      <p style="font-size:14px;line-height:1.6;color:#475569;margin:0 0 12px 0;">
+        Xin chào <strong style="color:#0F172A;">${safeName}</strong> (${safeEmail}),
+      </p>
+      <p style="font-size:14px;line-height:1.6;color:#475569;margin:0 0 18px 0;">
+        ${
+          params.isEmergency
+            ? "Hệ thống đã lập tức <strong style=\"color:#0F172A;\">khóa tạm thời tài khoản và ngắt kết nối toàn bộ thiết bị đang đăng nhập</strong> theo yêu cầu bảo mật khẩn cấp của bạn. Hãy sử dụng mã OTP 6 chữ số dưới đây để đặt mật khẩu mới và mở khóa tài khoản:"
+            : "Hệ thống nhận được yêu cầu đặt lại mật khẩu cho tài khoản ChemVerse VN của bạn. Sử dụng mã khôi phục 6 chữ số dưới đây:"
+        }
+      </p>
 
-    <div style="text-align:center;margin:24px 0;">
-      <div style="display:inline-block;background:#111827;border:2px solid ${accent};border-radius:14px;padding:16px 32px;">
-        <div style="font-size:11px;color:#94A3B8;text-transform:uppercase;letter-spacing:2px;margin-bottom:6px;">MÃ KHÔI PHỤC 6 SỐ</div>
-        <div style="font-family:'Courier New',monospace;font-size:34px;font-weight:900;letter-spacing:10px;color:${accent};">${safeOtp}</div>
+      <div style="text-align:center;margin:24px 0;">
+        <div style="display:inline-block;background-color:#F8FAFC;border:2px solid ${accent};border-radius:14px;padding:16px 32px;">
+          <div style="font-size:11px;color:#64748B;letter-spacing:1.2px;margin-bottom:6px;font-weight:600;">MÃ KHÔI PHỤC 6 SỐ</div>
+          <div style="font-family:'JetBrains Mono','Courier New',monospace;font-size:34px;font-weight:800;letter-spacing:10px;color:${accent};">${safeOtp}</div>
+        </div>
       </div>
-    </div>
 
-    <div style="background:rgba(255,42,133,0.1);border-left:4px solid #FF2A85;padding:12px 16px;border-radius:8px;font-size:12.5px;color:#FECDD3;line-height:1.5;">
-      <strong>🛡 Cơ chế Chống Brute-Force:</strong> Mã có thời hạn <strong>${params.expiresInMinutes} phút</strong> và tự động hủy nếu nhập sai quá <strong>5 lần</strong>. Ngay khi đổi mật khẩu thành công, toàn bộ thiết bị đang đăng nhập sẽ bị đăng xuất tức thời.
+      <div style="background-color:#FFF1F2;border:1px solid #FECDD3;border-left:4px solid #E11D48;padding:12px 16px;border-radius:10px;font-size:13px;color:#475569;line-height:1.55;">
+        <strong style="color:#0F172A;">Cơ chế chống Brute-Force:</strong> Mã có thời hạn <strong style="color:#0F172A;">${params.expiresInMinutes} phút</strong> và tự động hủy nếu nhập sai quá <strong style="color:#0F172A;">5 lần</strong>. Ngay khi đổi mật khẩu thành công, toàn bộ thiết bị đang đăng nhập sẽ bị đăng xuất tức thời.
+      </div>
+
+      <p style="font-size:12px;color:#64748B;margin:20px 0 0 0;border-top:1px solid #E2E8F0;padding-top:12px;">
+        ChemVerse VN — Nền tảng Học tập, Ôn tập &amp; Luyện thi Môn Hóa học THPT (GDPT 2018 &amp; Cấu trúc Đề thi 2025).
+      </p>
     </div>
   </div>
   `;
@@ -167,47 +175,85 @@ export function buildNewDeviceAlertEmailHtml(params: {
   const safeLockUrl = escapeHtml(appendEmailToEmergencyLockUrl(params.emergencyLockUrl, params.email));
 
   return `
-  <div style="font-family:'Segoe UI',Inter,Roboto,sans-serif;background-color:#0A0F1D;color:#F1F5F9;padding:28px;border-radius:16px;border:2px solid #FF2A85;max-width:620px;margin:0 auto;">
-    <span style="display:inline-block;background:rgba(255,42,133,0.18);color:#FF2A85;border:1px solid rgba(255,42,133,0.5);padding:4px 12px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:1px;">
-      PHENOLPHTHALEIN RED ALERT • SINGLE-DEVICE SESSION GUARD
-    </span>
+  <div style="font-family:'Be Vietnam Pro','Segoe UI',Inter,Roboto,sans-serif;background-color:#F8FAFC;color:#0F172A;padding:24px;max-width:620px;margin:0 auto;">
+    <div style="background-color:#FFFFFF;border:1px solid #E2E8F0;border-top:4px solid #E11D48;border-radius:16px;padding:28px;">
+      <span style="display:inline-block;background-color:#FFF1F2;color:#E11D48;border:1px solid #FECDD3;padding:4px 12px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0.5px;">
+        CẢNH BÁO BẢO MẬT • SINGLE-DEVICE SESSION GUARD
+      </span>
 
-    <h2 style="color:#FF2A85;margin:12px 0;font-size:20px;">
-      🚨 CẢNH BÁO BẢO MẬT: Phát Hiện Đăng Nhập Từ Thiết Bị Mới!
-    </h2>
+      <h2 style="color:#E11D48;margin:12px 0;font-size:20px;line-height:1.35;">
+        Phát hiện đăng nhập từ thiết bị mới
+      </h2>
 
-    <p style="font-size:14px;line-height:1.6;color:#E2E8F0;">
-      Xin chào <strong>${safeName}</strong> (<strong>${safeEmail}</strong>),
-    </p>
-    <p style="font-size:14px;line-height:1.6;color:#CBD5E1;">
-      Tài khoản ChemVerse VN của bạn vừa được đăng nhập thành công trên một thiết bị khác. Theo chính sách <strong>Single-Device Session Guard</strong> (chỉ cho phép 1 thiết bị hoạt động tại một thời điểm), phiên làm việc cũ đã bị ngắt kết nối ngay lập tức:
-    </p>
-
-    <div style="background:#111827;border:1px solid rgba(255,42,133,0.35);border-left:4px solid #FF2A85;border-radius:10px;padding:16px 20px;margin:18px 0;font-size:13px;line-height:1.8;">
-      <div><strong style="color:#94A3B8;">• Thiết bị vừa đăng nhập:</strong> <span style="color:#FFFFFF;font-weight:700;">${safeNewDevice}</span></div>
-      <div><strong style="color:#94A3B8;">• Trình duyệt / Hệ điều hành:</strong> <span style="color:#00F5D4;">${safeBrowser} (${safeOs})</span></div>
-      <div><strong style="color:#94A3B8;">• Địa chỉ IP ghi nhận:</strong> <span style="color:#F59E0B;font-family:monospace;">${safeIp}</span></div>
-      <div><strong style="color:#94A3B8;">• Thời gian đăng nhập:</strong> <span style="color:#FFFFFF;">${safeLoginTime}</span></div>
-      ${
-        safeRevokedDevice
-          ? `<div><strong style="color:#94A3B8;">• Phiên cũ đã bị ngắt:</strong> <span style="color:#FDA4AF;">${safeRevokedDevice}</span></div>`
-          : ""
-      }
-    </div>
-
-    <div style="background:rgba(255,42,133,0.12);border:1px solid rgba(255,42,133,0.4);border-radius:12px;padding:18px;text-align:center;margin:22px 0;">
-      <p style="margin:0 0 14px 0;font-size:13.5px;color:#FFE4E6;">
-        <strong>Không phải bạn thực hiện đăng nhập này?</strong><br/>
-        Nếu bạn nghi ngờ mật khẩu bị lộ, hãy nhấn nút dưới đây để lập tức khóa phiên kẻ xâm nhập và đổi mật khẩu khẩn cấp:
+      <p style="font-size:14px;line-height:1.6;color:#475569;margin:0 0 12px 0;">
+        Xin chào <strong style="color:#0F172A;">${safeName}</strong> (<strong style="color:#0F172A;">${safeEmail}</strong>),
       </p>
-      <a href="${safeLockUrl}" style="display:inline-block;background:linear-gradient(90deg,#FF2A85,#E11D48);color:#FFFFFF;font-weight:800;font-size:13.5px;text-decoration:none;padding:12px 24px;border-radius:10px;box-shadow:0 6px 20px rgba(255,42,133,0.4);">
-        🔒 Khóa tài khoản &amp; Đổi mật khẩu khẩn cấp
-      </a>
-    </div>
+      <p style="font-size:14px;line-height:1.6;color:#475569;margin:0 0 18px 0;">
+        Tài khoản ChemVerse VN của bạn vừa được đăng nhập thành công trên một thiết bị khác. Theo chính sách <strong style="color:#0F172A;">Single-Device Session Guard</strong> (chỉ cho phép 1 thiết bị hoạt động tại một thời điểm), phiên làm việc cũ đã bị ngắt kết nối ngay lập tức:
+      </p>
 
-    <p style="font-size:11.5px;color:#64748B;margin-top:16px;">
-      Nếu chính bạn vừa chuyển sang thiết bị mới để học tập, bạn có thể yên tâm bỏ qua cảnh báo này.
-    </p>
+      <div style="background-color:#F8FAFC;border:1px solid #E2E8F0;border-left:4px solid #E11D48;border-radius:10px;padding:16px 20px;margin:18px 0;font-size:13px;line-height:1.8;color:#475569;">
+        <div><strong style="color:#64748B;">Thiết bị vừa đăng nhập:</strong> <span style="color:#0F172A;font-weight:700;">${safeNewDevice}</span></div>
+        <div><strong style="color:#64748B;">Trình duyệt / Hệ điều hành:</strong> <span style="color:#2563EB;font-weight:600;">${safeBrowser} (${safeOs})</span></div>
+        <div><strong style="color:#64748B;">Địa chỉ IP ghi nhận:</strong> <span style="color:#0F172A;font-family:'JetBrains Mono','Courier New',monospace;">${safeIp}</span></div>
+        <div><strong style="color:#64748B;">Thời gian đăng nhập:</strong> <span style="color:#0F172A;">${safeLoginTime}</span></div>
+        ${
+          safeRevokedDevice
+            ? `<div><strong style="color:#64748B;">Phiên cũ đã bị ngắt:</strong> <span style="color:#E11D48;font-weight:600;">${safeRevokedDevice}</span></div>`
+            : ""
+        }
+      </div>
+
+      <div style="background-color:#FFF1F2;border:1px solid #FECDD3;border-radius:12px;padding:18px;text-align:center;margin:22px 0;">
+        <p style="margin:0 0 14px 0;font-size:13.5px;color:#475569;line-height:1.55;">
+          <strong style="color:#0F172A;">Không phải bạn thực hiện đăng nhập này?</strong><br/>
+          Nếu bạn nghi ngờ mật khẩu bị lộ, hãy nhấn nút dưới đây để lập tức khóa phiên kẻ xâm nhập và đổi mật khẩu khẩn cấp:
+        </p>
+        <a href="${safeLockUrl}" style="display:inline-block;background-color:#E11D48;color:#FFFFFF;font-weight:700;font-size:13.5px;text-decoration:none;padding:12px 24px;border-radius:10px;">
+          Khóa tài khoản &amp; Đổi mật khẩu khẩn cấp
+        </a>
+      </div>
+
+      <p style="font-size:12px;color:#64748B;margin:16px 0 0 0;border-top:1px solid #E2E8F0;padding-top:12px;">
+        Nếu chính bạn vừa chuyển sang thiết bị mới để học tập, bạn có thể yên tâm bỏ qua cảnh báo này.
+      </p>
+    </div>
+  </div>
+  `;
+}
+
+/**
+ * Template HTML Vibrant Lab Studio (Light Theme) cho Biểu mẫu Liên hệ (/api/contact)
+ */
+export function buildContactInquiryEmailHtml(params: {
+  fullName: string;
+  email: string;
+  subject: string;
+  message: string;
+  receivedAt: string;
+}): string {
+  const safeFullName = escapeHtml(params.fullName);
+  const safeEmail = escapeHtml(params.email);
+  const safeSubject = escapeHtml(params.subject);
+  const safeMessage = escapeHtml(params.message).replace(/\r?\n/g, "<br/>");
+  const safeReceivedAt = escapeHtml(params.receivedAt);
+
+  return `
+  <div style="font-family:'Be Vietnam Pro','Segoe UI',Inter,Roboto,sans-serif;background-color:#F8FAFC;color:#0F172A;padding:24px;max-width:620px;margin:0 auto;">
+    <div style="background-color:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;padding:28px;">
+      <span style="display:inline-block;background-color:#EFF6FF;color:#2563EB;border:1px solid #BFDBFE;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0.5px;">
+        CHEMVERSE VN • YÊU CẦU LIÊN HỆ
+      </span>
+      <h2 style="color:#0F172A;margin:12px 0;font-size:18px;line-height:1.4;">${safeSubject}</h2>
+      <div style="background-color:#F8FAFC;border:1px solid #E2E8F0;border-radius:10px;padding:14px 16px;margin-bottom:14px;font-size:13px;line-height:1.7;color:#475569;">
+        <div><strong style="color:#64748B;">Người gửi:</strong> <span style="color:#0F172A;font-weight:600;">${safeFullName}</span></div>
+        <div><strong style="color:#64748B;">Email phản hồi:</strong> <span style="color:#2563EB;font-weight:600;">${safeEmail}</span></div>
+        <div><strong style="color:#64748B;">Thời gian tiếp nhận:</strong> <span style="color:#475569;">${safeReceivedAt}</span></div>
+      </div>
+      <div style="background-color:#F8FAFC;border:1px solid #E2E8F0;border-left:4px solid #2563EB;padding:14px 16px;border-radius:8px;font-size:13.5px;line-height:1.65;color:#0F172A;">
+        ${safeMessage}
+      </div>
+    </div>
   </div>
   `;
 }

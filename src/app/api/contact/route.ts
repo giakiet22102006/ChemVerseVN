@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { reportServerException } from "@/lib/api-error";
 import { prisma } from "@/lib/prisma";
-import { escapeHtml, sendSmtpEmailIfConfigured } from "@/lib/mailer";
+import { sendSmtpEmailIfConfigured } from "@/lib/mailer";
+import { buildContactInquiryEmailHtml } from "@/lib/mailer-templates";
 
 export const dynamic = "force-dynamic";
 
@@ -91,28 +92,14 @@ export async function POST(req: NextRequest) {
   const { fullName, email, subject, message } = validation.data;
   const supportEmail = (process.env.SMTP_USER || "support@chemverse.vn").toLowerCase().trim();
 
-  const safeFullName = escapeHtml(fullName);
-  const safeEmail = escapeHtml(email);
-  const safeSubject = escapeHtml(subject);
-  const safeMessage = escapeHtml(message).replace(/\r?\n/g, "<br/>");
   const receivedAt = new Date().toISOString();
-
-  const safeHtml = `
-  <div style="font-family:'Segoe UI',Inter,Roboto,sans-serif;background-color:#0A0F1D;color:#F1F5F9;padding:24px;border-radius:16px;border:1px solid rgba(0,245,212,0.35);max-width:620px;margin:0 auto;">
-    <span style="display:inline-block;background:rgba(0,245,212,0.14);color:#00F5D4;border:1px solid rgba(0,245,212,0.4);padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:1px;">
-      CHEMVERSE VN • CONTACT INQUIRY
-    </span>
-    <h2 style="color:#FFFFFF;margin:12px 0;font-size:18px;">📩 ${safeSubject}</h2>
-    <div style="background:#111827;border:1px solid rgba(148,163,184,0.2);border-radius:10px;padding:14px 16px;margin-bottom:14px;font-size:13px;line-height:1.7;">
-      <div><strong style="color:#94A3B8;">Người gửi:</strong> <span style="color:#FFFFFF;">${safeFullName}</span></div>
-      <div><strong style="color:#94A3B8;">Email phản hồi:</strong> <span style="color:#00F5D4;">${safeEmail}</span></div>
-      <div><strong style="color:#94A3B8;">Thời gian tiếp nhận:</strong> <span style="color:#CBD5E1;">${escapeHtml(receivedAt)}</span></div>
-    </div>
-    <div style="background:rgba(15,23,42,0.9);border-left:4px solid #00F5D4;padding:14px 16px;border-radius:8px;font-size:13.5px;line-height:1.65;color:#E2E8F0;">
-      ${safeMessage}
-    </div>
-  </div>
-  `;
+  const safeHtml = buildContactInquiryEmailHtml({
+    fullName,
+    email,
+    subject,
+    message,
+    receivedAt,
+  });
 
   try {
     const saved = await prisma.simulatedEmail.create({
