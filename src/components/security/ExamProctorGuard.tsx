@@ -57,6 +57,7 @@ export function ExamProctorGuard({
 
   const violationsCountRef = useRef(0);
   const lastViolationTimestampRef = useRef<number>(0);
+  const lastSnapshotUploadedAtRef = useRef<number>(0);
   const hasSentSessionStartRef = useRef(false);
   const sessionIdRef = useRef<string | null>(null);
   const forceSubmittedRef = useRef(false);
@@ -104,16 +105,30 @@ export function ExamProctorGuard({
   );
 
   const sendProctorEvent = useCallback(
-    async (violationType?: string, violationDetail?: string) => {
+    async (
+      violationType?: string,
+      violationDetail?: string,
+      options?: { skipSnapshot?: boolean }
+    ) => {
       if (!classroomId || forceSubmittedRef.current) return;
       if (isSendingRef.current && !violationType) return;
 
       isSendingRef.current = true;
-      const snapshot = captureSnapshot();
       const current = latestStateRef.current;
       const isInitialStart = !hasSentSessionStartRef.current;
       if (isInitialStart) {
         hasSentSessionStartRef.current = true;
+      }
+
+      const nowMs = Date.now();
+      const shouldAttachSnapshot =
+        !options?.skipSnapshot &&
+        (isInitialStart ||
+          Boolean(violationType) ||
+          nowMs - lastSnapshotUploadedAtRef.current >= 20_000);
+      const snapshot = shouldAttachSnapshot ? captureSnapshot() : null;
+      if (snapshot) {
+        lastSnapshotUploadedAtRef.current = nowMs;
       }
 
       try {
@@ -231,26 +246,26 @@ export function ExamProctorGuard({
     }
   }, [streamActive, classroomId, sendProctorEvent]);
 
-  // Cập nhật (có debounce) khi thí sinh chuyển câu hỏi
+  // Cập nhật (có debounce) khi thí sinh chuyển câu hỏi — không đính kèm ảnh snapshot
   const lastQuestionRef = useRef(currentQuestionNumber);
   useEffect(() => {
     if (classroomId && lastQuestionRef.current !== currentQuestionNumber) {
       lastQuestionRef.current = currentQuestionNumber;
       const timer = setTimeout(() => {
-        void sendProctorEvent();
+        void sendProctorEvent(undefined, undefined, { skipSnapshot: true });
       }, 500);
       return () => clearTimeout(timer);
     }
   }, [currentQuestionNumber, classroomId, sendProctorEvent]);
 
-  // Định kỳ gửi heartbeat & ảnh chụp snapshot trực tiếp (mỗi 6 giây)
+  // Định kỳ gửi heartbeat (mỗi 15 giây; ảnh snapshot chỉ đính kèm tối đa mỗi 20 giây)
   useEffect(() => {
     if (!classroomId) return;
     void sendProctorEvent();
 
     const timer = setInterval(() => {
       void sendProctorEvent();
-    }, 6000);
+    }, 15_000);
 
     return () => clearInterval(timer);
   }, [classroomId, sendProctorEvent]);

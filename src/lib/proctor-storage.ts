@@ -115,7 +115,8 @@ async function uploadSnapshotToVercelBlob(params: {
         Authorization: `Bearer ${blobToken}`,
         "x-api-version": "7",
         "x-content-type": `image/${ext}`,
-        "x-add-random-suffix": "1",
+        "x-add-random-suffix": "0",
+        "x-allow-overwrite": "1",
         "x-cache-control-max-age": "60",
       },
       body: new Uint8Array(binaryBuffer),
@@ -154,18 +155,9 @@ export async function storeProctorSnapshot(
     return { ok: false, reason: "EMPTY_SNAPSHOT_PAYLOAD" };
   }
 
-  // Only allow already-uploaded HTTPS URLs from allowlisted Vercel Blob hosts
-  if (trimmed.startsWith("https://")) {
-    const validHttpsUrl = validateHttpsBlobUrl(trimmed);
-    if (!validHttpsUrl) {
-      return { ok: false, reason: "INVALID_SNAPSHOT_URL" };
-    }
-    return {
-      ok: true,
-      url: validHttpsUrl,
-      storage: "vercel-blob",
-      byteLength: 0,
-    };
+  // Reject all client-supplied http(s) URLs to prevent SSRF / arbitrary URL injection
+  if (/^https?:\/\//i.test(trimmed)) {
+    return { ok: false, reason: "INVALID_SNAPSHOT_URL" };
   }
 
   const match = DATA_URL_IMAGE_REGEX.exec(trimmed);
@@ -234,4 +226,103 @@ export async function storeProctorSnapshot(
     storage: "dropped",
     byteLength,
   };
+}
+
+export interface DeleteProctorSnapshotsResult {
+  ok: boolean;
+  deleted: number;
+}
+
+/**
+ * Deletes one or more Vercel Blob proctoring snapshots via native REST POST /delete.
+ * Only allowlisted Vercel Blob HTTPS URLs are forwarded; errors are logged and never thrown.
+ */
+export async function deleteProctorSnapshots(
+  urls: string[]
+): Promise<DeleteProctorSnapshotsResult> {
+  const validUrls = Array.from(
+    new Set(
+      urls
+        .filter((u): u is string => typeof u === "string")
+        .map((u) => validateHttpsBlobUrl(u.trim()))
+        .filter((u): u is string => Boolean(u))
+    )
+  );
+
+  if (validUrls.length === 0) {
+    return { ok: true, deleted: 0 };
+  }
+
+  const blobToken = process.env.BLOB_READ_WRITE_TOKEN?.trim();
+  if (!blobToken) {
+    return { ok: false, deleted: 0 };
+  }
+
+  try {
+    const response = await fetch(`${BLOB_API_BASE_URL}/delete`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${blobToken}`,
+        "x-api-version": "7",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ urls: validUrls }),
+      signal: AbortSignal.timeout(BLOB_UPLOAD_TIMEOUT_MS),
+    });
+
+    if (!response.ok) {
+      logStructuredEvent("warn", "proctor_snapshot_blob_delete_non_2xx", {
+        status: response.status,
+        count: validUrls.length,
+      });
+      return { ok: false, deleted: 0 };
+    }
+
+    return { ok: true, deleted: validUrls.length };
+  } catch (err) {
+    logStructuredEvent("warn", "proctor_snapshot_blob_delete_failed", {
+      count: validUrls.length,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return { ok: false, deleted: 0 };
+  }
+}
+
+/**
+ * Fetches an allowlisted Vercel Blob snapshot stream with Bearer auth so both
+ * Private and Public Vercel Blob stores can be proxied securely to authorized teachers.
+ */
+export async function fetchProctorSnapshotStream(url: string): Promise<Response | null> {
+  const validUrl = validateHttpsBlobUrl(url.trim());
+  if (!validUrl) {
+    return null;
+  }
+
+  const blobToken = process.env.BLOB_READ_WRITE_TOKEN?.trim();
+  const headers: Record<string, string> = {};
+  if (blobToken) {
+    headers.Authorization = `Bearer ${blobToken}`;
+  }
+
+  try {
+    const response = await fetch(validUrl, {
+      method: "GET",
+      headers,
+      signal: AbortSignal.timeout(BLOB_UPLOAD_TIMEOUT_MS),
+    });
+
+    if (!response.ok) {
+      logStructuredEvent("warn", "proctor_snapshot_blob_fetch_non_2xx", {
+        status: response.status,
+      });
+      return null;
+    }
+
+    return response;
+  } catch (err) {
+    logStructuredEvent("warn", "proctor_snapshot_blob_fetch_failed", {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return null;
+  }
 }

@@ -2,14 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 import { captureServerException, logStructuredEvent } from "@/lib/observability";
+import { scheduleBackgroundTask } from "@/lib/background";
+import { truncateString } from "@/lib/payload-bounds";
 import { normalizeIntegrityScore } from "@/lib/exam-grading";
 import {
+  deleteProctorSnapshots,
   storeProctorSnapshot,
   type ProctorSnapshotStorageKind,
 } from "@/lib/proctor-storage";
 import { computeNextProctorState } from "./_helpers";
 
 export const dynamic = "force-dynamic";
+
+const MAX_PROCTOR_POST_BYTES = 300 * 1024; // 300 KB hard cap on raw POST body
 
 interface ProctorViolationEvent {
   type?: string;
@@ -188,16 +193,20 @@ function buildUpdatedEventsLog(params: {
       : [];
 
   if (violationType) {
-    const detailText = violationDetail || violationDetails || "Vi phạm quy chế phòng thi";
-    eventsLog.unshift({
-      type: violationType,
-      detail: detailText,
-      details: detailText,
-      timestamp: new Date().toISOString(),
-      snapshot: snapshotStorage === "vercel-blob" ? storedUrl : null,
-      hasSnapshot: Boolean(storedUrl),
-    });
-    eventsLog = eventsLog.slice(0, 20);
+    const safeType = truncateString(violationType, 64);
+    const detailText =
+      truncateString(violationDetail || violationDetails || "", 300) ||
+      "Vi phạm quy chế phòng thi";
+    if (safeType) {
+      eventsLog.unshift({
+        type: safeType,
+        detail: detailText,
+        details: detailText,
+        timestamp: new Date().toISOString(),
+        hasSnapshot: Boolean(storedUrl),
+      });
+      eventsLog = eventsLog.slice(0, 20);
+    }
   }
 
   return eventsLog;
@@ -279,22 +288,34 @@ export async function GET(
 
     const studentMap = new Map<string, (typeof rawSessions)[0]>();
     const redundantIds: string[] = [];
+    const redundantSnapshotUrls: string[] = [];
     for (const s of rawSessions) {
       if (!studentMap.has(s.studentId)) {
         studentMap.set(s.studentId, s);
       } else {
         redundantIds.push(s.id);
+        const kept = studentMap.get(s.studentId);
+        if (s.latestSnapshot && s.latestSnapshot !== kept?.latestSnapshot) {
+          redundantSnapshotUrls.push(s.latestSnapshot);
+        }
       }
     }
 
     if (redundantIds.length > 0) {
-      prisma.liveProctorSession
-        .deleteMany({ where: { id: { in: redundantIds } } })
-        .catch((e) =>
+      scheduleBackgroundTask(async () => {
+        try {
+          await prisma.liveProctorSession.deleteMany({
+            where: { id: { in: redundantIds } },
+          });
+          if (redundantSnapshotUrls.length > 0) {
+            await deleteProctorSnapshots(redundantSnapshotUrls);
+          }
+        } catch (e) {
           logStructuredEvent("error", "proctoring_redundant_session_cleanup_failed", {
             error: getErrorMessage(e),
-          })
-        );
+          });
+        }
+      });
     }
 
     const sessions = Array.from(studentMap.values());
@@ -312,15 +333,22 @@ export async function GET(
         violationsCount: s.violationsCount,
         integrityScore: s.integrityScore,
         cameraActive: s.cameraActive,
-        latestSnapshot: s.latestSnapshot,
-        eventsLog: parseEventsLog(s.eventsLogJson, s.id),
+        latestSnapshot: s.latestSnapshot
+          ? `/api/classrooms/${classroom.id}/proctoring/snapshot?sessionId=${encodeURIComponent(s.id)}&v=${s.updatedAt.getTime()}`
+          : null,
+        eventsLog: parseEventsLog(s.eventsLogJson, s.id).map((ev) => ({
+          ...ev,
+          snapshot: null,
+        })),
         teacherAction: s.teacherAction,
         teacherMessage: s.teacherMessage,
         updatedAt: s.updatedAt,
       })),
     });
   } catch (err: unknown) {
-    void captureServerException(err, { route: "GET /api/classrooms/[id]/proctoring" });
+    scheduleBackgroundTask(() =>
+      captureServerException(err, { route: "GET /api/classrooms/[id]/proctoring" })
+    );
     return NextResponse.json(
       { ok: false, error: "Không thể tải dữ liệu phòng giám sát." },
       { status: 500 }
@@ -352,6 +380,17 @@ export async function POST(
     }
 
     const rawText = await req.text();
+    if (Buffer.byteLength(rawText, "utf8") > MAX_PROCTOR_POST_BYTES) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "PAYLOAD_TOO_LARGE",
+          error: "Dữ liệu giám sát vượt quá giới hạn dung lượng cho phép (300KB).",
+        },
+        { status: 413 }
+      );
+    }
+
     let body: ProctorPostBody = {};
     try {
       body = rawText ? (JSON.parse(rawText) as ProctorPostBody) : {};
@@ -390,6 +429,8 @@ export async function POST(
     const { storedUrl, snapshotStorage } = uploadRes;
     const parsedIntegrity = normalizeIntegrityScore(body.integrityScore ?? 100);
 
+    const redundantSnapshotUrls: string[] = [];
+
     const session = await prisma.$transaction(async (tx) => {
       const existingSessions = await tx.liveProctorSession.findMany({
         where: { classroomId: targetClassroomId, studentId },
@@ -398,7 +439,14 @@ export async function POST(
 
       const existing = existingSessions[0] || null;
       if (existingSessions.length > 1) {
-        const extraIds = existingSessions.slice(1).map((s) => s.id);
+        const extraSessions = existingSessions.slice(1);
+        const extraIds = extraSessions.map((s) => s.id);
+        const activeSnapshotUrl = storedUrl || existing?.latestSnapshot || null;
+        for (const extra of extraSessions) {
+          if (extra.latestSnapshot && extra.latestSnapshot !== activeSnapshotUrl) {
+            redundantSnapshotUrls.push(extra.latestSnapshot);
+          }
+        }
         await tx.liveProctorSession.deleteMany({ where: { id: { in: extraIds } } });
       }
 
@@ -473,6 +521,10 @@ export async function POST(
       });
     });
 
+    if (redundantSnapshotUrls.length > 0) {
+      scheduleBackgroundTask(() => deleteProctorSnapshots(redundantSnapshotUrls));
+    }
+
     return NextResponse.json({
       ok: true,
       sessionId: session.id,
@@ -481,7 +533,9 @@ export async function POST(
       teacherMessage: session.teacherMessage,
     });
   } catch (err: unknown) {
-    void captureServerException(err, { route: "POST /api/classrooms/[id]/proctoring" });
+    scheduleBackgroundTask(() =>
+      captureServerException(err, { route: "POST /api/classrooms/[id]/proctoring" })
+    );
     return NextResponse.json(
       { ok: false, error: "Lỗi ghi nhận giám sát phòng thi." },
       { status: 500 }
@@ -552,11 +606,18 @@ async function handleTeacherPatchAction(params: {
     return NextResponse.json({ ok: false, error: "Lệnh giám sát không hợp lệ." }, { status: 400 });
   }
 
+  const safeTeacherMessage =
+    action === "CLEAR"
+      ? null
+      : typeof message === "string"
+        ? truncateString(message, 500) || null
+        : null;
+
   const updated = await prisma.liveProctorSession.update({
     where: { id: targetSession.id },
     data: {
       teacherAction: action === "CLEAR" ? null : action,
-      teacherMessage: action === "CLEAR" ? null : (typeof message === "string" ? message : null),
+      teacherMessage: safeTeacherMessage,
       ...(action === "FORCE_SUBMIT" ? { status: "DISQUALIFIED" } : {}),
       ...(action === "CLEAR" && targetSession.status === "DISQUALIFIED" ? { status: "ACTIVE" } : {}),
     },
@@ -618,7 +679,9 @@ export async function PATCH(
       message,
     });
   } catch (err: unknown) {
-    void captureServerException(err, { route: "PATCH /api/classrooms/[id]/proctoring" });
+    scheduleBackgroundTask(() =>
+      captureServerException(err, { route: "PATCH /api/classrooms/[id]/proctoring" })
+    );
     return NextResponse.json(
       { ok: false, error: "Lỗi phát lệnh giám sát phòng thi." },
       { status: 500 }
@@ -651,14 +714,28 @@ export async function DELETE(
       );
     }
 
+    const existingSnapshots = await prisma.liveProctorSession.findMany({
+      where: { classroomId: classroom.id, latestSnapshot: { not: null } },
+      select: { latestSnapshot: true },
+    });
+    const snapshotUrls = existingSnapshots
+      .map((s) => s.latestSnapshot)
+      .filter((u): u is string => typeof u === "string" && u.length > 0);
+
     await prisma.liveProctorSession.deleteMany({ where: { classroomId: classroom.id } });
+
+    if (snapshotUrls.length > 0) {
+      scheduleBackgroundTask(() => deleteProctorSnapshots(snapshotUrls));
+    }
 
     return NextResponse.json({
       ok: true,
       message: "Đã dọn dẹp sạch toàn bộ phiên giám sát của lớp học.",
     });
   } catch (err: unknown) {
-    void captureServerException(err, { route: "DELETE /api/classrooms/[id]/proctoring" });
+    scheduleBackgroundTask(() =>
+      captureServerException(err, { route: "DELETE /api/classrooms/[id]/proctoring" })
+    );
     return NextResponse.json(
       { ok: false, error: "Lỗi xóa phiên giám sát." },
       { status: 500 }

@@ -87,8 +87,11 @@ export function useProctoring({
   useEffect(() => {
     if (activeTab !== "PROCTOR" || !autoRefreshProctor) return;
     const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") {
+        return;
+      }
       void fetchProctorSessions();
-    }, 5000);
+    }, 8_000);
     return () => clearInterval(interval);
   }, [activeTab, autoRefreshProctor, fetchProctorSessions]);
 
