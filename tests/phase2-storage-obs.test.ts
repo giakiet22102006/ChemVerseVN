@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import {
   MAX_INLINE_FALLBACK_BYTES,
@@ -117,7 +117,8 @@ test("Phase 2 — Proctoring Snapshot Storage (src/lib/proctor-storage.ts)", asy
     assert.equal(headers.Authorization, "Bearer vercel_blob_rw_test_token_123");
     assert.equal(headers["x-api-version"], "7");
     assert.equal(headers["x-content-type"], "image/webp");
-    assert.equal(headers["x-add-random-suffix"], "1");
+    assert.equal(headers["x-add-random-suffix"], "0");
+    assert.equal(headers["x-allow-overwrite"], "1");
     assert.equal(headers["x-cache-control-max-age"], "60");
     assert.ok(capturedInit?.body instanceof Uint8Array);
     assert.equal((capturedInit?.body as Uint8Array).byteLength, 120 * 1024);
@@ -160,17 +161,16 @@ test("Phase 2 — Proctoring Snapshot Storage (src/lib/proctor-storage.ts)", asy
       assert.equal(res.byteLength, 32 * 1024);
     }
 
-    // Also verify already-uploaded https:// Blob URL passes through safely
+    // Also verify client-supplied https:// URLs are rejected (no passthrough)
     const passthrough = await storeProctorSnapshot({
       snapshotBase64:
         "https://store123.public.blob.vercel-storage.com/proctoring/cls-12a1/stu-03.png",
       classroomId: "cls-12a1",
       studentId: "stu-03",
     });
-    assert.equal(passthrough.ok, true);
-    if (passthrough.ok) {
-      assert.equal(passthrough.storage, "vercel-blob");
-      assert.match(passthrough.url ?? "", /^https:\/\//);
+    assert.equal(passthrough.ok, false);
+    if (!passthrough.ok) {
+      assert.equal(passthrough.reason, "INVALID_SNAPSHOT_URL");
     }
   });
 
@@ -349,26 +349,35 @@ test("Phase 2 — Observability, Sentry Envelope & Instrumentation", async (t) =
 test("Phase 2 — Prisma Baseline Migration & Global Error Boundary", async (t) => {
   const rootDir = process.cwd();
 
-  await t.test("migration_lock.toml and baseline migration.sql cover all Prisma models cleanly", () => {
-    const lockPath = path.join(rootDir, "prisma/migrations/migration_lock.toml");
-    const sqlPath = path.join(
-      rootDir,
-      "prisma/migrations/20250101000000_init_baseline/migration.sql"
-    );
+  await t.test("migration_lock.toml and all Prisma migration.sql files cover all Prisma models cleanly", () => {
+    const migrationsDir = path.join(rootDir, "prisma/migrations");
+    const lockPath = path.join(migrationsDir, "migration_lock.toml");
     const schemaPath = path.join(rootDir, "prisma/schema.prisma");
 
     assert.equal(existsSync(lockPath), true, "migration_lock.toml must exist");
-    assert.equal(existsSync(sqlPath), true, "baseline migration.sql must exist");
 
     const lockContent = readFileSync(lockPath, "utf8");
     assert.match(lockContent, /provider\s*=\s*"postgresql"/);
 
-    const sqlContent = readFileSync(sqlPath, "utf8");
-    assert.equal(
-      sqlContent.charCodeAt(0) !== 0xfeff,
-      true,
-      "migration.sql must not contain UTF-8 BOM"
-    );
+    const migrationSqlPaths = readdirSync(migrationsDir, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => path.join(migrationsDir, entry.name, "migration.sql"))
+      .filter((p) => existsSync(p))
+      .sort();
+
+    assert.ok(migrationSqlPaths.length >= 1, "at least one migration.sql must exist");
+
+    const allSqlContents: string[] = [];
+    for (const sqlPath of migrationSqlPaths) {
+      const sqlContent = readFileSync(sqlPath, "utf8");
+      assert.equal(
+        sqlContent.charCodeAt(0) !== 0xfeff,
+        true,
+        `${path.basename(path.dirname(sqlPath))}/migration.sql must not contain UTF-8 BOM`
+      );
+      allSqlContents.push(sqlContent);
+    }
+    const combinedSql = allSqlContents.join("\n");
 
     const schemaContent = readFileSync(schemaPath, "utf8");
     const modelNames = Array.from(
@@ -382,9 +391,9 @@ test("Phase 2 — Prisma Baseline Migration & Global Error Boundary", async (t) 
 
     for (const modelName of modelNames) {
       assert.match(
-        sqlContent,
+        combinedSql,
         new RegExp(`CREATE TABLE "${modelName}"\\s*\\(`),
-        `migration.sql must include CREATE TABLE "${modelName}"`
+        `Prisma migrations must include CREATE TABLE "${modelName}"`
       );
     }
 
