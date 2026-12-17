@@ -119,7 +119,7 @@ function ResetPasswordContent() {
 
   const handleResend = async () => {
     if (!email.trim()) {
-      setErrorMsg("Vui lòng nhập địa chỉ @gmail.com.");
+      setErrorMsg("Vui lòng nhập địa chỉ email đã đăng ký.");
       return;
     }
     setErrorMsg(null);
@@ -220,7 +220,7 @@ function ResetPasswordContent() {
             {isEmergency ? "Đổi mật khẩu để mở khóa tài khoản" : "Thiết lập mật khẩu mới"}
           </h1>
           <p className="text-sm text-ink-secondary">
-            Nhập mã xác thực 6 số gửi về hộp thư Gmail và thiết lập mật khẩu mới cho tài khoản của bạn.
+            Nhập mã xác thực 6 số gửi về hộp thư email và thiết lập mật khẩu mới cho tài khoản của bạn.
           </p>
         </div>
 
@@ -228,7 +228,7 @@ function ResetPasswordContent() {
           <div role="status" className="flex items-start gap-2.5 p-3.5 rounded-xl bg-success-soft border border-success/30 text-sm text-success-ink">
             <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
             <span>
-              Tài khoản của bạn đã được khóa bảo vệ. Nhập mã OTP vừa gửi về Gmail để đặt mật khẩu mới và tiếp tục sử dụng.
+              Tài khoản của bạn đã được khóa bảo vệ. Nhập mã OTP vừa gửi về hộp thư email để đặt mật khẩu mới và tiếp tục sử dụng.
             </span>
           </div>
         )}
@@ -250,7 +250,7 @@ function ResetPasswordContent() {
         <form onSubmit={handleResetSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <label htmlFor="reset-email" className="block text-sm font-medium text-ink">
-              Tài khoản Gmail
+              Địa chỉ email tài khoản
             </label>
             <input
               id="reset-email"
@@ -263,14 +263,14 @@ function ResetPasswordContent() {
             />
           </div>
 
-          {/* Thông báo kiểm tra hộp thư Gmail */}
+          {/* Thông báo kiểm tra hộp thư email */}
           <div className="p-4 rounded-xl bg-subtle border border-line space-y-1.5 text-sm">
             <div className="flex items-center gap-2 text-ink font-medium">
               <KeyRound className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
-              <span>Mã khôi phục mật khẩu đã được gửi đến Gmail của bạn</span>
+              <span>Mã khôi phục mật khẩu đã được gửi đến email của bạn</span>
             </div>
             <p className="text-sm text-ink-secondary leading-relaxed pl-6">
-              Kiểm tra hộp thư đến của Gmail. Nếu chưa thấy thư sau ít phút, hãy xem thêm mục <strong className="font-semibold text-ink">Thư rác (Spam)</strong> hoặc <strong className="font-semibold text-ink">Quảng cáo</strong>.
+              Kiểm tra hộp thư đến của địa chỉ email trên. Nếu chưa thấy thư sau ít phút, hãy xem thêm mục <strong className="font-semibold text-ink">Thư rác (Spam)</strong> hoặc <strong className="font-semibold text-ink">Quảng cáo</strong>.
             </p>
           </div>
 

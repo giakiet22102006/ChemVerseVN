@@ -1,6 +1,6 @@
 /**
  * CHEMVERSE VN — CLASSROOM KNOWLEDGE GAP HEATMAP & ANALYTICS SERVICE
- * Facade re-exporting types, misconception classifier, analytics generator, and demo seeder.
+ * Facade re-exporting types, misconception classifier, and analytics generator.
  */
 
 export type {
@@ -14,4 +14,3 @@ export type {
 
 export { classifyMisconception } from "./teacher-analytics/misconception-classifier";
 export { generateClassroomAnalytics } from "./teacher-analytics/classroom-analytics";
-export { ensureRealisticClassroomSubmissions } from "./teacher-analytics/demo-seeder";

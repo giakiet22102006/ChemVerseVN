@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -156,7 +156,7 @@ function DashboardKpiSection({
 
       <div className="surface-card p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-sm font-medium text-ink-secondary">Đã xác thực Gmail</span>
+          <span className="text-sm font-medium text-ink-secondary">Đã xác thực email</span>
           <div className="w-8 h-8 shrink-0 rounded-xl bg-success-soft text-success-ink flex items-center justify-center">
             <CheckCircle2 className="w-4 h-4" />
           </div>
@@ -341,10 +341,28 @@ function AdminDashboardContent() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const inFlightRef = useRef(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (force = false) => {
+    if (inFlightRef.current && !force) return;
+    if (force && abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    inFlightRef.current = true;
+
     try {
-      const res = await fetch("/api/admin/dashboard", { cache: "no-store" });
+      const res = await fetch("/api/admin/dashboard", {
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        setLoadError(`Không thể tải dữ liệu bảng điều khiển (HTTP ${res.status}).`);
+        return;
+      }
       const json = await res.json();
       if (json.ok) {
         setData(json);
@@ -352,18 +370,42 @@ function AdminDashboardContent() {
       } else {
         setLoadError(json.error || "Không thể tải dữ liệu bảng điều khiển.");
       }
-    } catch {
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
       setLoadError("Không thể kết nối máy chủ để cập nhật bảng điều khiển.");
     } finally {
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+        inFlightRef.current = false;
+      }
       setLoading(false);
       setRefreshing(false);
     }
   }, []);
 
   useEffect(() => {
-    loadData();
-    const timer = setInterval(loadData, 6000);
-    return () => clearInterval(timer);
+    void loadData();
+
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void loadData();
+      }
+    }, 6000);
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void loadData();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      abortControllerRef.current?.abort();
+    };
   }, [loadData]);
 
   if (loading && !data) {
@@ -411,7 +453,7 @@ function AdminDashboardContent() {
           type="button"
           onClick={() => {
             setRefreshing(true);
-            loadData();
+            void loadData(true);
           }}
           className="btn-secondary text-sm shrink-0"
         >
@@ -545,7 +587,7 @@ function AdminDashboardContent() {
                   <div className="text-xs whitespace-nowrap">
                     {u.isEmailVerified ? (
                       <span className="inline-flex items-center gap-1 text-success-ink">
-                        <Check className="w-3 h-3 shrink-0" /> Gmail
+                        <Check className="w-3 h-3 shrink-0" /> Email
                       </span>
                     ) : (
                       <span className="text-warning-ink">Chờ OTP</span>

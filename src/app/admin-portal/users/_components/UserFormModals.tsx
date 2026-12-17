@@ -37,7 +37,7 @@ export function CreateUserModal({
                 Tạo mới tài khoản học sinh / giáo viên
               </h3>
               <p className="text-xs text-ink-muted">
-                Chỉ chấp nhận địa chỉ @gmail.com hợp lệ
+                Chấp nhận địa chỉ email hợp lệ theo chính sách tên miền của trường
               </p>
             </div>
           </div>
@@ -69,13 +69,13 @@ export function CreateUserModal({
 
           <div className="space-y-1.5">
             <label htmlFor="create-user-email" className="block text-xs font-medium text-ink">
-              Địa chỉ Gmail (@gmail.com bắt buộc)
+              Địa chỉ email hợp lệ
             </label>
             <input
               id="create-user-email"
               type="email"
               required
-              placeholder="VD: user.chemverse@gmail.com"
+              placeholder="VD: user@gmail.com hoặc hocsinh@truong.edu.vn"
               value={createForm.email}
               onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })}
               className={FIELD_CLASS}
@@ -84,12 +84,13 @@ export function CreateUserModal({
 
           <div className="space-y-1.5">
             <label htmlFor="create-user-password" className="block text-xs font-medium text-ink">
-              Mật khẩu ban đầu (tối thiểu 6 ký tự)
+              Mật khẩu ban đầu (tối thiểu 8 ký tự)
             </label>
             <input
               id="create-user-password"
               type="password"
               required
+              minLength={8}
               placeholder="••••••••"
               value={createForm.password}
               onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })}
@@ -170,7 +171,7 @@ export function CreateUserModal({
                 }
                 className="w-4 h-4 shrink-0 rounded"
               />
-              <span>Đánh dấu tài khoản này đã xác thực Gmail ngay lập tức</span>
+              <span>Đánh dấu tài khoản này đã xác thực email ngay lập tức</span>
             </label>
 
             {!createForm.isEmailVerified && (
@@ -181,7 +182,7 @@ export function CreateUserModal({
                   onChange={(e) => setCreateForm({ ...createForm, sendOtp: e.target.checked })}
                   className="w-4 h-4 shrink-0 rounded"
                 />
-                <span>Tự động phát hành mã OTP 6 số gửi tới hộp thư Gmail</span>
+                <span>Tự động phát hành mã OTP 6 số gửi tới hộp thư email</span>
               </label>
             )}
           </div>
@@ -327,7 +328,7 @@ export function EditUserModal({
                 onChange={(e) => setEditForm({ ...editForm, isEmailVerified: e.target.checked })}
                 className="w-4 h-4 shrink-0 rounded"
               />
-              <span>Trạng thái Gmail đã xác thực</span>
+              <span>Trạng thái email đã xác thực</span>
             </label>
           </div>
 

@@ -1,21 +1,37 @@
 import { PrismaClient, Role, TextbookSeries } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import {
+  getAllowedEmailDomainsLabel,
+  isValidGmailAddress,
+} from "../src/lib/auth-shared";
 
 const prisma = new PrismaClient();
 
 async function main() {
   const args = process.argv.slice(2);
-  const email = (args[0] || "admin.chemverse@gmail.com").trim().toLowerCase();
-  const password = args[1] || "ChemVerse@2025";
-  const fullName = args[2] || "Quản trị viên Hệ thống ChemVerse";
+  const email = (args[0] || process.env.ADMIN_EMAIL || "admin.chemverse@gmail.com")
+    .trim()
+    .toLowerCase();
+  const password = (process.env.ADMIN_PASSWORD || "").trim();
+  const fullName = args[1] || process.env.ADMIN_FULL_NAME || "Quản trị viên Hệ thống ChemVerse";
 
-  if (!email.endsWith("@gmail.com")) {
-    console.warn(`⚠️ CẢNH BÁO: Email "${email}" không có đuôi @gmail.com. Hệ thống ChemVerse VN hiện chỉ hỗ trợ đăng nhập bằng tài khoản Gmail.`);
+  if (!password || password.length < 8) {
+    console.error(
+      "Lỗi: Bắt buộc đặt biến môi trường ADMIN_PASSWORD (tối thiểu 8 ký tự) trước khi chạy create-admin."
+    );
+    process.exit(1);
   }
 
-  console.log(`\n🔑 [ChemVerse VN] Đang tạo/cập nhật tài khoản Admin...`);
+  if (!isValidGmailAddress(email)) {
+    const allowedDomains = getAllowedEmailDomainsLabel();
+    console.warn(
+      `Cảnh báo: Email "${email}" không nằm trong danh sách tên miền được phép (${allowedDomains}).`
+    );
+  }
+
+  console.log(`\n[ChemVerse VN] Đang tạo/cập nhật tài khoản Admin...`);
   console.log(`   Email:    ${email}`);
-  console.log(`   Mật khẩu: ${password}`);
+  console.log(`   Mật khẩu: [REDACTED — ${password.length} ký tự]`);
   console.log(`   Họ tên:   ${fullName}`);
 
   const passwordHash = await bcrypt.hash(password, 10);

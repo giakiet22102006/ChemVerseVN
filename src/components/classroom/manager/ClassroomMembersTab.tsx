@@ -122,7 +122,7 @@ export function ClassroomMembersTab({
             type="email"
             value={addStudentEmail}
             onChange={(e) => setAddStudentEmail(e.target.value)}
-            placeholder="Thêm học sinh bằng địa chỉ @gmail.com..."
+            placeholder="Thêm học sinh bằng địa chỉ email..."
             className="flex-1 min-w-0 h-10 px-3.5 rounded-xl bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted focus:border-accent focus:outline-none"
           />
           <button

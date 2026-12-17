@@ -78,7 +78,7 @@ function ForgotPasswordContent() {
           </div>
           <h1 className="font-display text-2xl font-semibold text-ink">Quên mật khẩu</h1>
           <p className="text-sm text-ink-secondary">
-            Nhập địa chỉ <strong className="font-semibold text-ink">@gmail.com</strong> của bạn. Hệ thống sẽ gửi mã xác thực 6 số về hộp thư Gmail để bạn tạo mật khẩu mới.
+            Nhập địa chỉ <strong className="font-semibold text-ink">email đã đăng ký</strong> của bạn. Hệ thống sẽ gửi mã xác thực 6 số về hộp thư email để bạn tạo mật khẩu mới.
           </p>
         </div>
 
@@ -101,7 +101,7 @@ function ForgotPasswordContent() {
         <form onSubmit={handleRequestOtp} className="space-y-5">
           <div className="space-y-1.5">
             <label htmlFor="forgot-email" className="block text-sm font-medium text-ink">
-              Địa chỉ Gmail cần khôi phục
+              Địa chỉ email cần khôi phục
             </label>
             <div className="relative">
               <Mail className="w-4 h-4 text-ink-muted shrink-0 absolute left-3.5 top-1/2 -translate-y-1/2" aria-hidden="true" />
@@ -130,7 +130,7 @@ function ForgotPasswordContent() {
               </>
             ) : (
               <>
-                Gửi mã khôi phục về Gmail
+                Gửi mã khôi phục về email
                 <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
               </>
             )}

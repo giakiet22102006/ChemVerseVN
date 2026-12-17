@@ -142,7 +142,7 @@ function VerifyEmailContent() {
         return;
       }
 
-      setSuccessMsg(data.message || "Xác thực Gmail thành công! Đang chuyển tới trang đăng nhập...");
+      setSuccessMsg(data.message || "Xác thực email thành công! Đang chuyển tới trang đăng nhập...");
       window.setTimeout(() => {
         router.push(
           data.redirectTo || `/auth/login?verified=1&email=${encodeURIComponent(email.trim())}`
@@ -156,7 +156,7 @@ function VerifyEmailContent() {
 
   const handleResendOtp = async () => {
     if (!email.trim()) {
-      setErrorMsg("Vui lòng nhập địa chỉ @gmail.com cần nhận lại mã OTP.");
+      setErrorMsg("Vui lòng nhập địa chỉ email cần nhận lại mã OTP.");
       return;
     }
     setErrorMsg(null);
@@ -200,7 +200,7 @@ function VerifyEmailContent() {
           </div>
           <h1 className="font-display text-2xl font-semibold text-ink">Kích hoạt tài khoản</h1>
           <p className="text-sm text-ink-secondary">
-            Nhập mã OTP 6 số đã được gửi tới hộp thư Gmail của bạn để hoàn tất kích hoạt. Mã có hiệu lực trong 5 phút.
+            Nhập mã OTP 6 số đã được gửi tới hộp thư email của bạn để hoàn tất kích hoạt. Mã có hiệu lực trong 5 phút.
           </p>
         </div>
 
@@ -221,7 +221,7 @@ function VerifyEmailContent() {
         <form onSubmit={handleVerify} className="space-y-5">
           <div className="space-y-1.5">
             <label htmlFor="verify-email" className="block text-sm font-medium text-ink">
-              Địa chỉ @gmail.com
+              Địa chỉ email
             </label>
             <input
               id="verify-email"
@@ -230,7 +230,7 @@ function VerifyEmailContent() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="tenban@gmail.com"
+              placeholder="tenban@gmail.com hoặc email trường học"
               className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-line-strong text-base text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-accent"
             />
           </div>
@@ -239,10 +239,10 @@ function VerifyEmailContent() {
           <div className="p-4 rounded-xl bg-subtle border border-line space-y-1.5 text-sm">
             <div className="flex items-center gap-2 text-ink font-medium">
               <MailCheck className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
-              <span>Mã OTP đã được gửi đến hộp thư Gmail của bạn</span>
+              <span>Mã OTP đã được gửi đến hộp thư email của bạn</span>
             </div>
             <p className="text-sm text-ink-secondary leading-relaxed pl-6">
-              Kiểm tra hộp thư đến của địa chỉ Gmail trên. Nếu sau 1 phút chưa thấy thư, hãy xem thêm thư mục <strong className="font-semibold text-ink">Thư rác (Spam)</strong> hoặc <strong className="font-semibold text-ink">Quảng cáo</strong>.
+              Kiểm tra hộp thư đến của địa chỉ email trên. Nếu sau 1 phút chưa thấy thư, hãy xem thêm thư mục <strong className="font-semibold text-ink">Thư rác (Spam)</strong> hoặc <strong className="font-semibold text-ink">Quảng cáo</strong>.
             </p>
           </div>
 
@@ -333,7 +333,7 @@ export default function VerifyEmailPage() {
     <Suspense
       fallback={
         <div className="max-w-lg mx-auto px-4 py-20 text-center text-ink-muted text-sm">
-          Đang tải giao diện xác thực Gmail...
+          Đang tải giao diện xác thực email...
         </div>
       }
     >

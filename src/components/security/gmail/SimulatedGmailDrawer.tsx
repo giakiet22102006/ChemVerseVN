@@ -80,7 +80,7 @@ export function SimulatedGmailDrawer({
             </div>
             <div className="min-w-0">
               <h3 id="simulated-gmail-title" className="font-display text-base font-semibold text-ink">
-                Hộp thư Gmail giả lập
+                Hộp thư email giả lập
               </h3>
               <p className="text-sm text-ink-secondary">
                 Nhận mã OTP 6 số (đăng ký, quên mật khẩu) và cảnh báo đăng nhập thiết bị lạ khi kiểm thử.
@@ -152,7 +152,7 @@ export function SimulatedGmailDrawer({
               value={filterQuery}
               onChange={(e) => onFilterQueryChange(e.target.value)}
               aria-label="Lọc theo địa chỉ email"
-              placeholder="Lọc theo địa chỉ @gmail.com..."
+              placeholder="Lọc theo địa chỉ email..."
               className="w-full px-3 py-1.5 rounded-lg bg-surface border border-line-strong text-sm text-ink placeholder:text-ink-muted transition-colors focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-accent"
             />
             {filterQuery && (

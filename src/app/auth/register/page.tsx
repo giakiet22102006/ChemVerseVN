@@ -17,7 +17,7 @@ import {
   ShieldCheck,
   User,
 } from "lucide-react";
-import { GMAIL_ONLY_REGEX } from "@/lib/auth-shared";
+import { isValidStandardEmail } from "@/lib/auth-shared";
 import { notifySimulatedGmailRefresh } from "@/lib/client-device";
 import { ChemFormula } from "@/components/chem/ChemFormula";
 import { GoogleAuthModal, GoogleSignInButton } from "@/components/auth/GoogleAuthModal";
@@ -44,14 +44,10 @@ export default function RegisterPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const gmailStatus = useMemo(() => {
+  const emailStatus = useMemo(() => {
     const trimmed = email.trim().toLowerCase();
     if (!trimmed) return "IDLE";
-    if (!GMAIL_ONLY_REGEX.test(trimmed)) return "INVALID";
-    const [local] = trimmed.split("@");
-    if (!local || local.startsWith(".") || local.endsWith(".") || local.includes("..")) {
-      return "INVALID";
-    }
+    if (!isValidStandardEmail(trimmed)) return "INVALID";
     return "VALID";
   }, [email]);
 
@@ -64,8 +60,8 @@ export default function RegisterPage() {
       return;
     }
 
-    if (gmailStatus !== "VALID") {
-      setErrorMsg("Bắt buộc sử dụng địa chỉ email có đuôi @gmail.com hợp lệ.");
+    if (emailStatus !== "VALID") {
+      setErrorMsg("Vui lòng nhập địa chỉ email hợp lệ (VD: @gmail.com hoặc email trường học).");
       return;
     }
 
@@ -154,7 +150,7 @@ export default function RegisterPage() {
             <li className="flex items-start gap-3 py-3.5">
               <ShieldCheck className="w-[18px] h-[18px] text-accent shrink-0 mt-0.5" aria-hidden="true" />
               <p className="text-sm text-ink-secondary">
-                <strong className="font-semibold text-ink">Xác thực tài khoản chính chủ.</strong> Mã kích hoạt được gửi trực tiếp đến hộp thư Gmail của bạn.
+                <strong className="font-semibold text-ink">Xác thực tài khoản chính chủ.</strong> Mã kích hoạt được gửi trực tiếp đến hộp thư email của bạn.
               </p>
             </li>
           </ul>
@@ -181,7 +177,7 @@ export default function RegisterPage() {
             <div>
               <h2 className="font-display text-xl font-semibold text-ink">Thông tin tài khoản</h2>
               <p className="text-sm text-ink-secondary mt-1">
-                Mã xác thực OTP 6 số sẽ được gửi về địa chỉ Gmail để hoàn tất kích hoạt tài khoản.
+                Mã xác thực OTP 6 số sẽ được gửi về địa chỉ email để hoàn tất kích hoạt tài khoản.
               </p>
             </div>
 
@@ -289,20 +285,20 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {/* Email bắt buộc @gmail.com */}
+            {/* Địa chỉ email xác thực (hỗ trợ Gmail và email tên miền trường học được phép) */}
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                 <label htmlFor="register-email" className="block text-sm font-medium text-ink">
-                  Địa chỉ Gmail xác thực <span className="text-phenol-ink" aria-hidden="true">*</span>
+                  Địa chỉ email xác thực <span className="text-phenol-ink" aria-hidden="true">*</span>
                 </label>
-                {gmailStatus === "VALID" && (
+                {emailStatus === "VALID" && (
                   <span className="inline-flex items-center gap-1 text-sm text-success-ink font-medium">
-                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" /> Đúng chuẩn @gmail.com
+                    <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" /> Định dạng email hợp lệ
                   </span>
                 )}
-                {gmailStatus === "INVALID" && (
+                {emailStatus === "INVALID" && (
                   <span className="inline-flex items-center gap-1 text-sm text-phenol-ink font-medium">
-                    <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" /> Chỉ chấp nhận đuôi @gmail.com
+                    <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" /> Địa chỉ email chưa đúng định dạng
                   </span>
                 )}
               </div>
@@ -315,12 +311,12 @@ export default function RegisterPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="tenban.chemverse@gmail.com"
-                  aria-invalid={gmailStatus === "INVALID"}
+                  placeholder="tenban@gmail.com hoặc email trường học"
+                  aria-invalid={emailStatus === "INVALID"}
                   className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-surface border text-base text-ink placeholder:text-ink-muted transition-colors focus:outline-none focus-visible:outline-2 focus-visible:outline-accent ${
-                    gmailStatus === "INVALID"
+                    emailStatus === "INVALID"
                       ? "border-phenol"
-                      : gmailStatus === "VALID"
+                      : emailStatus === "VALID"
                       ? "border-success"
                       : "border-line-strong focus:border-accent"
                   }`}
@@ -427,7 +423,7 @@ export default function RegisterPage() {
               ) : (
                 <>
                   <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  Đăng ký và nhận mã OTP qua Gmail
+                  Đăng ký và nhận mã OTP qua email
                 </>
               )}
             </button>
