@@ -534,7 +534,7 @@ describe("Milestone 1 — School NAT Rate Limits, Auth Security, Serverless SSE,
       delete env.ALLOW_SIMULATED_EMAIL;
       delete env.SMTP_PASS;
 
-      let createdCategories: string[] = [];
+      const createdCategories: string[] = [];
       (prisma.simulatedEmail as unknown as Record<string, unknown>).create = async (args: {
         data: { category: string };
       }) => {

@@ -183,7 +183,6 @@ function buildUpdatedEventsLog(params: {
     violationType,
     violationDetail,
     violationDetails,
-    snapshotStorage,
     storedUrl,
   } = params;
 
