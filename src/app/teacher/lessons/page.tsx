@@ -1,20 +1,17 @@
 import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
 import {
   ArrowLeft,
   Atom,
   BookOpen,
-  CheckCircle2,
   Clock,
   ExternalLink,
   FlaskConical,
+  Layers,
   Lightbulb,
   Pencil,
   Plus,
-  Save,
-  Sparkles,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { getServerActiveSession } from "@/lib/session-guard";
@@ -59,26 +56,16 @@ type ConservationTipItem = string | { title?: string; tip?: string; text?: strin
 
 function LessonDetailPanel({
   selectedLesson,
-  canEdit,
-  editMode,
-  selectedGrade,
-  selectedSeries,
+  isAdmin,
   iupacGlossary,
   keyEquations,
   conservationTips,
-  editToggleHref,
-  updateLessonAction,
 }: {
   selectedLesson: LessonDetailItem;
-  canEdit: boolean;
-  editMode: boolean;
-  selectedGrade: number;
-  selectedSeries: string;
+  isAdmin: boolean;
   iupacGlossary: ParsedIupacItem[];
   keyEquations: string[];
   conservationTips: ConservationTipItem[];
-  editToggleHref: string;
-  updateLessonAction: (formData: FormData) => Promise<void>;
 }) {
   return (
     <div className="surface-card p-6 sm:p-7 space-y-6">
@@ -95,17 +82,13 @@ function LessonDetailPanel({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {canEdit && (
+          {isAdmin && (
             <Link
-              href={editToggleHref}
-              className={`h-10 px-3.5 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 border transition-colors ${
-                editMode
-                  ? "bg-subtle text-ink-secondary border-line-strong hover:text-ink"
-                  : "bg-accent-soft text-accent-ink border-accent/30 hover:bg-accent/15"
-              }`}
+              href="/admin-portal/curriculum"
+              className="h-10 px-3.5 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 border bg-accent-soft text-accent-ink border-accent/30 hover:bg-accent/15 transition-colors"
             >
-              <Pencil className="w-4 h-4 shrink-0" />
-              <span>{editMode ? "Đóng trình sửa" : "Chỉnh sửa bài giảng"}</span>
+              <Layers className="w-4 h-4 shrink-0" />
+              <span>Mở Admin Curriculum CMS</span>
             </Link>
           )}
           <Link
@@ -118,79 +101,6 @@ function LessonDetailPanel({
           </Link>
         </div>
       </div>
-
-      {canEdit && editMode && (
-        <form
-          action={updateLessonAction}
-          className="p-5 rounded-2xl bg-subtle border border-line space-y-4 text-sm"
-        >
-          <input type="hidden" name="lessonId" value={selectedLesson.id} />
-          <input
-            type="hidden"
-            name="returnGrade"
-            value={selectedGrade ? String(selectedGrade) : ""}
-          />
-          <input type="hidden" name="returnSeries" value={selectedSeries} />
-
-          <div className="font-semibold text-accent-ink flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 shrink-0" />
-            <span>Cập nhật nội dung bài giảng</span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <div className="sm:col-span-3 space-y-1.5">
-              <label className="text-ink font-medium block">Tiêu đề bài</label>
-              <input
-                type="text"
-                name="title"
-                required
-                defaultValue={selectedLesson.title}
-                className="w-full h-10 px-3 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:border-accent focus:outline-none transition-colors"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-ink font-medium block">Thời lượng (phút)</label>
-              <input
-                type="number"
-                name="durationMinutes"
-                min={5}
-                max={240}
-                defaultValue={selectedLesson.durationMinutes}
-                className="w-full h-10 px-3 rounded-xl bg-surface border border-line-strong text-sm text-ink tabular-nums focus:border-accent focus:outline-none transition-colors"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-ink font-medium block">Tóm tắt</label>
-            <input
-              type="text"
-              name="summary"
-              defaultValue={selectedLesson.summary}
-              className="w-full h-10 px-3 rounded-xl bg-surface border border-line-strong text-sm text-ink focus:border-accent focus:outline-none transition-colors"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <label className="text-ink font-medium block">
-              Nội dung Markdown + KaTeX (<code className="text-xs text-accent-ink">\ce{"{...}"}</code>)
-            </label>
-            <textarea
-              name="contentMarkdown"
-              rows={8}
-              defaultValue={selectedLesson.contentMarkdown}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-surface border border-line-strong text-sm text-ink font-code focus:border-accent focus:outline-none transition-colors"
-            />
-          </div>
-
-          <div className="flex justify-end">
-            <button type="submit" className="btn-primary">
-              <Save className="w-4 h-4" />
-              <span>Lưu thay đổi</span>
-            </button>
-          </div>
-        </form>
-      )}
 
       {/* 1. IUPAC Glossary Preview */}
       {iupacGlossary.length > 0 && (
@@ -285,7 +195,6 @@ function LessonDetailPanel({
 function parseLessonFilters(sp: {
   grade?: string;
   series?: string;
-  edit?: string;
 }) {
   const selectedGrade = ["10", "11", "12"].includes(sp.grade || "")
     ? Number(sp.grade)
@@ -294,8 +203,7 @@ function parseLessonFilters(sp: {
     sp.series === "KNTT" || sp.series === "CTST" || sp.series === "CD"
       ? sp.series
       : "ALL";
-  const editMode = sp.edit === "1";
-  return { selectedGrade, selectedSeries, editMode };
+  return { selectedGrade, selectedSeries };
 }
 
 export default async function TeacherLessonsPage({
@@ -305,8 +213,6 @@ export default async function TeacherLessonsPage({
     grade?: string;
     series?: string;
     lessonId?: string;
-    edit?: string;
-    saved?: string;
   }>;
 }) {
   const sessionCheck = await getServerActiveSession();
@@ -318,9 +224,8 @@ export default async function TeacherLessonsPage({
   }
 
   const sp = await searchParams;
-  const canEditLessons = sessionCheck.user.role === "ADMIN";
-  const { selectedGrade, selectedSeries, editMode: requestedEditMode } = parseLessonFilters(sp);
-  const editMode = canEditLessons && requestedEditMode;
+  const isAdmin = sessionCheck.user.role === "ADMIN";
+  const { selectedGrade, selectedSeries } = parseLessonFilters(sp);
 
   const topics = await prisma.topic.findMany({
     where: {
@@ -346,51 +251,6 @@ export default async function TeacherLessonsPage({
     (sp.lessonId ? allLessons.find((l) => l.id === sp.lessonId) : null) ||
     allLessons[0] ||
     null;
-
-  async function updateLessonAction(formData: FormData) {
-    "use server";
-    const auth = await getServerActiveSession();
-    if (!auth.valid) {
-      redirect("/auth/login");
-    }
-    // Bảo vệ học liệu toàn cục: chỉ ADMIN mới được sửa nội dung bài giảng chuẩn GDPT 2018
-    if (auth.user.role !== "ADMIN") {
-      redirect(getPortalHomeByRole(auth.user.role));
-    }
-
-    const lessonId = String(formData.get("lessonId") || "").trim();
-    const title = String(formData.get("title") || "").trim();
-    const summary = String(formData.get("summary") || "").trim();
-    const durationMinutes = Number(formData.get("durationMinutes") || 45);
-    const contentMarkdown = String(formData.get("contentMarkdown") || "").trim();
-    const returnGrade = String(formData.get("returnGrade") || "");
-    const returnSeries = String(formData.get("returnSeries") || "");
-
-    if (!lessonId || !title) {
-      return;
-    }
-
-    await prisma.lesson.update({
-      where: { id: lessonId },
-      data: {
-        title,
-        summary,
-        durationMinutes:
-          Number.isFinite(durationMinutes) && durationMinutes > 0
-            ? Math.round(durationMinutes)
-            : 45,
-        contentMarkdown,
-      },
-    });
-
-    revalidatePath("/teacher/lessons");
-    const params = new URLSearchParams();
-    if (returnGrade) params.set("grade", returnGrade);
-    if (returnSeries && returnSeries !== "ALL") params.set("series", returnSeries);
-    params.set("lessonId", lessonId);
-    params.set("saved", "1");
-    redirect(`/teacher/lessons?${params.toString()}`);
-  }
 
   const buildFilterHref = (overrides: Record<string, string | null>) => {
     const q = new URLSearchParams();
@@ -430,6 +290,15 @@ export default async function TeacherLessonsPage({
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
+          {isAdmin && (
+            <Link
+              href="/admin-portal/curriculum"
+              className="h-10 px-3.5 rounded-xl bg-accent-soft hover:bg-accent/15 border border-accent/30 text-accent-ink text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            >
+              <Layers className="w-4 h-4 shrink-0" />
+              <span>Mở Admin Curriculum CMS</span>
+            </Link>
+          )}
           <Link
             href="/teacher/exams/create"
             className="h-10 px-3.5 rounded-xl bg-surface hover:bg-accent-soft border border-line-strong hover:border-accent/40 text-ink hover:text-accent-ink text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
@@ -525,13 +394,6 @@ export default async function TeacherLessonsPage({
         </div>
       </section>
 
-      {sp.saved === "1" && (
-        <div className="p-3.5 rounded-2xl bg-success-soft border border-success/30 text-sm text-success-ink font-medium flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>Đã lưu cập nhật nội dung bài giảng vào cơ sở dữ liệu thành công.</span>
-        </div>
-      )}
-
       {/* Topics Periodic Cards + Lesson Content Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT: TOPICS & LESSONS SIDEBAR (5 COLS) */}
@@ -599,7 +461,7 @@ export default async function TeacherLessonsPage({
                       return (
                         <Link
                           key={lesson.id}
-                          href={buildFilterHref({ lessonId: lesson.id, edit: null })}
+                          href={buildFilterHref({ lessonId: lesson.id })}
                           className={`block p-2.5 rounded-xl border text-sm transition-colors ${
                             isActive
                               ? "bg-accent-soft border-accent text-accent-ink"
@@ -636,18 +498,10 @@ export default async function TeacherLessonsPage({
           ) : (
             <LessonDetailPanel
               selectedLesson={selectedLesson}
-              canEdit={canEditLessons}
-              editMode={editMode}
-              selectedGrade={selectedGrade}
-              selectedSeries={selectedSeries}
+              isAdmin={isAdmin}
               iupacGlossary={iupacGlossary}
               keyEquations={keyEquations}
               conservationTips={conservationTips}
-              editToggleHref={buildFilterHref({
-                lessonId: selectedLesson.id,
-                edit: editMode ? null : "1",
-              })}
-              updateLessonAction={updateLessonAction}
             />
           )}
         </section>

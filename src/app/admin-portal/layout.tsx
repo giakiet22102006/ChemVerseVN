@@ -9,7 +9,9 @@ import {
   ChevronRight,
   Globe,
   GraduationCap,
+  Layers,
   LogOut,
+  Mail,
   ShieldAlert,
   ShieldCheck,
   Users,
@@ -56,6 +58,20 @@ const NAV_ITEMS = [
     shortLabel: "Đề thi",
     subLabel: "Kiểm duyệt chuẩn GDPT 2018",
     icon: BookOpen,
+  },
+  {
+    href: "/admin-portal/curriculum",
+    label: "Học liệu & Chuyên đề",
+    shortLabel: "Học liệu",
+    subLabel: "Chuyên đề & bài giảng GDPT 2018",
+    icon: Layers,
+  },
+  {
+    href: "/admin-portal/contacts",
+    label: "Hộp thư liên hệ",
+    shortLabel: "Liên hệ",
+    subLabel: "Phản hồi & hỗ trợ người dùng",
+    icon: Mail,
   },
 ] as const;
 

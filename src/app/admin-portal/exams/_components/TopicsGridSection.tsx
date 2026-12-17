@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { ChevronRight, X } from "lucide-react";
+import Link from "next/link";
+import { ChevronRight, Layers, X } from "lucide-react";
 import { resolveThemeAccent } from "@/lib/theme-accents";
 import type { TopicItem } from "./types";
 
@@ -54,10 +55,19 @@ export function TopicsGridSection({
             </div>
           </div>
 
-          <span className="text-xs text-ink-muted tabular-nums whitespace-nowrap shrink-0">
-            Hiển thị: <strong className="text-ink font-semibold">{filteredTopics.length}</strong>{" "}
-            chuyên đề
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs text-ink-muted tabular-nums whitespace-nowrap shrink-0">
+              Hiển thị: <strong className="text-ink font-semibold">{filteredTopics.length}</strong>{" "}
+              chuyên đề
+            </span>
+            <Link
+              href="/admin-portal/curriculum"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-accent-soft hover:bg-accent/15 border border-accent/25 text-xs font-semibold text-accent-ink transition-colors whitespace-nowrap shrink-0"
+            >
+              <Layers className="w-3.5 h-3.5 shrink-0" />
+              <span>Quản lý &amp; Biên tập trong CMS →</span>
+            </Link>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
@@ -179,7 +189,14 @@ export function TopicsGridSection({
               </div>
             </div>
 
-            <div className="pt-3 border-t border-line text-right">
+            <div className="pt-3 border-t border-line flex flex-wrap items-center justify-between gap-2">
+              <Link
+                href="/admin-portal/curriculum"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-ink hover:underline"
+              >
+                <Layers className="w-3.5 h-3.5 shrink-0" />
+                <span>Quản lý &amp; Biên tập trong CMS →</span>
+              </Link>
               <button
                 type="button"
                 onClick={() => setSelectedTopic(null)}
