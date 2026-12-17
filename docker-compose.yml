@@ -17,27 +17,74 @@ services:
       timeout: 5s
       retries: 5
 
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: migrator
+    container_name: chemverse-migrate
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-chemverse}:${POSTGRES_PASSWORD:-chemverse_local_pass}@postgres:5432/${POSTGRES_DB:-chemverse}?schema=public
+    command: ["npx", "prisma", "migrate", "deploy"]
+
+  seed:
+    profiles: ["seed"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: migrator
+    container_name: chemverse-seed
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      ALLOW_LOCAL_DOCKER_SEED: "true"
+      DATABASE_URL: postgresql://${POSTGRES_USER:-chemverse}:${POSTGRES_PASSWORD:-chemverse_local_pass}@postgres:5432/${POSTGRES_DB:-chemverse}?schema=public
+    command: ["npm", "run", "db:seed"]
+
   app:
     build:
       context: .
       dockerfile: Dockerfile
+      target: runner
     container_name: chemverse-app
     restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     ports:
       - "${APP_PORT:-3000}:3000"
     environment:
       NODE_ENV: production
       DATABASE_URL: postgresql://${POSTGRES_USER:-chemverse}:${POSTGRES_PASSWORD:-chemverse_local_pass}@postgres:5432/${POSTGRES_DB:-chemverse}?schema=public
-      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-strong-random-secret-at-least-32-chars}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env (e.g. openssl rand -hex 32)}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-}
       SMTP_HOST: ${SMTP_HOST:-smtp.gmail.com}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      ALLOW_SIMULATED_EMAIL: ${ALLOW_SIMULATED_EMAIL:-}
+      TEACHER_INVITE_CODE: ${TEACHER_INVITE_CODE:-}
+      ALLOWED_EMAIL_DOMAINS: ${ALLOWED_EMAIL_DOMAINS:-}
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${NEXT_PUBLIC_GOOGLE_CLIENT_ID:-}
+      APP_URL: ${APP_URL:-}
+      UPSTASH_REDIS_REST_URL: ${UPSTASH_REDIS_REST_URL:-}
+      UPSTASH_REDIS_REST_TOKEN: ${UPSTASH_REDIS_REST_TOKEN:-}
+      BLOB_READ_WRITE_TOKEN: ${BLOB_READ_WRITE_TOKEN:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
 
 volumes:
   chemverse_pgdata:

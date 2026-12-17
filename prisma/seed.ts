@@ -5,15 +5,28 @@ import { seedExam2 } from "./seed-exam2";
 
 const prisma = new PrismaClient();
 
+const LOCAL_DB_HOSTS = new Set(["localhost", "127.0.0.1", "postgres", "host.docker.internal"]);
+
 async function main() {
   const dbUrl = process.env.DATABASE_URL || "";
-  const isCloudDb = /neon\.tech|supabase\.co|railway\.app|render\.com|amazonaws\.com/i.test(dbUrl);
-  if (
-    (process.env.NODE_ENV === "production" || isCloudDb) &&
-    process.env.ALLOW_CLOUD_DB_RESEED !== "I_UNDERSTAND_DATA_LOSS"
-  ) {
+  let dbHost = "";
+  try {
+    dbHost = new URL(dbUrl).hostname.toLowerCase();
+  } catch {
+    dbHost = "";
+  }
+  const isLocalDbHost = LOCAL_DB_HOSTS.has(dbHost);
+  const allowCloudReseed = process.env.ALLOW_CLOUD_DB_RESEED === "I_UNDERSTAND_DATA_LOSS";
+  const allowLocalDockerSeed = isLocalDbHost && process.env.ALLOW_LOCAL_DOCKER_SEED === "true";
+
+  if (!isLocalDbHost && !allowCloudReseed) {
     throw new Error(
-      "ABORTED: prisma/seed.ts resets all tables (deleteMany). Set ALLOW_CLOUD_DB_RESEED=I_UNDERSTAND_DATA_LOSS explicitly if you truly intend to wipe a cloud/production database."
+      "ABORTED: prisma/seed.ts resets all tables (deleteMany). Set ALLOW_CLOUD_DB_RESEED=I_UNDERSTAND_DATA_LOSS explicitly if you truly intend to wipe a cloud/remote database."
+    );
+  }
+  if (isLocalDbHost && process.env.NODE_ENV === "production" && !allowLocalDockerSeed && !allowCloudReseed) {
+    throw new Error(
+      "ABORTED: prisma/seed.ts in production on a local DB requires ALLOW_LOCAL_DOCKER_SEED=true (or ALLOW_CLOUD_DB_RESEED=I_UNDERSTAND_DATA_LOSS)."
     );
   }
 

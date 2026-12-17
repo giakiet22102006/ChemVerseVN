@@ -3,7 +3,7 @@
 # Tối ưu layer caching, giảm image size, và chạy dưới non-root user (least privilege).
 # ==============================================================================
 
-FROM node:22-alpine AS base
+FROM node:24-alpine AS base
 WORKDIR /app
 RUN apk add --no-cache libc6-compat openssl
 
@@ -20,7 +20,16 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
-# 3. Runtime image tối giản (chỉ mang standalone bundle + Prisma runtime)
+# 3. Migrator & Seed stage (mang đầy đủ node_modules với pinned prisma + tsx, prisma/, scripts/)
+FROM base AS migrator
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY --from=deps /app/package.json ./package.json
+COPY --from=builder /app/node_modules ./node_modules
+COPY prisma ./prisma
+COPY scripts ./scripts
+
+# 4. Runtime image tối giản (chỉ mang standalone bundle + Prisma runtime, non-root nextjs)
 FROM base AS runner
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
