@@ -216,6 +216,11 @@ export async function verifyChemSessionTokenEdge(
     if (parts.length !== 3) return null;
     const [headerB64, payloadB64, signatureB64] = parts;
 
+    // Enforce HS256 algorithm to prevent alg confusion / alg:none downgrade attacks
+    const headerJson = new TextDecoder().decode(base64UrlToUint8Array(headerB64));
+    const header = JSON.parse(headerJson) as { alg?: unknown };
+    if (header?.alg !== "HS256") return null;
+
     const secret = getJwtSecret();
     const encoder = new TextEncoder();
 

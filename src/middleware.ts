@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  type ChemSessionPayload,
   ChemUserRole,
   getPortalHomeByRole,
   SESSION_COOKIE_NAME,
@@ -92,18 +93,22 @@ const KNOWN_PREFIXES = [
   "/_next/",
 ];
 
-const STRICT_POST_API_PREFIXES = [
-  "/api/auth/google",
+const AUTH_ENTRY_POST_PREFIXES = [
   "/api/auth/login",
+  "/api/auth/google",
   "/api/auth/register",
   "/api/auth/verify-email",
+];
+
+const STRICT_POST_API_PREFIXES = [
   "/api/auth/resend-otp",
   "/api/auth/forgot-password",
   "/api/auth/reset-password",
   "/api/auth/emergency-lock",
-  "/api/classrooms/join",
   "/api/contact",
 ];
+
+const PROCTOR_SNAPSHOT_GET_REGEX = /^\/api\/classrooms\/[^/]+\/proctoring\/snapshot\/?$/;
 
 const PUBLIC_STUDENT_ROUTES = new Set(["/student/molecular-3d"]);
 
@@ -150,20 +155,85 @@ export function extractClientIp(req: NextRequest): string {
   return "local-client";
 }
 
-async function evaluateRateLimit(req: NextRequest, pathname: string): Promise<RateLimitDecision> {
-  const isStrictAuthPost =
+async function evaluateRateLimit(
+  req: NextRequest,
+  pathname: string,
+  decoded: ChemSessionPayload | null
+): Promise<RateLimitDecision> {
+  const ip = extractClientIp(req);
+
+  // 1. Authenticated proctoring snapshot reads: high-throughput per-user bucket (300/min)
+  if (req.method === "GET" && decoded && PROCTOR_SNAPSHOT_GET_REGEX.test(pathname)) {
+    return evaluateDistributedRateLimit({
+      bucketKey: `proctor-img:user:${decoded.userId}`,
+      limit: 300,
+      windowSeconds: 60,
+    });
+  }
+
+  // 2. Classroom join: per-user bucket (15/min) + school-NAT IP safety net (120/min)
+  if (
+    req.method === "POST" &&
+    (pathname === "/api/classrooms/join" || pathname.startsWith("/api/classrooms/join/"))
+  ) {
+    if (decoded) {
+      const [userDecision, ipDecision] = await Promise.all([
+        evaluateDistributedRateLimit({
+          bucketKey: `join:user:${decoded.userId}`,
+          limit: 15,
+          windowSeconds: 60,
+        }),
+        evaluateDistributedRateLimit({
+          bucketKey: `join:ip:${ip}`,
+          limit: 120,
+          windowSeconds: 60,
+        }),
+      ]);
+      if (!userDecision.allowed) return userDecision;
+      if (!ipDecision.allowed) return ipDecision;
+      return userDecision;
+    }
+
+    return evaluateDistributedRateLimit({
+      bucketKey: `strict:${ip}:/api/classrooms/join`,
+      limit: 20,
+      windowSeconds: 60,
+    });
+  }
+
+  // 3. School-NAT friendly auth entry endpoints (80 req/min per IP; login also enforces per-email guard)
+  if (
+    req.method === "POST" &&
+    AUTH_ENTRY_POST_PREFIXES.some(
+      (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+    )
+  ) {
+    return evaluateDistributedRateLimit({
+      bucketKey: `strict:${ip}:${pathname}`,
+      limit: 80,
+      windowSeconds: 60,
+    });
+  }
+
+  // 4. High-sensitivity abuse-prone endpoints remain strict 20 req/min per IP
+  if (
     req.method === "POST" &&
     STRICT_POST_API_PREFIXES.some(
       (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
-    );
+    )
+  ) {
+    return evaluateDistributedRateLimit({
+      bucketKey: `strict:${ip}:${pathname}`,
+      limit: 20,
+      windowSeconds: 60,
+    });
+  }
 
-  const limit = isStrictAuthPost ? 20 : 180;
-  const ip = extractClientIp(req);
-  const bucketKey = isStrictAuthPost ? `strict:${ip}:${pathname}` : `general:${ip}`;
-
+  // 5. General routes: isolate authenticated users behind school NAT by userId, fallback to IP for anonymous traffic
+  const bucketKey = decoded ? `user:${decoded.userId}` : `ip:${ip}`;
   return evaluateDistributedRateLimit({
     bucketKey,
-    limit,
+    limit: 180,
     windowSeconds: 60,
   });
 }
@@ -368,6 +438,7 @@ async function handleApiRequest(
   req: NextRequest,
   pathname: string,
   rawToken: string | null | undefined,
+  decoded: ChemSessionPayload | null,
   rateDecision: RateLimitDecision
 ): Promise<NextResponse> {
   if (isPublicApiRoute(pathname)) {
@@ -385,7 +456,6 @@ async function handleApiRequest(
     });
   }
 
-  const decoded = await verifyChemSessionToken(rawToken);
   if (!decoded) {
     return createProblemResponse({
       status: 401,
@@ -422,13 +492,13 @@ async function handleApiRequest(
 async function handleAuthPageAccess(
   req: NextRequest,
   cookieToken: string | undefined,
+  decoded: ChemSessionPayload | null,
   rateDecision: RateLimitDecision
 ): Promise<NextResponse> {
   if (!cookieToken) {
     return createNoncePageResponse(req, rateDecision);
   }
 
-  const decoded = await verifyChemSessionToken(cookieToken);
   if (!decoded) {
     const cleanRes = createNoncePageResponse(req, rateDecision);
     cleanRes.cookies.delete(SESSION_COOKIE_NAME);
@@ -442,6 +512,7 @@ async function handleProtectedPageAccess(
   req: NextRequest,
   pathname: string,
   cookieToken: string | undefined,
+  decoded: ChemSessionPayload | null,
   rateDecision: RateLimitDecision
 ): Promise<NextResponse> {
   if (!cookieToken) {
@@ -453,7 +524,6 @@ async function handleProtectedPageAccess(
     return NextResponse.redirect(loginUrl);
   }
 
-  const decoded = await verifyChemSessionToken(cookieToken);
   if (!decoded) {
     const loginUrl = new URL("/auth/login", req.url);
     loginUrl.searchParams.set("callbackUrl", pathname);
@@ -487,7 +557,13 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  const rateDecision = await evaluateRateLimit(req, pathname);
+  const cookieToken = req.cookies.get(SESSION_COOKIE_NAME)?.value;
+  const authHeader = req.headers.get("authorization");
+  const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
+  const rawToken = cookieToken || bearerToken;
+  const decoded = rawToken ? await verifyChemSessionToken(rawToken) : null;
+
+  const rateDecision = await evaluateRateLimit(req, pathname, decoded);
   if (!rateDecision.allowed) {
     return createProblemResponse({
       status: 429,
@@ -505,7 +581,8 @@ export async function middleware(req: NextRequest) {
     pathname === "/.well-known/mcp.json" ||
     pathname === "/api/mcp"
   ) {
-    return NextResponse.rewrite(new URL("/api/v1/mcp", req.url));
+    const rewriteRes = NextResponse.rewrite(new URL("/api/v1/mcp", req.url));
+    return applyRateLimitHeaders(rewriteRes, rateDecision);
   }
 
   if (acceptsMarkdown(req)) {
@@ -513,21 +590,18 @@ export async function middleware(req: NextRequest) {
     if (mdRes) return mdRes;
   }
 
-  const cookieToken = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-  const authHeader = req.headers.get("authorization");
-  const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
-  const rawToken = cookieToken || bearerToken;
-
   if (pathname.startsWith("/api/")) {
-    return handleApiRequest(req, pathname, rawToken, rateDecision);
+    return handleApiRequest(req, pathname, rawToken, decoded, rateDecision);
   }
 
+  const cookieDecoded = cookieToken ? decoded : null;
+
   if (pathname === "/auth/login" || pathname === "/auth/register") {
-    return handleAuthPageAccess(req, cookieToken, rateDecision);
+    return handleAuthPageAccess(req, cookieToken, cookieDecoded, rateDecision);
   }
 
   if (isProtectedPath(pathname)) {
-    return handleProtectedPageAccess(req, pathname, cookieToken, rateDecision);
+    return handleProtectedPageAccess(req, pathname, cookieToken, cookieDecoded, rateDecision);
   }
 
   return createNoncePageResponse(req, rateDecision);
