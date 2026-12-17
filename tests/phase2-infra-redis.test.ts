@@ -20,10 +20,14 @@ describe("Phase 2 — Upstash Redis REST Rate Limiting & Distributed Session Rev
   const originalFetch = globalThis.fetch;
   const prevRedisUrl = process.env.UPSTASH_REDIS_REST_URL;
   const prevRedisToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const prevKvUrl = process.env.KV_REST_API_URL;
+  const prevKvToken = process.env.KV_REST_API_TOKEN;
 
   beforeEach(() => {
     delete process.env.UPSTASH_REDIS_REST_URL;
     delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    delete process.env.KV_REST_API_URL;
+    delete process.env.KV_REST_API_TOKEN;
     globalThis.fetch = originalFetch;
     resetRedisFallbackStoresForTests();
   });
@@ -35,6 +39,12 @@ describe("Phase 2 — Upstash Redis REST Rate Limiting & Distributed Session Rev
 
     if (prevRedisToken === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN;
     else process.env.UPSTASH_REDIS_REST_TOKEN = prevRedisToken;
+
+    if (prevKvUrl === undefined) delete process.env.KV_REST_API_URL;
+    else process.env.KV_REST_API_URL = prevKvUrl;
+
+    if (prevKvToken === undefined) delete process.env.KV_REST_API_TOKEN;
+    else process.env.KV_REST_API_TOKEN = prevKvToken;
 
     resetRedisFallbackStoresForTests();
   });
@@ -62,6 +72,14 @@ describe("Phase 2 — Upstash Redis REST Rate Limiting & Distributed Session Rev
 
     process.env.UPSTASH_REDIS_REST_URL = "not-a-valid-http-url";
     assert.equal(isRedisConfigured(), false);
+
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    process.env.KV_REST_API_URL = "https://chemverse-kv.upstash.io";
+    assert.equal(isRedisConfigured(), false);
+
+    process.env.KV_REST_API_TOKEN = "kv-secret-token";
+    assert.equal(isRedisConfigured(), true);
   });
 
   it("enforces bounded in-memory fallback rate limiting when Redis env vars are unset", async () => {
