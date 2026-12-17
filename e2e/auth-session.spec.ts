@@ -7,6 +7,7 @@ import {
   loginViaUi,
   SEED_ACCOUNTS,
   SEED_PASSWORD,
+  SESSION_COOKIE_NAME,
   unlockUserAsAdmin,
 } from "./helpers/auth";
 
@@ -92,6 +93,7 @@ test.describe("Auth, RBAC, Single-Session Kickout & Admin Lock", () => {
 
   test("Single-Session Kickout revokes Context 1 when same student logs in on Context 2", async ({
     browser,
+    request,
     baseURL,
   }) => {
     const context1 = await browser.newContext({ baseURL });
@@ -106,6 +108,12 @@ test.describe("Auth, RBAC, Single-Session Kickout & Admin Lock", () => {
         SEED_ACCOUNTS.student12B.password,
         /\/student\/dashboard/
       );
+
+      const ctx1Cookies = await context1.cookies();
+      const ctx1Token = ctx1Cookies.find(
+        (cookie) => cookie.name === SESSION_COOKIE_NAME
+      )?.value;
+      expect(ctx1Token, "Context 1 must have an active session cookie").toBeTruthy();
 
       const beforeKick = await page1.evaluate(async () => {
         const res = await fetch("/api/auth/session/validate", {
@@ -138,6 +146,27 @@ test.describe("Auth, RBAC, Single-Session Kickout & Admin Lock", () => {
       expect(ctx2Validation.status).toBe(200);
       expect(ctx2Validation.body.valid).toBe(true);
 
+      // Verify server strictly revokes Context 1's old JWT even after SSE auto-clears page1's cookie
+      const revokedTokenRes = await request.get("/api/auth/session/validate", {
+        headers: {
+          Cookie: `${SESSION_COOKIE_NAME}=${ctx1Token}`,
+        },
+      });
+      const revokedTokenBody = (await revokedTokenRes.json()) as {
+        ok?: boolean;
+        valid?: boolean;
+        code?: string;
+      };
+      expect(revokedTokenRes.status()).toBe(401);
+      expect(revokedTokenBody.ok).toBe(false);
+      expect(revokedTokenBody.valid).toBe(false);
+      expect(revokedTokenBody.code).toBe("SESSION_REVOKED_CONCURRENT_LOGIN");
+
+      // Verify Context 1 receives the realtime SSE lockdown modal and cannot validate anymore
+      await expect(page1.getByRole("alertdialog")).toBeVisible({
+        timeout: 15_000,
+      });
+
       const afterKick = await page1.evaluate(async () => {
         const res = await fetch("/api/auth/session/validate", {
           cache: "no-store",
@@ -155,7 +184,10 @@ test.describe("Auth, RBAC, Single-Session Kickout & Admin Lock", () => {
       expect(afterKick.status).toBe(401);
       expect(afterKick.body.ok).toBe(false);
       expect(afterKick.body.valid).toBe(false);
-      expect(afterKick.body.code).toBe("SESSION_REVOKED_CONCURRENT_LOGIN");
+      expect([
+        "SESSION_REVOKED_CONCURRENT_LOGIN",
+        "MISSING_TOKEN",
+      ]).toContain(afterKick.body.code);
     } finally {
       await context1.close();
       await context2.close();

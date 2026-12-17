@@ -87,12 +87,12 @@ test.describe("Admin Curriculum CMS & Public Contact Inbox Workflow", () => {
       expect(createdLessonId).toBeTruthy();
 
       await expect(dialog).toBeHidden();
-      await expect(page.getByText(draftTitle)).toBeVisible();
+      await expect(page.getByText(draftTitle, { exact: true })).toBeVisible();
 
-      // Edit the draft lesson title
+      // Edit the draft lesson title (scope to lesson card, not status banner)
       const lessonCard = page
-        .locator("div.rounded-2xl")
-        .filter({ hasText: draftTitle })
+        .locator("div.rounded-2xl.bg-canvas")
+        .filter({ has: page.getByText(draftTitle, { exact: true }) })
         .first();
       await lessonCard.getByRole("button", { name: "Sửa" }).click();
 
@@ -119,12 +119,12 @@ test.describe("Admin Curriculum CMS & Public Contact Inbox Workflow", () => {
       expect(updateResp.status()).toBe(200);
 
       await expect(editDialog).toBeHidden();
-      await expect(page.getByText(updatedTitle)).toBeVisible();
+      await expect(page.getByText(updatedTitle, { exact: true })).toBeVisible();
 
-      // Delete the draft lesson cleanly via UI
+      // Delete the draft lesson cleanly via UI (scope to lesson card, not status banner)
       const updatedCard = page
-        .locator("div.rounded-2xl")
-        .filter({ hasText: updatedTitle })
+        .locator("div.rounded-2xl.bg-canvas")
+        .filter({ has: page.getByText(updatedTitle, { exact: true }) })
         .first();
       await updatedCard
         .getByRole("button", { name: "Xóa bài giảng" })
@@ -149,7 +149,7 @@ test.describe("Admin Curriculum CMS & Public Contact Inbox Workflow", () => {
       deletedViaUi = true;
 
       await expect(confirmDialog).toBeHidden();
-      await expect(page.getByText(updatedTitle)).toHaveCount(0);
+      await expect(page.getByText(updatedTitle, { exact: true })).toHaveCount(0);
     } finally {
       if (createdLessonId && !deletedViaUi) {
         const adminClient = await createAuthedApiClient(
@@ -248,8 +248,10 @@ test.describe("Admin Curriculum CMS & Public Contact Inbox Workflow", () => {
       await expect(ticketButton).toContainText("Mới tiếp nhận");
       await ticketButton.click();
 
-      // Verify detail pane displays original guest message
-      await expect(page.getByText(guestMessage)).toBeVisible();
+      // Verify detail pane displays original guest message (avoid matching list preview <p>)
+      await expect(
+        page.locator("div.whitespace-pre-wrap", { hasText: guestMessage })
+      ).toBeVisible();
 
       const statusSelect = page.locator("select").first();
       const adminNoteInput = page.getByPlaceholder(

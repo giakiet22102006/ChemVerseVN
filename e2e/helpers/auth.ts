@@ -109,7 +109,7 @@ export async function loginViaUi(
   await page.locator("#login-email").fill(email);
   await page.locator("#login-password").fill(password);
 
-  await Promise.all([
+  const [loginRes] = await Promise.all([
     page.waitForResponse(
       (res) =>
         res.url().includes("/api/auth/login") &&
@@ -117,6 +117,14 @@ export async function loginViaUi(
     ),
     page.locator('form button[type="submit"]').click(),
   ]);
+
+  if (loginRes.status() !== 200) {
+    const errText = await loginRes.text().catch(() => "");
+    expect(
+      loginRes.status(),
+      `UI login failed for ${email}: ${errText}`
+    ).toBe(200);
+  }
 
   if (expectedUrl) {
     await page.waitForURL(expectedUrl, { timeout: 20_000 });
