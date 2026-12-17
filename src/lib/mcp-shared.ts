@@ -2,9 +2,12 @@ import { ALL_118_ELEMENTS } from "@/lib/chem-data/elements";
 import {
   CATIONS,
   ANIONS,
-  SOLUBILITY_DATABASE,
-  REDOX_SERIES,
+  getSolubility,
 } from "@/lib/chem-data/solubility-electrochem";
+import {
+  balanceRedoxReaction,
+  verifyBalancedEquation,
+} from "@/lib/chem-redox";
 
 export const MCP_SERVER_INFO = {
   name: "chemverse-mcp",
@@ -83,17 +86,17 @@ export const MCP_TOOLS = [
   },
   {
     name: "balance_redox_reaction",
-    description: "Provide guidance, oxidation states, and electron transfer steps for balancing redox reactions",
+    description: "Mathematically balance redox and chemical reactions (exact rational-number Gaussian elimination & electron transfer method) with oxidation states, half-reactions, and conservation verification",
     inputSchema: {
       type: "object",
       properties: {
         reactants: {
           type: "string",
-          description: "Reactants formula (e.g. Fe + HNO3 or Cu + AgNO3)",
+          description: "Full chemical equation (e.g. 'Cu + HNO3 -> Cu(NO3)2 + NO + H2O') or reactants formula (e.g. 'Fe + HNO3')",
         },
         products: {
           type: "string",
-          description: "Optional products formula if known",
+          description: "Optional products formula if not already included in reactants (e.g. 'Cu(NO3)2 + NO + H2O')",
         },
       },
       required: ["reactants"],
@@ -112,25 +115,50 @@ export function getStandardApiHeaders() {
   };
 }
 
-function findMatchingIonFormula(input: string, list: { formula: string }[]): string {
-  if (!input) return "";
-  const raw = input.trim();
-  const exact = list.find((item) => item.formula.toLowerCase() === raw.toLowerCase());
-  if (exact) return exact.formula;
+const ION_UNICODE_MAP: Record<string, string> = {
+  "⁰": "0",
+  "¹": "1",
+  "²": "2",
+  "³": "3",
+  "⁴": "4",
+  "⁵": "5",
+  "⁶": "6",
+  "⁷": "7",
+  "⁸": "8",
+  "⁹": "9",
+  "⁺": "+",
+  "⁻": "-",
+  "₀": "0",
+  "₁": "1",
+  "₂": "2",
+  "₃": "3",
+  "₄": "4",
+  "₅": "5",
+  "₆": "6",
+  "₇": "7",
+  "₈": "8",
+  "₉": "9",
+};
 
-  const withPlus = raw.replace(/\s+/g, "+");
-  const exactWithPlus = list.find((item) => item.formula.toLowerCase() === withPlus.toLowerCase());
-  if (exactWithPlus) return exactWithPlus.formula;
-
-  const strippedInput = raw
+export function normalizeIonKey(input: string): string {
+  return input
+    .trim()
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻₀₁₂₃₄₅₆₇₈₉]/g, (ch) => ION_UNICODE_MAP[ch] ?? ch)
     .replace(/[\^\{\}\s]/g, "")
     .toLowerCase();
-  const found = list.find(
-    (item) => item.formula.replace(/[\^\{\}\s]/g, "").toLowerCase() === strippedInput
-  );
-  if (found) return found.formula;
+}
 
-  return raw;
+function findMatchingIon<T extends { formula: string }>(input: string, list: T[]): T | undefined {
+  if (!input) return undefined;
+  const normalized = normalizeIonKey(input);
+  if (!normalized) return undefined;
+
+  const direct = list.find((item) => normalizeIonKey(item.formula) === normalized);
+  if (direct) return direct;
+
+  // Handle URL query params where unencoded '+' was decoded as space (e.g. "Ba^{2 }" -> "Ba^{2+}")
+  const restoredPlus = normalizeIonKey(input.replace(/\s+/g, "+"));
+  return list.find((item) => normalizeIonKey(item.formula) === restoredPlus);
 }
 
 // 1. Tool Execution Handlers
@@ -184,23 +212,23 @@ export function executeTool(name: string, args: Record<string, unknown>) {
   if (name === "check_solubility") {
     const rawCation = String(args?.cation || "").trim();
     const rawAnion = String(args?.anion || "").trim();
-    const cation = findMatchingIonFormula(rawCation, CATIONS);
-    const anion = findMatchingIonFormula(rawAnion, ANIONS);
-    const key = `${cation}_${anion}`;
-    const cell = SOLUBILITY_DATABASE[key];
+    const cationInfo = findMatchingIon(rawCation, CATIONS);
+    const anionInfo = findMatchingIon(rawAnion, ANIONS);
 
-    if (!cell) {
+    if (!cationInfo || !anionInfo) {
       return {
         status: "UNKNOWN_COMBINATION",
-        cation,
-        anion,
-        note: "Combination not in database or uncommon at high school level.",
+        cation: cationInfo?.formula || rawCation,
+        anion: anionInfo?.formula || rawAnion,
+        note: "Combination not in the 14×11 GDPT 2018 solubility matrix.",
       };
     }
 
+    const cell = getSolubility(cationInfo, anionInfo);
+
     return {
-      cation,
-      anion,
+      cation: cationInfo.formula,
+      anion: anionInfo.formula,
       status: cell.status,
       meaning:
         cell.status === "T"
@@ -210,8 +238,9 @@ export function executeTool(name: string, args: Record<string, unknown>) {
           : cell.status === "I"
           ? "Ít tan trong nước (Slightly soluble)"
           : "Bị phân hủy hoặc không tồn tại trong dung dịch nước (Decomposes / Unstable)",
-      color: cell.precipitateColor || "Không màu / Trắng",
-      formula: cell.compoundFormula || `${cation}${anion}`,
+      color: cell.precipitateColor || "Không màu / Dung dịch trong suốt",
+      formula: cell.compoundFormula,
+      netIonicEquation: cell.netIonicEquation || null,
       note: cell.notes || "Chuẩn GDPT 2018",
     };
   }
@@ -265,25 +294,42 @@ export function executeTool(name: string, args: Record<string, unknown>) {
   }
 
   if (name === "balance_redox_reaction") {
-    const reactants = String(args?.reactants || "");
-    const products = String(args?.products || "");
+    const reactants = String(args?.reactants || "").trim();
+    const products = String(args?.products || "").trim();
+
+    if (!reactants) {
+      return {
+        error: "Parameter 'reactants' is required (full equation or reactants formula).",
+        isBalanced: false,
+      };
+    }
+
+    const hasArrowOrEquals = /(?:->|→|⟶|=>|=)/.test(reactants);
+    const input = hasArrowOrEquals
+      ? reactants
+      : products
+      ? `${reactants} -> ${products}`
+      : reactants;
+
+    const solution = balanceRedoxReaction(input);
+    const verification = solution.isBalanced
+      ? verifyBalancedEquation(solution.balancedEquation)
+      : { isBalanced: false, leftAtoms: {}, rightAtoms: {}, leftCharge: 0, rightCharge: 0 };
 
     return {
-      reactants,
-      products,
-      method: "Phương pháp Thăng bằng Electron (Electron Transfer Method)",
-      steps: [
-        "1. Xác định số oxi hóa của các nguyên tố có sự thay đổi trước và sau phản ứng.",
-        "2. Viết quá trình oxi hóa (chất khử nhường e) và quá trình khử (chất oxi hóa nhận e).",
-        "3. Tìm hệ số chung nhỏ nhất sao cho Tổng số e nhường = Tổng số e nhận.",
-        "4. Đặt hệ số vào các chất tương ứng trong phương trình phản ứng.",
-        "5. Kiểm tra cân bằng các nguyên tố còn lại theo thứ tự: Kim loại -> Phi kim -> Hydro -> Oxy.",
-      ],
-      conservationRule: "Σ mol e nhường = Σ mol e nhận",
-      redoxCouplesReference: REDOX_SERIES.slice(0, 5).map((r) => ({
-        couple: r.displayName || `${r.oxidizedForm}/${r.reducedForm}`,
-        standardPotentialE0: `${r.standardPotential} V`,
-      })),
+      input,
+      isBalanced: solution.isBalanced,
+      balancedEquation: solution.balancedEquation,
+      netIonicEquation: solution.netIonicEquation,
+      reducingAgent: solution.reducingAgent,
+      oxidizingAgent: solution.oxidizingAgent,
+      oxidationStates: solution.oxidationStates,
+      halfReactions: solution.halfReactions,
+      coefficients: solution.coefficients ?? null,
+      conservationNotes: solution.conservationNotes,
+      needsProductInference: Boolean(solution.needsProductInference),
+      warning: solution.warning ?? null,
+      verification,
     };
   }
 
