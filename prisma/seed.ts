@@ -1,7 +1,7 @@
 import { PrismaClient, Role, TextbookSeries, QuestionType, SessionStatus, ClassroomMemberStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { seedTopics } from "./seed-data-topics";
-import { seedExam2 } from "./seed-exam2";
+import { seedCurriculum } from "./seed-curriculum";
 
 const prisma = new PrismaClient();
 
@@ -165,35 +165,23 @@ async function main() {
   });
 
   // ==========================================================================
-  // 2. KHỞI TẠO CHUYÊN ĐỀ (TOPIC) & BÀI GIẢNG (LESSON) CHUẨN IUPAC MỚI (10, 11, 12)
+  // 2. KHỞI TẠO 13 CHUYÊN ĐỀ (TOPIC, orderIndex 1..13) & 4 BÀI GIẢNG NỀN TẢNG
   // ==========================================================================
-  const topic10Atom = await prisma.topic.create({
-    data: {
-      code: "CHEM10-CH1-THERMO",
-      elementSymbol: "En",
-      atomicNumber: 10,
-      atomicMass: "298.15 K",
-      title: "Năng lượng Hóa học & Biến thiên Enthalpy (Lớp 10)",
-      grade: 10,
-      textbookSeries: TextbookSeries.KNTT,
-      colorAccent: "#F59E0B",
-      description:
-        "Khám phá phản ứng tỏa nhiệt, thu nhiệt, Enthalpy tạo thành chuẩn và biến thiên Enthalpy của phản ứng hóa học theo điều kiện chuẩn 25°C, 1 bar.",
-      iupacTermsJson: JSON.stringify([
-        { symbol: "ΔrH°298", oldName: "Nhiệt phản ứng", iupacName: "Standard Enthalpy Change of Reaction" },
-        { symbol: "ΔfH°298", oldName: "Nhiệt tạo thành chuẩn", iupacName: "Standard Enthalpy of Formation" },
-        { symbol: "S", oldName: "Lưu huỳnh", iupacName: "Sulfur" },
-        { symbol: "O2", oldName: "Khí Oxi", iupacName: "Oxygen" },
-      ]),
-      orderIndex: 1,
-      lessons: {
-        create: [
-          {
-            title: "Bài 1: Enthalpy tạo thành và Biến thiên Enthalpy của phản ứng hóa học",
-            slug: "enthalpy-tao-thanh-va-bien-thien-enthalpy-lop-10",
-            summary:
-              "Phân biệt phản ứng tỏa nhiệt (ΔrH°298 < 0) và thu nhiệt (ΔrH°298 > 0); tính ΔrH°298 theo nhiệt tạo thành và năng lượng liên kết.",
-            contentMarkdown: `### 1. Phản ứng tỏa nhiệt và phản ứng thu nhiệt
+  const seededTopics = await seedTopics(prisma, { syncOrderOnly: false });
+  const topic10Atom = seededTopics.topic10Thermo;
+  const topic11Organic = seededTopics.topic11Carbonyl;
+  const topic12Ester = seededTopics.topic12Ester;
+  const topic12Metal = seededTopics.topic12Metal;
+
+  await prisma.lesson.createMany({
+    data: [
+      {
+        topicId: topic10Atom.id,
+        title: "Bài 1: Enthalpy tạo thành và Biến thiên Enthalpy của phản ứng hóa học",
+        slug: "enthalpy-tao-thanh-va-bien-thien-enthalpy-lop-10",
+        summary:
+          "Phân biệt phản ứng tỏa nhiệt (ΔrH°298 < 0) và thu nhiệt (ΔrH°298 > 0); tính ΔrH°298 theo nhiệt tạo thành và năng lượng liên kết.",
+        contentMarkdown: `### 1. Phản ứng tỏa nhiệt và phản ứng thu nhiệt
 - **Phản ứng tỏa nhiệt (Exothermic reaction)**: Giải phóng năng lượng dưới dạng nhiệt ra môi trường xung quanh ($\\Delta_r H^\\circ_{298} < 0$).
   Ví dụ phản ứng đốt cháy methane hoặc nhiệt nhôm giữa Aluminium và Iron(III) oxide:
   $$\\ce{2Al(s) + Fe2O3(s) ->[t^\\circ] Al2O3(s) + 2Fe(s)} \\quad \\Delta_r H^\\circ_{298} = -851,5\\text{ kJ}$$
@@ -206,55 +194,30 @@ async function main() {
    $$\\Delta_r H^\\circ_{298} = \\sum \\Delta_f H^\\circ_{298}(\\text{sản phẩm}) - \\sum \\Delta_f H^\\circ_{298}(\\text{chất đầu})$$
 2. **Tính theo Năng lượng liên kết ($E_b$ — áp dụng cho các chất ở thể khí)**:
    $$\\Delta_r H^\\circ_{298} = \\sum E_b(\\text{chất đầu}) - \\sum E_b(\\text{sản phẩm})$$`,
-            keyEquationsJson: JSON.stringify([
-              "\\ce{2Al(s) + Fe2O3(s) ->[t^\\circ] Al2O3(s) + 2Fe(s)}",
-              "\\ce{CaCO3(s) ->[t^\\circ] CaO(s) + CO2(g)}",
-              "\\ce{CH4(g) + 2O2(g) ->[t^\\circ] CO2(g) + 2H2O(l)}",
-            ]),
-            iupacGlossaryJson: JSON.stringify([
-              { old: "Nhôm", iupac: "Aluminium (Al)", pronunciation: "/ˌæljəˈmɪniəm/" },
-              { old: "Sắt(III) oxit", iupac: "Iron(III) oxide (Fe2O3)", pronunciation: "/ˈaɪərn θriː ˈɒksaɪd/" },
-              { old: "Canxi cacbonat", iupac: "Calcium carbonate (CaCO3)", pronunciation: "/ˈkælsiəm ˈkɑːrbəneɪt/" },
-            ]),
-            conservationTipsJson: JSON.stringify([
-              "Chú ý bẫy Đúng/Sai: Lấy [Tổng ΔfH°(sản phẩm) - Tổng ΔfH°(chất đầu)], NHƯNG với năng lượng liên kết Eb thì phải lấy [Tổng Eb(chất đầu) - Tổng Eb(sản phẩm)].",
-              "Đơn chất bền nhất ở điều kiện chuẩn (như O2(g), H2(g), Fe(s), Na(s), C(graphite)) luôn có ΔfH°298 = 0 kJ/mol.",
-            ]),
-            durationMinutes: 45,
-            orderIndex: 1,
-          },
-        ],
+        keyEquationsJson: JSON.stringify([
+          "\\ce{2Al(s) + Fe2O3(s) ->[t^\\circ] Al2O3(s) + 2Fe(s)}",
+          "\\ce{CaCO3(s) ->[t^\\circ] CaO(s) + CO2(g)}",
+          "\\ce{CH4(g) + 2O2(g) ->[t^\\circ] CO2(g) + 2H2O(l)}",
+        ]),
+        iupacGlossaryJson: JSON.stringify([
+          { old: "Nhôm", iupac: "Aluminium (Al)", pronunciation: "/ˌæljəˈmɪniəm/" },
+          { old: "Sắt(III) oxit", iupac: "Iron(III) oxide (Fe2O3)", pronunciation: "/ˈaɪərn θriː ˈɒksaɪd/" },
+          { old: "Canxi cacbonat", iupac: "Calcium carbonate (CaCO3)", pronunciation: "/ˈkælsiəm ˈkɑːrbəneɪt/" },
+        ]),
+        conservationTipsJson: JSON.stringify([
+          "Chú ý bẫy Đúng/Sai: Lấy [Tổng ΔfH°(sản phẩm) - Tổng ΔfH°(chất đầu)], NHƯNG với năng lượng liên kết Eb thì phải lấy [Tổng Eb(chất đầu) - Tổng Eb(sản phẩm)].",
+          "Đơn chất bền nhất ở điều kiện chuẩn (như O2(g), H2(g), Fe(s), Na(s), C(graphite)) luôn có ΔfH°298 = 0 kJ/mol.",
+        ]),
+        durationMinutes: 45,
+        orderIndex: 1,
       },
-    },
-  });
-
-  const topic11Organic = await prisma.topic.create({
-    data: {
-      code: "CHEM11-CH6-CARBONYL",
-      elementSymbol: "Cb",
-      atomicNumber: 11,
-      atomicMass: "60.05 u",
-      title: "Hợp chất Carbonyl (Aldehyde - Ketone) & Carboxylic Acid (Lớp 11)",
-      grade: 11,
-      textbookSeries: TextbookSeries.CTST,
-      colorAccent: "#8B5CF6",
-      description:
-        "Danh pháp thay thế IUPAC, phản ứng tráng bạc với thuốc thử Tollens, phản ứng tạo iodoform và tính chất của Carboxylic acid.",
-      iupacTermsJson: JSON.stringify([
-        { symbol: "-CHO", oldName: "Anđehit", iupacName: "Aldehyde (Methanal, Ethanal)" },
-        { symbol: ">C=O", oldName: "Xeton", iupacName: "Ketone (Propanone / Acetone)" },
-        { symbol: "-COOH", oldName: "Axit cacboxylic", iupacName: "Carboxylic acid (Ethanoic acid / Acetic acid)" },
-        { symbol: "Ag", oldName: "Bạc", iupacName: "Silver" },
-      ]),
-      orderIndex: 2,
-      lessons: {
-        create: [
-          {
-            title: "Bài 1: Aldehyde, Ketone và Phản ứng đặc trưng của nhóm Carbonyl",
-            slug: "aldehyde-ketone-va-phan-ung-nhom-carbonyl-lop-11",
-            summary:
-              "Phản ứng oxi hóa Aldehyde bằng thuốc thử Tollens, Cu(OH)2/OH- và phản ứng tạo kết tủa vàng Iodoform (CHI3) của hợp chất chứa nhóm CH3CO-.",
-            contentMarkdown: `### 1. Danh pháp IUPAC của Aldehyde và Ketone
+      {
+        topicId: topic11Organic.id,
+        title: "Bài 1: Aldehyde, Ketone và Phản ứng đặc trưng của nhóm Carbonyl",
+        slug: "aldehyde-ketone-va-phan-ung-nhom-carbonyl-lop-11",
+        summary:
+          "Phản ứng oxi hóa Aldehyde bằng thuốc thử Tollens, Cu(OH)2/OH- và phản ứng tạo kết tủa vàng Iodoform (CHI3) của hợp chất chứa nhóm CH3CO-.",
+        contentMarkdown: `### 1. Danh pháp IUPAC của Aldehyde và Ketone
 - **Aldehyde đơn chức mạch hở**: Tên Hydrocarbon tương ứng (bỏ *e* ở cuối) + **al**.
   + $\\ce{HCHO}$: **Methanal** (Formaldehyde)
   + $\\ce{CH3CHO}$: **Ethanal** (Acetaldehyde)
@@ -270,56 +233,31 @@ $$\\ce{HCHO + 4[Ag(NH3)2]OH ->[t^\\circ] (NH4)2CO3 + 4Ag v + 6NH3 + 2H2O}$$
 ### 3. Phản ứng tạo Iodoform ($\\ce{CHI3}$ kết tủa màu vàng)
 Các hợp chất có nhóm **methyl ketone ($\\ce{CH3-C(=O)-}$)** hoặc **ethanal ($\\ce{CH3CHO}$)** phản ứng với $\\ce{I2}$ trong môi trường kiềm $\\ce{NaOH}$ tạo kết tủa vàng $\\ce{CHI3}$:
 $$\\ce{CH3COCH3 + 3I2 + 4NaOH -> CH3COONa + CHI3 v + 3NaI + 3H2O}$$`,
-            keyEquationsJson: JSON.stringify([
-              "\\ce{CH3CHO + 2[Ag(NH3)2]OH ->[t^\\circ] CH3COONH4 + 2Ag v + 3NH3 + H2O}",
-              "\\ce{CH3CHO + 2Cu(OH)2 + NaOH ->[t^\\circ] CH3COONa + Cu2O v + 3H2O}",
-              "\\ce{CH3COCH3 + 3I2 + 4NaOH -> CH3COONa + CHI3 v + 3NaI + 3H2O}",
-            ]),
-            iupacGlossaryJson: JSON.stringify([
-              { old: "Anđehit fomic", iupac: "Methanal / Formaldehyde (HCHO)", pronunciation: "/ˈmɛθənæl/" },
-              { old: "Anđehit axetic", iupac: "Ethanal / Acetaldehyde (CH3CHO)", pronunciation: "/ˈɛθənæl/" },
-              { old: "Axeton", iupac: "Propanone / Acetone (CH3COCH3)", pronunciation: "/ˈproʊpənoʊn/" },
-              { old: "Axit axetic", iupac: "Ethanoic acid / Acetic acid (CH3COOH)", pronunciation: "/ˌɛθəˈnoʊɪk ˈæsɪd/" },
-            ]),
-            conservationTipsJson: JSON.stringify([
-              "Bảo toàn mol Silver (Ag): n_Ag = 4 * n_HCHO + 2 * n_RCHO (với R != H).",
-              "Trong bài toán chuẩn độ acid-base hoặc phản ứng ester hóa của Carboxylic acid, luôn kiểm tra hiệu suất phản ứng H%.",
-            ]),
-            durationMinutes: 50,
-            orderIndex: 1,
-          },
-        ],
+        keyEquationsJson: JSON.stringify([
+          "\\ce{CH3CHO + 2[Ag(NH3)2]OH ->[t^\\circ] CH3COONH4 + 2Ag v + 3NH3 + H2O}",
+          "\\ce{CH3CHO + 2Cu(OH)2 + NaOH ->[t^\\circ] CH3COONa + Cu2O v + 3H2O}",
+          "\\ce{CH3COCH3 + 3I2 + 4NaOH -> CH3COONa + CHI3 v + 3NaI + 3H2O}",
+        ]),
+        iupacGlossaryJson: JSON.stringify([
+          { old: "Anđehit fomic", iupac: "Methanal / Formaldehyde (HCHO)", pronunciation: "/ˈmɛθənæl/" },
+          { old: "Anđehit axetic", iupac: "Ethanal / Acetaldehyde (CH3CHO)", pronunciation: "/ˈɛθənæl/" },
+          { old: "Axeton", iupac: "Propanone / Acetone (CH3COCH3)", pronunciation: "/ˈproʊpənoʊn/" },
+          { old: "Axit axetic", iupac: "Ethanoic acid / Acetic acid (CH3COOH)", pronunciation: "/ˌɛθəˈnoʊɪk ˈæsɪd/" },
+        ]),
+        conservationTipsJson: JSON.stringify([
+          "Bảo toàn mol Silver (Ag): n_Ag = 4 * n_HCHO + 2 * n_RCHO (với R != H).",
+          "Trong bài toán chuẩn độ acid-base hoặc phản ứng ester hóa của Carboxylic acid, luôn kiểm tra hiệu suất phản ứng H%.",
+        ]),
+        durationMinutes: 50,
+        orderIndex: 1,
       },
-    },
-  });
-
-  const topic12Ester = await prisma.topic.create({
-    data: {
-      code: "CHEM12-CH1-ESTER",
-      elementSymbol: "Es",
-      atomicNumber: 12,
-      atomicMass: "88.11 u",
-      title: "Ester — Lipid. Xà phòng và Chất giặt rửa (Lớp 12)",
-      grade: 12,
-      textbookSeries: TextbookSeries.KNTT,
-      colorAccent: "#00F5D4",
-      description:
-        "Trọng tâm thi Tốt nghiệp THPT 2025: Danh pháp IUPAC của Ester, phản ứng thủy phân trong môi trường acid/kiềm (xà phòng hóa), chất béo (Triglyceride) và bài toán vận dụng thực tiễn.",
-      iupacTermsJson: JSON.stringify([
-        { symbol: "-COO-", oldName: "Este", iupacName: "Ester (Ethyl ethanoate / Ethyl acetate)" },
-        { symbol: "(RCOO)3C3H5", oldName: "Chất béo / Triglixerit", iupacName: "Triglyceride / Triacylglycerol" },
-        { symbol: "C3H5(OH)3", oldName: "Glixerol", iupacName: "Glycerol (Propane-1,2,3-triol)" },
-        { symbol: "NaOH", oldName: "Natri hiđroxit", iupacName: "Sodium hydroxide" },
-      ]),
-      orderIndex: 3,
-      lessons: {
-        create: [
-          {
-            title: "Bài 1: Ester — Danh pháp IUPAC, Phản ứng Thủy phân & Phương pháp Bảo toàn",
-            slug: "ester-danh-phap-iupac-va-phan-ung-thuy-phan-lop-12",
-            summary:
-              "Nắm vững danh pháp IUPAC của Ester, đặc điểm phản ứng thủy phân một chiều trong dung dịch Sodium hydroxide (NaOH) và các trường hợp Ester đặc biệt (vinyl, phenyl).",
-            contentMarkdown: `### 1. Khái niệm và Danh pháp IUPAC của Ester
+      {
+        topicId: topic12Ester.id,
+        title: "Bài 1: Ester — Danh pháp IUPAC, Phản ứng Thủy phân & Phương pháp Bảo toàn",
+        slug: "ester-danh-phap-iupac-va-phan-ung-thuy-phan-lop-12",
+        summary:
+          "Nắm vững danh pháp IUPAC của Ester, đặc điểm phản ứng thủy phân một chiều trong dung dịch Sodium hydroxide (NaOH) và các trường hợp Ester đặc biệt (vinyl, phenyl).",
+        contentMarkdown: `### 1. Khái niệm và Danh pháp IUPAC của Ester
 Khi thay nhóm $-\\ce{OH}$ ở nhóm carboxyl của carboxylic acid bằng nhóm $-\\ce{OR'}$ thì được **Ester**.
 - Công thức chung của Ester no, đơn chức, mạch hở: $\\ce{C_nH_{2n}O2}$ ($n \\ge 2$).
 - **Quy tắc gọi tên IUPAC**: **[Tên gốc hydrocarbon $R'$]** + **[Tên gốc acid $RCOO^-$ (đuôi *ate*)]**.
@@ -339,59 +277,33 @@ Khi thay nhóm $-\\ce{OH}$ ở nhóm carboxyl của carboxylic acid bằng nhóm
      $$\\ce{CH3COOCH=CH2 + NaOH ->[t^\\circ] CH3COONa + CH3CHO}$$
    - **Ester của Phenol** (tác dụng với $\\ce{NaOH}$ theo tỉ lệ mol $1:2$, sinh ra 2 muối và nước):
      $$\\ce{CH3COOC6H5 + 2NaOH ->[t^\\circ] CH3COONa + C6H5ONa + H2O}$$`,
-            keyEquationsJson: JSON.stringify([
-              "\\ce{CH3COOC2H5 + H2O <=>[H2SO4, t^\\circ] CH3COOH + C2H5OH}",
-              "\\ce{CH3COOC2H5 + NaOH ->[t^\\circ] CH3COONa + C2H5OH}",
-              "\\ce{CH3COOCH=CH2 + NaOH ->[t^\\circ] CH3COONa + CH3CHO}",
-              "\\ce{CH3COOC6H5 + 2NaOH ->[t^\\circ] CH3COONa + C6H5ONa + H2O}",
-              "\\ce{(C17H35COO)3C3H5 + 3NaOH ->[t^\\circ] 3C17H35COONa + C3H5(OH)3}",
-            ]),
-            iupacGlossaryJson: JSON.stringify([
-              { old: "Etyl axetat", iupac: "Ethyl ethanoate / Ethyl acetate", pronunciation: "/ˈɛθəl ˈɛθənoʊeɪt/" },
-              { old: "Metyl fomat", iupac: "Methyl methanoate / Methyl formate", pronunciation: "/ˈmɛθəl ˈmɛθənoʊeɪt/" },
-              { old: "Tristearin", iupac: "Glyceryl tristearate", pronunciation: "/ˈɡlɪsərɪl traɪˈstɪəreɪt/" },
-              { old: "Natri hiđroxit", iupac: "Sodium hydroxide (NaOH)", pronunciation: "/ˈsoʊdiəm haɪˈdrɒksaɪd/" },
-            ]),
-            conservationTipsJson: JSON.stringify([
-              "Bảo toàn khối lượng trong xà phòng hóa Triglyceride: m_chất_béo + m_NaOH = m_muối(xà phòng) + m_glycerol (với n_NaOH = 3 * n_glycerol).",
-              "Kiểm tra tỉ lệ n_NaOH / n_Ester: Nếu 1 < T < 2 với hỗn hợp 2 ester đơn chức => Chắc chắn có 1 ester của phenol!",
-            ]),
-            durationMinutes: 50,
-            orderIndex: 1,
-          },
-        ],
+        keyEquationsJson: JSON.stringify([
+          "\\ce{CH3COOC2H5 + H2O <=>[H2SO4, t^\\circ] CH3COOH + C2H5OH}",
+          "\\ce{CH3COOC2H5 + NaOH ->[t^\\circ] CH3COONa + C2H5OH}",
+          "\\ce{CH3COOCH=CH2 + NaOH ->[t^\\circ] CH3COONa + CH3CHO}",
+          "\\ce{CH3COOC6H5 + 2NaOH ->[t^\\circ] CH3COONa + C6H5ONa + H2O}",
+          "\\ce{(C17H35COO)3C3H5 + 3NaOH ->[t^\\circ] 3C17H35COONa + C3H5(OH)3}",
+        ]),
+        iupacGlossaryJson: JSON.stringify([
+          { old: "Etyl axetat", iupac: "Ethyl ethanoate / Ethyl acetate", pronunciation: "/ˈɛθəl ˈɛθənoʊeɪt/" },
+          { old: "Metyl fomat", iupac: "Methyl methanoate / Methyl formate", pronunciation: "/ˈmɛθəl ˈmɛθənoʊeɪt/" },
+          { old: "Tristearin", iupac: "Glyceryl tristearate", pronunciation: "/ˈɡlɪsərɪl traɪˈstɪəreɪt/" },
+          { old: "Natri hiđroxit", iupac: "Sodium hydroxide (NaOH)", pronunciation: "/ˈsoʊdiəm haɪˈdrɒksaɪd/" },
+        ]),
+        conservationTipsJson: JSON.stringify([
+          "Bảo toàn khối lượng trong xà phòng hóa Triglyceride: m_chất_béo + m_NaOH = m_muối(xà phòng) + m_glycerol (với n_NaOH = 3 * n_glycerol).",
+          "Kiểm tra tỉ lệ n_NaOH / n_Ester: Nếu 1 < T < 2 với hỗn hợp 2 ester đơn chức => Chắc chắn có 1 ester của phenol!",
+        ]),
+        durationMinutes: 50,
+        orderIndex: 1,
       },
-    },
-  });
-
-  const topic12Metal = await prisma.topic.create({
-    data: {
-      code: "CHEM12-CH6-METAL",
-      elementSymbol: "Fe",
-      atomicNumber: 26,
-      atomicMass: "55.85 u",
-      title: "Đại cương Kim loại, Thế điện cực chuẩn & Hợp chất Iron - Copper (Lớp 12)",
-      grade: 12,
-      textbookSeries: TextbookSeries.KNTT,
-      colorAccent: "#FF2A85",
-      description:
-        "Thế điện cực chuẩn E°(M^n+/M), Pin điện hóa Galvani, Điện phân, Ăn mòn kim loại và chuỗi phản ứng oxi hóa - khử của Iron (Fe), Copper (Cu), Chromium (Cr).",
-      iupacTermsJson: JSON.stringify([
-        { symbol: "Fe", oldName: "Sắt", iupacName: "Iron" },
-        { symbol: "Cu", oldName: "Đồng", iupacName: "Copper" },
-        { symbol: "Na", oldName: "Natri", iupacName: "Sodium" },
-        { symbol: "K", oldName: "Kali", iupacName: "Potassium" },
-        { symbol: "Al", oldName: "Nhôm", iupacName: "Aluminium" },
-      ]),
-      orderIndex: 4,
-      lessons: {
-        create: [
-          {
-            title: "Bài 1: Thế điện cực chuẩn, Pin Galvani và Định luật Bảo toàn Electron với Iron & Copper",
-            slug: "the-dien-cuc-chuan-pin-galvani-va-bao-toan-electron-lop-12",
-            summary:
-              "Tính sức điện động chuẩn E°pin = E°cathode - E°anode, quy tắc alpha và giải nhanh bài toán hỗn hợp Iron - Copper tác dụng với HNO3/H2SO4 đặc.",
-            contentMarkdown: `### 1. Cặp Oxi hóa - Khử và Thế điện cực chuẩn ($E^\\circ_{\\text{oxh/kh}}$)
+      {
+        topicId: topic12Metal.id,
+        title: "Bài 1: Thế điện cực chuẩn, Pin Galvani và Định luật Bảo toàn Electron với Iron & Copper",
+        slug: "the-dien-cuc-chuan-pin-galvani-va-bao-toan-electron-lop-12",
+        summary:
+          "Tính sức điện động chuẩn E°pin = E°cathode - E°anode, quy tắc alpha và giải nhanh bài toán hỗn hợp Iron - Copper tác dụng với HNO3/H2SO4 đặc.",
+        contentMarkdown: `### 1. Cặp Oxi hóa - Khử và Thế điện cực chuẩn ($E^\\circ_{\\text{oxh/kh}}$)
 - Giá trị $E^\\circ_{\\ce{M^{n+}/M}}$ càng nhỏ thì dạng khử $\\ce{M}$ có tính khử càng mạnh, dạng oxi hóa $\\ce{M^{n+}}$ có tính oxi hóa càng yếu.
 - **Sức điện động chuẩn của Pin Galvani**:
   $$E^\\circ_{\\text{pin}} = E^\\circ_{\\text{cathode (+)}} - E^\\circ_{\\text{anode (-)}}$$
@@ -405,28 +317,26 @@ Hoặc khi cho $\\ce{Fe3O4}$ tác dụng với $\\ce{HNO3}$ tạo sản phẩm k
 $$\\ce{Fe3O4 + 10HNO3(đặc) -> 3Fe(NO3)3 + NO2 ^ + 5H2O}$$
 Chú ý khi **Iron ($\\ce{Fe}$)** dư hoặc **Copper ($\\ce{Cu}$)** tác dụng với muối $\\ce{Fe^{3+}}$:
 $$\\ce{Cu + 2Fe(NO3)3 -> Cu(NO3)2 + 2Fe(NO3)2}$$`,
-            keyEquationsJson: JSON.stringify([
-              "\\ce{3Fe3O4 + 28HNO3 -> 9Fe(NO3)3 + NO ^ + 14H2O}",
-              "\\ce{Fe3O4 + 10HNO3 -> 3Fe(NO3)3 + NO2 ^ + 5H2O}",
-              "\\ce{Cu + 2Fe^{3+} -> Cu^{2+} + 2Fe^{2+}}",
-              "\\ce{Fe^{2+} + Ag+ -> Fe^{3+} + Ag v}",
-            ]),
-            iupacGlossaryJson: JSON.stringify([
-              { old: "Sắt", iupac: "Iron (Fe)", pronunciation: "/ˈaɪərn/" },
-              { old: "Đồng", iupac: "Copper (Cu)", pronunciation: "/ˈkɒpər/" },
-              { old: "Kẽm", iupac: "Zinc (Zn)", pronunciation: "/zɪŋk/" },
-              { old: "Axit nitric", iupac: "Nitric acid (HNO3)", pronunciation: "/ˈnaɪtrɪk ˈæsɪd/" },
-            ]),
-            conservationTipsJson: JSON.stringify([
-              "Quy đổi hỗn hợp (Fe, FeO, Fe3O4, Fe2O3) thành 2 nguyên tố: Fe (x mol) và O (y mol). Áp dụng Bảo toàn electron: 3*n_Fe = 2*n_O + 3*n_NO (khi tạo muối Fe3+).",
-              "Bảo toàn nguyên tố Nitrogen (N): n_HNO3(phản ứng) = 4*n_NO + 2*n_NO2 + 10*n_N2O + 12*n_N2 + 10*n_NH4NO3 + 2*n_O(trong oxide).",
-            ]),
-            durationMinutes: 50,
-            orderIndex: 1,
-          },
-        ],
+        keyEquationsJson: JSON.stringify([
+          "\\ce{3Fe3O4 + 28HNO3 -> 9Fe(NO3)3 + NO ^ + 14H2O}",
+          "\\ce{Fe3O4 + 10HNO3 -> 3Fe(NO3)3 + NO2 ^ + 5H2O}",
+          "\\ce{Cu + 2Fe^{3+} -> Cu^{2+} + 2Fe^{2+}}",
+          "\\ce{Fe^{2+} + Ag+ -> Fe^{3+} + Ag v}",
+        ]),
+        iupacGlossaryJson: JSON.stringify([
+          { old: "Sắt", iupac: "Iron (Fe)", pronunciation: "/ˈaɪərn/" },
+          { old: "Đồng", iupac: "Copper (Cu)", pronunciation: "/ˈkɒpər/" },
+          { old: "Kẽm", iupac: "Zinc (Zn)", pronunciation: "/zɪŋk/" },
+          { old: "Axit nitric", iupac: "Nitric acid (HNO3)", pronunciation: "/ˈnaɪtrɪk ˈæsɪd/" },
+        ]),
+        conservationTipsJson: JSON.stringify([
+          "Quy đổi hỗn hợp (Fe, FeO, Fe3O4, Fe2O3) thành 2 nguyên tố: Fe (x mol) và O (y mol). Áp dụng Bảo toàn electron: 3*n_Fe = 2*n_O + 3*n_NO (khi tạo muối Fe3+).",
+          "Bảo toàn nguyên tố Nitrogen (N): n_HNO3(phản ứng) = 4*n_NO + 2*n_NO2 + 10*n_N2O + 12*n_N2 + 10*n_NH4NO3 + 2*n_O(trong oxide).",
+        ]),
+        durationMinutes: 50,
+        orderIndex: 1,
       },
-    },
+    ],
   });
 
   // ==========================================================================
@@ -1041,9 +951,14 @@ $$\\ce{Cu + 2Fe(NO3)3 -> Cu(NO3)2 + 2Fe(NO3)2}$$`,
     });
   }
 
-  // Khởi tạo thêm chuyên đề GDPT 2018 và Đề thi số 02
-  await seedTopics(prisma);
-  const exam2 = await seedExam2(prisma, teacherUser.id);
+  // Khởi tạo đủ 13/13 chuyên đề (9 bài giảng mới + MCQ luyện tập) và Đề thi số 02, 03, 04
+  await seedCurriculum(prisma, {
+    teacherUserId: teacherUser.id,
+    syncOrderOnly: false,
+  });
+  const exam2 = await prisma.exam.findUniqueOrThrow({
+    where: { code: "THPT2025-HOA-002" },
+  });
 
   // Tạo thêm học sinh để danh sách lớp và bảng xếp hạng phong phú, thực tế
   const student12BUser = await prisma.user.create({
