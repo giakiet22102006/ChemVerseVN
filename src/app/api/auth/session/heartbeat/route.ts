@@ -5,6 +5,13 @@ import { apiErrorResponse } from "@/lib/api-error";
 
 export const dynamic = "force-dynamic";
 
+const TERMINAL_INVALID_SESSION_CODES = new Set([
+  "USER_NOT_FOUND",
+  "EMAIL_NOT_VERIFIED",
+  "INVALID_OR_EXPIRED_TOKEN",
+  "SESSION_LOGGED_OUT",
+]);
+
 /**
  * SESSION HEARTBEAT:
  * Kiểm tra `token.sessionId === user.activeSessionId`.
@@ -30,7 +37,7 @@ export async function GET(req: NextRequest) {
       const isSecurityConflict =
         check.code === "SESSION_REVOKED_CONCURRENT_LOGIN" || check.code === "ACCOUNT_LOCKED";
 
-      return NextResponse.json(
+      const response = NextResponse.json(
         {
           ok: false,
           authenticated: false,
@@ -41,6 +48,12 @@ export async function GET(req: NextRequest) {
         },
         { status: isSecurityConflict ? 401 : 200 }
       );
+
+      if (TERMINAL_INVALID_SESSION_CODES.has(check.code)) {
+        response.cookies.delete(SESSION_COOKIE_NAME);
+      }
+
+      return response;
     }
 
     return NextResponse.json({

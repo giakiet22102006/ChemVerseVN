@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { reportServerException } from "@/lib/api-error";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 import { generateClassroomAnalytics } from "@/lib/teacher-analytics";
-import { captureServerException } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
       },
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "GET /api/teacher/analytics" });
+    reportServerException(error, { route: "GET /api/teacher/analytics" });
     return NextResponse.json(
       { ok: false, error: "Lỗi phân tích bản đồ nhiệt lớp học." },
       { status: 500 }
@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "POST /api/teacher/analytics" });
+    reportServerException(error, { route: "POST /api/teacher/analytics" });
     return NextResponse.json(
       { ok: false, error: "Lỗi phân tích bản đồ nhiệt lớp học." },
       { status: 500 }

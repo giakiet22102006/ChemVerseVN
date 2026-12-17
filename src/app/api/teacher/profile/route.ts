@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { reportServerException } from "@/lib/api-error";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
-import { captureServerException } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 
@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
       recentSessions,
     });
   } catch (error) {
-    void captureServerException(error, { route: "GET /api/teacher/profile" });
+    reportServerException(error, { route: "GET /api/teacher/profile" });
     return NextResponse.json(
       { ok: false, error: "Lỗi tải hồ sơ giáo viên." },
       { status: 500 }
@@ -154,7 +154,7 @@ export async function PATCH(req: NextRequest) {
       message: "Cập nhật hồ sơ giáo viên thành công!",
     });
   } catch (error) {
-    void captureServerException(error, { route: "PATCH /api/teacher/profile" });
+    reportServerException(error, { route: "PATCH /api/teacher/profile" });
     return NextResponse.json(
       { ok: false, error: "Lỗi cập nhật hồ sơ giáo viên." },
       { status: 500 }

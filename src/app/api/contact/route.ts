@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { reportServerException } from "@/lib/api-error";
 import { prisma } from "@/lib/prisma";
 import { escapeHtml, sendSmtpEmailIfConfigured } from "@/lib/mailer";
-import { captureServerException } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 
@@ -142,7 +142,7 @@ export async function POST(req: NextRequest) {
       { status: 200 }
     );
   } catch (err) {
-    void captureServerException(err, { route: "POST /api/contact" });
+    reportServerException(err, { route: "POST /api/contact" });
     return NextResponse.json(
       { ok: false, error: "Không thể lưu yêu cầu liên hệ vào lúc này. Vui lòng thử lại sau." },
       { status: 500 }

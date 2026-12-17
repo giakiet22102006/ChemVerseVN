@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { reportServerException } from "@/lib/api-error";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
-import { captureServerException, logStructuredEvent } from "@/lib/observability";
+import { logStructuredEvent  } from "@/lib/observability";
 import {
   resolveClassroomByIdOrCode,
   validateAnnouncementAttachmentUrl,
@@ -109,7 +110,7 @@ export async function GET(
       }),
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "GET /api/classrooms/[id]/announcements" });
+    reportServerException(error, { route: "GET /api/classrooms/[id]/announcements" });
     return NextResponse.json(
       { ok: false, error: "Không thể tải bảng tin lớp học." },
       { status: 500 }
@@ -195,7 +196,7 @@ export async function POST(
       message: "Đã đăng thông báo mới lên bảng tin lớp học.",
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "POST /api/classrooms/[id]/announcements" });
+    reportServerException(error, { route: "POST /api/classrooms/[id]/announcements" });
     return NextResponse.json(
       { ok: false, error: "Lỗi khi đăng thông báo." },
       { status: 500 }
@@ -268,7 +269,7 @@ export async function DELETE(
       message: "Đã xóa thông báo khỏi bảng tin lớp học.",
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "DELETE /api/classrooms/[id]/announcements" });
+    reportServerException(error, { route: "DELETE /api/classrooms/[id]/announcements" });
     return NextResponse.json(
       { ok: false, error: "Lỗi khi xóa thông báo." },
       { status: 500 }

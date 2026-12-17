@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { reportServerException } from "@/lib/api-error";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
-import { captureServerException } from "@/lib/observability";
 import {
   computeClassroomGradebookAndRankings,
   computeClassroomMisconceptions,
@@ -337,7 +337,7 @@ export async function GET(
       misconceptions,
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "GET /api/classrooms/[id]" });
+    reportServerException(error, { route: "GET /api/classrooms/[id]" });
     return NextResponse.json(
       { ok: false, error: "Không thể tải thông tin lớp học." },
       { status: 500 }
@@ -410,7 +410,7 @@ export async function PATCH(
       message: "Cập nhật thông tin lớp học thành công.",
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "PATCH /api/classrooms/[id]" });
+    reportServerException(error, { route: "PATCH /api/classrooms/[id]" });
     return NextResponse.json(
       { ok: false, error: "Không thể cập nhật lớp học." },
       { status: 500 }
@@ -458,7 +458,7 @@ export async function DELETE(
       message: "Đã xóa lớp học thành công.",
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "DELETE /api/classrooms/[id]" });
+    reportServerException(error, { route: "DELETE /api/classrooms/[id]" });
     return NextResponse.json(
       { ok: false, error: "Lỗi khi xóa lớp học." },
       { status: 500 }

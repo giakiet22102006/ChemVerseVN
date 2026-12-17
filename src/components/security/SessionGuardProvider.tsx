@@ -75,6 +75,25 @@ export function useSessionGuard() {
  *   2. Hiển thị Modal Cảnh báo Bảo mật Đỏ chuẩn nội dung quy định.
  *   3. Tự động hủy cookie phiên cũ và kích hoạt làm mới Hộp thư Gmail Giả lập để xem thư cảnh báo.
  */
+const TERMINAL_INVALID_SESSION_CODES = new Set([
+  "USER_NOT_FOUND",
+  "EMAIL_NOT_VERIFIED",
+  "INVALID_OR_EXPIRED_TOKEN",
+  "SESSION_LOGGED_OUT",
+]);
+
+function isProtectedAppRoute(pathname: string | null): boolean {
+  if (!pathname) return false;
+  if (pathname === "/student/molecular-3d" || pathname.startsWith("/student/molecular-3d/")) {
+    return false;
+  }
+  return (
+    pathname.startsWith("/student") ||
+    pathname.startsWith("/teacher") ||
+    pathname.startsWith("/admin-portal")
+  );
+}
+
 export function SessionGuardProvider({
   children,
   simulatedInboxEnabled = false,
@@ -82,7 +101,6 @@ export function SessionGuardProvider({
   children: React.ReactNode;
   simulatedInboxEnabled?: boolean;
 }) {
-  void simulatedInboxEnabled;
   const router = useRouter();
   const pathname = usePathname();
 
@@ -145,10 +163,12 @@ export function SessionGuardProvider({
         // ignore network error
       }
 
-      // Cập nhật ngay Hộp thư Gmail Giả lập để người dùng thấy Email Cảnh báo Bảo mật vừa gửi
-      notifySimulatedGmailRefresh(latestEmailRef.current);
+      // Cập nhật ngay Hộp thư Gmail Giả lập (chỉ khi hộp thư giả lập đang bật)
+      if (simulatedInboxEnabled) {
+        notifySimulatedGmailRefresh(latestEmailRef.current);
+      }
     },
-    []
+    [simulatedInboxEnabled]
   );
 
   const checkHeartbeat = useCallback(async () => {
@@ -181,6 +201,23 @@ export function SessionGuardProvider({
         return;
       }
 
+      // Lỗi phiên kết thúc (tài khoản bị xóa, thu hồi xác thực email, token hết hạn hoặc đã đăng xuất):
+      // Dọn cookie phiên và điều hướng về /auth/login nếu đang ở trang bảo vệ để phá vòng lặp cookie deadlock.
+      if (typeof data.code === "string" && TERMINAL_INVALID_SESSION_CODES.has(data.code)) {
+        setUser(null);
+        setSessionId(null);
+        setIsLoading(false);
+        try {
+          await fetch("/api/auth/logout", { method: "POST" });
+        } catch {
+          // ignore network error
+        }
+        if (isProtectedAppRoute(pathname)) {
+          window.location.assign("/auth/login");
+        }
+        return;
+      }
+
       // Chưa đăng nhập hoặc cookie trống bình thường
       setUser(null);
       setSessionId(null);
@@ -190,7 +227,7 @@ export function SessionGuardProvider({
     } finally {
       heartbeatInFlightRef.current = false;
     }
-  }, [triggerSecurityLockdown]);
+  }, [pathname, triggerSecurityLockdown]);
 
   const scheduleHeartbeat = useCallback(
     (debounceMs = 400) => {
@@ -450,9 +487,17 @@ export function SessionGuardProvider({
                   Hệ thống đã gửi <strong className="text-ink font-semibold">Email cảnh báo bảo mật</strong>{" "}
                   kèm liên kết khóa khẩn cấp tới hộp thư{" "}
                   <strong className="text-accent-ink font-semibold">
-                    {securityConflict.victimEmail || "@gmail.com"}
-                  </strong>{" "}
-                  (bạn có thể mở <em>Hộp thư Gmail giả lập</em> ở góc trái bên dưới để kiểm tra ngay).
+                    {securityConflict.victimEmail || "hộp thư đã đăng ký"}
+                  </strong>
+                  {simulatedInboxEnabled ? (
+                    <>
+                      {" "}
+                      (bạn có thể mở <em>Hộp thư Gmail giả lập</em> ở góc trái bên dưới để kiểm tra
+                      ngay).
+                    </>
+                  ) : (
+                    "."
+                  )}
                 </span>
               </div>
 

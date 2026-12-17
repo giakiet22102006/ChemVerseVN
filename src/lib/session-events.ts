@@ -6,6 +6,7 @@
  */
 
 import { recordDistributedSessionRevocation } from "@/lib/redis";
+import { scheduleBackgroundTask } from "@/lib/background";
 import { logStructuredEvent } from "./observability";
 
 export type SessionRevokeReason =
@@ -120,16 +121,18 @@ export function broadcastUserSessionRevocation(
 ): void {
   if (!userId) return;
 
-  // Fire-and-forget lên Upstash Redis để các Vercel Serverless Lambda khác phát hiện thu hồi phiên qua SSE
-  void recordDistributedSessionRevocation(
-    userId,
-    exceptSessionId ? { ...payload, exceptSessionId } : payload
-  ).catch((err) => {
-    logStructuredEvent("warn", "redis_session_revocation_broadcast_failed", {
+  // Chạy qua Next.js after() để Vercel Serverless không đóng băng trước khi ghi xong Upstash Redis
+  scheduleBackgroundTask(() =>
+    recordDistributedSessionRevocation(
       userId,
-      error: err instanceof Error ? err.message : String(err),
-    });
-  });
+      exceptSessionId ? { ...payload, exceptSessionId } : payload
+    ).catch((err) => {
+      logStructuredEvent("warn", "redis_session_revocation_broadcast_failed", {
+        userId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    })
+  );
 
   const hub = getSessionHub();
   const userSessions = hub.byUserId.get(userId);

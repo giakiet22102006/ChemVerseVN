@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { reportServerException } from "@/lib/api-error";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
-import { captureServerException } from "@/lib/observability";
 import {
   computeClassroomGradebooksBatch,
   generateUniqueClassCode,
@@ -171,7 +171,7 @@ export async function GET(req: NextRequest) {
       classrooms: enrichedClassrooms,
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "GET /api/classrooms" });
+    reportServerException(error, { route: "GET /api/classrooms" });
     return NextResponse.json(
       { ok: false, error: "Không thể tải danh sách lớp học." },
       { status: 500 }
@@ -314,7 +314,7 @@ export async function POST(req: NextRequest) {
       message: `Đã tạo lớp học "${classroom.name}" với mã lớp ${classroom.classCode}.`,
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "POST /api/classrooms" });
+    reportServerException(error, { route: "POST /api/classrooms" });
     return NextResponse.json(
       { ok: false, error: "Không thể tạo lớp học." },
       { status: 500 }

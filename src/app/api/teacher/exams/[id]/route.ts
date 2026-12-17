@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { reportServerException } from "@/lib/api-error";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
-import { captureServerException, logStructuredEvent } from "@/lib/observability";
+import { logStructuredEvent  } from "@/lib/observability";
 import {
   buildExamMetadataUpdate,
   buildQuestionPayload,
@@ -58,7 +59,7 @@ export async function GET(
       },
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "GET /api/teacher/exams/[id]" });
+    reportServerException(error, { route: "GET /api/teacher/exams/[id]" });
     return NextResponse.json(
       { ok: false, error: "Lỗi tải chi tiết đề thi." },
       { status: 500 }
@@ -161,7 +162,7 @@ export async function PATCH(
           : `Đã cập nhật thông tin đề thi "${updatedExam.title}".`,
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "PATCH /api/teacher/exams/[id]" });
+    reportServerException(error, { route: "PATCH /api/teacher/exams/[id]" });
     return NextResponse.json(
       { ok: false, error: "Lỗi cập nhật đề thi." },
       { status: 500 }
@@ -221,7 +222,7 @@ export async function POST(
       { status: 201 }
     );
   } catch (error: unknown) {
-    void captureServerException(error, { route: "POST /api/teacher/exams/[id]" });
+    reportServerException(error, { route: "POST /api/teacher/exams/[id]" });
     return NextResponse.json(
       { ok: false, error: "Lỗi thêm câu hỏi vào đề thi." },
       { status: 500 }
@@ -272,7 +273,7 @@ export async function DELETE(
 
     return deleteExamQuestion(exam, String(questionId));
   } catch (error: unknown) {
-    void captureServerException(error, { route: "DELETE /api/teacher/exams/[id]" });
+    reportServerException(error, { route: "DELETE /api/teacher/exams/[id]" });
     return NextResponse.json(
       { ok: false, error: "Lỗi xóa câu hỏi." },
       { status: 500 }

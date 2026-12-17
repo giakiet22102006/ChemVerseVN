@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
+import { reportServerException } from "@/lib/api-error";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
-import { captureServerException, logStructuredEvent } from "@/lib/observability";
+import { logStructuredEvent  } from "@/lib/observability";
 import { resolveClassroomByIdOrCode } from "@/lib/classroom-helpers";
 import { ClassroomMemberStatus } from "@prisma/client";
 
@@ -129,7 +130,7 @@ export async function GET(
       })),
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "GET /api/classrooms/[id]/members" });
+    reportServerException(error, { route: "GET /api/classrooms/[id]/members" });
     return NextResponse.json(
       { ok: false, error: "Không thể tải danh sách thành viên lớp." },
       { status: 500 }
@@ -240,7 +241,7 @@ export async function PATCH(
           : `Đã chuyển trạng thái học sinh "${updatedMember.student.fullName}" sang chờ duyệt.`,
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "PATCH /api/classrooms/[id]/members" });
+    reportServerException(error, { route: "PATCH /api/classrooms/[id]/members" });
     return NextResponse.json(
       { ok: false, error: "Lỗi khi duyệt học sinh." },
       { status: 500 }
@@ -366,7 +367,7 @@ export async function POST(
       message: `Đã thêm và duyệt học sinh "${student.fullName}" vào lớp ${classroom.name}.`,
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "POST /api/classrooms/[id]/members" });
+    reportServerException(error, { route: "POST /api/classrooms/[id]/members" });
     return NextResponse.json(
       { ok: false, error: "Không thể thêm học sinh vào lớp." },
       { status: 500 }
@@ -457,7 +458,7 @@ export async function DELETE(
           : `Đã xóa học sinh "${targetMember.student.fullName}" khỏi lớp ${classroom.name}.`,
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "DELETE /api/classrooms/[id]/members" });
+    reportServerException(error, { route: "DELETE /api/classrooms/[id]/members" });
     return NextResponse.json(
       { ok: false, error: "Lỗi khi xóa học sinh khỏi lớp." },
       { status: 500 }

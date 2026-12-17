@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { reportServerException } from "@/lib/api-error";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
-import { captureServerException } from "@/lib/observability";
 import {
   buildClassroomGradebookCsv,
   computeClassroomGradebookAndRankings,
@@ -70,7 +70,7 @@ export async function GET(
       csvFilename: `Bang_Diem_Lop_${classroom.classCode}.csv`,
     });
   } catch (error: unknown) {
-    void captureServerException(error, { route: "GET /api/classrooms/[id]/gradebook" });
+    reportServerException(error, { route: "GET /api/classrooms/[id]/gradebook" });
     return NextResponse.json(
       { ok: false, error: "Lỗi khi xuất bảng điểm lớp học." },
       { status: 500 }

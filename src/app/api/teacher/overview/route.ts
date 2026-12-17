@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { reportServerException } from "@/lib/api-error";
 import { prisma } from "@/lib/prisma";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
-import { captureServerException } from "@/lib/observability";
 
 export const dynamic = "force-dynamic";
 
@@ -131,7 +131,7 @@ export async function GET(req: NextRequest) {
       verifiedAt: new Date().toISOString(),
     });
   } catch (error) {
-    void captureServerException(error, { route: "GET /api/teacher/overview" });
+    reportServerException(error, { route: "GET /api/teacher/overview" });
     return NextResponse.json(
       { ok: false, error: "Không thể tải tổng quan giáo viên." },
       { status: 500 }

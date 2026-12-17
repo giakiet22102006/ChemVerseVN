@@ -5,6 +5,13 @@ import { apiErrorResponse } from "@/lib/api-error";
 
 export const dynamic = "force-dynamic";
 
+const TERMINAL_INVALID_SESSION_CODES = new Set([
+  "USER_NOT_FOUND",
+  "EMAIL_NOT_VERIFIED",
+  "INVALID_OR_EXPIRED_TOKEN",
+  "SESSION_LOGGED_OUT",
+]);
+
 export async function GET(req: NextRequest) {
   try {
     const cookieToken = req.cookies.get(SESSION_COOKIE_NAME)?.value;
@@ -14,7 +21,7 @@ export async function GET(req: NextRequest) {
 
     const result = await validateActiveChemSession(token);
     if (!result.valid) {
-      return NextResponse.json(
+      const response = NextResponse.json(
         {
           ok: false,
           valid: false,
@@ -24,6 +31,12 @@ export async function GET(req: NextRequest) {
         },
         { status: result.status }
       );
+
+      if (TERMINAL_INVALID_SESSION_CODES.has(result.code)) {
+        response.cookies.delete(SESSION_COOKIE_NAME);
+      }
+
+      return response;
     }
 
     return NextResponse.json({

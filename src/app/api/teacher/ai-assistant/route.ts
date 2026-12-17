@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { reportServerException } from "@/lib/api-error";
 import { requireAuthenticatedApi } from "@/lib/session-guard";
 import { prisma } from "@/lib/prisma";
-import { captureServerException } from "@/lib/observability";
 import {
   askSocraticChemistryTutor,
   checkAiRateLimit,
@@ -141,7 +141,7 @@ export async function GET(req: NextRequest) {
       messages,
     });
   } catch (error) {
-    void captureServerException(error, { route: "GET /api/teacher/ai-assistant" });
+    reportServerException(error, { route: "GET /api/teacher/ai-assistant" });
     return NextResponse.json(
       { ok: false, error: "Lỗi tải lịch sử Trợ lý Giáo viên." },
       { status: 500 }
@@ -371,7 +371,7 @@ export async function POST(req: NextRequest) {
       toolsUsed: result.toolsUsed,
     });
   } catch (error) {
-    void captureServerException(error, { route: "POST /api/teacher/ai-assistant" });
+    reportServerException(error, { route: "POST /api/teacher/ai-assistant" });
     return NextResponse.json(
       { ok: false, error: "Không thể xử lý yêu cầu Trợ lý Giáo viên lúc này." },
       { status: 500 }
