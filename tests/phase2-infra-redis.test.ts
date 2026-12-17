@@ -230,7 +230,7 @@ describe("Phase 2 — Upstash Redis REST Rate Limiting & Distributed Session Rev
 
     globalThis.fetch = (async () => {
       return new Response(
-        JSON.stringify([{ result: 21 }, { result: 42 }]),
+        JSON.stringify([{ result: 81 }, { result: 42 }]),
         { status: 200, headers: { "Content-Type": "application/json" } }
       );
     }) as typeof fetch;
@@ -246,7 +246,7 @@ describe("Phase 2 — Upstash Redis REST Rate Limiting & Distributed Session Rev
 
     const res = await middleware(req);
     assert.equal(res.status, 429);
-    assert.equal(res.headers.get("RateLimit-Limit"), "20");
+    assert.equal(res.headers.get("RateLimit-Limit"), "80");
     assert.equal(res.headers.get("RateLimit-Remaining"), "0");
     assert.equal(res.headers.get("RateLimit-Reset"), "42");
     assert.equal(res.headers.get("Retry-After"), "42");

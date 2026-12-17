@@ -154,12 +154,13 @@ describe("Auth & Security Audit Regression Suite", () => {
       assert.equal(body.code, "MISSING_TOKEN");
     });
 
-    it("applies strict 20 req/min rate limit to /api/auth/google, /api/auth/emergency-lock, and /api/classrooms/join", async () => {
-      for (const routePath of [
-        "/api/auth/google",
-        "/api/auth/emergency-lock",
-        "/api/classrooms/join",
-      ]) {
+    it("applies 80 req/min school-NAT limit to /api/auth/google and strict 20 req/min to /api/auth/emergency-lock and unauthenticated /api/classrooms/join", async () => {
+      const expectations: Array<{ routePath: string; expectedLimit: string }> = [
+        { routePath: "/api/auth/google", expectedLimit: "80" },
+        { routePath: "/api/auth/emergency-lock", expectedLimit: "20" },
+        { routePath: "/api/classrooms/join", expectedLimit: "20" },
+      ];
+      for (const { routePath, expectedLimit } of expectations) {
         const req = new NextRequest(`https://chem-verse-vn.vercel.app${routePath}`, {
           method: "POST",
           headers: { "x-real-ip": "198.51.100.10" },
@@ -167,8 +168,8 @@ describe("Auth & Security Audit Regression Suite", () => {
         const res = await middleware(req);
         assert.equal(
           res.headers.get("RateLimit-Limit"),
-          "20",
-          `${routePath} must enforce strict 20 req/min limit`
+          expectedLimit,
+          `${routePath} must enforce ${expectedLimit} req/min limit`
         );
       }
     });
