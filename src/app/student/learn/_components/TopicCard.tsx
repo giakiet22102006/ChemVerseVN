@@ -24,9 +24,12 @@ interface TopicCardProps {
 
 export function TopicCard({ topic, topicIdx, selectedGrade, completedSlugs }: TopicCardProps) {
   const topicLessons = topic.lessons || [];
+  const hasLessons = topicLessons.length > 0;
   const topicCompletedCount = topicLessons.filter((l) => completedSlugs.includes(l.slug)).length;
-  const topicPercent =
-    topicLessons.length > 0 ? Math.round((topicCompletedCount / topicLessons.length) * 100) : 0;
+  const topicPercent = hasLessons
+    ? Math.round((topicCompletedCount / topicLessons.length) * 100)
+    : 0;
+  const isTopicComplete = hasLessons && topicPercent === 100;
 
   const iupacTerms = parseIupacTerms(topic.iupacTermsJson);
   const accent = resolveThemeAccent(topic.colorAccent);
@@ -74,21 +77,34 @@ export function TopicCard({ topic, topicIdx, selectedGrade, completedSlugs }: To
 
         {/* Tiến độ chuyên đề */}
         <div className="flex items-center gap-3 w-full md:w-auto justify-between md:justify-end">
-          <div className="text-left md:text-right">
+          <div className="text-left md:text-right min-w-[140px]">
             <div className="text-xs text-ink-muted font-medium">Tiến độ hoàn thành</div>
             <div className="text-sm font-semibold tabular-nums" style={{ color: accent.ink }}>
-              {topicCompletedCount} / {topicLessons.length} bài ({topicPercent}%)
+              {hasLessons
+                ? `${topicCompletedCount} / ${topicLessons.length} bài (${topicPercent}%)`
+                : "Chưa có bài giảng"}
             </div>
+            {hasLessons && (
+              <div className="mt-1.5 h-1.5 w-full md:w-36 rounded-full bg-subtle border border-line overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{
+                    width: `${topicPercent}%`,
+                    backgroundColor: isTopicComplete ? "#16A34A" : accent.fill,
+                  }}
+                />
+              </div>
+            )}
           </div>
           <div
             className="w-12 h-12 rounded-full border-2 flex items-center justify-center text-xs font-bold tabular-nums shrink-0"
             style={{
-              borderColor: topicPercent === 100 ? "#16A34A" : accent.fill,
-              color: topicPercent === 100 ? "#15803D" : accent.ink,
-              backgroundColor: topicPercent === 100 ? "#F0FDF4" : accent.soft,
+              borderColor: isTopicComplete ? "#16A34A" : hasLessons ? accent.fill : "#CBD5E1",
+              color: isTopicComplete ? "#15803D" : hasLessons ? accent.ink : "#64748B",
+              backgroundColor: isTopicComplete ? "#F0FDF4" : hasLessons ? accent.soft : "#F8FAFC",
             }}
           >
-            {topicPercent}%
+            {hasLessons ? `${topicPercent}%` : "—"}
           </div>
         </div>
       </div>
@@ -119,6 +135,25 @@ export function TopicCard({ topic, topicIdx, selectedGrade, completedSlugs }: To
           Các bài học trong chuyên đề
         </div>
 
+        {!hasLessons ? (
+          <div className="p-5 sm:p-6 rounded-2xl bg-subtle border border-dashed border-line-strong flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-ink">
+                Bài giảng của chuyên đề này đang được biên soạn
+              </p>
+              <p className="text-xs sm:text-sm text-ink-secondary leading-relaxed">
+                Nội dung lý thuyết, mô phỏng trực quan và câu hỏi luyện tập sẽ sớm được cập nhật. Trong lúc chờ đợi, bạn có thể luyện đề thi chuẩn THPT 2025.
+              </p>
+            </div>
+            <Link
+              href="/student/exams"
+              className="btn-secondary text-xs sm:text-sm shrink-0 whitespace-nowrap w-full sm:w-auto"
+            >
+              <span>Luyện đề chuẩn 2025</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </Link>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 gap-3">
           {topicLessons.map((lesson, lessonIdx) => {
             const isCompleted = completedSlugs.includes(lesson.slug);
@@ -185,6 +220,7 @@ export function TopicCard({ topic, topicIdx, selectedGrade, completedSlugs }: To
             );
           })}
         </div>
+        )}
       </div>
     </div>
   );
