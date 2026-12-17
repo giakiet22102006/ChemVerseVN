@@ -17,12 +17,15 @@ import {
 } from "../src/lib/chem-data/solubility-electrochem";
 import { GEMINI_CANDIDATE_MODELS } from "../src/lib/gemini";
 import {
-  completeQuest,
-  getDailyQuests,
-  getQuestsStorageKey,
-  getStudentXp,
-  getXpStorageKey,
-  setActiveGamificationUser,
+  buildDailyQuestsWithCompletions,
+  calculateBattleXp,
+  calculateExamSubmitXp,
+  computeNextStreak,
+  DEFAULT_DAILY_QUESTS,
+  DEFAULT_STARTING_XP,
+  getElementProgress,
+  getPreviousVietnamDateKey,
+  getVietnamDateKey,
 } from "../src/lib/gamification";
 
 const ROOT = process.cwd();
@@ -185,67 +188,74 @@ test("Gemini candidate model list excludes deprecated gemini-2.0-flash models", 
   }
 });
 
-test("Gamification storage isolates users by userId and resets quests daily", () => {
-  const prevWindow = (globalThis as Record<string, unknown>).window;
-  const prevLocalStorage = (globalThis as Record<string, unknown>).localStorage;
+test("DB-first gamification domain helpers enforce 0 XP start, VN dates, streak & XP formulas", () => {
+  assert.equal(DEFAULT_STARTING_XP, 0);
+  const initialProgress = getElementProgress(DEFAULT_STARTING_XP);
+  assert.equal(initialProgress.currentElement.symbol, "H");
+  assert.equal(initialProgress.currentElement.z, 1);
+  assert.equal(initialProgress.nextElement?.symbol, "He");
+  assert.equal(initialProgress.progressPercent, 0);
 
-  const store = new Map<string, string>();
-  const mockLocalStorage = {
-    getItem: (k: string) => (store.has(k) ? store.get(k)! : null),
-    setItem: (k: string, v: string) => {
-      store.set(k, String(v));
-    },
-    removeItem: (k: string) => {
-      store.delete(k);
-    },
-    clear: () => {
-      store.clear();
-    },
-  };
-  const mockWindow = {
-    dispatchEvent: () => true,
-  };
+  // Vietnam timezone (UTC+7): 2026-05-01T18:30:00Z -> 2026-05-02 01:30 VN
+  assert.equal(getVietnamDateKey(new Date("2026-05-01T18:30:00Z")), "2026-05-02");
+  assert.equal(getVietnamDateKey(new Date("2026-05-01T16:59:59Z")), "2026-05-01");
+  assert.equal(getPreviousVietnamDateKey("2026-03-01"), "2026-02-28");
+  assert.equal(getPreviousVietnamDateKey("2024-03-01"), "2024-02-29");
 
-  (globalThis as Record<string, unknown>).localStorage = mockLocalStorage;
-  (globalThis as Record<string, unknown>).window = mockWindow;
+  // Streak transitions: first study -> same day -> next day -> gap reset
+  const day1 = computeNextStreak(
+    { currentStreak: 0, longestStreak: 0, lastStudyDate: null },
+    "2026-05-01"
+  );
+  assert.deepEqual(day1, {
+    currentStreak: 1,
+    longestStreak: 1,
+    lastStudyDate: "2026-05-01",
+  });
 
-  try {
-    setActiveGamificationUser("student-alpha");
-    assert.equal(getXpStorageKey(), "chemverse_student_xp_v1_student-alpha");
-    assert.equal(getQuestsStorageKey(), "chemverse_student_quests_v1_student-alpha");
+  const sameDay = computeNextStreak(day1, "2026-05-01");
+  assert.deepEqual(sameDay, {
+    currentStreak: 1,
+    longestStreak: 1,
+    lastStudyDate: "2026-05-01",
+  });
 
-    const xpBefore = getStudentXp("student-alpha");
-    const res1 = completeQuest("quest-lab", "student-alpha", "2026-11-24");
-    assert.equal(res1.alreadyDone, false);
-    assert.equal(res1.reward, 100);
-    assert.equal(getStudentXp("student-alpha"), xpBefore + 100);
+  const day2 = computeNextStreak(sameDay, "2026-05-02");
+  assert.deepEqual(day2, {
+    currentStreak: 2,
+    longestStreak: 2,
+    lastStudyDate: "2026-05-02",
+  });
 
-    // Repeating same quest on same day does not double-award
-    const resDup = completeQuest("quest-lab", "student-alpha", "2026-11-24");
-    assert.equal(resDup.alreadyDone, true);
-    assert.equal(resDup.reward, 0);
+  const afterGap = computeNextStreak(day2, "2026-05-05");
+  assert.deepEqual(afterGap, {
+    currentStreak: 1,
+    longestStreak: 2,
+    lastStudyDate: "2026-05-05",
+  });
 
-    // User B remains unaffected & isolated
-    const questsB = getDailyQuests("student-beta", "2026-11-24");
-    assert.equal(questsB.find((q) => q.id === "quest-lab")?.completed, false);
-    assert.equal(getStudentXp("student-beta"), 350);
+  // Exam submit XP: base 50 + round(score * 10), capped at 150
+  assert.equal(calculateExamSubmitXp(0), 50);
+  assert.equal(calculateExamSubmitXp(7.5), 125);
+  assert.equal(calculateExamSubmitXp(10), 150);
+  assert.equal(calculateExamSubmitXp(99), 150);
+  assert.equal(calculateExamSubmitXp(-5), 50);
+  assert.equal(calculateExamSubmitXp(Number.NaN), 50);
 
-    // New calendar date automatically resets daily quests for User A
-    const questsNextDay = getDailyQuests("student-alpha", "2026-11-25");
-    assert.equal(questsNextDay.every((q) => q.completed === false), true);
-  } finally {
-    setActiveGamificationUser(null);
-    if (prevWindow === undefined) {
-      delete (globalThis as Record<string, unknown>).window;
-    } else {
-      (globalThis as Record<string, unknown>).window = prevWindow;
-    }
-    if (prevLocalStorage === undefined) {
-      delete (globalThis as Record<string, unknown>).localStorage;
-    } else {
-      (globalThis as Record<string, unknown>).localStorage = prevLocalStorage;
-    }
-  }
+  // ChemBattle XP: clamped 0..20 stats, 10*correct + 5*combo, capped at 120
+  assert.equal(calculateBattleXp(0, 0), 0);
+  assert.equal(calculateBattleXp(6, 4), 80);
+  assert.equal(calculateBattleXp(20, 20), 120);
+  assert.equal(calculateBattleXp(999, 999), 120);
+  assert.equal(calculateBattleXp(-3, -2), 0);
+
+  // Daily quest completion projection never mutates defaults
+  const quests = buildDailyQuestsWithCompletions(["quest-lab", "quest-ai"]);
+  assert.equal(quests.length, DEFAULT_DAILY_QUESTS.length);
+  assert.equal(quests.find((q) => q.id === "quest-lab")?.completed, true);
+  assert.equal(quests.find((q) => q.id === "quest-ai")?.completed, true);
+  assert.equal(quests.find((q) => q.id === "quest-3d")?.completed, false);
+  assert.equal(DEFAULT_DAILY_QUESTS.every((q) => q.completed === false), true);
 });
 
 test("Battle, UI, and API regression invariants", () => {
@@ -272,7 +282,8 @@ test("Battle, UI, and API regression invariants", () => {
   const virtualLab = readProjectFile("src/app/student/virtual-lab/page.tsx");
   assert.match(virtualLab, /reagentMol >= 100/);
   assert.match(virtualLab, /\\ce\{H\+ \+ OH- -> H2O\}/);
-  assert.match(virtualLab, /completeQuest\("quest-lab"/);
+  assert.match(virtualLab, /\/api\/student\/gamification\/quest/);
+  assert.match(virtualLab, /"quest-lab"/);
 
   const chains = readProjectFile("src/app/student/reaction-chains/page.tsx");
   assert.match(chains, /maskChainText/);
