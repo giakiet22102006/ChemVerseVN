@@ -75,7 +75,14 @@ export function useSessionGuard() {
  *   2. Hiển thị Modal Cảnh báo Bảo mật Đỏ chuẩn nội dung quy định.
  *   3. Tự động hủy cookie phiên cũ và kích hoạt làm mới Hộp thư Gmail Giả lập để xem thư cảnh báo.
  */
-export function SessionGuardProvider({ children }: { children: React.ReactNode }) {
+export function SessionGuardProvider({
+  children,
+  simulatedInboxEnabled = false,
+}: {
+  children: React.ReactNode;
+  simulatedInboxEnabled?: boolean;
+}) {
+  void simulatedInboxEnabled;
   const router = useRouter();
   const pathname = usePathname();
 
