@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ContactInquiryStatus } from "@prisma/client";
 import { reportServerException } from "@/lib/api-error";
 import { prisma } from "@/lib/prisma";
 import { sendSmtpEmailIfConfigured } from "@/lib/mailer";
@@ -25,7 +26,7 @@ function validateContactPayload(payload: ContactPayload):
     }
   | { ok: false; error: string } {
   const fullName = typeof payload.fullName === "string" ? payload.fullName.trim() : "";
-  const email = typeof payload.email === "string" ? payload.email.trim() : "";
+  const email = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
   const subject = typeof payload.subject === "string" ? payload.subject.trim() : "";
   const message = typeof payload.message === "string" ? payload.message.trim() : "";
 
@@ -91,7 +92,6 @@ export async function POST(req: NextRequest) {
 
   const { fullName, email, subject, message } = validation.data;
   const supportEmail = (process.env.SMTP_USER || "support@chemverse.vn").toLowerCase().trim();
-
   const receivedAt = new Date().toISOString();
   const safeHtml = buildContactInquiryEmailHtml({
     fullName,
@@ -101,33 +101,18 @@ export async function POST(req: NextRequest) {
     receivedAt,
   });
 
+  let savedId: string;
   try {
-    const saved = await prisma.simulatedEmail.create({
+    const saved = await prisma.contactInquiry.create({
       data: {
-        toEmail: supportEmail,
-        subject: `[Liên hệ] ${subject}`,
-        category: "CONTACT_INQUIRY",
-        htmlContent: safeHtml,
-        isRead: false,
+        fullName,
+        email,
+        subject,
+        message,
+        status: ContactInquiryStatus.NEW,
       },
     });
-
-    await sendSmtpEmailIfConfigured({
-      to: supportEmail,
-      replyTo: email,
-      subject: `[Liên hệ ChemVerse VN] ${subject}`,
-      html: safeHtml,
-    });
-
-    return NextResponse.json(
-      {
-        ok: true,
-        id: saved.id,
-        message:
-          "Cảm ơn bạn đã liên hệ! Ban quản trị ChemVerse VN đã tiếp nhận tin nhắn và sẽ phản hồi qua email trong thời gian sớm nhất.",
-      },
-      { status: 200 }
-    );
+    savedId = saved.id;
   } catch (err) {
     reportServerException(err, { route: "POST /api/contact" });
     return NextResponse.json(
@@ -135,4 +120,26 @@ export async function POST(req: NextRequest) {
       { status: 500 }
     );
   }
+
+  // Non-fatal SMTP notification: never fail the HTTP 200 response after DB insert succeeds
+  try {
+    await sendSmtpEmailIfConfigured({
+      to: supportEmail,
+      replyTo: email,
+      subject: `[Liên hệ ChemVerse VN] ${subject}`,
+      html: safeHtml,
+    });
+  } catch (smtpErr) {
+    reportServerException(smtpErr, { route: "POST /api/contact:smtp" });
+  }
+
+  return NextResponse.json(
+    {
+      ok: true,
+      id: savedId,
+      message:
+        "Cảm ơn bạn đã liên hệ! Ban quản trị ChemVerse VN đã tiếp nhận tin nhắn và sẽ phản hồi qua email trong thời gian sớm nhất.",
+    },
+    { status: 200 }
+  );
 }
